@@ -1,85 +1,69 @@
-﻿using Clinic.Infrastructure.Persistence.Configurations;
-using Clinic.Infrastructure.Persistence.Entities;
+﻿using System;
+using System.Collections.Generic;
+using Clinic.Infrastructure.Persistence.Configurations;
+using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Persistence;
 
 public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) : DbContext(options)
 {
-  public virtual DbSet<Appointment> Appointments => Set<Appointment>();
+    public virtual DbSet<Appointment> Appointments => Set<Appointment>();
 
-  public virtual DbSet<AppointmentType> AppointmentTypes => Set<AppointmentType>();
+    public virtual DbSet<AppointmentType> AppointmentTypes => Set<AppointmentType>();
 
-  public virtual DbSet<BloodType> BloodTypes => Set<BloodType>();
+    public virtual DbSet<BloodType> BloodTypes => Set<BloodType>();
 
-  public virtual DbSet<Currency> Currencies => Set<Currency>();
+    public virtual DbSet<Currency> Currencies => Set<Currency>();
 
-  public virtual DbSet<DevicePairing> DevicePairings => Set<DevicePairing>();
+    public virtual DbSet<Gender> Genders => Set<Gender>();
 
-  public virtual DbSet<Gender> Genders => Set<Gender>();
+    public virtual DbSet<Location> Locations => Set<Location>();
 
-  public virtual DbSet<Location> Locations => Set<Location>();
+    public virtual DbSet<Patient> Patients => Set<Patient>();
 
-  public virtual DbSet<MobileSyncOutbox> MobileSyncOutboxes => Set<MobileSyncOutbox>();
+    public virtual DbSet<Payment> Payments => Set<Payment>();
 
-  public virtual DbSet<Patient> Patients => Set<Patient>();
+    public virtual DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
 
-  public virtual DbSet<Payment> Payments => Set<Payment>();
+    public virtual DbSet<PaymentStatus> PaymentStatuses => Set<PaymentStatus>();
 
-  public virtual DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
+    public virtual DbSet<PaymentType> PaymentTypes => Set<PaymentType>();
 
-  public virtual DbSet<PaymentType> PaymentTypes => Set<PaymentType>();
+    public virtual DbSet<Person> Persons => Set<Person>();
 
-  public virtual DbSet<Person> Persons => Set<Person>();
+    public virtual DbSet<Provider> Providers => Set<Provider>();
 
-  public virtual DbSet<Provider> Providers => Set<Provider>();
+    public virtual DbSet<Recall> Recalls => Set<Recall>();
 
-  public virtual DbSet<ProviderLocation> ProviderLocations => Set<ProviderLocation>();
+    public virtual DbSet<Service> Services => Set<Service>();
 
-  public virtual DbSet<ProviderLoginSecurity> ProviderLoginSecurities => Set<ProviderLoginSecurity>();
+    public virtual DbSet<ServiceStatus> ServiceStatuses => Set<ServiceStatus>();
 
-  public virtual DbSet<Recall> Recalls => Set<Recall>();
+    public virtual DbSet<Title> Titles => Set<Title>();
 
-  public virtual DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfiguration(new AppointmentTableConfiguration());
+        modelBuilder.ApplyConfiguration(new AppointmentTypeTableConfiguration());
+        modelBuilder.ApplyConfiguration(new BloodTypeTableConfiguration());
+        modelBuilder.ApplyConfiguration(new CurrencyTableConfiguration());
+        modelBuilder.ApplyConfiguration(new GenderTableConfiguration());
+        modelBuilder.ApplyConfiguration(new LocationTableConfiguration());
+        modelBuilder.ApplyConfiguration(new PatientTableConfiguration());
+        modelBuilder.ApplyConfiguration(new PaymentMethodTableConfiguration());
+        modelBuilder.ApplyConfiguration(new PaymentTypeTableConfiguration());
+        modelBuilder.ApplyConfiguration(new PaymentStatusTableConfiguration());
+        modelBuilder.ApplyConfiguration(new PaymentTableConfiguration());
+        modelBuilder.ApplyConfiguration(new PersonTableConfiguration());
+        modelBuilder.ApplyConfiguration(new ProviderTableConfiguration());
+        modelBuilder.ApplyConfiguration(new RecallTableConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceStatusTableConfiguration());
+        modelBuilder.ApplyConfiguration(new ServiceTableConfiguration());
+        modelBuilder.ApplyConfiguration(new TitleTableConfiguration());
 
-  public virtual DbSet<Role> Roles => Set<Role>();
+        OnModelCreatingPartial(modelBuilder);
+    }
 
-  public virtual DbSet<Service> Services => Set<Service>();
-
-  public virtual DbSet<ServiceStatus> ServiceStatuses => Set<ServiceStatus>();
-
-  public virtual DbSet<SyncAuditLog> SyncAuditLogs => Set<SyncAuditLog>();
-
-  public virtual DbSet<Title> Titles => Set<Title>();
-
-  protected override void OnModelCreating(ModelBuilder modelBuilder)
-  {
-    modelBuilder.ApplyConfiguration(new AppointmentTableConfig());
-    modelBuilder.ApplyConfiguration(new AppointmentTypeTableConfig());
-    modelBuilder.ApplyConfiguration(new BloodTypeTableConfig());
-    modelBuilder.ApplyConfiguration(new CurrencyTableConfig());
-    modelBuilder.ApplyConfiguration(new DevicePairingTableConfig());
-    modelBuilder.ApplyConfiguration(new GenderTableConfig());
-    modelBuilder.ApplyConfiguration(new LocationTableConfig());
-    modelBuilder.ApplyConfiguration(new MobileSyncOutboxTableConfig());
-    modelBuilder.ApplyConfiguration(new PatientTableConfig());
-    modelBuilder.ApplyConfiguration(new PaymentMethodTableConfig());
-    modelBuilder.ApplyConfiguration(new PaymentTableConfig());
-    modelBuilder.ApplyConfiguration(new PaymentTypeTableConfig());
-    modelBuilder.ApplyConfiguration(new PersonTableConfig());
-    modelBuilder.ApplyConfiguration(new ProviderLocationTableConfig());
-    modelBuilder.ApplyConfiguration(new ProviderLoginSecurityTableConfig());
-    modelBuilder.ApplyConfiguration(new ProviderTableConfig());
-    modelBuilder.ApplyConfiguration(new RecallTableConfig());
-    modelBuilder.ApplyConfiguration(new RefreshTokenTableConfig());
-    modelBuilder.ApplyConfiguration(new RoleTableConfig());
-    modelBuilder.ApplyConfiguration(new ServiceStatusTableConfig());
-    modelBuilder.ApplyConfiguration(new ServiceTableConfig());
-    modelBuilder.ApplyConfiguration(new SyncAuditLogTableConfig());
-    modelBuilder.ApplyConfiguration(new TitleTableConfig());
-
-    OnModelCreatingPartial(modelBuilder);
-  }
-
-  partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 }

@@ -1,7 +1,8 @@
-using Clinic.Infrastructure.Persistence;
+// using Clinic.Infrastructure.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
+using Clinic.Infrastructure.Persistence;
 
 namespace Clinic.Infrastructure;
 
