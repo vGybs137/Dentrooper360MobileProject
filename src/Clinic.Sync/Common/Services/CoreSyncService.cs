@@ -1,0 +1,57 @@
+using Clinic.Contracts.Common;
+using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Records;
+using FluentValidation.Results;
+
+namespace Clinic.Sync.Common.Services;
+
+public sealed class CoreSyncService : ICoreSyncService
+{
+    public async Task<ServiceResponse<CorePushResponsePayload>> PushAsync(CorePushRequestPayload request, IEnumerable<ValidationFailure> validationWarnings, CancellationToken cancellationToken = default)
+    {
+        var customerId = Guid.Parse(request.CustomerId!);
+        var batchId = Guid.Parse(request.BatchId!);
+
+        var context = new CorePushSyncContext
+        {
+            CustomerId = customerId,
+            BatchId = batchId,
+            SyncTimestamp = DateTimeOffset.UtcNow,
+        };
+
+        context.Results.AddValidationWarnings(validationWarnings);
+
+        try
+        {
+            // Call orchestrator
+
+            var response = new CorePushResponsePayload()
+            {
+                CustomerId = context.CustomerId,
+                BatchId = context.BatchId,
+                SyncTimestamp = context.SyncTimestamp,
+                CreatedCount = context.Results.CreatedCount,
+                UpdatedCount = context.Results.UpdatedCount,
+                DeletedCount = context.Results.DeletedCount,
+                Errors = context.Results.Errors,
+                Warnings = context.Results.Warnings
+            };
+
+            return ServiceResponse.Success(response, 200);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            var error = new ResponseError()
+            {
+                Code = "CORE_SYNC_PUSH_FAILED",
+                Message = exception.Message
+            };
+
+            return ServiceResponse.Fail<CorePushResponsePayload>([error], 500);
+        }
+    }
+}

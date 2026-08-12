@@ -1,4 +1,5 @@
 using Clinic.Contracts.Common;
+using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Push.Records;
 using FluentValidation;
 using FluentValidation.Results;
@@ -8,9 +9,10 @@ namespace Clinic.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class SyncController(IValidator<CorePushRequestPayload> corePushValidator) : ControllerBase
+public class SyncController(IValidator<CorePushRequestPayload> corePushValidator, ICoreSyncService coreSyncService) : ControllerBase
 {
     public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
+    public readonly ICoreSyncService _coreSyncService = coreSyncService;
 
     [HttpGet]
     public IActionResult Get()
@@ -37,7 +39,7 @@ public class SyncController(IValidator<CorePushRequestPayload> corePushValidator
                 })));
         }
 
-        var response = new ServiceResponse<CorePushResponsePayload>(); // Call sync service.
+        var response = await _coreSyncService.PushAsync(request, warnings, cancellationToken);
 
         if (!response.Success)
         {

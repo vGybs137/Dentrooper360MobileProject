@@ -1,4 +1,5 @@
 using Clinic.Infrastructure;
+using Clinic.Sync;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services.AddSyncInfrastructure();
 
 var app = builder.Build();
 
