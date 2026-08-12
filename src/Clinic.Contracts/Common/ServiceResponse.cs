@@ -5,7 +5,7 @@ public sealed class ServiceResponse<T>
     public bool Success { get; init; }
     public T? Data { get; init; }
     public int StatusCode { get; init; }
-    public ResponseError? Error { get; init; }
+    public IReadOnlyList<ResponseError>? Errors { get; init; }
 }
 
 public static class ServiceResponse
@@ -16,15 +16,15 @@ public static class ServiceResponse
             Success = true,
             Data = data,
             StatusCode = statusCode,
-            Error = null,
+            Errors = null,
         };
 
-    public static ServiceResponse<T> Fail<T>(ResponseError error, int statusCode) =>
+    public static ServiceResponse<T> Fail<T>(IReadOnlyList<ResponseError> errors, int statusCode) =>
         new()
         {
             Success = false,
             Data = default,
             StatusCode = statusCode,
-            Error = error,
+            Errors = errors,
         };
 }
