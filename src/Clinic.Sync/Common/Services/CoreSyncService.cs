@@ -1,12 +1,15 @@
 using Clinic.Contracts.Common;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Orchestration;
 using Clinic.Sync.Core.Push.Records;
 using FluentValidation.Results;
 
 namespace Clinic.Sync.Common.Services;
 
-public sealed class CoreSyncService : ICoreSyncService
+public sealed class CoreSyncService(ICorePushSyncOrchestrator corePushOrchestrator) : ICoreSyncService
 {
+    private readonly ICorePushSyncOrchestrator _corePushOrchestrator = corePushOrchestrator;
+
     public async Task<ServiceResponse<CorePushResponsePayload>> PushAsync(CorePushRequestPayload request, IEnumerable<ValidationFailure> validationWarnings, CancellationToken cancellationToken = default)
     {
         var customerId = Guid.Parse(request.CustomerId!);
@@ -23,7 +26,7 @@ public sealed class CoreSyncService : ICoreSyncService
 
         try
         {
-            // Call orchestrator
+            await _corePushOrchestrator.HandleAsync(context, cancellationToken);
 
             var response = new CorePushResponsePayload()
             {
