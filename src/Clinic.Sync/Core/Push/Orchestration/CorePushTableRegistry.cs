@@ -5,9 +5,12 @@ using Clinic.Sync.Core.Push.Tables.BloodTypes;
 using Clinic.Sync.Core.Push.Tables.Currencies;
 using Clinic.Sync.Core.Push.Tables.Genders;
 using Clinic.Sync.Core.Push.Tables.Locations;
+using Clinic.Sync.Core.Push.Tables.Patients;
 using Clinic.Sync.Core.Push.Tables.PaymentMethods;
 using Clinic.Sync.Core.Push.Tables.PaymentStatuses;
 using Clinic.Sync.Core.Push.Tables.PaymentTypes;
+using Clinic.Sync.Core.Push.Tables.Persons;
+using Clinic.Sync.Core.Push.Tables.Providers;
 using Clinic.Sync.Core.Push.Tables.ServiceStatuses;
 using Clinic.Sync.Core.Push.Tables.Titles;
 
@@ -87,14 +90,26 @@ public sealed class CorePushTableRegistry
             typeof(CorePushPaymentStatusTableHandler),
             typeof(ICorePushSyncTableRepository<CorePushPaymentStatusSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Persons),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Persons,
+            typeof(CorePushPersonPayload),
+            typeof(CorePushPersonPayloadValidator),
+            typeof(CorePushPersonTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushPersonSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Providers),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Providers,
+            typeof(CorePushProviderPayload),
+            typeof(CorePushProviderPayloadValidator),
+            typeof(CorePushProviderTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushProviderSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Patients),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Patients,
+            typeof(CorePushPatientPayload),
+            typeof(CorePushPatientPayloadValidator),
+            typeof(CorePushPatientTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushPatientSyncEntity>)),
 
         // new CorePushTableDefinition(
         //     SyncTableDefinitions.Appointments),

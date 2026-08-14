@@ -1,0 +1,28 @@
+using System.Text.Json.Serialization;
+using Clinic.Sync.Core.Push.Abstraction;
+
+namespace Clinic.Sync.Core.Push.Tables.Patients;
+
+public sealed class CorePushPatientPayload : ICorePushSyncTablePayload
+{
+    [JsonPropertyName("mobile_id")]
+    public string? MobileId { get; init; }
+
+    [JsonPropertyName("core_id")]
+    public string? CoreId { get; init; }
+
+    [JsonPropertyName("person_id")]
+    public string? PersonId { get; init; }
+
+    [JsonPropertyName("currency_id")]
+    public string? CurrencyId { get; init; }
+
+    [JsonPropertyName("is_vip")]
+    public bool? IsVip { get; init; }
+
+    [JsonPropertyName("vip_status_date")]
+    public DateTimeOffset? VipStatusDate { get; init; }
+
+    [JsonPropertyName("balance")]
+    public int? Balance { get; init; }
+}
