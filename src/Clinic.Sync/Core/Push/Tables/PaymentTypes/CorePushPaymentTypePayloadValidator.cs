@@ -1,3 +1,4 @@
+using Clinic.Sync.Core.Push.Helpers;
 using FluentValidation;
 
 namespace Clinic.Sync.Core.Push.Tables.PaymentTypes;
@@ -6,47 +7,11 @@ public sealed class CorePushPaymentTypePayloadValidator : AbstractValidator<Core
 {
     public CorePushPaymentTypePayloadValidator()
     {
-        RuleSet("create_or_update", () =>
+        this.AddIdentityRuleSets("Payment type", payload => payload.CoreId, () =>
         {
-            RuleFor(payload => payload.CoreId)
-                .Cascade(CascadeMode.Stop)
-                .NotEmpty()
-                .WithErrorCode("CORE_PUSH_PAYMENT_TYPE_CORE_ID_REQUIRED")
-                .WithMessage("Payment type core_id is required.")
-                .MaximumLength(150)
-                .WithErrorCode("CORE_PUSH_CORE_ID_TOO_LONG")
-                .WithMessage("Payment type core_id has a maximum length of 150 characters.");
-
-            RuleFor(payload => payload.NameEn)
-                .Cascade(CascadeMode.Stop)
-                .NotEmpty()
-                .WithErrorCode("CORE_PUSH_PAYMENT_TYPE_NAME_EN_REQUIRED")
-                .WithMessage("Payment type name_en is required.")
-                .MaximumLength(50)
-                .WithErrorCode("CORE_PUSH_PAYMENT_TYPE_NAME_EN_TOO_LONG")
-                .WithMessage("Payment type name_en has a maximum length of 50 characters.");
-
-            RuleFor(payload => payload.NameAr)
-                .MaximumLength(50)
-                .WithErrorCode("CORE_PUSH_PAYMENT_TYPE_NAME_AR_TOO_LONG")
-                .WithMessage("Payment type name_ar has a maximum length of 50 characters.");
-
-            RuleFor(payload => payload.NameFr)
-                .MaximumLength(50)
-                .WithErrorCode("CORE_PUSH_PAYMENT_TYPE_NAME_FR_TOO_LONG")
-                .WithMessage("Payment type name_fr has a maximum length of 50 characters.");
-        });
-
-        RuleSet("delete", () =>
-        {
-            RuleFor(payload => payload.CoreId)
-                .Cascade(CascadeMode.Stop)
-                .NotEmpty()
-                .WithErrorCode("CORE_PUSH_PAYMENT_TYPE_CORE_ID_REQUIRED")
-                .WithMessage("Payment type core_id is required.")
-                .MaximumLength(150)
-                .WithErrorCode("CORE_PUSH_CORE_ID_TOO_LONG")
-                .WithMessage("Payment type core_id has a maximum length of 150 characters.");
+            RuleFor(payload => payload.NameEn).RequiredText("Payment type", "name_en", 50);
+            RuleFor(payload => payload.NameAr).OptionalText("Payment type", "name_ar", 50);
+            RuleFor(payload => payload.NameFr).OptionalText("Payment type", "name_fr", 50);
         });
     }
 }

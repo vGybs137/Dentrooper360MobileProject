@@ -1,3 +1,4 @@
+using Clinic.Sync.Core.Push.Helpers;
 using FluentValidation;
 
 namespace Clinic.Sync.Core.Push.Tables.Genders;
@@ -6,47 +7,11 @@ public sealed class CorePushGenderPayloadValidator : AbstractValidator<CorePushG
 {
     public CorePushGenderPayloadValidator()
     {
-        RuleSet("create_or_update", () =>
+        this.AddIdentityRuleSets("Gender", payload => payload.CoreId, () =>
         {
-            RuleFor(payload => payload.CoreId)
-                .Cascade(CascadeMode.Stop)
-                .NotEmpty()
-                .WithErrorCode("CORE_PUSH_GENDER_CORE_ID_REQUIRED")
-                .WithMessage("Gender core_id is required.")
-                .MaximumLength(150)
-                .WithErrorCode("CORE_PUSH_CORE_ID_TOO_LONG")
-                .WithMessage("Gender core_id has a maximum length of 150 characters.");
-
-            RuleFor(payload => payload.NameEn)
-                .Cascade(CascadeMode.Stop)
-                .NotEmpty()
-                .WithErrorCode("CORE_PUSH_GENDER_NAME_EN_REQUIRED")
-                .WithMessage("Gender name_en is required.")
-                .MaximumLength(50)
-                .WithErrorCode("CORE_PUSH_GENDER_NAME_EN_TOO_LONG")
-                .WithMessage("Gender name_en has a maximum length of 50 characters.");
-
-            RuleFor(payload => payload.NameAr)
-                .MaximumLength(50)
-                .WithErrorCode("CORE_PUSH_GENDER_NAME_AR_TOO_LONG")
-                .WithMessage("Gender name_ar has a maximum length of 50 characters.");
-
-            RuleFor(payload => payload.NameFr)
-                .MaximumLength(50)
-                .WithErrorCode("CORE_PUSH_GENDER_NAME_FR_TOO_LONG")
-                .WithMessage("Gender name_fr has a maximum length of 50 characters.");
-        });
-
-        RuleSet("delete", () =>
-        {
-            RuleFor(payload => payload.CoreId)
-                .Cascade(CascadeMode.Stop)
-                .NotEmpty()
-                .WithErrorCode("CORE_PUSH_GENDER_CORE_ID_REQUIRED")
-                .WithMessage("Gender core_id is required.")
-                .MaximumLength(150)
-                .WithErrorCode("CORE_PUSH_CORE_ID_TOO_LONG")
-                .WithMessage("Gender core_id has a maximum length of 150 characters.");
+            RuleFor(payload => payload.NameEn).RequiredText("Gender", "name_en", 50);
+            RuleFor(payload => payload.NameAr).OptionalText("Gender", "name_ar", 50);
+            RuleFor(payload => payload.NameFr).OptionalText("Gender", "name_fr", 50);
         });
     }
 }
