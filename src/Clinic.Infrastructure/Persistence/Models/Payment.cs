@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+
+using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class Payment
+public partial class Payment : IAuditableEntity, IStringKeyedEntity
 {
     public string Id { get; set; } = null!;
 
@@ -46,6 +48,8 @@ public partial class Payment
     public DateTimeOffset? UpdatedAt { get; set; }
 
     public DateTimeOffset? DeletedAt { get; set; }
+
+    public DateTimeOffset LastSyncedAt { get; set; }
 
     public virtual Provider CreatedByProvider { get; set; } = null!;
 

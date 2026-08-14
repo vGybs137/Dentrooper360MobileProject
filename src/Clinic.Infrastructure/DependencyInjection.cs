@@ -1,8 +1,9 @@
-// using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push;
+using Clinic.Sync.Core.Push.Abstraction;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.EntityFrameworkCore;
-using Clinic.Infrastructure.Persistence;
 
 namespace Clinic.Infrastructure;
 
@@ -20,6 +21,8 @@ public static class DependencyInjection
                 sqlOptions => sqlOptions.EnableRetryOnFailure()
             );
         });
+
+        services.AddScoped<ICorePushSyncUnitOfWork, CorePushSyncUnitOfWork>();
 
         return services;
     }

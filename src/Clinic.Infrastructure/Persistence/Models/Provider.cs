@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+
+using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class Provider
+public partial class Provider : IAuditableEntity, IStringKeyedEntity
 {
     public string Id { get; set; } = null!;
 
@@ -31,6 +33,28 @@ public partial class Provider
 
     public DateTimeOffset? LockedUntil { get; set; }
 
+    public string? CreatedByProviderId { get; set; }
+
+    public string? UpdatedByProviderId { get; set; }
+
+    public string? DeletedByProviderId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? UpdatedAt { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
+
+    public DateTimeOffset LastSyncedAt { get; set; }
+
+    public virtual Person Person { get; set; } = null!;
+
+    public virtual Provider? CreatedByProvider { get; set; }
+
+    public virtual Provider? UpdatedByProvider { get; set; }
+
+    public virtual Provider? DeletedByProvider { get; set; }
+
     public virtual ICollection<Appointment> AppointmentCreatedByProviders { get; set; } = [];
 
     public virtual ICollection<Appointment> AppointmentDeletedByProviders { get; set; } = [];
@@ -38,6 +62,36 @@ public partial class Provider
     public virtual ICollection<Appointment> AppointmentProviders { get; set; } = [];
 
     public virtual ICollection<Appointment> AppointmentUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<AppointmentType> AppointmentTypeCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<AppointmentType> AppointmentTypeDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<AppointmentType> AppointmentTypeUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<BloodType> BloodTypeCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<BloodType> BloodTypeDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<BloodType> BloodTypeUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Currency> CurrencyCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Currency> CurrencyDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<Currency> CurrencyUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Gender> GenderCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Gender> GenderDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<Gender> GenderUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Location> LocationCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Location> LocationDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<Location> LocationUpdatedByProviders { get; set; } = [];
 
     public virtual ICollection<Patient> PatientCreatedByProviders { get; set; } = [];
 
@@ -53,13 +107,35 @@ public partial class Provider
 
     public virtual ICollection<Payment> PaymentUpdatedByProviders { get; set; } = [];
 
-    public virtual Person Person { get; set; } = null!;
+    public virtual ICollection<PaymentMethod> PaymentMethodCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<PaymentMethod> PaymentMethodDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<PaymentMethod> PaymentMethodUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<PaymentStatus> PaymentStatusCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<PaymentStatus> PaymentStatusDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<PaymentStatus> PaymentStatusUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<PaymentType> PaymentTypeCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<PaymentType> PaymentTypeDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<PaymentType> PaymentTypeUpdatedByProviders { get; set; } = [];
 
     public virtual ICollection<Person> PersonCreatedByProviders { get; set; } = [];
 
     public virtual ICollection<Person> PersonDeletedByProviders { get; set; } = [];
 
     public virtual ICollection<Person> PersonUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Provider> ProviderCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Provider> ProviderDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<Provider> ProviderUpdatedByProviders { get; set; } = [];
 
     public virtual ICollection<Recall> RecallCreatedByProviders { get; set; } = [];
 
@@ -76,4 +152,16 @@ public partial class Provider
     public virtual ICollection<Service> ServiceProviders { get; set; } = [];
 
     public virtual ICollection<Service> ServiceUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<ServiceStatus> ServiceStatusCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<ServiceStatus> ServiceStatusDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<ServiceStatus> ServiceStatusUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Title> TitleCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Title> TitleUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Title> TitleDeletedByProviders { get; set; } = [];
 }

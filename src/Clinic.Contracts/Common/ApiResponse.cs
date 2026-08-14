@@ -4,7 +4,7 @@ public sealed class ApiResponse<T>
 {
     public bool Success { get; init; }
     public T? Data { get; init; }
-    public ResponseError? Error { get; init; }
+    public IReadOnlyList<ResponseError>? Errors { get; init; }
     public ApiMetaData? MetaData { get; init; }
 }
 
@@ -15,16 +15,16 @@ public static class ApiResponse
         {
             Success = true,
             Data = data,
-            Error = null,
+            Errors = null,
             MetaData = null
         };
 
-    public static ApiResponse<T> Fail<T>(ResponseError error) =>
+    public static ApiResponse<T> Fail<T>(IReadOnlyList<ResponseError> errors) =>
         new()
         {
             Success = false,
             Data = default,
-            Error = error,
+            Errors = errors,
             MetaData = null
         };
 }

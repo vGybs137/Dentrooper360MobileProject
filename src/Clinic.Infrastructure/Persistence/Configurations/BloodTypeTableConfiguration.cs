@@ -8,10 +8,11 @@ public class BloodTypeTableConfiguration : IEntityTypeConfiguration<BloodType>
 {
     public void Configure(EntityTypeBuilder<BloodType> builder)
     {
+        builder.ToTable("blood_types");
+
         // ============================================================
         // Primary Key
         // ============================================================
-
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
@@ -20,7 +21,6 @@ public class BloodTypeTableConfiguration : IEntityTypeConfiguration<BloodType>
         // ============================================================
         // Tenant Keys
         // ============================================================
-
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
             .HasColumnName("core_id");
@@ -30,20 +30,58 @@ public class BloodTypeTableConfiguration : IEntityTypeConfiguration<BloodType>
         // ============================================================
         // Business Fields
         // ============================================================
-
-        builder.ToTable("blood_types");
-
-
         builder.Property(e => e.Name)
             .HasMaxLength(6)
             .HasColumnName("name");
 
         // ============================================================
+        // Audit Fields
+        // ============================================================
+        builder.Property(e => e.CreatedAt)
+            .HasColumnName("created_at");
+
+        builder.Property(e => e.CreatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("created_by_provider_id");
+
+        builder.Property(e => e.DeletedAt)
+            .HasColumnName("deleted_at");
+
+        builder.Property(e => e.DeletedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("deleted_by_provider_id");
+
+        builder.Property(e => e.UpdatedAt)
+            .HasColumnName("updated_at");
+
+        builder.Property(e => e.UpdatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("updated_by_provider_id");
+
+        builder.Property(e => e.LastSyncedAt)
+            .HasColumnName("last_synced_at");
+
+        // ============================================================
         // Indexes
         // ============================================================
-
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_blood_types_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
+
+        // ============================================================
+        // Relationships
+        // ============================================================
+        builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.BloodTypeCreatedByProviders)
+            .HasForeignKey(d => d.CreatedByProviderId)
+            .OnDelete(DeleteBehavior.ClientSetNull)
+            .HasConstraintName("FK_blood_types_created_by_provider");
+
+        builder.HasOne(d => d.UpdatedByProvider).WithMany(p => p.BloodTypeUpdatedByProviders)
+            .HasForeignKey(d => d.UpdatedByProviderId)
+            .HasConstraintName("FK_blood_types_updated_by_provider");
+
+        builder.HasOne(d => d.DeletedByProvider).WithMany(p => p.BloodTypeDeletedByProviders)
+            .HasForeignKey(d => d.DeletedByProviderId)
+            .HasConstraintName("FK_blood_types_deleted_by_provider");
     }
 }

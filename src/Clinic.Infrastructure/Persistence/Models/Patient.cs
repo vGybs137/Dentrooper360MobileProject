@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+
+using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class Patient
+public partial class Patient : IAuditableEntity, IGuidKeyedEntity
 {
     public Guid Id { get; set; }
 
@@ -32,6 +34,8 @@ public partial class Patient
     public DateTimeOffset? UpdatedAt { get; set; }
 
     public DateTimeOffset? DeletedAt { get; set; }
+
+    public DateTimeOffset LastSyncedAt { get; set; }
 
     public virtual ICollection<Appointment> Appointments { get; set; } = [];
 

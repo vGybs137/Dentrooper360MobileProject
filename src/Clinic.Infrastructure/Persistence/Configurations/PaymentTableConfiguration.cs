@@ -75,6 +75,9 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
             .HasMaxLength(450)
             .HasColumnName("updated_by_provider_id");
 
+        builder.Property(e => e.LastSyncedAt)
+            .HasColumnName("last_synced_at");
+
         // ============================================================
         // Business Fields
         // ============================================================

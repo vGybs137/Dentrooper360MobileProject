@@ -44,10 +44,53 @@ public class TitleTableConfiguration : IEntityTypeConfiguration<Title>
             .HasColumnName("name_fr");
 
         // ============================================================
+        // Audit Fields
+        // ============================================================
+        builder.Property(e => e.CreatedAt)
+            .HasColumnName("created_at");
+
+        builder.Property(e => e.CreatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("created_by_provider_id");
+
+        builder.Property(e => e.DeletedAt)
+            .HasColumnName("deleted_at");
+
+        builder.Property(e => e.DeletedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("deleted_by_provider_id");
+
+        builder.Property(e => e.UpdatedAt)
+            .HasColumnName("updated_at");
+
+        builder.Property(e => e.UpdatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("updated_by_provider_id");
+
+        builder.Property(e => e.LastSyncedAt)
+            .HasColumnName("last_synced_at");
+
+        // ============================================================
         // Indexes
         // ============================================================
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_titles_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
+
+        // ============================================================
+        // Relationships
+        // ============================================================
+        builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.TitleCreatedByProviders)
+            .HasForeignKey(d => d.CreatedByProviderId)
+            .OnDelete(DeleteBehavior.ClientSetNull)
+            .HasConstraintName("FK_titles_created_by_provider");
+
+        builder.HasOne(d => d.UpdatedByProvider).WithMany(p => p.TitleUpdatedByProviders)
+            .HasForeignKey(d => d.UpdatedByProviderId)
+            .HasConstraintName("FK_titles_updated_by_provider");
+
+        builder.HasOne(d => d.DeletedByProvider).WithMany(p => p.TitleDeletedByProviders)
+            .HasForeignKey(d => d.DeletedByProviderId)
+            .HasConstraintName("FK_titles_deleted_by_provider");
     }
 }

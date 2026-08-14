@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Constants;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
@@ -64,6 +65,33 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
         builder.Property(e => e.WorkingHoursStart).HasColumnName("working_hours_start");
 
         // ============================================================
+        // Audit Fields
+        // ============================================================
+        builder.Property(e => e.CreatedAt)
+            .HasColumnName("created_at");
+
+        builder.Property(e => e.CreatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("created_by_provider_id");
+
+        builder.Property(e => e.DeletedAt)
+            .HasColumnName("deleted_at");
+
+        builder.Property(e => e.DeletedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("deleted_by_provider_id");
+
+        builder.Property(e => e.UpdatedAt)
+            .HasColumnName("updated_at");
+
+        builder.Property(e => e.UpdatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("updated_by_provider_id");
+
+        builder.Property(e => e.LastSyncedAt)
+            .HasColumnName("last_synced_at");
+
+        // ============================================================
         // Indexes
         // ============================================================
 
@@ -79,5 +107,33 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             .HasForeignKey(d => d.PersonId)
             .OnDelete(DeleteBehavior.ClientSetNull)
             .HasConstraintName("FK_providers_person");
+
+        builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.ProviderCreatedByProviders)
+            .HasForeignKey(d => d.CreatedByProviderId)
+            .HasConstraintName("FK_providers_created_by_provider");
+
+        builder.HasOne(d => d.UpdatedByProvider).WithMany(p => p.ProviderUpdatedByProviders)
+            .HasForeignKey(d => d.UpdatedByProviderId)
+            .HasConstraintName("FK_providers_updated_by_provider");
+
+        builder.HasOne(d => d.DeletedByProvider).WithMany(p => p.ProviderDeletedByProviders)
+            .HasForeignKey(d => d.DeletedByProviderId)
+            .HasConstraintName("FK_providers_deleted_by_provider");
+
+        builder.HasData(new
+        {
+            Id = SyncServerScope.ServerId,
+            CustomerId = SyncServerScope.ServerCustomerId,
+            PersonId = SyncServerScope.ServerPersonId,
+            CoreId = SyncServerScope.ServerCoreId,
+            Username = "server",
+            Password = "server",
+            WorkingHoursStart = new TimeOnly(0, 0),
+            WorkingHoursEnd = new TimeOnly(23, 59),
+            LoginAttempts = 0,
+            IsLocked = false,
+            CreatedAt = SyncServerScope.ServerCreatedAt,
+            LastSyncedAt = SyncServerScope.ServerCreatedAt
+        });
     }
 }
