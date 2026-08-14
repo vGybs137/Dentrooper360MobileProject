@@ -420,15 +420,57 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                 maxLength: 450,
                 nullable: true);
 
-            migrationBuilder.InsertData(
-                table: "persons",
-                columns: new[] { "id", "address", "birth_date", "blood_type_id", "core_id", "country_code", "created_at", "created_by_provider_id", "customer_id", "deleted_at", "deleted_by_provider_id", "email_address", "father_name", "first_name", "gender_id", "is_active", "last_name", "phone_number", "profile_photo", "title_id", "updated_at", "updated_by_provider_id" },
-                values: new object[] { new Guid("00000000-0000-0000-0000-000000000000"), null, null, null, "0", null, new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null, new Guid("00000000-0000-0000-0000-000000000000"), null, null, null, null, "Server", null, true, null, null, null, null, null, null });
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM [persons]
+                    WHERE [id] = '00000000-0000-0000-0000-000000000000')
+                BEGIN
+                    INSERT INTO [persons] ([id], [core_id], [customer_id], [first_name], [is_active], [created_at])
+                    VALUES (
+                        '00000000-0000-0000-0000-000000000000',
+                        N'0',
+                        '00000000-0000-0000-0000-000000000000',
+                        N'Server',
+                        CAST(1 AS bit),
+                        '2026-01-01T00:00:00.0000000+00:00');
+                END
+                """);
 
-            migrationBuilder.InsertData(
-                table: "providers",
-                columns: new[] { "id", "color", "core_id", "created_at", "created_by_provider_id", "customer_id", "deleted_at", "deleted_by_provider_id", "is_locked", "last_successful_login", "locked_until", "login_attempts", "password", "person_id", "updated_at", "updated_by_provider_id", "username", "working_hours_end", "working_hours_start" },
-                values: new object[] { "00000000-0000-0000-0000-000000000000@0", null, "0", new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)), null, new Guid("00000000-0000-0000-0000-000000000000"), null, null, false, null, null, 0, "server", new Guid("00000000-0000-0000-0000-000000000000"), null, null, "server", new TimeOnly(23, 59, 0), new TimeOnly(0, 0, 0) });
+            migrationBuilder.Sql(
+                """
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM [providers]
+                    WHERE [id] = N'00000000-0000-0000-0000-000000000000@0')
+                BEGIN
+                    INSERT INTO [providers] (
+                        [id],
+                        [core_id],
+                        [customer_id],
+                        [person_id],
+                        [username],
+                        [password],
+                        [working_hours_start],
+                        [working_hours_end],
+                        [login_attempts],
+                        [is_locked],
+                        [created_at])
+                    VALUES (
+                        N'00000000-0000-0000-0000-000000000000@0',
+                        N'0',
+                        '00000000-0000-0000-0000-000000000000',
+                        '00000000-0000-0000-0000-000000000000',
+                        'server',
+                        'server',
+                        '00:00:00',
+                        '23:59:00',
+                        0,
+                        CAST(0 AS bit),
+                        '2026-01-01T00:00:00.0000000+00:00');
+                END
+                """);
 
             migrationBuilder.CreateIndex(
                 name: "IX_service_statuses_created_by_provider_id",
@@ -1033,16 +1075,6 @@ namespace Clinic.Infrastructure.Persistence.Migrations
             migrationBuilder.DropIndex(
                 name: "IX_appointment_types_updated_by_provider_id",
                 table: "appointment_types");
-
-            migrationBuilder.DeleteData(
-                table: "providers",
-                keyColumn: "id",
-                keyValue: "00000000-0000-0000-0000-000000000000@0");
-
-            migrationBuilder.DeleteData(
-                table: "persons",
-                keyColumn: "id",
-                keyValue: new Guid("00000000-0000-0000-0000-000000000000"));
 
             migrationBuilder.DropColumn(
                 name: "created_at",
