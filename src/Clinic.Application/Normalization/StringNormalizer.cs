@@ -19,6 +19,22 @@ public static class StringNormalizer
         return ApplyOptions(normalized, toLower, toUpper);
     }
 
+    public static string Capitalize(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return Normalize(text);
+
+        return Normalize(char.ToUpperInvariant(text[0]) + text[1..].ToLowerInvariant());
+    }
+
+    public static string? CapitalizeOptional(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return NormalizeOptional(text);
+
+        return NormalizeOptional(char.ToUpperInvariant(text[0]) + text[1..].ToLowerInvariant());
+    }
+
     private static string ApplyOptions(string text, bool toLower, bool toUpper)
     {
         if (toLower && toUpper)

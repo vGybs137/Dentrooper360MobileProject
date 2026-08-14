@@ -76,4 +76,10 @@ public partial class Provider
     public virtual ICollection<Service> ServiceProviders { get; set; } = [];
 
     public virtual ICollection<Service> ServiceUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Title> TitleCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Title> TitleUpdatedByProviders { get; set; } = [];
+
+    public virtual ICollection<Title> TitleDeletedByProviders { get; set; } = [];
 }

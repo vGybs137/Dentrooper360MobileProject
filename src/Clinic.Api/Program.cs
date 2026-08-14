@@ -1,4 +1,5 @@
 using Clinic.Infrastructure;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push;
 using Clinic.Sync;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,7 +10,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.AddSyncInfrastructure();
+builder.Services.AddSyncInfrastructure(CorePushRepositoryAssembly.Value);
 
 var app = builder.Build();
 

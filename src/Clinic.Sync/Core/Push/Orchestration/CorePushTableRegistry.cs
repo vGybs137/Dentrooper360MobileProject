@@ -1,60 +1,66 @@
 using Clinic.Sync.Common.Tables;
+using Clinic.Sync.Core.Push.Abstraction;
+using Clinic.Sync.Core.Push.Tables.Titles;
 namespace Clinic.Sync.Core.Push.Orchestration;
 
 public sealed class CorePushTableRegistry
 {
     public static IReadOnlyList<CorePushTableDefinition> TableDefinitions { get; } =
     [
-        new CorePushTableDefinition(
-            SyncTableDefinitions.BloodTypes),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.BloodTypes),
+
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Genders),
+
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Locations),
+
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Currencies),
 
         new CorePushTableDefinition(
-            SyncTableDefinitions.Genders),
+            SyncTableDefinitions.Titles,
+            typeof(CorePushTitlePayload),
+            typeof(CorePushTitlePayloadValidator),
+            typeof(CorePushTitleTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushTitleSyncEntity>)),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Locations),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.AppointmentTypes),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Currencies),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.ServiceStatuses),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Titles),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.PaymentMethods),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.AppointmentTypes),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.PaymentTypes),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.ServiceStatuses),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.PaymentStatuses),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.PaymentMethods),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Persons),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.PaymentTypes),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Providers),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.PaymentStatuses),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Patients),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Persons),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Appointments),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Providers),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Services),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Patients),
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Payments),
 
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Appointments),
-
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Services),
-
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Payments),
-
-        new CorePushTableDefinition(
-            SyncTableDefinitions.Recalls)
+        // new CorePushTableDefinition(
+        //     SyncTableDefinitions.Recalls)
     ];
 
     public static IReadOnlyList<CorePushTableDefinition> OrderedTableDefinitions { get; } =

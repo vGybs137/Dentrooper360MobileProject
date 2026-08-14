@@ -82,7 +82,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>
             }
             catch (Exception exception)
             {
-                string coreId = StringNormalizer.Normalize(record.Payload.CoreId);
+                string coreId = StringNormalizer.Normalize(record.Payload.CoreId!);
 
                 context.Results.AddError(new ResponseError
                 {
@@ -324,7 +324,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>
 
     private static bool TryGetNormalizedCoreId(TPayload record, out string? coreId)
     {
-        coreId = StringNormalizer.Normalize(record.CoreId);
+        coreId = StringNormalizer.Normalize(record.CoreId!);
 
         return !string.IsNullOrWhiteSpace(coreId);
     }

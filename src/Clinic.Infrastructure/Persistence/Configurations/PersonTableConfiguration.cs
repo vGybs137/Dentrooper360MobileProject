@@ -132,7 +132,6 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
 
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.PersonCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)
-            .OnDelete(DeleteBehavior.ClientSetNull)
             .HasConstraintName("FK_persons_created_by_provider");
 
         builder.HasOne(d => d.DeletedByProvider).WithMany(p => p.PersonDeletedByProviders)

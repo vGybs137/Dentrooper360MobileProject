@@ -37,7 +37,7 @@ public partial class Person
 
     public byte[]? ProfilePhoto { get; set; }
 
-    public string CreatedByProviderId { get; set; } = null!;
+    public string? CreatedByProviderId { get; set; }
 
     public string? UpdatedByProviderId { get; set; }
 
@@ -51,7 +51,7 @@ public partial class Person
 
     public virtual BloodType? BloodType { get; set; }
 
-    public virtual Provider CreatedByProvider { get; set; } = null!;
+    public virtual Provider? CreatedByProvider { get; set; }
 
     public virtual Provider? DeletedByProvider { get; set; }
 
