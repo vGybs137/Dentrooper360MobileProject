@@ -50,6 +50,8 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
                     break;
             }
         }
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     private void ApplyInsert(CorePushSyncContext context, CorePushTitleSyncEntity entity, Dictionary<string, Title> titlesBySyncId)
@@ -65,6 +67,8 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
 
             existingTitle.UpdatedAt = context.SyncTimestamp;
             existingTitle.UpdatedByProviderId = SyncServerScope.ServerId;
+            existingTitle.DeletedAt = null;
+            existingTitle.DeletedByProviderId = null;
 
             context.Results.AddWarning(new ResponseError
             {
@@ -138,6 +142,8 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
 
         existingTitle.UpdatedAt = context.SyncTimestamp;
         existingTitle.UpdatedByProviderId = SyncServerScope.ServerId;
+        existingTitle.DeletedAt = null;
+        existingTitle.DeletedByProviderId = null;
 
         context.Results.AddUpdated();
     }

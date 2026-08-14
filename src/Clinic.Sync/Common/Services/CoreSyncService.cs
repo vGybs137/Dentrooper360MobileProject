@@ -1,4 +1,5 @@
 using Clinic.Contracts.Common;
+using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Orchestration;
 using Clinic.Sync.Core.Push.Records;
@@ -6,9 +7,12 @@ using FluentValidation.Results;
 
 namespace Clinic.Sync.Common.Services;
 
-public sealed class CoreSyncService(ICorePushSyncOrchestrator corePushOrchestrator) : ICoreSyncService
+public sealed class CoreSyncService(
+    ICorePushSyncOrchestrator corePushOrchestrator,
+    ICorePushSyncUnitOfWork unitOfWork) : ICoreSyncService
 {
     private readonly ICorePushSyncOrchestrator _corePushOrchestrator = corePushOrchestrator;
+    private readonly ICorePushSyncUnitOfWork _unitOfWork = unitOfWork;
 
     public async Task<ServiceResponse<CorePushResponsePayload>> PushAsync(CorePushRequestPayload request, IEnumerable<ValidationFailure> validationWarnings, CancellationToken cancellationToken = default)
     {
@@ -20,13 +24,16 @@ public sealed class CoreSyncService(ICorePushSyncOrchestrator corePushOrchestrat
             CustomerId = customerId,
             BatchId = batchId,
             SyncTimestamp = DateTimeOffset.UtcNow,
+            Changes = request.Changes ?? []
         };
 
         context.Results.AddValidationWarnings(validationWarnings);
 
         try
         {
-            await _corePushOrchestrator.HandleAsync(context, cancellationToken);
+            await _unitOfWork.ExecuteInTransactionAsync(
+                ct => _corePushOrchestrator.HandleAsync(context, ct),
+                cancellationToken);
 
             var response = new CorePushResponsePayload()
             {

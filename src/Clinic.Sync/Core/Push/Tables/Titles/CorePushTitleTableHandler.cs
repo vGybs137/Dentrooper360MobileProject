@@ -8,9 +8,13 @@ using FluentValidation;
 
 namespace Clinic.Sync.Core.Push.Tables.Titles;
 
-public sealed class CorePushTitleTableHandler(IValidator<CorePushTitlePayload> validator)
+public sealed class CorePushTitleTableHandler(
+    IValidator<CorePushTitlePayload> validator,
+    ICorePushSyncTableRepository<CorePushTitleSyncEntity> repository)
     : CorePushSyncTableHandlerBase<CorePushTitlePayload, CorePushTitleSyncEntity>(validator)
 {
+    private readonly ICorePushSyncTableRepository<CorePushTitleSyncEntity> _repository = repository;
+
     public override string TableName => SyncTableNames.Titles;
 
     protected override Task ApplyCreatedAsync(CorePushSyncContext context, CorePushTitlePayload record, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
@@ -29,7 +33,7 @@ public sealed class CorePushTitleTableHandler(IValidator<CorePushTitlePayload> v
         return Task.CompletedTask;
     }
 
-    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushTitlePayload record, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushTitlePayload record, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
         var id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!);
 
@@ -45,7 +49,7 @@ public sealed class CorePushTitleTableHandler(IValidator<CorePushTitlePayload> v
         return Task.CompletedTask;
     }
 
-    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushTitlePayload record, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushTitlePayload record, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
         var id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!);
 
@@ -60,6 +64,6 @@ public sealed class CorePushTitleTableHandler(IValidator<CorePushTitlePayload> v
 
     protected override Task PersistAsync(CorePushSyncContext context, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException();
+        return _repository.ApplyAsync(context, syncEntities, cancellationToken);
     }
 }
