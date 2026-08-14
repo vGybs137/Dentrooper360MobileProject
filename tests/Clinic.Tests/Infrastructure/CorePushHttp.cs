@@ -13,9 +13,10 @@ public static class CorePushHttp
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPushAsync(
         HttpClient client,
-        string json)
+        string json,
+        CancellationToken cancellationToken = default)
     {
-        return await PostAsync(client, "/api/sync/core/push", json);
+        return await PostAsync(client, "/api/sync/core/push", json, cancellationToken);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPullAsync(
