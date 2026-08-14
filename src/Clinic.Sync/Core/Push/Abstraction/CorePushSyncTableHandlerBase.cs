@@ -197,11 +197,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>
 
             ValidationResult validationResult = await _validator.ValidateAsync(
                 operationRecord.Payload,
-                options =>
-                {
-                    options.IncludeAllRuleSets();
-                    options.IncludeRuleSets(ruleSet);
-                },
+                options => options.IncludeRuleSets(ruleSet),
                 cancellationToken);
 
             if (!validationResult.IsValid)
@@ -239,12 +235,14 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>
                     Code = "CORE_PUSH_SYNC_PAYLOAD_EMPTY",
                     Message = $"{TableName} at index {FormatLocation(operation, index)} is empty"
                 });
+
+                return default;
             }
 
             return new CorePushSyncOperationRecord<TPayload>
             {
                 Operation = operation,
-                Payload = payload!
+                Payload = payload
             };
         }
         catch (JsonException exception)

@@ -7,4 +7,7 @@
     <Project Path="src/Clinic.Infrastructure/Clinic.Infrastructure.csproj" />
     <Project Path="src/Clinic.Sync/Clinic.Sync.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Clinic.Tests/Clinic.Tests.csproj" />
+  </Folder>
 </Solution>
