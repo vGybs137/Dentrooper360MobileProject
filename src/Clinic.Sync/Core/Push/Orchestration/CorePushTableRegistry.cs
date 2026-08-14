@@ -1,5 +1,6 @@
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Push.Abstraction;
+using Clinic.Sync.Core.Push.Tables.Appointments;
 using Clinic.Sync.Core.Push.Tables.AppointmentTypes;
 using Clinic.Sync.Core.Push.Tables.BloodTypes;
 using Clinic.Sync.Core.Push.Tables.Currencies;
@@ -7,10 +8,13 @@ using Clinic.Sync.Core.Push.Tables.Genders;
 using Clinic.Sync.Core.Push.Tables.Locations;
 using Clinic.Sync.Core.Push.Tables.Patients;
 using Clinic.Sync.Core.Push.Tables.PaymentMethods;
+using Clinic.Sync.Core.Push.Tables.Payments;
 using Clinic.Sync.Core.Push.Tables.PaymentStatuses;
 using Clinic.Sync.Core.Push.Tables.PaymentTypes;
 using Clinic.Sync.Core.Push.Tables.Persons;
 using Clinic.Sync.Core.Push.Tables.Providers;
+using Clinic.Sync.Core.Push.Tables.Recalls;
+using Clinic.Sync.Core.Push.Tables.Services;
 using Clinic.Sync.Core.Push.Tables.ServiceStatuses;
 using Clinic.Sync.Core.Push.Tables.Titles;
 
@@ -111,17 +115,33 @@ public sealed class CorePushTableRegistry
             typeof(CorePushPatientTableHandler),
             typeof(ICorePushSyncTableRepository<CorePushPatientSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Appointments),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Appointments,
+            typeof(CorePushAppointmentPayload),
+            typeof(CorePushAppointmentPayloadValidator),
+            typeof(CorePushAppointmentTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushAppointmentSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Services),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Services,
+            typeof(CorePushServicePayload),
+            typeof(CorePushServicePayloadValidator),
+            typeof(CorePushServiceTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushServiceSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Payments),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Payments,
+            typeof(CorePushPaymentPayload),
+            typeof(CorePushPaymentPayloadValidator),
+            typeof(CorePushPaymentTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushPaymentSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Recalls)
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Recalls,
+            typeof(CorePushRecallPayload),
+            typeof(CorePushRecallPayloadValidator),
+            typeof(CorePushRecallTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushRecallSyncEntity>))
     ];
 
     public static IReadOnlyList<CorePushTableDefinition> OrderedTableDefinitions { get; } =
