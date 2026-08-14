@@ -11,59 +11,28 @@ namespace Clinic.Sync.Core.Push.Tables.Titles;
 public sealed class CorePushTitleTableHandler(
     IValidator<CorePushTitlePayload> validator,
     ICorePushSyncTableRepository<CorePushTitleSyncEntity> repository)
-    : CorePushSyncTableHandlerBase<CorePushTitlePayload, CorePushTitleSyncEntity>(validator)
+    : CorePushSyncTableHandlerBase<CorePushTitlePayload, CorePushTitleSyncEntity>(validator, repository)
 {
-    private readonly ICorePushSyncTableRepository<CorePushTitleSyncEntity> _repository = repository;
-
     public override string TableName => SyncTableNames.Titles;
 
-    protected override Task ApplyCreatedAsync(CorePushSyncContext context, CorePushTitlePayload record, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override CorePushTitleSyncEntity MapDelete(CorePushSyncContext context, CorePushTitlePayload record)
     {
-        var id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!);
-
-        syncEntities.Add(new CorePushTitleSyncEntity()
+        return new CorePushTitleSyncEntity
         {
-            Id = id,
-            NameEn = StringNormalizer.CapitalizeOptional(record.NameEn),
-            NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
-            NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),
-            Operation = SyncEntityOperation.Created
-        });
-
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushTitlePayload record, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        var id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!);
-
-        syncEntities.Add(new CorePushTitleSyncEntity()
-        {
-            Id = id,
-            NameEn = StringNormalizer.CapitalizeOptional(record.NameEn),
-            NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
-            NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),
-            Operation = SyncEntityOperation.Updated
-        });
-
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushTitlePayload record, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        var id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!);
-
-        syncEntities.Add(new CorePushTitleSyncEntity()
-        {
-            Id = id,
+            Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
             Operation = SyncEntityOperation.Deleted
-        });
-
-        return Task.CompletedTask;
+        };
     }
 
-    protected override Task PersistAsync(CorePushSyncContext context, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override CorePushTitleSyncEntity MapCreateOrUpdate(CorePushSyncContext context, CorePushTitlePayload record, SyncEntityOperation operation)
     {
-        return _repository.ApplyAsync(context, syncEntities, cancellationToken);
+        return new CorePushTitleSyncEntity
+        {
+            Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
+            NameEn = StringNormalizer.CapitalizeOptional(record.NameEn),
+            NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
+            NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),
+            Operation = operation
+        };
     }
 }

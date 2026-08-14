@@ -11,29 +11,15 @@ namespace Clinic.Sync.Core.Push.Tables.Payments;
 public sealed class CorePushPaymentTableHandler(
     IValidator<CorePushPaymentPayload> validator,
     ICorePushSyncTableRepository<CorePushPaymentSyncEntity> repository)
-    : CorePushSyncTableHandlerBase<CorePushPaymentPayload, CorePushPaymentSyncEntity>(validator)
+    : CorePushSyncTableHandlerBase<CorePushPaymentPayload, CorePushPaymentSyncEntity>(validator, repository)
 {
-    private readonly ICorePushSyncTableRepository<CorePushPaymentSyncEntity> _repository = repository;
-
     public override string TableName => SyncTableNames.Payments;
 
-    protected override Task ApplyCreatedAsync(CorePushSyncContext context, CorePushPaymentPayload record, List<CorePushPaymentSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Created));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushPaymentPayload record, List<CorePushPaymentSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Updated));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushPaymentPayload record, List<CorePushPaymentSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override CorePushPaymentSyncEntity MapDelete(CorePushSyncContext context, CorePushPaymentPayload record)
     {
         var coreId = StringNormalizer.Normalize(record.CoreId!);
 
-        syncEntities.Add(new CorePushPaymentSyncEntity
+        return new CorePushPaymentSyncEntity
         {
             Id = CoreSyncIdHelper.BuildId(context.CustomerId, coreId),
             CoreId = coreId,
@@ -43,17 +29,11 @@ public sealed class CorePushPaymentTableHandler(
             CurrencyId = string.Empty,
             StatusId = string.Empty,
             Operation = SyncEntityOperation.Deleted
-        });
+        };
 
-        return Task.CompletedTask;
     }
 
-    protected override Task PersistAsync(CorePushSyncContext context, List<CorePushPaymentSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        return _repository.ApplyAsync(context, syncEntities, cancellationToken);
-    }
-
-    private static CorePushPaymentSyncEntity Map(CorePushSyncContext context, CorePushPaymentPayload record, SyncEntityOperation operation)
+    protected override CorePushPaymentSyncEntity MapCreateOrUpdate(CorePushSyncContext context, CorePushPaymentPayload record, SyncEntityOperation operation)
     {
         var coreId = StringNormalizer.Normalize(record.CoreId!);
 

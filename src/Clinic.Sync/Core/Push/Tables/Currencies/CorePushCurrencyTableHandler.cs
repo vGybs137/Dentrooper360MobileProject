@@ -11,41 +11,21 @@ namespace Clinic.Sync.Core.Push.Tables.Currencies;
 public sealed class CorePushCurrencyTableHandler(
     IValidator<CorePushCurrencyPayload> validator,
     ICorePushSyncTableRepository<CorePushCurrencySyncEntity> repository)
-    : CorePushSyncTableHandlerBase<CorePushCurrencyPayload, CorePushCurrencySyncEntity>(validator)
+    : CorePushSyncTableHandlerBase<CorePushCurrencyPayload, CorePushCurrencySyncEntity>(validator, repository)
 {
-    private readonly ICorePushSyncTableRepository<CorePushCurrencySyncEntity> _repository = repository;
-
     public override string TableName => SyncTableNames.Currencies;
 
-    protected override Task ApplyCreatedAsync(CorePushSyncContext context, CorePushCurrencyPayload record, List<CorePushCurrencySyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override CorePushCurrencySyncEntity MapDelete(CorePushSyncContext context, CorePushCurrencyPayload record)
     {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Created));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushCurrencyPayload record, List<CorePushCurrencySyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Updated));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushCurrencyPayload record, List<CorePushCurrencySyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(new CorePushCurrencySyncEntity
+        return new CorePushCurrencySyncEntity
         {
             Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
             Operation = SyncEntityOperation.Deleted
-        });
+        };
 
-        return Task.CompletedTask;
     }
 
-    protected override Task PersistAsync(CorePushSyncContext context, List<CorePushCurrencySyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        return _repository.ApplyAsync(context, syncEntities, cancellationToken);
-    }
-
-    private static CorePushCurrencySyncEntity Map(CorePushSyncContext context, CorePushCurrencyPayload record, SyncEntityOperation operation)
+    protected override CorePushCurrencySyncEntity MapCreateOrUpdate(CorePushSyncContext context, CorePushCurrencyPayload record, SyncEntityOperation operation)
     {
         return new CorePushCurrencySyncEntity
         {

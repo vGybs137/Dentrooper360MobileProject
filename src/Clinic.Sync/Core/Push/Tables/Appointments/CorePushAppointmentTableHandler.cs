@@ -11,27 +11,13 @@ namespace Clinic.Sync.Core.Push.Tables.Appointments;
 public sealed class CorePushAppointmentTableHandler(
     IValidator<CorePushAppointmentPayload> validator,
     ICorePushSyncTableRepository<CorePushAppointmentSyncEntity> repository)
-    : CorePushSyncTableHandlerBase<CorePushAppointmentPayload, CorePushAppointmentSyncEntity>(validator)
+    : CorePushSyncTableHandlerBase<CorePushAppointmentPayload, CorePushAppointmentSyncEntity>(validator, repository)
 {
-    private readonly ICorePushSyncTableRepository<CorePushAppointmentSyncEntity> _repository = repository;
-
     public override string TableName => SyncTableNames.Appointments;
 
-    protected override Task ApplyCreatedAsync(CorePushSyncContext context, CorePushAppointmentPayload record, List<CorePushAppointmentSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override CorePushAppointmentSyncEntity MapDelete(CorePushSyncContext context, CorePushAppointmentPayload record)
     {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Created));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushAppointmentPayload record, List<CorePushAppointmentSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Updated));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushAppointmentPayload record, List<CorePushAppointmentSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(new CorePushAppointmentSyncEntity
+        return new CorePushAppointmentSyncEntity
         {
             Id = Guid.Parse(record.MobileId!),
             CoreId = StringNormalizer.Normalize(record.CoreId!),
@@ -39,17 +25,11 @@ public sealed class CorePushAppointmentTableHandler(
             Subject = string.Empty,
             Status = string.Empty,
             Operation = SyncEntityOperation.Deleted
-        });
+        };
 
-        return Task.CompletedTask;
     }
 
-    protected override Task PersistAsync(CorePushSyncContext context, List<CorePushAppointmentSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        return _repository.ApplyAsync(context, syncEntities, cancellationToken);
-    }
-
-    private static CorePushAppointmentSyncEntity Map(CorePushSyncContext context, CorePushAppointmentPayload record, SyncEntityOperation operation)
+    protected override CorePushAppointmentSyncEntity MapCreateOrUpdate(CorePushSyncContext context, CorePushAppointmentPayload record, SyncEntityOperation operation)
     {
         return new CorePushAppointmentSyncEntity
         {

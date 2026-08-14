@@ -9,12 +9,14 @@ using FluentValidation.Results;
 
 namespace Clinic.Sync.Core.Push.Abstraction;
 
-public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>
-    (IValidator<TPayload> validator) : ICorePushSyncTableHandler
+public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
+    IValidator<TPayload> validator,
+    ICorePushSyncTableRepository<TSyncEntity> repository) : ICorePushSyncTableHandler
     where TPayload : class, ICorePushSyncTablePayload
 {
     private readonly int FlushSize = 250;
     private readonly IValidator<TPayload> _validator = validator;
+    private readonly ICorePushSyncTableRepository<TSyncEntity> _repository = repository;
     private readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -73,8 +75,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>
                 await ApplyAsync(
                     record,
                     syncEntities,
-                    context,
-                    cancellationToken);
+                    context);
             }
             catch (OperationCanceledException)
             {
@@ -106,54 +107,26 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>
             cancellationToken);
     }
 
-    protected abstract Task ApplyCreatedAsync(
+    protected abstract TSyncEntity MapCreateOrUpdate(
         CorePushSyncContext context,
         TPayload record,
-        List<TSyncEntity> syncEntities,
-        CancellationToken cancellationToken = default);
+        SyncEntityOperation operation);
 
-    protected abstract Task ApplyUpdatedAsync(
+    protected abstract TSyncEntity MapDelete(
         CorePushSyncContext context,
-        TPayload record,
-        List<TSyncEntity> syncEntities,
-        CancellationToken cancellationToken = default);
+        TPayload record);
 
-    protected abstract Task ApplyDeletedAsync(
-        CorePushSyncContext context,
-        TPayload record,
+    private Task ApplyAsync(
+        CorePushSyncOperationRecord<TPayload> record,
         List<TSyncEntity> syncEntities,
-        CancellationToken cancellationToken = default);
-
-    protected abstract Task PersistAsync(
-        CorePushSyncContext context,
-        List<TSyncEntity> syncEntities,
-        CancellationToken cancellationToken = default);
-
-    private Task ApplyAsync(CorePushSyncOperationRecord<TPayload> record, List<TSyncEntity> syncEntities, CorePushSyncContext context, CancellationToken cancellationToken = default)
+        CorePushSyncContext context)
     {
-        return record.Operation switch
-        {
-            SyncEntityOperation.Created => ApplyCreatedAsync(
-                context,
-                record.Payload,
-                syncEntities,
-                cancellationToken),
+        TSyncEntity syncEntity = record.Operation == SyncEntityOperation.Deleted
+            ? MapDelete(context, record.Payload)
+            : MapCreateOrUpdate(context, record.Payload, record.Operation);
 
-            SyncEntityOperation.Updated => ApplyUpdatedAsync(
-                context,
-                record.Payload,
-                syncEntities,
-                cancellationToken),
-
-            SyncEntityOperation.Deleted => ApplyDeletedAsync(
-                context,
-                record.Payload,
-                syncEntities,
-                cancellationToken),
-
-            _ => throw new InvalidOperationException(
-                $"Unsupported core push operation '{record.Operation}'.")
-        };
+        syncEntities.Add(syncEntity);
+        return Task.CompletedTask;
     }
 
     private async Task PersistAndCleanAsync(CorePushSyncContext context, List<TSyncEntity> syncEntities, CancellationToken cancellationToken = default)
@@ -163,7 +136,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>
 
         List<TSyncEntity> entitiesToPersist = [.. syncEntities];
 
-        await PersistAsync(
+        await _repository.ApplyAsync(
             context,
             entitiesToPersist,
             cancellationToken);

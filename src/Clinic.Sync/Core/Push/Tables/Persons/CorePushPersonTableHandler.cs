@@ -11,42 +11,22 @@ namespace Clinic.Sync.Core.Push.Tables.Persons;
 public sealed class CorePushPersonTableHandler(
     IValidator<CorePushPersonPayload> validator,
     ICorePushSyncTableRepository<CorePushPersonSyncEntity> repository)
-    : CorePushSyncTableHandlerBase<CorePushPersonPayload, CorePushPersonSyncEntity>(validator)
+    : CorePushSyncTableHandlerBase<CorePushPersonPayload, CorePushPersonSyncEntity>(validator, repository)
 {
-    private readonly ICorePushSyncTableRepository<CorePushPersonSyncEntity> _repository = repository;
-
     public override string TableName => SyncTableNames.Persons;
 
-    protected override Task ApplyCreatedAsync(CorePushSyncContext context, CorePushPersonPayload record, List<CorePushPersonSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override CorePushPersonSyncEntity MapDelete(CorePushSyncContext context, CorePushPersonPayload record)
     {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Created));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushPersonPayload record, List<CorePushPersonSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Updated));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushPersonPayload record, List<CorePushPersonSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(new CorePushPersonSyncEntity
+        return new CorePushPersonSyncEntity
         {
             Id = Guid.Parse(record.MobileId!),
             CoreId = StringNormalizer.Normalize(record.CoreId!),
             Operation = SyncEntityOperation.Deleted
-        });
+        };
 
-        return Task.CompletedTask;
     }
 
-    protected override Task PersistAsync(CorePushSyncContext context, List<CorePushPersonSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        return _repository.ApplyAsync(context, syncEntities, cancellationToken);
-    }
-
-    private static CorePushPersonSyncEntity Map(CorePushSyncContext context, CorePushPersonPayload record, SyncEntityOperation operation)
+    protected override CorePushPersonSyncEntity MapCreateOrUpdate(CorePushSyncContext context, CorePushPersonPayload record, SyncEntityOperation operation)
     {
         return new CorePushPersonSyncEntity
         {

@@ -11,41 +11,21 @@ namespace Clinic.Sync.Core.Push.Tables.BloodTypes;
 public sealed class CorePushBloodTypeTableHandler(
     IValidator<CorePushBloodTypePayload> validator,
     ICorePushSyncTableRepository<CorePushBloodTypeSyncEntity> repository)
-    : CorePushSyncTableHandlerBase<CorePushBloodTypePayload, CorePushBloodTypeSyncEntity>(validator)
+    : CorePushSyncTableHandlerBase<CorePushBloodTypePayload, CorePushBloodTypeSyncEntity>(validator, repository)
 {
-    private readonly ICorePushSyncTableRepository<CorePushBloodTypeSyncEntity> _repository = repository;
-
     public override string TableName => SyncTableNames.BloodTypes;
 
-    protected override Task ApplyCreatedAsync(CorePushSyncContext context, CorePushBloodTypePayload record, List<CorePushBloodTypeSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override CorePushBloodTypeSyncEntity MapDelete(CorePushSyncContext context, CorePushBloodTypePayload record)
     {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Created));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushBloodTypePayload record, List<CorePushBloodTypeSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Updated));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushBloodTypePayload record, List<CorePushBloodTypeSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(new CorePushBloodTypeSyncEntity
+        return new CorePushBloodTypeSyncEntity
         {
             Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
             Operation = SyncEntityOperation.Deleted
-        });
+        };
 
-        return Task.CompletedTask;
     }
 
-    protected override Task PersistAsync(CorePushSyncContext context, List<CorePushBloodTypeSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        return _repository.ApplyAsync(context, syncEntities, cancellationToken);
-    }
-
-    private static CorePushBloodTypeSyncEntity Map(CorePushSyncContext context, CorePushBloodTypePayload record, SyncEntityOperation operation)
+    protected override CorePushBloodTypeSyncEntity MapCreateOrUpdate(CorePushSyncContext context, CorePushBloodTypePayload record, SyncEntityOperation operation)
     {
         return new CorePushBloodTypeSyncEntity
         {

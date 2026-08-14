@@ -11,41 +11,21 @@ namespace Clinic.Sync.Core.Push.Tables.PaymentMethods;
 public sealed class CorePushPaymentMethodTableHandler(
     IValidator<CorePushPaymentMethodPayload> validator,
     ICorePushSyncTableRepository<CorePushPaymentMethodSyncEntity> repository)
-    : CorePushSyncTableHandlerBase<CorePushPaymentMethodPayload, CorePushPaymentMethodSyncEntity>(validator)
+    : CorePushSyncTableHandlerBase<CorePushPaymentMethodPayload, CorePushPaymentMethodSyncEntity>(validator, repository)
 {
-    private readonly ICorePushSyncTableRepository<CorePushPaymentMethodSyncEntity> _repository = repository;
-
     public override string TableName => SyncTableNames.PaymentMethods;
 
-    protected override Task ApplyCreatedAsync(CorePushSyncContext context, CorePushPaymentMethodPayload record, List<CorePushPaymentMethodSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    protected override CorePushPaymentMethodSyncEntity MapDelete(CorePushSyncContext context, CorePushPaymentMethodPayload record)
     {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Created));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyUpdatedAsync(CorePushSyncContext context, CorePushPaymentMethodPayload record, List<CorePushPaymentMethodSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(Map(context, record, SyncEntityOperation.Updated));
-        return Task.CompletedTask;
-    }
-
-    protected override Task ApplyDeletedAsync(CorePushSyncContext context, CorePushPaymentMethodPayload record, List<CorePushPaymentMethodSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        syncEntities.Add(new CorePushPaymentMethodSyncEntity
+        return new CorePushPaymentMethodSyncEntity
         {
             Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
             Operation = SyncEntityOperation.Deleted
-        });
+        };
 
-        return Task.CompletedTask;
     }
 
-    protected override Task PersistAsync(CorePushSyncContext context, List<CorePushPaymentMethodSyncEntity> syncEntities, CancellationToken cancellationToken = default)
-    {
-        return _repository.ApplyAsync(context, syncEntities, cancellationToken);
-    }
-
-    private static CorePushPaymentMethodSyncEntity Map(CorePushSyncContext context, CorePushPaymentMethodPayload record, SyncEntityOperation operation)
+    protected override CorePushPaymentMethodSyncEntity MapCreateOrUpdate(CorePushSyncContext context, CorePushPaymentMethodPayload record, SyncEntityOperation operation)
     {
         return new CorePushPaymentMethodSyncEntity
         {
