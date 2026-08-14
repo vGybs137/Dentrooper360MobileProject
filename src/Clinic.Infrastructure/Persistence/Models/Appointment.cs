@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+
+using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class Appointment
+public partial class Appointment : IAuditableEntity
 {
     public Guid Id { get; set; }
 

@@ -2,9 +2,11 @@ using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Appointments;
 using Microsoft.EntityFrameworkCore;
 
@@ -111,12 +113,7 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
         if (appointmentsById.TryGetValue(entity.Id, out var existingAppointment))
         {
             ApplyValues(existingAppointment, entity, context, isUpdate: true);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Appointment create record with id {entity.Id} already exists, so it was updated."
-            });
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Appointment", entity.Id);
             return;
         }
 
@@ -131,12 +128,7 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
         if (!appointmentsById.TryGetValue(entity.Id, out var existingAppointment))
         {
             Appointment appointment = Create(context, entity);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Appointment update record with id {entity.Id} does not exist, so it was created."
-            });
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Appointment", entity.Id);
             _db.Add(appointment);
             appointmentsById.Add(entity.Id, appointment);
             return;
@@ -150,16 +142,11 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
     {
         if (!appointmentsById.TryGetValue(entity.Id, out var appointment))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Appointment delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Appointment", entity.Id);
             return;
         }
 
-        appointment.DeletedAt = context.SyncTimestamp;
-        appointment.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(appointment, context.SyncTimestamp);
         context.Results.AddDeleted();
     }
 
@@ -189,14 +176,10 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
         appointment.Description = entity.Description;
         appointment.StartTime = entity.StartTime;
         appointment.EndTime = entity.EndTime;
-        appointment.DeletedAt = null;
-        appointment.DeletedByProviderId = null;
-
         if (isUpdate)
-        {
-            appointment.UpdatedAt = context.SyncTimestamp;
-            appointment.UpdatedByProviderId = SyncServerScope.ServerId;
-        }
+            CorePushAudit.RestoreAndStampUpdate(appointment, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(appointment);
     }
 
     private async Task<HashSet<string>> LoadValidProviderIds(CorePushSyncContext context, string[] providerIds, CancellationToken cancellationToken)

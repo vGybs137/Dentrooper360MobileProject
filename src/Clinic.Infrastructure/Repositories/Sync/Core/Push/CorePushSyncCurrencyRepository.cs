@@ -1,11 +1,12 @@
-using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Currencies;
 using Microsoft.EntityFrameworkCore;
 
@@ -60,12 +61,7 @@ public sealed class CorePushSyncCurrencyRepository(ClinicDbContext db) : ICorePu
         if (currenciesBySyncId.TryGetValue(entity.Id, out var existingCurrency))
         {
             ApplyValues(existingCurrency, entity, context, isUpdate: true);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Currency create record with id {entity.Id} already exists, so it was updated."
-            });
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Currency", entity.Id);
             return;
         }
 
@@ -83,12 +79,7 @@ public sealed class CorePushSyncCurrencyRepository(ClinicDbContext db) : ICorePu
         if (!currenciesBySyncId.TryGetValue(entity.Id, out var existingCurrency))
         {
             Currency currency = Create(context, entity, coreId);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Currency update record with id {entity.Id} does not exist, so it was created."
-            });
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Currency", entity.Id);
             _db.Add(currency);
             currenciesBySyncId.Add(entity.Id, currency);
             return;
@@ -102,16 +93,11 @@ public sealed class CorePushSyncCurrencyRepository(ClinicDbContext db) : ICorePu
     {
         if (!currenciesBySyncId.TryGetValue(entity.Id, out var currency))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Currency delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Currency", entity.Id);
             return;
         }
 
-        currency.DeletedAt = context.SyncTimestamp;
-        currency.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(currency, context.SyncTimestamp);
         context.Results.AddDeleted();
     }
 
@@ -133,13 +119,9 @@ public sealed class CorePushSyncCurrencyRepository(ClinicDbContext db) : ICorePu
     {
         currency.Symbol = entity.Symbol!;
         currency.Decimals = entity.Decimals;
-        currency.DeletedAt = null;
-        currency.DeletedByProviderId = null;
-
         if (isUpdate)
-        {
-            currency.UpdatedAt = context.SyncTimestamp;
-            currency.UpdatedByProviderId = SyncServerScope.ServerId;
-        }
+            CorePushAudit.RestoreAndStampUpdate(currency, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(currency);
     }
 }

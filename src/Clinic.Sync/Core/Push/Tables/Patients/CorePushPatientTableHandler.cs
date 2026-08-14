@@ -48,16 +48,12 @@ public sealed class CorePushPatientTableHandler(
 
     private static CorePushPatientSyncEntity Map(CorePushSyncContext context, CorePushPatientPayload record, SyncEntityOperation operation)
     {
-        var currencyCoreId = StringNormalizer.NormalizeOptional(record.CurrencyId);
-
         return new CorePushPatientSyncEntity
         {
             Id = Guid.Parse(record.MobileId!),
             CoreId = StringNormalizer.Normalize(record.CoreId!),
             PersonId = Guid.Parse(record.PersonId!),
-            CurrencyId = currencyCoreId is null
-                ? null
-                : CoreSyncIdHelper.BuildId(context.CustomerId, currencyCoreId),
+            CurrencyId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.CurrencyId),
             IsVip = record.IsVip ?? false,
             VipStatusDate = record.VipStatusDate,
             Balance = record.Balance ?? 0,

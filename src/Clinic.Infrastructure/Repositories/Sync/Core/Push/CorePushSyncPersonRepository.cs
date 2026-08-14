@@ -2,9 +2,11 @@ using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Persons;
 using Microsoft.EntityFrameworkCore;
 
@@ -93,12 +95,7 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         if (personsById.TryGetValue(entity.Id, out var existingPerson))
         {
             ApplyValues(existingPerson, entity, context, isUpdate: true);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Person create record with id {entity.Id} already exists, so it was updated."
-            });
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Person", entity.Id);
             return;
         }
 
@@ -113,12 +110,7 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         if (!personsById.TryGetValue(entity.Id, out var existingPerson))
         {
             Person person = Create(context, entity);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Person update record with id {entity.Id} does not exist, so it was created."
-            });
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Person", entity.Id);
             _db.Add(person);
             personsById.Add(entity.Id, person);
             return;
@@ -132,16 +124,11 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
     {
         if (!personsById.TryGetValue(entity.Id, out var person))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Person delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Person", entity.Id);
             return;
         }
 
-        person.DeletedAt = context.SyncTimestamp;
-        person.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(person, context.SyncTimestamp);
         context.Results.AddDeleted();
     }
 
@@ -175,14 +162,10 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         person.EmailAddress = entity.EmailAddress;
         person.IsActive = entity.IsActive;
         person.ProfilePhoto = entity.ProfilePhoto;
-        person.DeletedAt = null;
-        person.DeletedByProviderId = null;
-
         if (isUpdate)
-        {
-            person.UpdatedAt = context.SyncTimestamp;
-            person.UpdatedByProviderId = SyncServerScope.ServerId;
-        }
+            CorePushAudit.RestoreAndStampUpdate(person, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(person);
     }
 
     private static void ClearMissingOptionalLookups(

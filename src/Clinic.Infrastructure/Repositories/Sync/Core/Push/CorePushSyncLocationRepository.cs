@@ -1,11 +1,12 @@
-using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Locations;
 using Microsoft.EntityFrameworkCore;
 
@@ -60,12 +61,7 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
         if (locationsBySyncId.TryGetValue(entity.Id, out var existingLocation))
         {
             ApplyValues(existingLocation, entity, context, isUpdate: true);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Location create record with id {entity.Id} already exists, so it was updated."
-            });
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Location", entity.Id);
             return;
         }
 
@@ -83,12 +79,7 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
         if (!locationsBySyncId.TryGetValue(entity.Id, out var existingLocation))
         {
             Location location = Create(context, entity, coreId);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Location update record with id {entity.Id} does not exist, so it was created."
-            });
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Location", entity.Id);
             _db.Add(location);
             locationsBySyncId.Add(entity.Id, location);
             return;
@@ -102,16 +93,11 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
     {
         if (!locationsBySyncId.TryGetValue(entity.Id, out var location))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Location delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Location", entity.Id);
             return;
         }
 
-        location.DeletedAt = context.SyncTimestamp;
-        location.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(location, context.SyncTimestamp);
         context.Results.AddDeleted();
     }
 
@@ -135,13 +121,9 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
         location.NameEn = entity.NameEn!;
         location.NameAr = entity.NameAr;
         location.NameFr = entity.NameFr;
-        location.DeletedAt = null;
-        location.DeletedByProviderId = null;
-
         if (isUpdate)
-        {
-            location.UpdatedAt = context.SyncTimestamp;
-            location.UpdatedByProviderId = SyncServerScope.ServerId;
-        }
+            CorePushAudit.RestoreAndStampUpdate(location, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(location);
     }
 }

@@ -2,9 +2,11 @@ using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Recalls;
 using Microsoft.EntityFrameworkCore;
 
@@ -110,12 +112,7 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
         if (recallsById.TryGetValue(entity.Id, out var existingRecall))
         {
             ApplyValues(existingRecall, entity, context, isUpdate: true);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Recall create record with id {entity.Id} already exists, so it was updated."
-            });
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Recall", entity.Id);
             return;
         }
 
@@ -130,12 +127,7 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
         if (!recallsById.TryGetValue(entity.Id, out var existingRecall))
         {
             Recall recall = Create(context, entity);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Recall update record with id {entity.Id} does not exist, so it was created."
-            });
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Recall", entity.Id);
             _db.Add(recall);
             recallsById.Add(entity.Id, recall);
             return;
@@ -149,16 +141,11 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
     {
         if (!recallsById.TryGetValue(entity.Id, out var recall))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Recall delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Recall", entity.Id);
             return;
         }
 
-        recall.DeletedAt = context.SyncTimestamp;
-        recall.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(recall, context.SyncTimestamp);
         context.Results.AddDeleted();
     }
 
@@ -191,14 +178,10 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
         recall.DueDate = entity.DueDate;
         recall.Note = entity.Note;
         recall.IsActive = entity.IsActive;
-        recall.DeletedAt = null;
-        recall.DeletedByProviderId = null;
-
         if (isUpdate)
-        {
-            recall.UpdatedAt = context.SyncTimestamp;
-            recall.UpdatedByProviderId = SyncServerScope.ServerId;
-        }
+            CorePushAudit.RestoreAndStampUpdate(recall, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(recall);
     }
 
     private static string[] DistinctIds(IEnumerable<string?> ids)

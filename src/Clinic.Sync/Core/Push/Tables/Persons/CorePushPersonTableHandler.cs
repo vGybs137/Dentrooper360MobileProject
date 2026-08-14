@@ -52,9 +52,9 @@ public sealed class CorePushPersonTableHandler(
         {
             Id = Guid.Parse(record.MobileId!),
             CoreId = StringNormalizer.Normalize(record.CoreId!),
-            GenderId = BuildOptionalLookupId(context.CustomerId, record.GenderId),
-            BloodTypeId = BuildOptionalLookupId(context.CustomerId, record.BloodTypeId),
-            TitleId = BuildOptionalLookupId(context.CustomerId, record.TitleId),
+            GenderId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.GenderId),
+            BloodTypeId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.BloodTypeId),
+            TitleId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.TitleId),
             FirstName = StringNormalizer.CapitalizeOptional(record.FirstName),
             FatherName = StringNormalizer.CapitalizeOptional(record.FatherName),
             LastName = StringNormalizer.CapitalizeOptional(record.LastName),
@@ -67,15 +67,6 @@ public sealed class CorePushPersonTableHandler(
             ProfilePhoto = DecodeProfilePhoto(record.ProfilePhoto),
             Operation = operation
         };
-    }
-
-    private static string? BuildOptionalLookupId(Guid customerId, string? coreId)
-    {
-        var normalizedCoreId = StringNormalizer.NormalizeOptional(coreId);
-
-        return normalizedCoreId is null
-            ? null
-            : CoreSyncIdHelper.BuildId(customerId, normalizedCoreId);
     }
 
     private static byte[]? DecodeProfilePhoto(string? profilePhoto)

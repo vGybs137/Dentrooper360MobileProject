@@ -1,3 +1,5 @@
+using Clinic.Application.Normalization;
+
 namespace Clinic.Sync.Common.Helpers;
 
 public static class CoreSyncIdHelper
@@ -12,6 +14,15 @@ public static class CoreSyncIdHelper
         var strCustomerId = customerId.ToString();
 
         return $"{strCustomerId}{Separator}{coreId}";
+    }
+
+    public static string? BuildOptionalId(Guid customerId, string? coreId)
+    {
+        var normalizedCoreId = StringNormalizer.NormalizeOptional(coreId);
+
+        return normalizedCoreId is null
+            ? null
+            : BuildId(customerId, normalizedCoreId);
     }
 
     public static bool TryGetCoreId(

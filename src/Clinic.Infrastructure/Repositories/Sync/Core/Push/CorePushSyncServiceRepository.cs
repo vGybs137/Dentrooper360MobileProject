@@ -2,9 +2,11 @@ using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -79,12 +81,7 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
         if (servicesById.TryGetValue(entity.Id, out var existingService))
         {
             ApplyValues(existingService, entity, context, isUpdate: true);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Service create record with id {entity.Id} already exists, so it was updated."
-            });
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Service", entity.Id);
             return;
         }
 
@@ -99,12 +96,7 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
         if (!servicesById.TryGetValue(entity.Id, out var existingService))
         {
             Service service = Create(context, entity);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Service update record with id {entity.Id} does not exist, so it was created."
-            });
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Service", entity.Id);
             _db.Add(service);
             servicesById.Add(entity.Id, service);
             return;
@@ -118,16 +110,11 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
     {
         if (!servicesById.TryGetValue(entity.Id, out var service))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Service delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Service", entity.Id);
             return;
         }
 
-        service.DeletedAt = context.SyncTimestamp;
-        service.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(service, context.SyncTimestamp);
         context.Results.AddDeleted();
     }
 
@@ -161,14 +148,10 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
         service.Color = entity.Color;
         service.PostedDate = entity.PostedDate;
         service.IsPosted = entity.IsPosted;
-        service.DeletedAt = null;
-        service.DeletedByProviderId = null;
-
         if (isUpdate)
-        {
-            service.UpdatedAt = context.SyncTimestamp;
-            service.UpdatedByProviderId = SyncServerScope.ServerId;
-        }
+            CorePushAudit.RestoreAndStampUpdate(service, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(service);
     }
 
     private static bool TryValidateRequiredForeignKeys(

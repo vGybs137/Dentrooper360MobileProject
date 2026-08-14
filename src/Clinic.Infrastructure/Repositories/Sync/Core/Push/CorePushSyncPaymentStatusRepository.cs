@@ -1,11 +1,12 @@
-using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.PaymentStatuses;
 using Microsoft.EntityFrameworkCore;
 
@@ -60,12 +61,7 @@ public sealed class CorePushSyncPaymentStatusRepository(ClinicDbContext db) : IC
         if (paymentStatusesBySyncId.TryGetValue(entity.Id, out var existingPaymentStatus))
         {
             ApplyValues(existingPaymentStatus, entity, context, isUpdate: true);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Payment status create record with id {entity.Id} already exists, so it was updated."
-            });
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Payment status", entity.Id);
             return;
         }
 
@@ -83,12 +79,7 @@ public sealed class CorePushSyncPaymentStatusRepository(ClinicDbContext db) : IC
         if (!paymentStatusesBySyncId.TryGetValue(entity.Id, out var existingPaymentStatus))
         {
             PaymentStatus paymentStatus = Create(context, entity, coreId);
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Payment status update record with id {entity.Id} does not exist, so it was created."
-            });
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Payment status", entity.Id);
             _db.Add(paymentStatus);
             paymentStatusesBySyncId.Add(entity.Id, paymentStatus);
             return;
@@ -102,16 +93,11 @@ public sealed class CorePushSyncPaymentStatusRepository(ClinicDbContext db) : IC
     {
         if (!paymentStatusesBySyncId.TryGetValue(entity.Id, out var paymentStatus))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Payment status delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Payment status", entity.Id);
             return;
         }
 
-        paymentStatus.DeletedAt = context.SyncTimestamp;
-        paymentStatus.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(paymentStatus, context.SyncTimestamp);
         context.Results.AddDeleted();
     }
 
@@ -135,13 +121,9 @@ public sealed class CorePushSyncPaymentStatusRepository(ClinicDbContext db) : IC
         paymentStatus.NameEn = entity.NameEn!;
         paymentStatus.NameAr = entity.NameAr;
         paymentStatus.NameFr = entity.NameFr;
-        paymentStatus.DeletedAt = null;
-        paymentStatus.DeletedByProviderId = null;
-
         if (isUpdate)
-        {
-            paymentStatus.UpdatedAt = context.SyncTimestamp;
-            paymentStatus.UpdatedByProviderId = SyncServerScope.ServerId;
-        }
+            CorePushAudit.RestoreAndStampUpdate(paymentStatus, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(paymentStatus);
     }
 }

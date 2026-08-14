@@ -57,8 +57,8 @@ public sealed class CorePushAppointmentTableHandler(
             CoreId = StringNormalizer.Normalize(record.CoreId!),
             ProviderId = CoreSyncIdHelper.BuildId(context.CustomerId, StringNormalizer.Normalize(record.ProviderId!)),
             PatientId = string.IsNullOrWhiteSpace(record.PatientId) ? null : Guid.Parse(record.PatientId),
-            TypeId = BuildOptionalLookupId(context.CustomerId, record.TypeId),
-            LocationId = BuildOptionalLookupId(context.CustomerId, record.LocationId),
+            TypeId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.TypeId),
+            LocationId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.LocationId),
             Subject = StringNormalizer.Capitalize(record.Subject!),
             Status = StringNormalizer.NormalizeOptional(record.Status) ?? "New",
             Description = StringNormalizer.NormalizeOptional(record.Description),
@@ -66,14 +66,5 @@ public sealed class CorePushAppointmentTableHandler(
             EndTime = record.EndTime!.Value,
             Operation = operation
         };
-    }
-
-    private static string? BuildOptionalLookupId(Guid customerId, string? coreId)
-    {
-        var normalizedCoreId = StringNormalizer.NormalizeOptional(coreId);
-
-        return normalizedCoreId is null
-            ? null
-            : CoreSyncIdHelper.BuildId(customerId, normalizedCoreId);
     }
 }

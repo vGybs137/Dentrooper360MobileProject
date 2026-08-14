@@ -1,9 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+
+using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class PaymentType
+public partial class PaymentType : IAuditableEntity
 {
     public string Id { get; set; } = null!;
 

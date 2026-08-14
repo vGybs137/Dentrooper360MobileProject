@@ -1,11 +1,12 @@
-using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Genders;
 using Microsoft.EntityFrameworkCore;
 
@@ -63,13 +64,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         {
             ApplyValues(existingGender, entity, context, isUpdate: true);
 
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Gender create record with id {entity.Id} already exists, so it was updated."
-            });
-
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Gender", entity.Id);
             return;
         }
 
@@ -88,13 +83,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         {
             Gender gender = Create(context, entity, coreId);
 
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Gender update record with id {entity.Id} does not exist, so it was created."
-            });
-
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Gender", entity.Id);
             _db.Add(gender);
             gendersBySyncId.Add(entity.Id, gender);
             return;
@@ -108,17 +97,12 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
     {
         if (!gendersBySyncId.TryGetValue(entity.Id, out var gender))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Gender delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Gender", entity.Id);
 
             return;
         }
 
-        gender.DeletedAt = context.SyncTimestamp;
-        gender.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(gender, context.SyncTimestamp);
         context.Results.AddDeleted();
     }
 
@@ -142,13 +126,9 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         gender.NameEn = entity.NameEn!;
         gender.NameAr = entity.NameAr;
         gender.NameFr = entity.NameFr;
-        gender.DeletedAt = null;
-        gender.DeletedByProviderId = null;
-
         if (isUpdate)
-        {
-            gender.UpdatedAt = context.SyncTimestamp;
-            gender.UpdatedByProviderId = SyncServerScope.ServerId;
-        }
+            CorePushAudit.RestoreAndStampUpdate(gender, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(gender);
     }
 }

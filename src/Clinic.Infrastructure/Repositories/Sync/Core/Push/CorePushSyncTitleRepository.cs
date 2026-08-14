@@ -1,13 +1,14 @@
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
+using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Titles;
 using Microsoft.EntityFrameworkCore;
-using Clinic.Contracts.Common;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -65,18 +66,9 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
             existingTitle.NameAr = entity.NameAr;
             existingTitle.NameFr = entity.NameFr;
 
-            existingTitle.UpdatedAt = context.SyncTimestamp;
-            existingTitle.UpdatedByProviderId = SyncServerScope.ServerId;
-            existingTitle.DeletedAt = null;
-            existingTitle.DeletedByProviderId = null;
+            CorePushAudit.RestoreAndStampUpdate(existingTitle, context.SyncTimestamp);
 
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_ALREADY_EXISTS",
-                Message = $"Title create record with id {entity.Id} already exists, so it was updated."
-            });
-
-            context.Results.AddUpdated();
+            CorePushUpsertResults.AlreadyExists(context, "Title", entity.Id);
 
             return;
         }
@@ -122,13 +114,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
                 CreatedByProviderId = SyncServerScope.ServerId
             };
 
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "UPDATE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Title update record with id {entity.Id} does not exist, so it was created."
-            });
-
-            context.Results.AddCreated();
+            CorePushUpsertResults.DoesNotExistCreated(context, "Title", entity.Id);
 
             _db.Add(title);
             titlesBySyncId.Add(entity.Id, title);
@@ -140,10 +126,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         existingTitle.NameAr = entity.NameAr;
         existingTitle.NameFr = entity.NameFr;
 
-        existingTitle.UpdatedAt = context.SyncTimestamp;
-        existingTitle.UpdatedByProviderId = SyncServerScope.ServerId;
-        existingTitle.DeletedAt = null;
-        existingTitle.DeletedByProviderId = null;
+        CorePushAudit.RestoreAndStampUpdate(existingTitle, context.SyncTimestamp);
 
         context.Results.AddUpdated();
     }
@@ -152,17 +135,12 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
     {
         if (!titlesBySyncId.TryGetValue(entity.Id, out var title))
         {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "DELETE_RECORD_DOES_NOT_EXISTS",
-                Message = $"Title delete record with id {entity.Id} does not exist, so it was skipped."
-            });
+            CorePushUpsertResults.DoesNotExistSkipped(context, "Title", entity.Id);
 
             return;
         }
 
-        title.DeletedAt = context.SyncTimestamp;
-        title.DeletedByProviderId = SyncServerScope.ServerId;
+        CorePushAudit.StampDelete(title, context.SyncTimestamp);
 
         context.Results.AddDeleted();
     }
