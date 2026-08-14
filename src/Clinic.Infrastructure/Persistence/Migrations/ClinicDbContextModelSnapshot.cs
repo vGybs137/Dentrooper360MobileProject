@@ -1579,6 +1579,63 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.ToTable("service_statuses", (string)null);
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.MobileSyncOutbox", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("batch_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("entity_id");
+
+                    b.Property<int>("EntityType")
+                        .HasColumnType("int")
+                        .HasColumnName("entity_type");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("error_message");
+
+                    b.Property<int>("Operation")
+                        .HasColumnType("int")
+                        .HasColumnName("operation");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("processed_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "BatchId" }, "IX_mobile_sync_outbox_batch_id");
+
+                    b.HasIndex(new[] { "CustomerId", "Status", "EntityType" }, "IX_mobile_sync_outbox_customer_status_entity_type");
+
+                    b.ToTable("mobile_sync_outbox", (string)null);
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Title", b =>
                 {
                     b.Property<string>("Id")

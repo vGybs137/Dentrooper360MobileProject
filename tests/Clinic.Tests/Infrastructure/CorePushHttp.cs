@@ -15,8 +15,30 @@ public static class CorePushHttp
         HttpClient client,
         string json)
     {
+        return await PostAsync(client, "/api/sync/core/push", json);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPullAsync(
+        HttpClient client,
+        string json)
+    {
+        return await PostAsync(client, "/api/sync/core/pull", json);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAckAsync(
+        HttpClient client,
+        string json)
+    {
+        return await PostAsync(client, "/api/sync/core/ack", json);
+    }
+
+    private static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAsync(
+        HttpClient client,
+        string url,
+        string json)
+    {
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
-        HttpResponseMessage response = await client.PostAsync("/api/sync/core/push", content);
+        HttpResponseMessage response = await client.PostAsync(url, content);
         string raw = await response.Content.ReadAsStringAsync();
         JsonDocument body = JsonDocument.Parse(string.IsNullOrWhiteSpace(raw) ? "{}" : raw);
         return (response, body);

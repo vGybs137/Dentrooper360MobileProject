@@ -1,5 +1,7 @@
 using Clinic.Contracts.Common;
 using Clinic.Sync.Common.Services;
+using Clinic.Sync.Core.Ack.Records;
+using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
 using FluentValidation;
 using FluentValidation.Results;
@@ -9,9 +11,15 @@ namespace Clinic.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class SyncController(IValidator<CorePushRequestPayload> corePushValidator, ICoreSyncService coreSyncService) : ControllerBase
+public class SyncController(
+    IValidator<CorePushRequestPayload> corePushValidator,
+    IValidator<CorePullRequestPayload> corePullValidator,
+    IValidator<CoreAckRequestPayload> coreAckValidator,
+    ICoreSyncService coreSyncService) : ControllerBase
 {
     public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
+    public readonly IValidator<CorePullRequestPayload> _corePullValidator = corePullValidator;
+    public readonly IValidator<CoreAckRequestPayload> _coreAckValidator = coreAckValidator;
     public readonly ICoreSyncService _coreSyncService = coreSyncService;
 
     [HttpGet]
@@ -21,9 +29,48 @@ public class SyncController(IValidator<CorePushRequestPayload> corePushValidator
     }
 
     [HttpPost("core/push")]
-    public async Task<ActionResult<ApiResponse<CorePushResponsePayload>>> CorePush([FromBody] CorePushRequestPayload request, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponse<CorePushResponsePayload>>> CorePush(
+        [FromBody] CorePushRequestPayload request,
+        CancellationToken cancellationToken)
     {
-        var validatorResult = await _corePushValidator.ValidateAsync(request, cancellationToken);
+        return await ExecuteAsync(
+            request,
+            _corePushValidator,
+            (payload, warnings, token) => _coreSyncService.PushAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    [HttpPost("core/pull")]
+    public async Task<ActionResult<ApiResponse<CorePullResponsePayload>>> CorePull(
+        [FromBody] CorePullRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _corePullValidator,
+            (payload, warnings, token) => _coreSyncService.PullAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    [HttpPost("core/ack")]
+    public async Task<ActionResult<ApiResponse<CoreAckResponsePayload>>> CoreAck(
+        [FromBody] CoreAckRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _coreAckValidator,
+            (payload, warnings, token) => _coreSyncService.AckAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    private async Task<ActionResult<ApiResponse<TResponse>>> ExecuteAsync<TRequest, TResponse>(
+        TRequest request,
+        IValidator<TRequest> validator,
+        Func<TRequest, IEnumerable<ValidationFailure>, CancellationToken, Task<ServiceResponse<TResponse>>> action,
+        CancellationToken cancellationToken)
+    {
+        var validatorResult = await validator.ValidateAsync(request, cancellationToken);
 
         List<ValidationFailure> errors = [.. validatorResult.Errors.Where(error => error.Severity == Severity.Error)];
         List<ValidationFailure> warnings = [.. validatorResult.Errors.Where(error => error.Severity == Severity.Warning)];
@@ -32,20 +79,20 @@ public class SyncController(IValidator<CorePushRequestPayload> corePushValidator
         {
             return StatusCode(
                 StatusCodes.Status422UnprocessableEntity,
-                ApiResponse.Fail<CorePushResponsePayload>(errors.ConvertAll(error => new ResponseError
+                ApiResponse.Fail<TResponse>(errors.ConvertAll(error => new ResponseError
                 {
                     Code = error.ErrorCode,
                     Message = error.ErrorMessage
                 })));
         }
 
-        var response = await _coreSyncService.PushAsync(request, warnings, cancellationToken);
+        var response = await action(request, warnings, cancellationToken);
 
         if (!response.Success)
         {
             return StatusCode(
                 response.StatusCode,
-                ApiResponse.Fail<CorePushResponsePayload>(response.Errors!));
+                ApiResponse.Fail<TResponse>(response.Errors!));
         }
 
         return Ok(ApiResponse.Success(response.Data));
