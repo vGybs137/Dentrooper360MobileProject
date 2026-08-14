@@ -1,12 +1,9 @@
-using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
-using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Locations;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -29,69 +26,18 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
 
         foreach (CorePushLocationSyncEntity entity in syncEntities)
         {
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, locationsBySyncId);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, locationsBySyncId);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, locationsBySyncId);
-                    break;
-            }
+            CorePushStringKeyUpsert.ApplyRequiringCoreId(
+                context,
+                entity.Operation,
+                entity.Id,
+                locationsBySyncId,
+                coreId => Create(context, entity, coreId),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                location => _db.Add(location),
+                "Location");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushLocationSyncEntity entity, Dictionary<string, Location> locationsBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (locationsBySyncId.TryGetValue(entity.Id, out var existingLocation))
-        {
-            ApplyValues(existingLocation, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Location", entity.Id);
-            return;
-        }
-
-        Location location = Create(context, entity, coreId);
-        context.Results.AddCreated();
-        _db.Add(location);
-        locationsBySyncId.Add(entity.Id, location);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushLocationSyncEntity entity, Dictionary<string, Location> locationsBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (!locationsBySyncId.TryGetValue(entity.Id, out var existingLocation))
-        {
-            Location location = Create(context, entity, coreId);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Location", entity.Id);
-            _db.Add(location);
-            locationsBySyncId.Add(entity.Id, location);
-            return;
-        }
-
-        ApplyValues(existingLocation, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushLocationSyncEntity entity, Dictionary<string, Location> locationsBySyncId)
-    {
-        if (!locationsBySyncId.TryGetValue(entity.Id, out var location))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Location", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(location, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Location Create(CorePushSyncContext context, CorePushLocationSyncEntity entity, string coreId)

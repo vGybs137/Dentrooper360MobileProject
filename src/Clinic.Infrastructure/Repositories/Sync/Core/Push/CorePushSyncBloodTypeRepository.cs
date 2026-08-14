@@ -1,12 +1,9 @@
-using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
-using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.BloodTypes;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -29,69 +26,18 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
 
         foreach (CorePushBloodTypeSyncEntity entity in syncEntities)
         {
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, bloodTypesBySyncId);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, bloodTypesBySyncId);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, bloodTypesBySyncId);
-                    break;
-            }
+            CorePushStringKeyUpsert.ApplyRequiringCoreId(
+                context,
+                entity.Operation,
+                entity.Id,
+                bloodTypesBySyncId,
+                coreId => Create(context, entity, coreId),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                bloodType => _db.Add(bloodType),
+                "Blood type");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushBloodTypeSyncEntity entity, Dictionary<string, BloodType> bloodTypesBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (bloodTypesBySyncId.TryGetValue(entity.Id, out var existingBloodType))
-        {
-            ApplyValues(existingBloodType, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Blood type", entity.Id);
-            return;
-        }
-
-        BloodType bloodType = Create(context, entity, coreId);
-        context.Results.AddCreated();
-        _db.Add(bloodType);
-        bloodTypesBySyncId.Add(entity.Id, bloodType);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushBloodTypeSyncEntity entity, Dictionary<string, BloodType> bloodTypesBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (!bloodTypesBySyncId.TryGetValue(entity.Id, out var existingBloodType))
-        {
-            BloodType bloodType = Create(context, entity, coreId);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Blood type", entity.Id);
-            _db.Add(bloodType);
-            bloodTypesBySyncId.Add(entity.Id, bloodType);
-            return;
-        }
-
-        ApplyValues(existingBloodType, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushBloodTypeSyncEntity entity, Dictionary<string, BloodType> bloodTypesBySyncId)
-    {
-        if (!bloodTypesBySyncId.TryGetValue(entity.Id, out var bloodType))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Blood type", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(bloodType, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static BloodType Create(CorePushSyncContext context, CorePushBloodTypeSyncEntity entity, string coreId)

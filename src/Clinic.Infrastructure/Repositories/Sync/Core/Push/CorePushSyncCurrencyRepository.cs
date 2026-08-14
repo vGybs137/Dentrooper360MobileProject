@@ -1,12 +1,9 @@
-using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
-using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Currencies;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -29,69 +26,18 @@ public sealed class CorePushSyncCurrencyRepository(ClinicDbContext db) : ICorePu
 
         foreach (CorePushCurrencySyncEntity entity in syncEntities)
         {
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, currenciesBySyncId);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, currenciesBySyncId);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, currenciesBySyncId);
-                    break;
-            }
+            CorePushStringKeyUpsert.ApplyRequiringCoreId(
+                context,
+                entity.Operation,
+                entity.Id,
+                currenciesBySyncId,
+                coreId => Create(context, entity, coreId),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                currency => _db.Add(currency),
+                "Currency");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushCurrencySyncEntity entity, Dictionary<string, Currency> currenciesBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (currenciesBySyncId.TryGetValue(entity.Id, out var existingCurrency))
-        {
-            ApplyValues(existingCurrency, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Currency", entity.Id);
-            return;
-        }
-
-        Currency currency = Create(context, entity, coreId);
-        context.Results.AddCreated();
-        _db.Add(currency);
-        currenciesBySyncId.Add(entity.Id, currency);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushCurrencySyncEntity entity, Dictionary<string, Currency> currenciesBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (!currenciesBySyncId.TryGetValue(entity.Id, out var existingCurrency))
-        {
-            Currency currency = Create(context, entity, coreId);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Currency", entity.Id);
-            _db.Add(currency);
-            currenciesBySyncId.Add(entity.Id, currency);
-            return;
-        }
-
-        ApplyValues(existingCurrency, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushCurrencySyncEntity entity, Dictionary<string, Currency> currenciesBySyncId)
-    {
-        if (!currenciesBySyncId.TryGetValue(entity.Id, out var currency))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Currency", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(currency, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Currency Create(CorePushSyncContext context, CorePushCurrencySyncEntity entity, string coreId)

@@ -6,7 +6,6 @@ using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Appointments;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -95,63 +94,18 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
                     $"Appointment with mobile_id '{entity.Id}' references location_id '{entity.LocationId}' that does not exist, so location_id was left empty.");
             }
 
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, appointmentsById);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, appointmentsById);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, appointmentsById);
-                    break;
-            }
+            CorePushGuidKeyUpsert.Apply(
+                context,
+                entity.Operation,
+                entity.Id,
+                appointmentsById,
+                () => Create(context, entity),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                appointment => _db.Add(appointment),
+                "Appointment");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushAppointmentSyncEntity entity, Dictionary<Guid, Appointment> appointmentsById)
-    {
-        if (appointmentsById.TryGetValue(entity.Id, out var existingAppointment))
-        {
-            ApplyValues(existingAppointment, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Appointment", entity.Id);
-            return;
-        }
-
-        Appointment appointment = Create(context, entity);
-        context.Results.AddCreated();
-        _db.Add(appointment);
-        appointmentsById.Add(entity.Id, appointment);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushAppointmentSyncEntity entity, Dictionary<Guid, Appointment> appointmentsById)
-    {
-        if (!appointmentsById.TryGetValue(entity.Id, out var existingAppointment))
-        {
-            Appointment appointment = Create(context, entity);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Appointment", entity.Id);
-            _db.Add(appointment);
-            appointmentsById.Add(entity.Id, appointment);
-            return;
-        }
-
-        ApplyValues(existingAppointment, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushAppointmentSyncEntity entity, Dictionary<Guid, Appointment> appointmentsById)
-    {
-        if (!appointmentsById.TryGetValue(entity.Id, out var appointment))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Appointment", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(appointment, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Appointment Create(CorePushSyncContext context, CorePushAppointmentSyncEntity entity)

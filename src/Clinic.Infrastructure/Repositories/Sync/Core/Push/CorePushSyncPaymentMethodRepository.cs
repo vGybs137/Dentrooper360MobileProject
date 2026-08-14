@@ -1,12 +1,9 @@
-using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
-using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.PaymentMethods;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -29,69 +26,18 @@ public sealed class CorePushSyncPaymentMethodRepository(ClinicDbContext db) : IC
 
         foreach (CorePushPaymentMethodSyncEntity entity in syncEntities)
         {
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, paymentMethodsBySyncId);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, paymentMethodsBySyncId);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, paymentMethodsBySyncId);
-                    break;
-            }
+            CorePushStringKeyUpsert.ApplyRequiringCoreId(
+                context,
+                entity.Operation,
+                entity.Id,
+                paymentMethodsBySyncId,
+                coreId => Create(context, entity, coreId),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                paymentMethod => _db.Add(paymentMethod),
+                "Payment method");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushPaymentMethodSyncEntity entity, Dictionary<string, PaymentMethod> paymentMethodsBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (paymentMethodsBySyncId.TryGetValue(entity.Id, out var existingPaymentMethod))
-        {
-            ApplyValues(existingPaymentMethod, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Payment method", entity.Id);
-            return;
-        }
-
-        PaymentMethod paymentMethod = Create(context, entity, coreId);
-        context.Results.AddCreated();
-        _db.Add(paymentMethod);
-        paymentMethodsBySyncId.Add(entity.Id, paymentMethod);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushPaymentMethodSyncEntity entity, Dictionary<string, PaymentMethod> paymentMethodsBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (!paymentMethodsBySyncId.TryGetValue(entity.Id, out var existingPaymentMethod))
-        {
-            PaymentMethod paymentMethod = Create(context, entity, coreId);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Payment method", entity.Id);
-            _db.Add(paymentMethod);
-            paymentMethodsBySyncId.Add(entity.Id, paymentMethod);
-            return;
-        }
-
-        ApplyValues(existingPaymentMethod, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushPaymentMethodSyncEntity entity, Dictionary<string, PaymentMethod> paymentMethodsBySyncId)
-    {
-        if (!paymentMethodsBySyncId.TryGetValue(entity.Id, out var paymentMethod))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Payment method", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(paymentMethod, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static PaymentMethod Create(CorePushSyncContext context, CorePushPaymentMethodSyncEntity entity, string coreId)

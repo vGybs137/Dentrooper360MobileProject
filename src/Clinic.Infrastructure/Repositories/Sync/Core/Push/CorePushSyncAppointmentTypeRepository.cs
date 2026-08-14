@@ -1,12 +1,9 @@
-using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
-using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.AppointmentTypes;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -29,69 +26,18 @@ public sealed class CorePushSyncAppointmentTypeRepository(ClinicDbContext db) : 
 
         foreach (CorePushAppointmentTypeSyncEntity entity in syncEntities)
         {
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, appointmentTypesBySyncId);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, appointmentTypesBySyncId);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, appointmentTypesBySyncId);
-                    break;
-            }
+            CorePushStringKeyUpsert.ApplyRequiringCoreId(
+                context,
+                entity.Operation,
+                entity.Id,
+                appointmentTypesBySyncId,
+                coreId => Create(context, entity, coreId),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                appointmentType => _db.Add(appointmentType),
+                "Appointment type");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushAppointmentTypeSyncEntity entity, Dictionary<string, AppointmentType> appointmentTypesBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (appointmentTypesBySyncId.TryGetValue(entity.Id, out var existingAppointmentType))
-        {
-            ApplyValues(existingAppointmentType, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Appointment type", entity.Id);
-            return;
-        }
-
-        AppointmentType appointmentType = Create(context, entity, coreId);
-        context.Results.AddCreated();
-        _db.Add(appointmentType);
-        appointmentTypesBySyncId.Add(entity.Id, appointmentType);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushAppointmentTypeSyncEntity entity, Dictionary<string, AppointmentType> appointmentTypesBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (!appointmentTypesBySyncId.TryGetValue(entity.Id, out var existingAppointmentType))
-        {
-            AppointmentType appointmentType = Create(context, entity, coreId);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Appointment type", entity.Id);
-            _db.Add(appointmentType);
-            appointmentTypesBySyncId.Add(entity.Id, appointmentType);
-            return;
-        }
-
-        ApplyValues(existingAppointmentType, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushAppointmentTypeSyncEntity entity, Dictionary<string, AppointmentType> appointmentTypesBySyncId)
-    {
-        if (!appointmentTypesBySyncId.TryGetValue(entity.Id, out var appointmentType))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Appointment type", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(appointmentType, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static AppointmentType Create(CorePushSyncContext context, CorePushAppointmentTypeSyncEntity entity, string coreId)

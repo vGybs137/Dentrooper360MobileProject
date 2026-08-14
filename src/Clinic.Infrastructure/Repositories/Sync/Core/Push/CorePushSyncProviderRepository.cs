@@ -6,7 +6,6 @@ using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Providers;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -51,63 +50,18 @@ public sealed class CorePushSyncProviderRepository(ClinicDbContext db) : ICorePu
                 continue;
             }
 
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, providersById);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, providersById);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, providersById);
-                    break;
-            }
+            CorePushStringKeyUpsert.Apply(
+                context,
+                entity.Operation,
+                entity.Id,
+                providersById,
+                () => Create(context, entity),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                provider => _db.Add(provider),
+                "Provider");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushProviderSyncEntity entity, Dictionary<string, Provider> providersById)
-    {
-        if (providersById.TryGetValue(entity.Id, out var existingProvider))
-        {
-            ApplyValues(existingProvider, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Provider", entity.Id);
-            return;
-        }
-
-        Provider provider = Create(context, entity);
-        context.Results.AddCreated();
-        _db.Add(provider);
-        providersById.Add(entity.Id, provider);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushProviderSyncEntity entity, Dictionary<string, Provider> providersById)
-    {
-        if (!providersById.TryGetValue(entity.Id, out var existingProvider))
-        {
-            Provider provider = Create(context, entity);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Provider", entity.Id);
-            _db.Add(provider);
-            providersById.Add(entity.Id, provider);
-            return;
-        }
-
-        ApplyValues(existingProvider, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushProviderSyncEntity entity, Dictionary<string, Provider> providersById)
-    {
-        if (!providersById.TryGetValue(entity.Id, out var provider))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Provider", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(provider, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Provider Create(CorePushSyncContext context, CorePushProviderSyncEntity entity)

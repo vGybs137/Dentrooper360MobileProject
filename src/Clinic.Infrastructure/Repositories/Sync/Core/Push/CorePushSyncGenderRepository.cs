@@ -1,12 +1,9 @@
-using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
-using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Genders;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -29,74 +26,18 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
 
         foreach (CorePushGenderSyncEntity entity in syncEntities)
         {
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, gendersBySyncId);
-                    break;
-
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, gendersBySyncId);
-                    break;
-
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, gendersBySyncId);
-                    break;
-            }
+            CorePushStringKeyUpsert.ApplyRequiringCoreId(
+                context,
+                entity.Operation,
+                entity.Id,
+                gendersBySyncId,
+                coreId => Create(context, entity, coreId),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                gender => _db.Add(gender),
+                "Gender");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushGenderSyncEntity entity, Dictionary<string, Gender> gendersBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (gendersBySyncId.TryGetValue(entity.Id, out var existingGender))
-        {
-            ApplyValues(existingGender, entity, context, isUpdate: true);
-
-            CorePushUpsertResults.AlreadyExists(context, "Gender", entity.Id);
-            return;
-        }
-
-        Gender gender = Create(context, entity, coreId);
-        context.Results.AddCreated();
-        _db.Add(gender);
-        gendersBySyncId.Add(entity.Id, gender);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushGenderSyncEntity entity, Dictionary<string, Gender> gendersBySyncId)
-    {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (!gendersBySyncId.TryGetValue(entity.Id, out var existingGender))
-        {
-            Gender gender = Create(context, entity, coreId);
-
-            CorePushUpsertResults.DoesNotExistCreated(context, "Gender", entity.Id);
-            _db.Add(gender);
-            gendersBySyncId.Add(entity.Id, gender);
-            return;
-        }
-
-        ApplyValues(existingGender, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushGenderSyncEntity entity, Dictionary<string, Gender> gendersBySyncId)
-    {
-        if (!gendersBySyncId.TryGetValue(entity.Id, out var gender))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Gender", entity.Id);
-
-            return;
-        }
-
-        CorePushAudit.StampDelete(gender, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Gender Create(CorePushSyncContext context, CorePushGenderSyncEntity entity, string coreId)

@@ -6,7 +6,6 @@ using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Patients;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -66,63 +65,18 @@ public sealed class CorePushSyncPatientRepository(ClinicDbContext db) : ICorePus
                     $"Patient with mobile_id '{entity.Id}' references currency_id '{entity.CurrencyId}' that does not exist, so currency_id was left empty.");
             }
 
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, patientsById);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, patientsById);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, patientsById);
-                    break;
-            }
+            CorePushGuidKeyUpsert.Apply(
+                context,
+                entity.Operation,
+                entity.Id,
+                patientsById,
+                () => Create(context, entity),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                patient => _db.Add(patient),
+                "Patient");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushPatientSyncEntity entity, Dictionary<Guid, Patient> patientsById)
-    {
-        if (patientsById.TryGetValue(entity.Id, out var existingPatient))
-        {
-            ApplyValues(existingPatient, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Patient", entity.Id);
-            return;
-        }
-
-        Patient patient = Create(context, entity);
-        context.Results.AddCreated();
-        _db.Add(patient);
-        patientsById.Add(entity.Id, patient);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushPatientSyncEntity entity, Dictionary<Guid, Patient> patientsById)
-    {
-        if (!patientsById.TryGetValue(entity.Id, out var existingPatient))
-        {
-            Patient patient = Create(context, entity);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Patient", entity.Id);
-            _db.Add(patient);
-            patientsById.Add(entity.Id, patient);
-            return;
-        }
-
-        ApplyValues(existingPatient, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushPatientSyncEntity entity, Dictionary<Guid, Patient> patientsById)
-    {
-        if (!patientsById.TryGetValue(entity.Id, out var patient))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Patient", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(patient, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Patient Create(CorePushSyncContext context, CorePushPatientSyncEntity entity)

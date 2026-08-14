@@ -6,7 +6,6 @@ using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Recalls;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -72,63 +71,18 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
                 }
             }
 
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, recallsById);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, recallsById);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, recallsById);
-                    break;
-            }
+            CorePushStringKeyUpsert.Apply(
+                context,
+                entity.Operation,
+                entity.Id,
+                recallsById,
+                () => Create(context, entity),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                recall => _db.Add(recall),
+                "Recall");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushRecallSyncEntity entity, Dictionary<string, Recall> recallsById)
-    {
-        if (recallsById.TryGetValue(entity.Id, out var existingRecall))
-        {
-            ApplyValues(existingRecall, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Recall", entity.Id);
-            return;
-        }
-
-        Recall recall = Create(context, entity);
-        context.Results.AddCreated();
-        _db.Add(recall);
-        recallsById.Add(entity.Id, recall);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushRecallSyncEntity entity, Dictionary<string, Recall> recallsById)
-    {
-        if (!recallsById.TryGetValue(entity.Id, out var existingRecall))
-        {
-            Recall recall = Create(context, entity);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Recall", entity.Id);
-            _db.Add(recall);
-            recallsById.Add(entity.Id, recall);
-            return;
-        }
-
-        ApplyValues(existingRecall, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushRecallSyncEntity entity, Dictionary<string, Recall> recallsById)
-    {
-        if (!recallsById.TryGetValue(entity.Id, out var recall))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Recall", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(recall, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Recall Create(CorePushSyncContext context, CorePushRecallSyncEntity entity)

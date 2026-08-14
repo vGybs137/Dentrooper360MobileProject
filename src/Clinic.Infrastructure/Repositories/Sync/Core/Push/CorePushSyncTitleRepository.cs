@@ -1,12 +1,9 @@
-using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
-using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Titles;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -29,112 +26,43 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
 
         foreach (CorePushTitleSyncEntity entity in syncEntities)
         {
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, titlesBySyncId);
-                    break;
-
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, titlesBySyncId);
-                    break;
-
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, titlesBySyncId);
-                    break;
-            }
+            CorePushStringKeyUpsert.ApplyRequiringCoreId(
+                context,
+                entity.Operation,
+                entity.Id,
+                titlesBySyncId,
+                coreId => Create(context, entity, coreId),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                title => _db.Add(title),
+                "Title");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    private void ApplyInsert(CorePushSyncContext context, CorePushTitleSyncEntity entity, Dictionary<string, Title> titlesBySyncId)
+    private static Title Create(CorePushSyncContext context, CorePushTitleSyncEntity entity, string coreId)
     {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (titlesBySyncId.TryGetValue(entity.Id, out var existingTitle))
-        {
-            existingTitle.NameEn = entity.NameEn!;
-            existingTitle.NameAr = entity.NameAr;
-            existingTitle.NameFr = entity.NameFr;
-
-            CorePushAudit.RestoreAndStampUpdate(existingTitle, context.SyncTimestamp);
-
-            CorePushUpsertResults.AlreadyExists(context, "Title", entity.Id);
-
-            return;
-        }
-
-        Title title = new()
+        return new Title
         {
             Id = entity.Id,
             CustomerId = context.CustomerId,
             CoreId = coreId,
-
             NameEn = entity.NameEn!,
             NameAr = entity.NameAr,
             NameFr = entity.NameFr,
-
             CreatedAt = context.SyncTimestamp,
             CreatedByProviderId = SyncServerScope.ServerId
         };
-
-        context.Results.AddCreated();
-
-        _db.Add(title);
-        titlesBySyncId.Add(entity.Id, title);
     }
 
-    private void ApplyUpdate(CorePushSyncContext context, CorePushTitleSyncEntity entity, Dictionary<string, Title> titlesBySyncId)
+    private static void ApplyValues(Title title, CorePushTitleSyncEntity entity, CorePushSyncContext context, bool isUpdate)
     {
-        if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string coreId))
-            return;
-
-        if (!titlesBySyncId.TryGetValue(entity.Id, out var existingTitle))
-        {
-            Title title = new()
-            {
-                Id = entity.Id,
-                CustomerId = context.CustomerId,
-                CoreId = coreId,
-
-                NameEn = entity.NameEn!,
-                NameAr = entity.NameAr,
-                NameFr = entity.NameFr,
-
-                CreatedAt = context.SyncTimestamp,
-                CreatedByProviderId = SyncServerScope.ServerId
-            };
-
-            CorePushUpsertResults.DoesNotExistCreated(context, "Title", entity.Id);
-
-            _db.Add(title);
-            titlesBySyncId.Add(entity.Id, title);
-
-            return;
-        }
-
-        existingTitle.NameEn = entity.NameEn!;
-        existingTitle.NameAr = entity.NameAr;
-        existingTitle.NameFr = entity.NameFr;
-
-        CorePushAudit.RestoreAndStampUpdate(existingTitle, context.SyncTimestamp);
-
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushTitleSyncEntity entity, Dictionary<string, Title> titlesBySyncId)
-    {
-        if (!titlesBySyncId.TryGetValue(entity.Id, out var title))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Title", entity.Id);
-
-            return;
-        }
-
-        CorePushAudit.StampDelete(title, context.SyncTimestamp);
-
-        context.Results.AddDeleted();
+        title.NameEn = entity.NameEn!;
+        title.NameAr = entity.NameAr;
+        title.NameFr = entity.NameFr;
+        if (isUpdate)
+            CorePushAudit.RestoreAndStampUpdate(title, context.SyncTimestamp);
+        else
+            CorePushAudit.ClearSoftDelete(title);
     }
 }

@@ -6,7 +6,6 @@ using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Services;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -64,63 +63,18 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
                 continue;
             }
 
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, servicesById);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, servicesById);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, servicesById);
-                    break;
-            }
+            CorePushStringKeyUpsert.Apply(
+                context,
+                entity.Operation,
+                entity.Id,
+                servicesById,
+                () => Create(context, entity),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                service => _db.Add(service),
+                "Service");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushServiceSyncEntity entity, Dictionary<string, Service> servicesById)
-    {
-        if (servicesById.TryGetValue(entity.Id, out var existingService))
-        {
-            ApplyValues(existingService, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Service", entity.Id);
-            return;
-        }
-
-        Service service = Create(context, entity);
-        context.Results.AddCreated();
-        _db.Add(service);
-        servicesById.Add(entity.Id, service);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushServiceSyncEntity entity, Dictionary<string, Service> servicesById)
-    {
-        if (!servicesById.TryGetValue(entity.Id, out var existingService))
-        {
-            Service service = Create(context, entity);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Service", entity.Id);
-            _db.Add(service);
-            servicesById.Add(entity.Id, service);
-            return;
-        }
-
-        ApplyValues(existingService, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushServiceSyncEntity entity, Dictionary<string, Service> servicesById)
-    {
-        if (!servicesById.TryGetValue(entity.Id, out var service))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Service", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(service, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Service Create(CorePushSyncContext context, CorePushServiceSyncEntity entity)

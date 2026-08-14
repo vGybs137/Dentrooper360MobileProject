@@ -5,7 +5,6 @@ using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
-using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Persons;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -53,63 +52,18 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
                 ClearMissingOptionalLookups(context, entity, validGenderIds, validBloodTypeIds, validTitleIds);
             }
 
-            switch (entity.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    ApplyInsert(context, entity, personsById);
-                    break;
-                case SyncEntityOperation.Updated:
-                    ApplyUpdate(context, entity, personsById);
-                    break;
-                case SyncEntityOperation.Deleted:
-                    ApplyDelete(context, entity, personsById);
-                    break;
-            }
+            CorePushGuidKeyUpsert.Apply(
+                context,
+                entity.Operation,
+                entity.Id,
+                personsById,
+                () => Create(context, entity),
+                existing => ApplyValues(existing, entity, context, isUpdate: true),
+                person => _db.Add(person),
+                "Person");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    private void ApplyInsert(CorePushSyncContext context, CorePushPersonSyncEntity entity, Dictionary<Guid, Person> personsById)
-    {
-        if (personsById.TryGetValue(entity.Id, out var existingPerson))
-        {
-            ApplyValues(existingPerson, entity, context, isUpdate: true);
-            CorePushUpsertResults.AlreadyExists(context, "Person", entity.Id);
-            return;
-        }
-
-        Person person = Create(context, entity);
-        context.Results.AddCreated();
-        _db.Add(person);
-        personsById.Add(entity.Id, person);
-    }
-
-    private void ApplyUpdate(CorePushSyncContext context, CorePushPersonSyncEntity entity, Dictionary<Guid, Person> personsById)
-    {
-        if (!personsById.TryGetValue(entity.Id, out var existingPerson))
-        {
-            Person person = Create(context, entity);
-            CorePushUpsertResults.DoesNotExistCreated(context, "Person", entity.Id);
-            _db.Add(person);
-            personsById.Add(entity.Id, person);
-            return;
-        }
-
-        ApplyValues(existingPerson, entity, context, isUpdate: true);
-        context.Results.AddUpdated();
-    }
-
-    private static void ApplyDelete(CorePushSyncContext context, CorePushPersonSyncEntity entity, Dictionary<Guid, Person> personsById)
-    {
-        if (!personsById.TryGetValue(entity.Id, out var person))
-        {
-            CorePushUpsertResults.DoesNotExistSkipped(context, "Person", entity.Id);
-            return;
-        }
-
-        CorePushAudit.StampDelete(person, context.SyncTimestamp);
-        context.Results.AddDeleted();
     }
 
     private static Person Create(CorePushSyncContext context, CorePushPersonSyncEntity entity)
