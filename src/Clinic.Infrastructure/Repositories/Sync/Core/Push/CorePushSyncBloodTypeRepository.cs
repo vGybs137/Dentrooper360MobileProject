@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.BloodTypes;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,18 +20,12 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
         if (syncEntities.Count == 0)
             return;
 
-        string[] syncIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var bloodTypesBySyncId = await _db.BloodTypes
-            .Where(bloodType =>
-                bloodType.CustomerId == context.CustomerId &&
-                syncIds.Contains(bloodType.Id))
-            .ToDictionaryAsync(
-                bloodType => bloodType.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var bloodTypesBySyncId = await CorePushLookups.LoadByStringId(
+            _db.BloodTypes,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
 
         foreach (CorePushBloodTypeSyncEntity entity in syncEntities)
         {

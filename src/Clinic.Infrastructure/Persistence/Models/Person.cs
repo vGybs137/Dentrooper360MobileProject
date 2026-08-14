@@ -5,7 +5,7 @@ using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class Person : IAuditableEntity
+public partial class Person : IAuditableEntity, IGuidKeyedEntity
 {
     public Guid Id { get; set; }
 

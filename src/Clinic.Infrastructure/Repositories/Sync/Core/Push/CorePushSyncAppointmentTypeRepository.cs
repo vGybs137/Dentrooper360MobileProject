@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.AppointmentTypes;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,18 +20,12 @@ public sealed class CorePushSyncAppointmentTypeRepository(ClinicDbContext db) : 
         if (syncEntities.Count == 0)
             return;
 
-        string[] syncIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var appointmentTypesBySyncId = await _db.AppointmentTypes
-            .Where(appointmentType =>
-                appointmentType.CustomerId == context.CustomerId &&
-                syncIds.Contains(appointmentType.Id))
-            .ToDictionaryAsync(
-                appointmentType => appointmentType.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var appointmentTypesBySyncId = await CorePushLookups.LoadByStringId(
+            _db.AppointmentTypes,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
 
         foreach (CorePushAppointmentTypeSyncEntity entity in syncEntities)
         {

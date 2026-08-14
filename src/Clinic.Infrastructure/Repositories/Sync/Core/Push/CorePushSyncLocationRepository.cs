@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Locations;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,18 +20,12 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
         if (syncEntities.Count == 0)
             return;
 
-        string[] syncIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var locationsBySyncId = await _db.Locations
-            .Where(location =>
-                location.CustomerId == context.CustomerId &&
-                syncIds.Contains(location.Id))
-            .ToDictionaryAsync(
-                location => location.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var locationsBySyncId = await CorePushLookups.LoadByStringId(
+            _db.Locations,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
 
         foreach (CorePushLocationSyncEntity entity in syncEntities)
         {

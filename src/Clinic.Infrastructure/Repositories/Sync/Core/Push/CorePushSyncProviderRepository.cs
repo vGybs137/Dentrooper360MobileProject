@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Providers;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,34 +20,23 @@ public sealed class CorePushSyncProviderRepository(ClinicDbContext db) : ICorePu
         if (syncEntities.Count == 0)
             return;
 
-        string[] providerIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
+        string[] providerIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        Guid[] personIds = CorePushLookups.DistinctIds(
+            syncEntities
+                .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
+                .Select(entity => entity.PersonId));
 
-        Guid[] personIds = [.. syncEntities
-            .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
-            .Select(entity => entity.PersonId)
-            .Distinct()];
+        var providersById = await CorePushLookups.LoadByStringId(
+            _db.Providers,
+            context.CustomerId,
+            providerIds,
+            cancellationToken);
 
-        var providersById = await _db.Providers
-            .Where(provider =>
-                provider.CustomerId == context.CustomerId &&
-                providerIds.Contains(provider.Id))
-            .ToDictionaryAsync(
-                provider => provider.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
-
-        HashSet<Guid> validPersonIds = personIds.Length == 0
-            ? []
-            : (await _db.Persons
-                .Where(person =>
-                    person.CustomerId == context.CustomerId &&
-                    person.DeletedAt == null &&
-                    personIds.Contains(person.Id))
-                .Select(person => person.Id)
-                .ToListAsync(cancellationToken))
-                .ToHashSet();
+        HashSet<Guid> validPersonIds = await CorePushLookups.LoadValidGuidIds(
+            _db.Persons,
+            context.CustomerId,
+            personIds,
+            cancellationToken);
 
         foreach (CorePushProviderSyncEntity entity in syncEntities)
         {

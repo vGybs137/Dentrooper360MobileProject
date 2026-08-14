@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Titles;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,18 +20,12 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         if (syncEntities.Count == 0)
             return;
 
-        string[] syncIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var titlesBySyncId = await _db.Titles
-            .Where(title =>
-                title.CustomerId == context.CustomerId &&
-                syncIds.Contains(title.Id))
-            .ToDictionaryAsync(
-                title => title.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var titlesBySyncId = await CorePushLookups.LoadByStringId(
+            _db.Titles,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
 
         foreach (CorePushTitleSyncEntity entity in syncEntities)
         {

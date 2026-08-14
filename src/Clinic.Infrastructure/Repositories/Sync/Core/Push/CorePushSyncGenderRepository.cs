@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Genders;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,18 +20,12 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         if (syncEntities.Count == 0)
             return;
 
-        string[] syncIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var gendersBySyncId = await _db.Genders
-            .Where(gender =>
-                gender.CustomerId == context.CustomerId &&
-                syncIds.Contains(gender.Id))
-            .ToDictionaryAsync(
-                gender => gender.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var gendersBySyncId = await CorePushLookups.LoadByStringId(
+            _db.Genders,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
 
         foreach (CorePushGenderSyncEntity entity in syncEntities)
         {

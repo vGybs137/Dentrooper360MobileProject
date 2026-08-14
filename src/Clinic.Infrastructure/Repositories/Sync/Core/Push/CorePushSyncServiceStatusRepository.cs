@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.ServiceStatuses;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,18 +20,12 @@ public sealed class CorePushSyncServiceStatusRepository(ClinicDbContext db) : IC
         if (syncEntities.Count == 0)
             return;
 
-        string[] syncIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var serviceStatusesBySyncId = await _db.ServiceStatuses
-            .Where(serviceStatus =>
-                serviceStatus.CustomerId == context.CustomerId &&
-                syncIds.Contains(serviceStatus.Id))
-            .ToDictionaryAsync(
-                serviceStatus => serviceStatus.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var serviceStatusesBySyncId = await CorePushLookups.LoadByStringId(
+            _db.ServiceStatuses,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
 
         foreach (CorePushServiceStatusSyncEntity entity in syncEntities)
         {

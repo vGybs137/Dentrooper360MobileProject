@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Services;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,35 +20,41 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
         if (syncEntities.Count == 0)
             return;
 
-        string[] serviceIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
+        string[] serviceIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        string[] providerIds = CorePushLookups.DistinctIds(
+            syncEntities
+                .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
+                .Select(entity => entity.ProviderId));
+        Guid[] patientIds = CorePushLookups.DistinctIds(
+            syncEntities
+                .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
+                .Select(entity => entity.PatientId));
+        string[] statusIds = CorePushLookups.DistinctIds(
+            syncEntities
+                .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
+                .Select(entity => entity.StatusId));
 
-        string[] providerIds = DistinctIds(syncEntities
-            .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
-            .Select(entity => entity.ProviderId));
+        var servicesById = await CorePushLookups.LoadByStringId(
+            _db.Services,
+            context.CustomerId,
+            serviceIds,
+            cancellationToken);
 
-        Guid[] patientIds = [.. syncEntities
-            .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
-            .Select(entity => entity.PatientId)
-            .Distinct()];
-
-        string[] statusIds = DistinctIds(syncEntities
-            .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
-            .Select(entity => entity.StatusId));
-
-        var servicesById = await _db.Services
-            .Where(service =>
-                service.CustomerId == context.CustomerId &&
-                serviceIds.Contains(service.Id))
-            .ToDictionaryAsync(
-                service => service.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
-
-        HashSet<string> validProviderIds = await LoadValidProviderIds(context, providerIds, cancellationToken);
-        HashSet<Guid> validPatientIds = await LoadValidPatientIds(context, patientIds, cancellationToken);
-        HashSet<string> validStatusIds = await LoadValidStatusIds(context, statusIds, cancellationToken);
+        HashSet<string> validProviderIds = await CorePushLookups.LoadValidStringIds(
+            _db.Providers,
+            context.CustomerId,
+            providerIds,
+            cancellationToken);
+        HashSet<Guid> validPatientIds = await CorePushLookups.LoadValidGuidIds(
+            _db.Patients,
+            context.CustomerId,
+            patientIds,
+            cancellationToken);
+        HashSet<string> validStatusIds = await CorePushLookups.LoadValidStringIds(
+            _db.ServiceStatuses,
+            context.CustomerId,
+            statusIds,
+            cancellationToken);
 
         foreach (CorePushServiceSyncEntity entity in syncEntities)
         {
@@ -192,58 +197,5 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
         }
 
         return true;
-    }
-
-    private async Task<HashSet<string>> LoadValidProviderIds(CorePushSyncContext context, string[] providerIds, CancellationToken cancellationToken)
-    {
-        if (providerIds.Length == 0)
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        return (await _db.Providers
-            .Where(provider =>
-                provider.CustomerId == context.CustomerId &&
-                provider.DeletedAt == null &&
-                providerIds.Contains(provider.Id))
-            .Select(provider => provider.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private async Task<HashSet<Guid>> LoadValidPatientIds(CorePushSyncContext context, Guid[] patientIds, CancellationToken cancellationToken)
-    {
-        if (patientIds.Length == 0)
-            return [];
-
-        return (await _db.Patients
-            .Where(patient =>
-                patient.CustomerId == context.CustomerId &&
-                patient.DeletedAt == null &&
-                patientIds.Contains(patient.Id))
-            .Select(patient => patient.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet();
-    }
-
-    private async Task<HashSet<string>> LoadValidStatusIds(CorePushSyncContext context, string[] statusIds, CancellationToken cancellationToken)
-    {
-        if (statusIds.Length == 0)
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        return (await _db.ServiceStatuses
-            .Where(status =>
-                status.CustomerId == context.CustomerId &&
-                status.DeletedAt == null &&
-                statusIds.Contains(status.Id))
-            .Select(status => status.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private static string[] DistinctIds(IEnumerable<string?> ids)
-    {
-        return [.. ids
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Select(id => id!)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 }

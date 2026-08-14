@@ -5,7 +5,7 @@ using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class PaymentType : IAuditableEntity
+public partial class PaymentType : IAuditableEntity, IStringKeyedEntity
 {
     public string Id { get; set; } = null!;
 

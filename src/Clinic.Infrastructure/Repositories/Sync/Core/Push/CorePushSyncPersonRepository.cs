@@ -1,4 +1,3 @@
-using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
@@ -8,7 +7,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Persons;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,50 +19,32 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         if (syncEntities.Count == 0)
             return;
 
-        Guid[] personIds = [.. syncEntities.Select(entity => entity.Id).Distinct()];
+        Guid[] personIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var personsById = await CorePushLookups.LoadByGuidId(
+            _db.Persons,
+            context.CustomerId,
+            personIds,
+            cancellationToken);
 
-        var personsById = await _db.Persons
-            .Where(person =>
-                person.CustomerId == context.CustomerId &&
-                personIds.Contains(person.Id))
-            .ToDictionaryAsync(person => person.Id, cancellationToken);
+        string[] genderIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.GenderId));
+        string[] bloodTypeIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.BloodTypeId));
+        string[] titleIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.TitleId));
 
-        string[] genderIds = DistinctIds(syncEntities.Select(entity => entity.GenderId));
-        string[] bloodTypeIds = DistinctIds(syncEntities.Select(entity => entity.BloodTypeId));
-        string[] titleIds = DistinctIds(syncEntities.Select(entity => entity.TitleId));
-
-        HashSet<string> validGenderIds = genderIds.Length == 0
-            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            : (await _db.Genders
-                .Where(gender =>
-                    gender.CustomerId == context.CustomerId &&
-                    gender.DeletedAt == null &&
-                    genderIds.Contains(gender.Id))
-                .Select(gender => gender.Id)
-                .ToListAsync(cancellationToken))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        HashSet<string> validBloodTypeIds = bloodTypeIds.Length == 0
-            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            : (await _db.BloodTypes
-                .Where(bloodType =>
-                    bloodType.CustomerId == context.CustomerId &&
-                    bloodType.DeletedAt == null &&
-                    bloodTypeIds.Contains(bloodType.Id))
-                .Select(bloodType => bloodType.Id)
-                .ToListAsync(cancellationToken))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        HashSet<string> validTitleIds = titleIds.Length == 0
-            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            : (await _db.Titles
-                .Where(title =>
-                    title.CustomerId == context.CustomerId &&
-                    title.DeletedAt == null &&
-                    titleIds.Contains(title.Id))
-                .Select(title => title.Id)
-                .ToListAsync(cancellationToken))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> validGenderIds = await CorePushLookups.LoadValidStringIds(
+            _db.Genders,
+            context.CustomerId,
+            genderIds,
+            cancellationToken);
+        HashSet<string> validBloodTypeIds = await CorePushLookups.LoadValidStringIds(
+            _db.BloodTypes,
+            context.CustomerId,
+            bloodTypeIds,
+            cancellationToken);
+        HashSet<string> validTitleIds = await CorePushLookups.LoadValidStringIds(
+            _db.Titles,
+            context.CustomerId,
+            titleIds,
+            cancellationToken);
 
         foreach (CorePushPersonSyncEntity entity in syncEntities)
         {
@@ -175,42 +155,25 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         HashSet<string> validBloodTypeIds,
         HashSet<string> validTitleIds)
     {
-        if (entity.GenderId is not null && !validGenderIds.Contains(entity.GenderId))
-        {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "CORE_PUSH_PERSON_GENDER_NOT_FOUND",
-                Message = $"Person with mobile_id '{entity.Id}' references gender_id '{entity.GenderId}' that does not exist, so gender_id was left empty."
-            });
-            entity.GenderId = null;
-        }
+        entity.GenderId = CorePushLookups.ClearMissingOptional(
+            context,
+            entity.GenderId,
+            validGenderIds,
+            "CORE_PUSH_PERSON_GENDER_NOT_FOUND",
+            $"Person with mobile_id '{entity.Id}' references gender_id '{entity.GenderId}' that does not exist, so gender_id was left empty.");
 
-        if (entity.BloodTypeId is not null && !validBloodTypeIds.Contains(entity.BloodTypeId))
-        {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "CORE_PUSH_PERSON_BLOOD_TYPE_NOT_FOUND",
-                Message = $"Person with mobile_id '{entity.Id}' references blood_type_id '{entity.BloodTypeId}' that does not exist, so blood_type_id was left empty."
-            });
-            entity.BloodTypeId = null;
-        }
+        entity.BloodTypeId = CorePushLookups.ClearMissingOptional(
+            context,
+            entity.BloodTypeId,
+            validBloodTypeIds,
+            "CORE_PUSH_PERSON_BLOOD_TYPE_NOT_FOUND",
+            $"Person with mobile_id '{entity.Id}' references blood_type_id '{entity.BloodTypeId}' that does not exist, so blood_type_id was left empty.");
 
-        if (entity.TitleId is not null && !validTitleIds.Contains(entity.TitleId))
-        {
-            context.Results.AddWarning(new ResponseError
-            {
-                Code = "CORE_PUSH_PERSON_TITLE_NOT_FOUND",
-                Message = $"Person with mobile_id '{entity.Id}' references title_id '{entity.TitleId}' that does not exist, so title_id was left empty."
-            });
-            entity.TitleId = null;
-        }
-    }
-
-    private static string[] DistinctIds(IEnumerable<string?> ids)
-    {
-        return [.. ids
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Select(id => id!)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
+        entity.TitleId = CorePushLookups.ClearMissingOptional(
+            context,
+            entity.TitleId,
+            validTitleIds,
+            "CORE_PUSH_PERSON_TITLE_NOT_FOUND",
+            $"Person with mobile_id '{entity.Id}' references title_id '{entity.TitleId}' that does not exist, so title_id was left empty.");
     }
 }

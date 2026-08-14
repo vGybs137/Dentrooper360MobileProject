@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.PaymentStatuses;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,18 +20,12 @@ public sealed class CorePushSyncPaymentStatusRepository(ClinicDbContext db) : IC
         if (syncEntities.Count == 0)
             return;
 
-        string[] syncIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var paymentStatusesBySyncId = await _db.PaymentStatuses
-            .Where(paymentStatus =>
-                paymentStatus.CustomerId == context.CustomerId &&
-                syncIds.Contains(paymentStatus.Id))
-            .ToDictionaryAsync(
-                paymentStatus => paymentStatus.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var paymentStatusesBySyncId = await CorePushLookups.LoadByStringId(
+            _db.PaymentStatuses,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
 
         foreach (CorePushPaymentStatusSyncEntity entity in syncEntities)
         {

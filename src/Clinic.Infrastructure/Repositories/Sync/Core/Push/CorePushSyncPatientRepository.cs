@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Patients;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,45 +20,29 @@ public sealed class CorePushSyncPatientRepository(ClinicDbContext db) : ICorePus
         if (syncEntities.Count == 0)
             return;
 
-        Guid[] patientIds = [.. syncEntities.Select(entity => entity.Id).Distinct()];
+        Guid[] patientIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        Guid[] personIds = CorePushLookups.DistinctIds(
+            syncEntities
+                .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
+                .Select(entity => entity.PersonId));
+        string[] currencyIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.CurrencyId));
 
-        Guid[] personIds = [.. syncEntities
-            .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
-            .Select(entity => entity.PersonId)
-            .Distinct()];
+        var patientsById = await CorePushLookups.LoadByGuidId(
+            _db.Patients,
+            context.CustomerId,
+            patientIds,
+            cancellationToken);
 
-        string[] currencyIds = [.. syncEntities
-            .Where(entity => entity.CurrencyId is not null)
-            .Select(entity => entity.CurrencyId!)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var patientsById = await _db.Patients
-            .Where(patient =>
-                patient.CustomerId == context.CustomerId &&
-                patientIds.Contains(patient.Id))
-            .ToDictionaryAsync(patient => patient.Id, cancellationToken);
-
-        HashSet<Guid> validPersonIds = personIds.Length == 0
-            ? []
-            : (await _db.Persons
-                .Where(person =>
-                    person.CustomerId == context.CustomerId &&
-                    person.DeletedAt == null &&
-                    personIds.Contains(person.Id))
-                .Select(person => person.Id)
-                .ToListAsync(cancellationToken))
-                .ToHashSet();
-
-        HashSet<string> validCurrencyIds = currencyIds.Length == 0
-            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            : (await _db.Currencies
-                .Where(currency =>
-                    currency.CustomerId == context.CustomerId &&
-                    currency.DeletedAt == null &&
-                    currencyIds.Contains(currency.Id))
-                .Select(currency => currency.Id)
-                .ToListAsync(cancellationToken))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<Guid> validPersonIds = await CorePushLookups.LoadValidGuidIds(
+            _db.Persons,
+            context.CustomerId,
+            personIds,
+            cancellationToken);
+        HashSet<string> validCurrencyIds = await CorePushLookups.LoadValidStringIds(
+            _db.Currencies,
+            context.CustomerId,
+            currencyIds,
+            cancellationToken);
 
         foreach (CorePushPatientSyncEntity entity in syncEntities)
         {
@@ -75,15 +58,12 @@ public sealed class CorePushSyncPatientRepository(ClinicDbContext db) : ICorePus
                     continue;
                 }
 
-                if (entity.CurrencyId is not null && !validCurrencyIds.Contains(entity.CurrencyId))
-                {
-                    context.Results.AddWarning(new ResponseError
-                    {
-                        Code = "CORE_PUSH_PATIENT_CURRENCY_NOT_FOUND",
-                        Message = $"Patient with mobile_id '{entity.Id}' references currency_id '{entity.CurrencyId}' that does not exist, so currency_id was left empty."
-                    });
-                    entity.CurrencyId = null;
-                }
+                entity.CurrencyId = CorePushLookups.ClearMissingOptional(
+                    context,
+                    entity.CurrencyId,
+                    validCurrencyIds,
+                    "CORE_PUSH_PATIENT_CURRENCY_NOT_FOUND",
+                    $"Patient with mobile_id '{entity.Id}' references currency_id '{entity.CurrencyId}' that does not exist, so currency_id was left empty.");
             }
 
             switch (entity.Operation)

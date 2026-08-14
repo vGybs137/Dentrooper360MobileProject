@@ -5,7 +5,7 @@ using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class Provider : IAuditableEntity
+public partial class Provider : IAuditableEntity, IStringKeyedEntity
 {
     public string Id { get; set; } = null!;
 

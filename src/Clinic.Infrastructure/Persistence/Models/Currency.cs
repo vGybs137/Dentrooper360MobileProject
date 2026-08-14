@@ -5,7 +5,7 @@ using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class Currency : IAuditableEntity
+public partial class Currency : IAuditableEntity, IStringKeyedEntity
 {
     public string Id { get; set; } = null!;
 

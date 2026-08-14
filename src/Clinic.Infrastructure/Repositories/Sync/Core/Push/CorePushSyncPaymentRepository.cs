@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Payments;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,36 +20,55 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
         if (syncEntities.Count == 0)
             return;
 
-        string[] paymentIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
+        string[] paymentIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
 
         var liveEntities = syncEntities
             .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
             .ToList();
 
-        string[] providerIds = DistinctIds(liveEntities.Select(entity => entity.ProviderId));
-        Guid[] patientIds = [.. liveEntities.Select(entity => entity.PatientId).Distinct()];
-        string[] typeIds = DistinctIds(liveEntities.Select(entity => entity.TypeId));
-        string[] methodIds = DistinctIds(liveEntities.Select(entity => entity.MethodId));
-        string[] currencyIds = DistinctIds(liveEntities.Select(entity => entity.CurrencyId));
-        string[] statusIds = DistinctIds(liveEntities.Select(entity => entity.StatusId));
+        string[] providerIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.ProviderId));
+        Guid[] patientIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.PatientId));
+        string[] typeIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.TypeId));
+        string[] methodIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.MethodId));
+        string[] currencyIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.CurrencyId));
+        string[] statusIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.StatusId));
 
-        var paymentsById = await _db.Payments
-            .Where(payment =>
-                payment.CustomerId == context.CustomerId &&
-                paymentIds.Contains(payment.Id))
-            .ToDictionaryAsync(
-                payment => payment.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        var paymentsById = await CorePushLookups.LoadByStringId(
+            _db.Payments,
+            context.CustomerId,
+            paymentIds,
+            cancellationToken);
 
-        HashSet<string> validProviderIds = await LoadValidProviderIds(context, providerIds, cancellationToken);
-        HashSet<Guid> validPatientIds = await LoadValidPatientIds(context, patientIds, cancellationToken);
-        HashSet<string> validTypeIds = await LoadValidPaymentTypeIds(context, typeIds, cancellationToken);
-        HashSet<string> validMethodIds = await LoadValidPaymentMethodIds(context, methodIds, cancellationToken);
-        HashSet<string> validCurrencyIds = await LoadValidCurrencyIds(context, currencyIds, cancellationToken);
-        HashSet<string> validStatusIds = await LoadValidPaymentStatusIds(context, statusIds, cancellationToken);
+        HashSet<string> validProviderIds = await CorePushLookups.LoadValidStringIds(
+            _db.Providers,
+            context.CustomerId,
+            providerIds,
+            cancellationToken);
+        HashSet<Guid> validPatientIds = await CorePushLookups.LoadValidGuidIds(
+            _db.Patients,
+            context.CustomerId,
+            patientIds,
+            cancellationToken);
+        HashSet<string> validTypeIds = await CorePushLookups.LoadValidStringIds(
+            _db.PaymentTypes,
+            context.CustomerId,
+            typeIds,
+            cancellationToken);
+        HashSet<string> validMethodIds = await CorePushLookups.LoadValidStringIds(
+            _db.PaymentMethods,
+            context.CustomerId,
+            methodIds,
+            cancellationToken);
+        HashSet<string> validCurrencyIds = await CorePushLookups.LoadValidStringIds(
+            _db.Currencies,
+            context.CustomerId,
+            currencyIds,
+            cancellationToken);
+        HashSet<string> validStatusIds = await CorePushLookups.LoadValidStringIds(
+            _db.PaymentStatuses,
+            context.CustomerId,
+            statusIds,
+            cancellationToken);
 
         foreach (CorePushPaymentSyncEntity entity in syncEntities)
         {
@@ -218,103 +236,5 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
             Code = code,
             Message = $"Payment with core_id '{entity.CoreId}' references {fieldName} '{value}' that does not exist."
         });
-    }
-
-    private async Task<HashSet<string>> LoadValidProviderIds(CorePushSyncContext context, string[] ids, CancellationToken cancellationToken)
-    {
-        if (ids.Length == 0)
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        return (await _db.Providers
-            .Where(provider =>
-                provider.CustomerId == context.CustomerId &&
-                provider.DeletedAt == null &&
-                ids.Contains(provider.Id))
-            .Select(provider => provider.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private async Task<HashSet<Guid>> LoadValidPatientIds(CorePushSyncContext context, Guid[] ids, CancellationToken cancellationToken)
-    {
-        if (ids.Length == 0)
-            return [];
-
-        return (await _db.Patients
-            .Where(patient =>
-                patient.CustomerId == context.CustomerId &&
-                patient.DeletedAt == null &&
-                ids.Contains(patient.Id))
-            .Select(patient => patient.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet();
-    }
-
-    private async Task<HashSet<string>> LoadValidPaymentTypeIds(CorePushSyncContext context, string[] ids, CancellationToken cancellationToken)
-    {
-        if (ids.Length == 0)
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        return (await _db.PaymentTypes
-            .Where(type =>
-                type.CustomerId == context.CustomerId &&
-                type.DeletedAt == null &&
-                ids.Contains(type.Id))
-            .Select(type => type.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private async Task<HashSet<string>> LoadValidPaymentMethodIds(CorePushSyncContext context, string[] ids, CancellationToken cancellationToken)
-    {
-        if (ids.Length == 0)
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        return (await _db.PaymentMethods
-            .Where(method =>
-                method.CustomerId == context.CustomerId &&
-                method.DeletedAt == null &&
-                ids.Contains(method.Id))
-            .Select(method => method.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private async Task<HashSet<string>> LoadValidCurrencyIds(CorePushSyncContext context, string[] ids, CancellationToken cancellationToken)
-    {
-        if (ids.Length == 0)
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        return (await _db.Currencies
-            .Where(currency =>
-                currency.CustomerId == context.CustomerId &&
-                currency.DeletedAt == null &&
-                ids.Contains(currency.Id))
-            .Select(currency => currency.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private async Task<HashSet<string>> LoadValidPaymentStatusIds(CorePushSyncContext context, string[] ids, CancellationToken cancellationToken)
-    {
-        if (ids.Length == 0)
-            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        return (await _db.PaymentStatuses
-            .Where(status =>
-                status.CustomerId == context.CustomerId &&
-                status.DeletedAt == null &&
-                ids.Contains(status.Id))
-            .Select(status => status.Id)
-            .ToListAsync(cancellationToken))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private static string[] DistinctIds(IEnumerable<string?> ids)
-    {
-        return [.. ids
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .Select(id => id!)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 }

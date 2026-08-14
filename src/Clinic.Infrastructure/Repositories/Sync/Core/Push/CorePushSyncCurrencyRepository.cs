@@ -8,7 +8,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Helpers;
 using Clinic.Sync.Core.Push.Tables.Currencies;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -21,18 +20,12 @@ public sealed class CorePushSyncCurrencyRepository(ClinicDbContext db) : ICorePu
         if (syncEntities.Count == 0)
             return;
 
-        string[] syncIds = [.. syncEntities
-            .Select(entity => entity.Id)
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
-
-        var currenciesBySyncId = await _db.Currencies
-            .Where(currency =>
-                currency.CustomerId == context.CustomerId &&
-                syncIds.Contains(currency.Id))
-            .ToDictionaryAsync(
-                currency => currency.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var currenciesBySyncId = await CorePushLookups.LoadByStringId(
+            _db.Currencies,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
 
         foreach (CorePushCurrencySyncEntity entity in syncEntities)
         {
