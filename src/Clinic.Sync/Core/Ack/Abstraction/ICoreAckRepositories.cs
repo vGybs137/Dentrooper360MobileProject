@@ -1,5 +1,4 @@
 using Clinic.Domain.Enums;
-using Clinic.Sync.Core.Ack.Context;
 using Clinic.Sync.Core.Pull.Records;
 
 namespace Clinic.Sync.Core.Ack.Abstraction;
@@ -11,29 +10,31 @@ public interface ICoreAckOutboxRepository
         Guid batchId,
         CancellationToken cancellationToken);
 
-    Task MarkAsync(
+    void Mark(
         Guid outboxId,
         SyncOperationStatus status,
         DateTimeOffset timestamp,
         string? errorCode,
-        string? errorMessage,
-        CancellationToken cancellationToken);
+        string? errorMessage);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
 public interface ICoreAckLiveEntityRepository
 {
-    Task<bool> SetCoreIdAsync(
+    Task PrefetchAsync(
         Guid customerId,
+        IReadOnlyList<CorePullOutboxItem> items,
+        CancellationToken cancellationToken);
+
+    bool SetCoreId(
         SyncEntityType entityType,
         Guid mobileId,
         string coreId,
-        DateTimeOffset lastSyncedAt,
-        CancellationToken cancellationToken);
+        DateTimeOffset lastSyncedAt);
 
-    Task<bool> StampLastSyncedAtAsync(
-        Guid customerId,
+    bool StampLastSyncedAt(
         SyncEntityType entityType,
         Guid mobileId,
-        DateTimeOffset lastSyncedAt,
-        CancellationToken cancellationToken);
+        DateTimeOffset lastSyncedAt);
 }

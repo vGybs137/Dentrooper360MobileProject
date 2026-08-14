@@ -2,6 +2,7 @@ using Clinic.Contracts.Common;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Pull.Abstraction;
 using Clinic.Sync.Core.Pull.Context;
+using Clinic.Sync.Core.Pull.Records;
 
 namespace Clinic.Sync.Core.Pull.Orchestration;
 
@@ -20,19 +21,15 @@ public sealed class CorePullSyncOrchestrator(
 
     public async Task HandleAsync(CorePullSyncContext context, CancellationToken cancellationToken)
     {
-        Guid? openBatchId = await _outboxRepository.FindOpenBatchIdAsync(
+        IReadOnlyList<CorePullOutboxItem> openBatch = await _outboxRepository.LoadOpenBatchAsync(
             context.CustomerId,
             context.RequestedEntityTypes,
             cancellationToken);
 
-        if (openBatchId is Guid existingBatchId)
+        if (openBatch.Count > 0)
         {
-            context.BatchId = existingBatchId;
-            context.OutboxItems = [.. await _outboxRepository.LoadBatchAsync(
-                context.CustomerId,
-                existingBatchId,
-                context.RequestedEntityTypes,
-                cancellationToken)];
+            context.BatchId = openBatch[0].BatchId ?? Guid.Empty;
+            context.OutboxItems = [.. openBatch];
         }
         else
         {

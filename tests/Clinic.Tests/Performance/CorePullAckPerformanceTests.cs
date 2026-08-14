@@ -16,7 +16,6 @@ namespace Clinic.Tests.Performance;
 public sealed class CorePullAckPerformanceTests : IClassFixture<CorePushWebApplicationFactory>
 {
     private static readonly TimeSpan PullBudget = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan AckBudget = TimeSpan.FromSeconds(20);
 
     private readonly CorePushWebApplicationFactory _factory;
     private readonly HttpClient _client;
@@ -234,8 +233,8 @@ public sealed class CorePullAckPerformanceTests : IClassFixture<CorePushWebAppli
         Assert.Equal(size, CorePushHttp.Data(body).GetProperty("createdCount").GetInt32());
         Assert.Equal(size, CorePushHttp.Data(body).GetProperty("ackedCount").GetInt32());
         Assert.True(
-            stopwatch.Elapsed < AckBudget,
-            $"Ack of {size} rows took {stopwatch.Elapsed.TotalSeconds:F2}s (budget {AckBudget.TotalSeconds}s).");
+            stopwatch.Elapsed < TimeSpan.FromSeconds(8),
+            $"Ack of {size} rows took {stopwatch.Elapsed.TotalSeconds:F2}s (budget 8s).");
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();

@@ -11,26 +11,8 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
 {
     private readonly ClinicDbContext _db = db;
 
-    public async Task<Guid?> FindOpenBatchIdAsync(
+    public async Task<IReadOnlyList<CorePullOutboxItem>> LoadOpenBatchAsync(
         Guid customerId,
-        IReadOnlyList<SyncEntityType> entityTypes,
-        CancellationToken cancellationToken)
-    {
-        return await _db.MobileSyncOutbox
-            .AsNoTracking()
-            .Where(item =>
-                item.CustomerId == customerId &&
-                item.Status == SyncOperationStatus.Processing &&
-                item.BatchId != null &&
-                entityTypes.Contains(item.EntityType))
-            .OrderBy(item => item.CreatedAt)
-            .Select(item => item.BatchId)
-            .FirstOrDefaultAsync(cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<CorePullOutboxItem>> LoadBatchAsync(
-        Guid customerId,
-        Guid batchId,
         IReadOnlyList<SyncEntityType> entityTypes,
         CancellationToken cancellationToken)
     {
@@ -38,14 +20,23 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
             .AsNoTracking()
             .Where(item =>
                 item.CustomerId == customerId &&
-                item.BatchId == batchId &&
                 item.Status == SyncOperationStatus.Processing &&
+                item.BatchId != null &&
                 entityTypes.Contains(item.EntityType))
-            .OrderBy(item => item.EntityType)
-            .ThenBy(item => item.CreatedAt)
+            .OrderBy(item => item.CreatedAt)
+            .ThenBy(item => item.EntityType)
             .ToListAsync(cancellationToken);
 
-        return [.. rows.Select(Map)];
+        if (rows.Count == 0)
+            return [];
+
+        Guid batchId = rows[0].BatchId!.Value;
+
+        return [.. rows
+            .Where(item => item.BatchId == batchId)
+            .OrderBy(item => item.EntityType)
+            .ThenBy(item => item.CreatedAt)
+            .Select(Map)];
     }
 
     public async Task<IReadOnlyList<CorePullOutboxItem>> ClaimPendingAsync(
@@ -73,7 +64,8 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
             row.ProcessedAt = timestamp;
         }
 
-        await _db.SaveChangesAsync(cancellationToken);
+        if (rows.Count > 0)
+            await _db.SaveChangesAsync(cancellationToken);
 
         return [.. rows.Select(Map)];
     }

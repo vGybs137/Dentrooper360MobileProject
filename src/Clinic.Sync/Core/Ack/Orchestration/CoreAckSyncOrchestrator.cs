@@ -36,27 +36,36 @@ public sealed class CoreAckSyncOrchestrator(
             return;
         }
 
+        await _liveEntityRepository.PrefetchAsync(context.CustomerId, context.OutboxItems, cancellationToken);
+
+        Dictionary<(SyncEntityType Type, Guid Id), CorePullOutboxItem> itemsByKey = context.OutboxItems
+            .GroupBy(item => (item.EntityType, item.EntityId))
+            .ToDictionary(group => group.Key, group => group.First());
+
         HashSet<(SyncEntityType Type, Guid Id)> failed = [];
+        HashSet<(SyncEntityType Type, Guid Id)> createdKeys = [];
 
         foreach (var issue in context.Errors)
-            await ApplyIssueAsync(context, issue, SyncOperationStatus.Error, failed, cancellationToken);
+            ApplyIssue(context, issue, SyncOperationStatus.Error, itemsByKey, failed);
 
         foreach (var issue in context.Conflicts)
-            await ApplyIssueAsync(context, issue, SyncOperationStatus.Conflict, failed, cancellationToken);
+            ApplyIssue(context, issue, SyncOperationStatus.Conflict, itemsByKey, failed);
 
         foreach (var created in context.Created)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (!CorePullTableMap.TryGetEntityType(created.Table, out SyncEntityType entityType) ||
                 !Guid.TryParse(created.MobileId, out Guid mobileId))
             {
                 continue;
             }
 
-            if (failed.Contains((entityType, mobileId)))
+            var key = (entityType, mobileId);
+            if (failed.Contains(key))
                 continue;
 
-            CorePullOutboxItem? item = FindItem(context, entityType, mobileId);
-            if (item is null)
+            if (!itemsByKey.TryGetValue(key, out CorePullOutboxItem? item))
             {
                 context.Results.AddWarning(new ResponseError
                 {
@@ -66,13 +75,11 @@ public sealed class CoreAckSyncOrchestrator(
                 continue;
             }
 
-            bool updated = await _liveEntityRepository.SetCoreIdAsync(
-                context.CustomerId,
+            bool updated = _liveEntityRepository.SetCoreId(
                 entityType,
                 mobileId,
                 created.CoreId!,
-                context.SyncTimestamp,
-                cancellationToken);
+                context.SyncTimestamp);
 
             if (!updated)
             {
@@ -82,70 +89,62 @@ public sealed class CoreAckSyncOrchestrator(
                     Message = $"No live {created.Table} row found for mobile_id {created.MobileId}."
                 });
 
-                await _outboxRepository.MarkAsync(
+                _outboxRepository.Mark(
                     item.Id,
                     SyncOperationStatus.Error,
                     context.SyncTimestamp,
                     "ACK_LIVE_ROW_MISSING",
-                    $"No live {created.Table} row found for mobile_id {created.MobileId}.",
-                    cancellationToken);
+                    $"No live {created.Table} row found for mobile_id {created.MobileId}.");
 
-                failed.Add((entityType, mobileId));
+                failed.Add(key);
                 context.ErrorCount++;
                 continue;
             }
 
-            await _outboxRepository.MarkAsync(
+            _outboxRepository.Mark(
                 item.Id,
                 SyncOperationStatus.Completed,
                 context.SyncTimestamp,
                 null,
-                null,
-                cancellationToken);
+                null);
 
+            createdKeys.Add(key);
             context.CreatedCount++;
             context.AckedCount++;
         }
 
         foreach (CorePullOutboxItem item in context.OutboxItems)
         {
-            if (failed.Contains((item.EntityType, item.EntityId)))
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var key = (item.EntityType, item.EntityId);
+            if (failed.Contains(key) || createdKeys.Contains(key))
                 continue;
 
-            bool alreadyHandled = context.Created.Any(created =>
-                CorePullTableMap.TryGetEntityType(created.Table, out SyncEntityType type) &&
-                type == item.EntityType &&
-                Guid.TryParse(created.MobileId, out Guid id) &&
-                id == item.EntityId);
-
-            if (alreadyHandled)
-                continue;
-
-            await _liveEntityRepository.StampLastSyncedAtAsync(
-                context.CustomerId,
+            _liveEntityRepository.StampLastSyncedAt(
                 item.EntityType,
                 item.EntityId,
-                context.SyncTimestamp,
-                cancellationToken);
+                context.SyncTimestamp);
 
-            await _outboxRepository.MarkAsync(
+            _outboxRepository.Mark(
                 item.Id,
                 SyncOperationStatus.Completed,
                 context.SyncTimestamp,
                 null,
-                null,
-                cancellationToken);
+                null);
 
             context.AckedCount++;
         }
+
+        await _outboxRepository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task ApplyIssueAsync(
+    private void ApplyIssue(
         CoreAckSyncContext context,
         Records.CoreAckIssue issue,
         SyncOperationStatus status,
-        HashSet<(SyncEntityType Type, Guid Id)> failed,
-        CancellationToken cancellationToken)
+        Dictionary<(SyncEntityType Type, Guid Id), CorePullOutboxItem> itemsByKey,
+        HashSet<(SyncEntityType Type, Guid Id)> failed)
     {
         if (!CorePullTableMap.TryGetEntityType(issue.Table, out SyncEntityType entityType) ||
             !Guid.TryParse(issue.MobileId, out Guid mobileId))
@@ -153,10 +152,10 @@ public sealed class CoreAckSyncOrchestrator(
             return;
         }
 
-        failed.Add((entityType, mobileId));
+        var key = (entityType, mobileId);
+        failed.Add(key);
 
-        CorePullOutboxItem? item = FindItem(context, entityType, mobileId);
-        if (item is null)
+        if (!itemsByKey.TryGetValue(key, out CorePullOutboxItem? item))
         {
             context.Results.AddWarning(new ResponseError
             {
@@ -166,26 +165,16 @@ public sealed class CoreAckSyncOrchestrator(
             return;
         }
 
-        await _outboxRepository.MarkAsync(
+        _outboxRepository.Mark(
             item.Id,
             status,
             context.SyncTimestamp,
             issue.Code,
-            issue.Message,
-            cancellationToken);
+            issue.Message);
 
         if (status == SyncOperationStatus.Error)
             context.ErrorCount++;
         else
             context.ConflictCount++;
-    }
-
-    private static CorePullOutboxItem? FindItem(
-        CoreAckSyncContext context,
-        SyncEntityType entityType,
-        Guid mobileId)
-    {
-        return context.OutboxItems.FirstOrDefault(item =>
-            item.EntityType == entityType && item.EntityId == mobileId);
     }
 }

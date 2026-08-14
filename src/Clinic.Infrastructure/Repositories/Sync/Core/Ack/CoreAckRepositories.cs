@@ -10,6 +10,7 @@ namespace Clinic.Infrastructure.Repositories.Sync.Core.Ack;
 public sealed class CoreAckOutboxRepository(ClinicDbContext db) : ICoreAckOutboxRepository
 {
     private readonly ClinicDbContext _db = db;
+    private readonly Dictionary<Guid, MobileSyncOutbox> _batchRows = [];
 
     public async Task<IReadOnlyList<CorePullOutboxItem>> LoadBatchAsync(
         Guid customerId,
@@ -23,6 +24,10 @@ public sealed class CoreAckOutboxRepository(ClinicDbContext db) : ICoreAckOutbox
                 item.Status == SyncOperationStatus.Processing)
             .ToListAsync(cancellationToken);
 
+        _batchRows.Clear();
+        foreach (MobileSyncOutbox row in rows)
+            _batchRows[row.Id] = row;
+
         return [.. rows.Select(row => new CorePullOutboxItem
         {
             Id = row.Id,
@@ -33,116 +38,139 @@ public sealed class CoreAckOutboxRepository(ClinicDbContext db) : ICoreAckOutbox
         })];
     }
 
-    public async Task MarkAsync(
+    public void Mark(
         Guid outboxId,
         SyncOperationStatus status,
         DateTimeOffset timestamp,
         string? errorCode,
-        string? errorMessage,
-        CancellationToken cancellationToken)
+        string? errorMessage)
     {
-        MobileSyncOutbox? row = await _db.MobileSyncOutbox.FirstOrDefaultAsync(
-            item => item.Id == outboxId,
-            cancellationToken);
-
-        if (row is null)
+        if (!_batchRows.TryGetValue(outboxId, out MobileSyncOutbox? row))
             return;
 
         row.Status = status;
         row.ProcessedAt = timestamp;
         row.ErrorCode = errorCode;
         row.ErrorMessage = errorMessage;
-        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        return _db.SaveChangesAsync(cancellationToken);
     }
 }
 
 public sealed class CoreAckLiveEntityRepository(ClinicDbContext db) : ICoreAckLiveEntityRepository
 {
     private readonly ClinicDbContext _db = db;
+    private readonly Dictionary<Guid, Person> _persons = [];
+    private readonly Dictionary<Guid, Patient> _patients = [];
+    private readonly Dictionary<Guid, Appointment> _appointments = [];
 
-    public async Task<bool> SetCoreIdAsync(
+    public async Task PrefetchAsync(
         Guid customerId,
+        IReadOnlyList<CorePullOutboxItem> items,
+        CancellationToken cancellationToken)
+    {
+        Guid[] personIds = IdsFor(items, SyncEntityType.Person);
+        Guid[] patientIds = IdsFor(items, SyncEntityType.Patient);
+        Guid[] appointmentIds = IdsFor(items, SyncEntityType.Appointment);
+
+        _persons.Clear();
+        _patients.Clear();
+        _appointments.Clear();
+
+        if (personIds.Length > 0)
+        {
+            List<Person> people = await _db.Persons
+                .Where(item => item.CustomerId == customerId && personIds.Contains(item.Id))
+                .ToListAsync(cancellationToken);
+            foreach (Person person in people)
+                _persons[person.Id] = person;
+        }
+
+        if (patientIds.Length > 0)
+        {
+            List<Patient> patients = await _db.Patients
+                .Where(item => item.CustomerId == customerId && patientIds.Contains(item.Id))
+                .ToListAsync(cancellationToken);
+            foreach (Patient patient in patients)
+                _patients[patient.Id] = patient;
+        }
+
+        if (appointmentIds.Length > 0)
+        {
+            List<Appointment> appointments = await _db.Appointments
+                .Where(item => item.CustomerId == customerId && appointmentIds.Contains(item.Id))
+                .ToListAsync(cancellationToken);
+            foreach (Appointment appointment in appointments)
+                _appointments[appointment.Id] = appointment;
+        }
+    }
+
+    public bool SetCoreId(
         SyncEntityType entityType,
         Guid mobileId,
         string coreId,
-        DateTimeOffset lastSyncedAt,
-        CancellationToken cancellationToken)
+        DateTimeOffset lastSyncedAt)
     {
         switch (entityType)
         {
             case SyncEntityType.Person:
-                Person? person = await _db.Persons.FirstOrDefaultAsync(
-                    item => item.CustomerId == customerId && item.Id == mobileId,
-                    cancellationToken);
-                if (person is null)
+                if (!_persons.TryGetValue(mobileId, out Person? person))
                     return false;
                 person.CoreId = coreId;
                 person.LastSyncedAt = lastSyncedAt;
-                await _db.SaveChangesAsync(cancellationToken);
                 return true;
             case SyncEntityType.Patient:
-                Patient? patient = await _db.Patients.FirstOrDefaultAsync(
-                    item => item.CustomerId == customerId && item.Id == mobileId,
-                    cancellationToken);
-                if (patient is null)
+                if (!_patients.TryGetValue(mobileId, out Patient? patient))
                     return false;
                 patient.CoreId = coreId;
                 patient.LastSyncedAt = lastSyncedAt;
-                await _db.SaveChangesAsync(cancellationToken);
                 return true;
             case SyncEntityType.Appointment:
-                Appointment? appointment = await _db.Appointments.FirstOrDefaultAsync(
-                    item => item.CustomerId == customerId && item.Id == mobileId,
-                    cancellationToken);
-                if (appointment is null)
+                if (!_appointments.TryGetValue(mobileId, out Appointment? appointment))
                     return false;
                 appointment.CoreId = coreId;
                 appointment.LastSyncedAt = lastSyncedAt;
-                await _db.SaveChangesAsync(cancellationToken);
                 return true;
             default:
                 return false;
         }
     }
 
-    public async Task<bool> StampLastSyncedAtAsync(
-        Guid customerId,
+    public bool StampLastSyncedAt(
         SyncEntityType entityType,
         Guid mobileId,
-        DateTimeOffset lastSyncedAt,
-        CancellationToken cancellationToken)
+        DateTimeOffset lastSyncedAt)
     {
         switch (entityType)
         {
             case SyncEntityType.Person:
-                Person? person = await _db.Persons.FirstOrDefaultAsync(
-                    item => item.CustomerId == customerId && item.Id == mobileId,
-                    cancellationToken);
-                if (person is null)
+                if (!_persons.TryGetValue(mobileId, out Person? person))
                     return false;
                 person.LastSyncedAt = lastSyncedAt;
-                await _db.SaveChangesAsync(cancellationToken);
                 return true;
             case SyncEntityType.Patient:
-                Patient? patient = await _db.Patients.FirstOrDefaultAsync(
-                    item => item.CustomerId == customerId && item.Id == mobileId,
-                    cancellationToken);
-                if (patient is null)
+                if (!_patients.TryGetValue(mobileId, out Patient? patient))
                     return false;
                 patient.LastSyncedAt = lastSyncedAt;
-                await _db.SaveChangesAsync(cancellationToken);
                 return true;
             case SyncEntityType.Appointment:
-                Appointment? appointment = await _db.Appointments.FirstOrDefaultAsync(
-                    item => item.CustomerId == customerId && item.Id == mobileId,
-                    cancellationToken);
-                if (appointment is null)
+                if (!_appointments.TryGetValue(mobileId, out Appointment? appointment))
                     return false;
                 appointment.LastSyncedAt = lastSyncedAt;
-                await _db.SaveChangesAsync(cancellationToken);
                 return true;
             default:
                 return false;
         }
+    }
+
+    private static Guid[] IdsFor(IReadOnlyList<CorePullOutboxItem> items, SyncEntityType entityType)
+    {
+        return [.. items
+            .Where(item => item.EntityType == entityType)
+            .Select(item => item.EntityId)
+            .Distinct()];
     }
 }
