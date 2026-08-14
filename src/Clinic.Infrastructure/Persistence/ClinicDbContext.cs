@@ -42,6 +42,8 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<Title> Titles => Set<Title>();
 
+    public virtual DbSet<MobileSyncOutbox> MobileSyncOutbox => Set<MobileSyncOutbox>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new AppointmentTableConfiguration());
@@ -61,6 +63,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new ServiceStatusTableConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceTableConfiguration());
         modelBuilder.ApplyConfiguration(new TitleTableConfiguration());
+        modelBuilder.ApplyConfiguration(new MobileSyncOutboxTableConfiguration());
 
         OnModelCreatingPartial(modelBuilder);
     }

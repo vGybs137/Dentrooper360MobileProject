@@ -14,10 +14,11 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
     ICorePushSyncTableRepository<TSyncEntity> repository) : ICorePushSyncTableHandler
     where TPayload : class, ICorePushSyncTablePayload
 {
-    private readonly int FlushSize = 250;
+    private const int FlushSize = 250;
     private readonly IValidator<TPayload> _validator = validator;
     private readonly ICorePushSyncTableRepository<TSyncEntity> _repository = repository;
-    private readonly JsonSerializerOptions JsonOptions = new()
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
@@ -38,19 +39,19 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
 
         List<CorePushSyncOperationRecord<TPayload>> records = new(expectedRecordsCount);
 
-        records.AddRange(await ReadPayloadAsync(
+        records.AddRange(ReadPayload(
             changes.Created,
             context,
             SyncEntityOperation.Created,
             cancellationToken));
 
-        records.AddRange(await ReadPayloadAsync(
+        records.AddRange(ReadPayload(
             changes.Updated,
             context,
             SyncEntityOperation.Updated,
             cancellationToken));
 
-        records.AddRange(await ReadPayloadAsync(
+        records.AddRange(ReadPayload(
             changes.Deleted,
             context,
             SyncEntityOperation.Deleted,
@@ -64,7 +65,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
         if (processableRecords.Count == 0)
             return;
 
-        List<TSyncEntity> syncEntities = [];
+        List<TSyncEntity> syncEntities = new(Math.Min(processableRecords.Count, FlushSize));
 
         foreach (var record in processableRecords)
         {
@@ -72,10 +73,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
 
             try
             {
-                await ApplyAsync(
-                    record,
-                    syncEntities,
-                    context);
+                Apply(record, syncEntities, context);
             }
             catch (OperationCanceledException)
             {
@@ -92,19 +90,13 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
                 });
             }
 
-            if (syncEntities.Count > FlushSize)
+            if (syncEntities.Count >= FlushSize)
             {
-                await PersistAndCleanAsync(
-                    context,
-                    syncEntities,
-                    cancellationToken);
+                await PersistAndCleanAsync(context, syncEntities, cancellationToken);
             }
         }
 
-        await PersistAndCleanAsync(
-            context,
-            syncEntities,
-            cancellationToken);
+        await PersistAndCleanAsync(context, syncEntities, cancellationToken);
     }
 
     protected abstract TSyncEntity MapCreateOrUpdate(
@@ -116,7 +108,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
         CorePushSyncContext context,
         TPayload record);
 
-    private Task ApplyAsync(
+    private void Apply(
         CorePushSyncOperationRecord<TPayload> record,
         List<TSyncEntity> syncEntities,
         CorePushSyncContext context)
@@ -127,25 +119,25 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
 
         CopyAudit(syncEntity, record.Payload);
         syncEntities.Add(syncEntity);
-        return Task.CompletedTask;
     }
 
-    private async Task PersistAndCleanAsync(CorePushSyncContext context, List<TSyncEntity> syncEntities, CancellationToken cancellationToken = default)
+    private async Task PersistAndCleanAsync(
+        CorePushSyncContext context,
+        List<TSyncEntity> syncEntities,
+        CancellationToken cancellationToken = default)
     {
         if (syncEntities.Count == 0)
             return;
 
-        List<TSyncEntity> entitiesToPersist = [.. syncEntities];
-
-        await _repository.ApplyAsync(
-            context,
-            entitiesToPersist,
-            cancellationToken);
-
+        await _repository.ApplyAsync(context, syncEntities, cancellationToken);
         syncEntities.Clear();
     }
 
-    private async Task<List<CorePushSyncOperationRecord<TPayload>>> ReadPayloadAsync(List<JsonElement>? records, CorePushSyncContext context, SyncEntityOperation operation, CancellationToken cancellationToken = default)
+    private List<CorePushSyncOperationRecord<TPayload>> ReadPayload(
+        List<JsonElement>? records,
+        CorePushSyncContext context,
+        SyncEntityOperation operation,
+        CancellationToken cancellationToken = default)
     {
         if (records is null || records.Count == 0)
             return [];
@@ -169,10 +161,9 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
             if (operationRecord is null)
                 continue;
 
-            ValidationResult validationResult = await _validator.ValidateAsync(
+            ValidationResult validationResult = _validator.Validate(
                 operationRecord.Payload,
-                options => options.IncludeRuleSets(ruleSet),
-                cancellationToken);
+                options => options.IncludeRuleSets(ruleSet));
 
             if (!validationResult.IsValid)
             {
@@ -196,7 +187,11 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
         return operationRecords;
     }
 
-    private CorePushSyncOperationRecord<TPayload>? DeserializePayload(JsonElement record, CorePushSyncContext context, SyncEntityOperation operation, int index)
+    private CorePushSyncOperationRecord<TPayload>? DeserializePayload(
+        JsonElement record,
+        CorePushSyncContext context,
+        SyncEntityOperation operation,
+        int index)
     {
         try
         {
@@ -241,41 +236,39 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
         }
     }
 
-    private List<CorePushSyncOperationRecord<TPayload>> GetProcessableRecords(List<CorePushSyncOperationRecord<TPayload>> records, CorePushSyncContext context)
+    private List<CorePushSyncOperationRecord<TPayload>> GetProcessableRecords(
+        List<CorePushSyncOperationRecord<TPayload>> records,
+        CorePushSyncContext context)
     {
-        var recordsWithCoreIds = records
-            .Where(record => TryGetNormalizedCoreId(record.Payload, out var _))
-            .GroupBy(
-                record => record.Payload.CoreId,
-                StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        Dictionary<string, CorePushSyncOperationRecord<TPayload>> selected = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> duplicateReported = new(StringComparer.OrdinalIgnoreCase);
 
-        var processableRecords = new List<CorePushSyncOperationRecord<TPayload>>();
-
-        foreach (var group in recordsWithCoreIds)
+        foreach (CorePushSyncOperationRecord<TPayload> record in records)
         {
-            var duplicateCoreIds = group.ToList();
+            if (!TryGetNormalizedCoreId(record.Payload, out string? coreId) || coreId is null)
+                continue;
 
-            if (duplicateCoreIds.Count == 1)
+            if (!selected.TryGetValue(coreId, out CorePushSyncOperationRecord<TPayload>? existing))
             {
-                processableRecords.Add(duplicateCoreIds[0]);
+                selected[coreId] = record;
                 continue;
             }
 
-            context.Results.AddError(new ResponseError
+            if (duplicateReported.Add(coreId))
             {
-                Code = "CORE_PUSH_DUPLICATE_CORE_ID",
-                Message = $"{TableName} core_id '{group.Key}' appears more than once in the same batch. " + "The record with the highest-priority operation will be processed."
-            });
+                context.Results.AddError(new ResponseError
+                {
+                    Code = "CORE_PUSH_DUPLICATE_CORE_ID",
+                    Message = $"{TableName} core_id '{coreId}' appears more than once in the same batch. " +
+                              "The record with the highest-priority operation will be processed."
+                });
+            }
 
-            var selectedRecord = duplicateCoreIds
-                .OrderByDescending(GetOperationPriority)
-                .First();
-
-            processableRecords.Add(selectedRecord);
+            if (GetOperationPriority(record) > GetOperationPriority(existing))
+                selected[coreId] = record;
         }
 
-        return processableRecords;
+        return [.. selected.Values];
     }
 
     private static int GetOperationPriority(CorePushSyncOperationRecord<TPayload> record)

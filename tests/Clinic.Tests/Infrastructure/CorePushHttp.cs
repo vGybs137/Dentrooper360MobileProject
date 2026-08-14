@@ -13,11 +13,37 @@ public static class CorePushHttp
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPushAsync(
         HttpClient client,
-        string json)
+        string json,
+        CancellationToken cancellationToken = default)
+    {
+        return await PostAsync(client, "/api/sync/core/push", json, cancellationToken);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPullAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default)
+    {
+        return await PostAsync(client, "/api/sync/core/pull", json, cancellationToken);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAckAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default)
+    {
+        return await PostAsync(client, "/api/sync/core/ack", json, cancellationToken);
+    }
+
+    private static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAsync(
+        HttpClient client,
+        string url,
+        string json,
+        CancellationToken cancellationToken = default)
     {
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
-        HttpResponseMessage response = await client.PostAsync("/api/sync/core/push", content);
-        string raw = await response.Content.ReadAsStringAsync();
+        HttpResponseMessage response = await client.PostAsync(url, content, cancellationToken);
+        string raw = await response.Content.ReadAsStringAsync(cancellationToken);
         JsonDocument body = JsonDocument.Parse(string.IsNullOrWhiteSpace(raw) ? "{}" : raw);
         return (response, body);
     }

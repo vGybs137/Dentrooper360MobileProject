@@ -1,5 +1,7 @@
 using System.Reflection;
 using Clinic.Sync.Common.Services;
+using Clinic.Sync.Core.Ack;
+using Clinic.Sync.Core.Pull;
 using Clinic.Sync.Core.Push;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +16,8 @@ public static class DependencyInjection
         services.AddScoped<ICoreSyncService, CoreSyncService>();
 
         services.AddCorePushInfrastructure(repositoryAssembly);
+        services.AddCorePullInfrastructure();
+        services.AddCoreAckInfrastructure();
 
         return services;
     }

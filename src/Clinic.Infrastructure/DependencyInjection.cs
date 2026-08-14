@@ -1,6 +1,13 @@
 using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Repositories.Sync.Core.Ack;
+using Clinic.Infrastructure.Repositories.Sync.Core.Pull;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push;
+using Clinic.Sync.Core.Ack.Abstraction;
+using Clinic.Sync.Core.Pull.Abstraction;
 using Clinic.Sync.Core.Push.Abstraction;
+using Clinic.Sync.Core.Push.Tables.Appointments;
+using Clinic.Sync.Core.Push.Tables.Patients;
+using Clinic.Sync.Core.Push.Tables.Persons;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +30,12 @@ public static class DependencyInjection
         });
 
         services.AddScoped<ICorePushSyncUnitOfWork, CorePushSyncUnitOfWork>();
+        services.AddScoped<ICorePullOutboxRepository, CorePullOutboxRepository>();
+        services.AddScoped<ICorePullSyncTableRepository<CorePushPersonPayload>, CorePullSyncPersonRepository>();
+        services.AddScoped<ICorePullSyncTableRepository<CorePushPatientPayload>, CorePullSyncPatientRepository>();
+        services.AddScoped<ICorePullSyncTableRepository<CorePushAppointmentPayload>, CorePullSyncAppointmentRepository>();
+        services.AddScoped<ICoreAckOutboxRepository, CoreAckOutboxRepository>();
+        services.AddScoped<ICoreAckLiveEntityRepository, CoreAckLiveEntityRepository>();
 
         return services;
     }
