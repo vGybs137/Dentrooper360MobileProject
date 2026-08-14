@@ -8,10 +8,11 @@ public class ServiceStatusTableConfiguration : IEntityTypeConfiguration<ServiceS
 {
     public void Configure(EntityTypeBuilder<ServiceStatus> builder)
     {
+        builder.ToTable("service_statuses");
+
         // ============================================================
         // Primary Key
         // ============================================================
-
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
@@ -20,7 +21,6 @@ public class ServiceStatusTableConfiguration : IEntityTypeConfiguration<ServiceS
         // ============================================================
         // Tenant Keys
         // ============================================================
-
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
             .HasColumnName("core_id");
@@ -30,9 +30,6 @@ public class ServiceStatusTableConfiguration : IEntityTypeConfiguration<ServiceS
         // ============================================================
         // Business Fields
         // ============================================================
-
-        builder.ToTable("service_statuses");
-
         builder.Property(e => e.Color).HasColumnName("color");
 
         builder.Property(e => e.NameAr)
@@ -48,11 +45,50 @@ public class ServiceStatusTableConfiguration : IEntityTypeConfiguration<ServiceS
             .HasColumnName("name_fr");
 
         // ============================================================
+        // Audit Fields
+        // ============================================================
+        builder.Property(e => e.CreatedAt)
+            .HasColumnName("created_at");
+
+        builder.Property(e => e.CreatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("created_by_provider_id");
+
+        builder.Property(e => e.DeletedAt)
+            .HasColumnName("deleted_at");
+
+        builder.Property(e => e.DeletedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("deleted_by_provider_id");
+
+        builder.Property(e => e.UpdatedAt)
+            .HasColumnName("updated_at");
+
+        builder.Property(e => e.UpdatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("updated_by_provider_id");
+
+        // ============================================================
         // Indexes
         // ============================================================
-
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_service_statuses_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
+
+        // ============================================================
+        // Relationships
+        // ============================================================
+        builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.ServiceStatusCreatedByProviders)
+            .HasForeignKey(d => d.CreatedByProviderId)
+            .OnDelete(DeleteBehavior.ClientSetNull)
+            .HasConstraintName("FK_service_statuses_created_by_provider");
+
+        builder.HasOne(d => d.UpdatedByProvider).WithMany(p => p.ServiceStatusUpdatedByProviders)
+            .HasForeignKey(d => d.UpdatedByProviderId)
+            .HasConstraintName("FK_service_statuses_updated_by_provider");
+
+        builder.HasOne(d => d.DeletedByProvider).WithMany(p => p.ServiceStatusDeletedByProviders)
+            .HasForeignKey(d => d.DeletedByProviderId)
+            .HasConstraintName("FK_service_statuses_deleted_by_provider");
     }
 }

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Constants;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
@@ -149,5 +150,15 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
         builder.HasOne(d => d.UpdatedByProvider).WithMany(p => p.PersonUpdatedByProviders)
             .HasForeignKey(d => d.UpdatedByProviderId)
             .HasConstraintName("FK_persons_updated_by_provider");
+
+        builder.HasData(new
+        {
+            Id = SyncServerScope.ServerPersonId,
+            CustomerId = SyncServerScope.ServerCustomerId,
+            CoreId = SyncServerScope.ServerCoreId,
+            FirstName = "Server",
+            IsActive = true,
+            CreatedAt = SyncServerScope.ServerCreatedAt
+        });
     }
 }

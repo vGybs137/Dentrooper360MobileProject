@@ -150,9 +150,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -170,7 +189,22 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("name_fr");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_appointment_types_customer_id_core_id")
                         .IsUnique()
@@ -190,9 +224,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -200,7 +253,22 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(6)")
                         .HasColumnName("name");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_blood_types_customer_id_core_id")
                         .IsUnique()
@@ -220,6 +288,16 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
@@ -228,13 +306,37 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("decimals");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
+
                     b.Property<string>("Symbol")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("symbol");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_currencies_customer_id_core_id")
                         .IsUnique()
@@ -254,9 +356,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -274,7 +395,22 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("name_fr");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_genders_customer_id_core_id")
                         .IsUnique()
@@ -294,9 +430,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -314,7 +469,22 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("name_fr");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_locations_customer_id_core_id")
                         .IsUnique()
@@ -547,9 +717,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -567,7 +756,22 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("name_fr");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_payment_methods_customer_id_core_id")
                         .IsUnique()
@@ -587,9 +791,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -607,7 +830,22 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("name_fr");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_payment_statuses_customer_id_core_id")
                         .IsUnique()
@@ -627,9 +865,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -647,7 +904,22 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("name_fr");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_payment_types_customer_id_core_id")
                         .IsUnique()
@@ -784,6 +1056,17 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasFilter("([core_id] IS NOT NULL)");
 
                     b.ToTable("persons", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("00000000-0000-0000-0000-000000000000"),
+                            CoreId = "0",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CustomerId = new Guid("00000000-0000-0000-0000-000000000000"),
+                            FirstName = "Server",
+                            IsActive = true
+                        });
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Provider", b =>
@@ -801,9 +1084,27 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<bool>("IsLocked")
                         .HasColumnType("bit")
@@ -831,6 +1132,15 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("person_id");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(15)
@@ -848,13 +1158,35 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
                     b.HasIndex("PersonId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_providers_customer_id_core_id")
                         .IsUnique()
                         .HasFilter("([core_id] IS NOT NULL)");
 
                     b.ToTable("providers", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "00000000-0000-0000-0000-000000000000@0",
+                            CoreId = "0",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            CustomerId = new Guid("00000000-0000-0000-0000-000000000000"),
+                            IsLocked = false,
+                            LoginAttempts = 0,
+                            Password = "server",
+                            PersonId = new Guid("00000000-0000-0000-0000-000000000000"),
+                            Username = "server",
+                            WorkingHoursEnd = new TimeOnly(23, 59, 0),
+                            WorkingHoursStart = new TimeOnly(0, 0, 0)
+                        });
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Recall", b =>
@@ -1118,9 +1450,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .HasColumnName("core_id");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -1138,7 +1489,22 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("name_fr");
 
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
 
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_service_statuses_customer_id_core_id")
                         .IsUnique()
@@ -1274,6 +1640,131 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("UpdatedByProvider");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.AppointmentType", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("AppointmentTypeCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_appointment_types_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("AppointmentTypeDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_appointment_types_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("AppointmentTypeUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_appointment_types_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.BloodType", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("BloodTypeCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_blood_types_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("BloodTypeDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_blood_types_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("BloodTypeUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_blood_types_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Currency", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("CurrencyCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_currencies_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("CurrencyDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_currencies_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("CurrencyUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_currencies_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Gender", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("GenderCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_genders_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("GenderDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_genders_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("GenderUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_genders_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Location", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("LocationCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_locations_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("LocationDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_locations_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("LocationUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_locations_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Patient", b =>
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
@@ -1387,6 +1878,81 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("UpdatedByProvider");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.PaymentMethod", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("PaymentMethodCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_payment_methods_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("PaymentMethodDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_payment_methods_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("PaymentMethodUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_payment_methods_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.PaymentStatus", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("PaymentStatusCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_payment_statuses_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("PaymentStatusDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_payment_statuses_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("PaymentStatusUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_payment_statuses_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.PaymentType", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("PaymentTypeCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_payment_types_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("PaymentTypeDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_payment_types_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("PaymentTypeUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_payment_types_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Person", b =>
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.BloodType", "BloodType")
@@ -1434,13 +2000,34 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Provider", b =>
                 {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("ProviderCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .HasConstraintName("FK_providers_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("ProviderDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_providers_deleted_by_provider");
+
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Person", "Person")
                         .WithMany("Providers")
                         .HasForeignKey("PersonId")
                         .IsRequired()
                         .HasConstraintName("FK_providers_person");
 
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("ProviderUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_providers_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
                     b.Navigation("Person");
+
+                    b.Navigation("UpdatedByProvider");
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Recall", b =>
@@ -1529,6 +2116,31 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("Provider");
 
                     b.Navigation("Status");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ServiceStatus", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("ServiceStatusCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_service_statuses_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("ServiceStatusDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_service_statuses_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("ServiceStatusUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_service_statuses_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
 
                     b.Navigation("UpdatedByProvider");
                 });
@@ -1626,7 +2238,37 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.Navigation("AppointmentProviders");
 
+                    b.Navigation("AppointmentTypeCreatedByProviders");
+
+                    b.Navigation("AppointmentTypeDeletedByProviders");
+
+                    b.Navigation("AppointmentTypeUpdatedByProviders");
+
                     b.Navigation("AppointmentUpdatedByProviders");
+
+                    b.Navigation("BloodTypeCreatedByProviders");
+
+                    b.Navigation("BloodTypeDeletedByProviders");
+
+                    b.Navigation("BloodTypeUpdatedByProviders");
+
+                    b.Navigation("CurrencyCreatedByProviders");
+
+                    b.Navigation("CurrencyDeletedByProviders");
+
+                    b.Navigation("CurrencyUpdatedByProviders");
+
+                    b.Navigation("GenderCreatedByProviders");
+
+                    b.Navigation("GenderDeletedByProviders");
+
+                    b.Navigation("GenderUpdatedByProviders");
+
+                    b.Navigation("LocationCreatedByProviders");
+
+                    b.Navigation("LocationDeletedByProviders");
+
+                    b.Navigation("LocationUpdatedByProviders");
 
                     b.Navigation("PatientCreatedByProviders");
 
@@ -1638,7 +2280,25 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.Navigation("PaymentDeletedByProviders");
 
+                    b.Navigation("PaymentMethodCreatedByProviders");
+
+                    b.Navigation("PaymentMethodDeletedByProviders");
+
+                    b.Navigation("PaymentMethodUpdatedByProviders");
+
                     b.Navigation("PaymentProviders");
+
+                    b.Navigation("PaymentStatusCreatedByProviders");
+
+                    b.Navigation("PaymentStatusDeletedByProviders");
+
+                    b.Navigation("PaymentStatusUpdatedByProviders");
+
+                    b.Navigation("PaymentTypeCreatedByProviders");
+
+                    b.Navigation("PaymentTypeDeletedByProviders");
+
+                    b.Navigation("PaymentTypeUpdatedByProviders");
 
                     b.Navigation("PaymentUpdatedByProviders");
 
@@ -1647,6 +2307,12 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("PersonDeletedByProviders");
 
                     b.Navigation("PersonUpdatedByProviders");
+
+                    b.Navigation("ProviderCreatedByProviders");
+
+                    b.Navigation("ProviderDeletedByProviders");
+
+                    b.Navigation("ProviderUpdatedByProviders");
 
                     b.Navigation("RecallCreatedByProviders");
 
@@ -1661,6 +2327,12 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("ServiceDeletedByProviders");
 
                     b.Navigation("ServiceProviders");
+
+                    b.Navigation("ServiceStatusCreatedByProviders");
+
+                    b.Navigation("ServiceStatusDeletedByProviders");
+
+                    b.Navigation("ServiceStatusUpdatedByProviders");
 
                     b.Navigation("ServiceUpdatedByProviders");
 

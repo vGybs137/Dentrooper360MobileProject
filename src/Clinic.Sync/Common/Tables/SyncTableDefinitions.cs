@@ -80,7 +80,7 @@ public static class SyncTableDefinitions
     public static readonly SyncTableDefinition Payments =
         new(
             SyncTableNames.Payments,
-            700);
+            710);
 
     public static readonly SyncTableDefinition Recalls =
         new(

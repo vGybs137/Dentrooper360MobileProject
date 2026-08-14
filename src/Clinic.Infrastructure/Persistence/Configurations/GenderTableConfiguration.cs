@@ -8,10 +8,11 @@ public class GenderTableConfiguration : IEntityTypeConfiguration<Gender>
 {
     public void Configure(EntityTypeBuilder<Gender> builder)
     {
+        builder.ToTable("genders");
+
         // ============================================================
         // Primary Key
         // ============================================================
-
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
@@ -20,7 +21,6 @@ public class GenderTableConfiguration : IEntityTypeConfiguration<Gender>
         // ============================================================
         // Tenant Keys
         // ============================================================
-
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
             .HasColumnName("core_id");
@@ -30,10 +30,6 @@ public class GenderTableConfiguration : IEntityTypeConfiguration<Gender>
         // ============================================================
         // Business Fields
         // ============================================================
-
-        builder.ToTable("genders");
-
-
         builder.Property(e => e.NameAr)
             .HasMaxLength(50)
             .HasColumnName("name_ar");
@@ -47,11 +43,50 @@ public class GenderTableConfiguration : IEntityTypeConfiguration<Gender>
             .HasColumnName("name_fr");
 
         // ============================================================
+        // Audit Fields
+        // ============================================================
+        builder.Property(e => e.CreatedAt)
+            .HasColumnName("created_at");
+
+        builder.Property(e => e.CreatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("created_by_provider_id");
+
+        builder.Property(e => e.DeletedAt)
+            .HasColumnName("deleted_at");
+
+        builder.Property(e => e.DeletedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("deleted_by_provider_id");
+
+        builder.Property(e => e.UpdatedAt)
+            .HasColumnName("updated_at");
+
+        builder.Property(e => e.UpdatedByProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("updated_by_provider_id");
+
+        // ============================================================
         // Indexes
         // ============================================================
-
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_genders_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
+
+        // ============================================================
+        // Relationships
+        // ============================================================
+        builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.GenderCreatedByProviders)
+            .HasForeignKey(d => d.CreatedByProviderId)
+            .OnDelete(DeleteBehavior.ClientSetNull)
+            .HasConstraintName("FK_genders_created_by_provider");
+
+        builder.HasOne(d => d.UpdatedByProvider).WithMany(p => p.GenderUpdatedByProviders)
+            .HasForeignKey(d => d.UpdatedByProviderId)
+            .HasConstraintName("FK_genders_updated_by_provider");
+
+        builder.HasOne(d => d.DeletedByProvider).WithMany(p => p.GenderDeletedByProviders)
+            .HasForeignKey(d => d.DeletedByProviderId)
+            .HasConstraintName("FK_genders_deleted_by_provider");
     }
 }

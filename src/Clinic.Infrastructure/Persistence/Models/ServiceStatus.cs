@@ -19,5 +19,23 @@ public partial class ServiceStatus
 
     public int? Color { get; set; }
 
+    public string CreatedByProviderId { get; set; } = null!;
+
+    public string? UpdatedByProviderId { get; set; }
+
+    public string? DeletedByProviderId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? UpdatedAt { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
+
     public virtual ICollection<Service> Services { get; set; } = [];
+
+    public virtual Provider CreatedByProvider { get; set; } = null!;
+
+    public virtual Provider? UpdatedByProvider { get; set; }
+
+    public virtual Provider? DeletedByProvider { get; set; }
 }
