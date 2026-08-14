@@ -125,6 +125,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
             ? MapDelete(context, record.Payload)
             : MapCreateOrUpdate(context, record.Payload, record.Operation);
 
+        CopyAudit(syncEntity, record.Payload);
         syncEntities.Add(syncEntity);
         return Task.CompletedTask;
     }
@@ -291,6 +292,16 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
     private static string FormatLocation(SyncEntityOperation operation, int index)
     {
         return $"{operation.ToString().ToLowerInvariant()}[{index}]";
+    }
+
+    private static void CopyAudit(TSyncEntity syncEntity, TPayload payload)
+    {
+        if (syncEntity is not ICorePushAuditableSyncEntity auditable)
+            return;
+
+        auditable.CreatedAt = payload.CreatedAt;
+        auditable.UpdatedAt = payload.UpdatedAt;
+        auditable.DeletedAt = payload.DeletedAt;
     }
 
     private static bool TryGetNormalizedCoreId(TPayload record, out string? coreId)

@@ -31,6 +31,8 @@ public partial class PaymentStatus : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    public DateTimeOffset LastSyncedAt { get; set; }
+
     public virtual ICollection<Payment> Payments { get; set; } = [];
 
     public virtual Provider CreatedByProvider { get; set; } = null!;

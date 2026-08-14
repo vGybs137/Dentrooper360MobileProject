@@ -101,6 +101,7 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
                 appointmentsById,
                 () => Create(context, entity),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
                 appointment => _db.Add(appointment),
                 "Appointment");
         }
@@ -114,7 +115,8 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
         {
             Id = entity.Id,
             CustomerId = context.CustomerId,
-            CreatedAt = context.SyncTimestamp,
+            CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,
+            LastSyncedAt = context.SyncTimestamp,
             CreatedByProviderId = SyncServerScope.ServerId
         };
 
@@ -135,7 +137,7 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
         appointment.StartTime = entity.StartTime;
         appointment.EndTime = entity.EndTime;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(appointment, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(appointment, entity.UpdatedAt, context.SyncTimestamp);
         else
             CorePushAudit.ClearSoftDelete(appointment);
     }

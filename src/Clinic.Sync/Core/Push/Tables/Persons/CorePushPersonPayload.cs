@@ -11,6 +11,15 @@ public sealed class CorePushPersonPayload : ICorePushSyncTablePayload
     [JsonPropertyName("core_id")]
     public string? CoreId { get; init; }
 
+    [JsonPropertyName("created_at")]
+    public DateTimeOffset? CreatedAt { get; init; }
+
+    [JsonPropertyName("updated_at")]
+    public DateTimeOffset? UpdatedAt { get; init; }
+
+    [JsonPropertyName("deleted_at")]
+    public DateTimeOffset? DeletedAt { get; init; }
+
     [JsonPropertyName("gender_id")]
     public string? GenderId { get; init; }
 

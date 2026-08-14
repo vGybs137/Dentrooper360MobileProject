@@ -33,6 +33,7 @@ public sealed class CorePushSyncPaymentMethodRepository(ClinicDbContext db) : IC
                 paymentMethodsBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
                 paymentMethod => _db.Add(paymentMethod),
                 "Payment method");
         }
@@ -50,7 +51,8 @@ public sealed class CorePushSyncPaymentMethodRepository(ClinicDbContext db) : IC
             NameEn = entity.NameEn!,
             NameAr = entity.NameAr,
             NameFr = entity.NameFr,
-            CreatedAt = context.SyncTimestamp,
+            CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,
+            LastSyncedAt = context.SyncTimestamp,
             CreatedByProviderId = SyncServerScope.ServerId
         };
     }
@@ -61,7 +63,7 @@ public sealed class CorePushSyncPaymentMethodRepository(ClinicDbContext db) : IC
         paymentMethod.NameAr = entity.NameAr;
         paymentMethod.NameFr = entity.NameFr;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(paymentMethod, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(paymentMethod, entity.UpdatedAt, context.SyncTimestamp);
         else
             CorePushAudit.ClearSoftDelete(paymentMethod);
     }

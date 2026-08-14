@@ -57,6 +57,7 @@ public sealed class CorePushSyncProviderRepository(ClinicDbContext db) : ICorePu
                 providersById,
                 () => Create(context, entity),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
                 provider => _db.Add(provider),
                 "Provider");
         }
@@ -72,7 +73,8 @@ public sealed class CorePushSyncProviderRepository(ClinicDbContext db) : ICorePu
             CustomerId = context.CustomerId,
             LoginAttempts = 0,
             IsLocked = false,
-            CreatedAt = context.SyncTimestamp,
+            CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,
+            LastSyncedAt = context.SyncTimestamp,
             CreatedByProviderId = SyncServerScope.ServerId
         };
 
@@ -90,7 +92,7 @@ public sealed class CorePushSyncProviderRepository(ClinicDbContext db) : ICorePu
         provider.WorkingHoursStart = entity.WorkingHoursStart;
         provider.WorkingHoursEnd = entity.WorkingHoursEnd;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(provider, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(provider, entity.UpdatedAt, context.SyncTimestamp);
         else
             CorePushAudit.ClearSoftDelete(provider);
     }

@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Clinic.Application.Validation;
+using Clinic.Sync.Core.Push.Abstraction;
 using FluentValidation;
 
 namespace Clinic.Sync.Core.Push.Helpers;
@@ -14,6 +15,7 @@ public static class CorePushRuleBuilder
         Expression<Func<T, string?>> coreId,
         Action configureCreateOrUpdate,
         Expression<Func<T, string?>>? mobileId = null)
+        where T : ICorePushSyncTablePayload
     {
         void AddIdentity()
         {
@@ -26,10 +28,15 @@ public static class CorePushRuleBuilder
         validator.RuleSet("create_or_update", () =>
         {
             AddIdentity();
+            validator.RuleFor(payload => payload.CreatedAt).RequiredValue(entityLabel, "created_at");
             configureCreateOrUpdate();
         });
 
-        validator.RuleSet("delete", AddIdentity);
+        validator.RuleSet("delete", () =>
+        {
+            AddIdentity();
+            validator.RuleFor(payload => payload.DeletedAt).RequiredValue(entityLabel, "deleted_at");
+        });
     }
 
     public static IRuleBuilderOptions<T, string?> RequiredCoreId<T>(

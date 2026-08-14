@@ -15,11 +15,12 @@ public static class CorePushStringKeyUpsert
         Dictionary<string, TEntity> byId,
         Func<TEntity> create,
         Action<TEntity> applyUpdate,
+        Action<TEntity> applyDelete,
         Action<TEntity> add,
         string entityLabel)
         where TEntity : class, IAuditableEntity
     {
-        CorePushUpsert.Apply(context, operation, id, byId, create, applyUpdate, add, entityLabel);
+        CorePushUpsert.Apply(context, operation, id, byId, create, applyUpdate, applyDelete, add, entityLabel);
     }
 
     public static void ApplyRequiringCoreId<TEntity>(
@@ -29,6 +30,7 @@ public static class CorePushStringKeyUpsert
         Dictionary<string, TEntity> byId,
         Func<string, TEntity> create,
         Action<TEntity> applyUpdate,
+        Action<TEntity> applyDelete,
         Action<TEntity> add,
         string entityLabel)
         where TEntity : class, IAuditableEntity
@@ -48,6 +50,7 @@ public static class CorePushStringKeyUpsert
             byId,
             () => create(coreId!),
             applyUpdate,
+            applyDelete,
             add,
             entityLabel);
     }
@@ -62,11 +65,12 @@ public static class CorePushGuidKeyUpsert
         Dictionary<Guid, TEntity> byId,
         Func<TEntity> create,
         Action<TEntity> applyUpdate,
+        Action<TEntity> applyDelete,
         Action<TEntity> add,
         string entityLabel)
         where TEntity : class, IAuditableEntity
     {
-        CorePushUpsert.Apply(context, operation, id, byId, create, applyUpdate, add, entityLabel);
+        CorePushUpsert.Apply(context, operation, id, byId, create, applyUpdate, applyDelete, add, entityLabel);
     }
 }
 
@@ -79,6 +83,7 @@ internal static class CorePushUpsert
         Dictionary<TKey, TEntity> byId,
         Func<TEntity> create,
         Action<TEntity> applyUpdate,
+        Action<TEntity> applyDelete,
         Action<TEntity> add,
         string entityLabel)
         where TEntity : class, IAuditableEntity
@@ -121,7 +126,7 @@ internal static class CorePushUpsert
                     return;
                 }
 
-                CorePushAudit.StampDelete(existingOnDelete, context.SyncTimestamp);
+                applyDelete(existingOnDelete);
                 context.Results.AddDeleted();
                 break;
         }

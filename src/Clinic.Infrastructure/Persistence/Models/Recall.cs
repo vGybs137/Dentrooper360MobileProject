@@ -49,6 +49,8 @@ public partial class Recall : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    public DateTimeOffset LastSyncedAt { get; set; }
+
     public virtual Provider CreatedByProvider { get; set; } = null!;
 
     public virtual Provider? DeletedByProvider { get; set; }

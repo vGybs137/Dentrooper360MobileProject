@@ -45,6 +45,8 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    public DateTimeOffset LastSyncedAt { get; set; }
+
     public virtual Person Person { get; set; } = null!;
 
     public virtual Provider? CreatedByProvider { get; set; }

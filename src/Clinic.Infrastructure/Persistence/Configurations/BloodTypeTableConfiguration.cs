@@ -58,6 +58,9 @@ public class BloodTypeTableConfiguration : IEntityTypeConfiguration<BloodType>
             .HasMaxLength(450)
             .HasColumnName("updated_by_provider_id");
 
+        builder.Property(e => e.LastSyncedAt)
+            .HasColumnName("last_synced_at");
+
         // ============================================================
         // Indexes
         // ============================================================

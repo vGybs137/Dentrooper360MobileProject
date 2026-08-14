@@ -51,6 +51,8 @@ public partial class Person : IAuditableEntity, IGuidKeyedEntity
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    public DateTimeOffset LastSyncedAt { get; set; }
+
     public virtual BloodType? BloodType { get; set; }
 
     public virtual Provider? CreatedByProvider { get; set; }

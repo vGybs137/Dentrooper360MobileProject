@@ -88,6 +88,9 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             .HasMaxLength(450)
             .HasColumnName("updated_by_provider_id");
 
+        builder.Property(e => e.LastSyncedAt)
+            .HasColumnName("last_synced_at");
+
         // ============================================================
         // Indexes
         // ============================================================
@@ -129,7 +132,8 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             WorkingHoursEnd = new TimeOnly(23, 59),
             LoginAttempts = 0,
             IsLocked = false,
-            CreatedAt = SyncServerScope.ServerCreatedAt
+            CreatedAt = SyncServerScope.ServerCreatedAt,
+            LastSyncedAt = SyncServerScope.ServerCreatedAt
         });
     }
 }

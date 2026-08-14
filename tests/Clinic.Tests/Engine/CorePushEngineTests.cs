@@ -25,24 +25,24 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         string coreId = UniqueCoreId();
 
         var create = await Push(customerId, $$"""
-            { "titles": { "created": [{ "core_id": "{{coreId}}", "name_en": "doctor" }] } }
+            { "titles": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "doctor" }] } }
             """);
         Assert.Equal(1, DataInt(create.Body, "createdCount"));
 
         var createAgain = await Push(customerId, $$"""
-            { "titles": { "created": [{ "core_id": "{{coreId}}", "name_en": "professor" }] } }
+            { "titles": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "professor" }] } }
             """);
         Assert.Equal(1, DataInt(createAgain.Body, "updatedCount"));
         Assert.Contains("UPDATE_RECORD_ALREADY_EXISTS", CorePushHttp.WarningCodes(createAgain.Body));
 
         var updateMissing = await Push(customerId, $$"""
-            { "titles": { "updated": [{ "core_id": "{{coreId}}-missing", "name_en": "nurse" }] } }
+            { "titles": { "updated": [{ "core_id": "{{coreId}}-missing", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "nurse" }] } }
             """);
         Assert.Equal(1, DataInt(updateMissing.Body, "createdCount"));
         Assert.Contains("UPDATE_RECORD_DOES_NOT_EXISTS", CorePushHttp.WarningCodes(updateMissing.Body));
 
         var delete = await Push(customerId, $$"""
-            { "titles": { "deleted": [{ "core_id": "{{coreId}}" }] } }
+            { "titles": { "deleted": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }] } }
             """);
         Assert.Equal(1, DataInt(delete.Body, "deletedCount"));
 
@@ -54,7 +54,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         }
 
         var recreate = await Push(customerId, $$"""
-            { "titles": { "created": [{ "core_id": "{{coreId}}", "name_en": "doctor" }] } }
+            { "titles": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "doctor" }] } }
             """);
         Assert.Equal(1, DataInt(recreate.Body, "updatedCount"));
 
@@ -67,7 +67,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         }
 
         var deleteMissing = await Push(customerId, $$"""
-            { "titles": { "deleted": [{ "core_id": "{{coreId}}-gone" }] } }
+            { "titles": { "deleted": [{ "core_id": "{{coreId}}-gone", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }] } }
             """);
         Assert.Equal(0, DataInt(deleteMissing.Body, "deletedCount"));
         Assert.Contains("DELETE_RECORD_DOES_NOT_EXISTS", CorePushHttp.WarningCodes(deleteMissing.Body));
@@ -80,11 +80,11 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         string coreId = UniqueCoreId();
 
         await Push(customerId, $$"""
-            { "titles": { "created": [{ "core_id": "{{coreId}}", "name_en": "doctor" }] } }
+            { "titles": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "doctor" }] } }
             """);
 
         var (response, body) = await Push(customerId, $$"""
-            { "titles": { "deleted": [{ "core_id": "{{coreId}}" }] } }
+            { "titles": { "deleted": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }] } }
             """);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -99,14 +99,14 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         string coreId = UniqueCoreId();
 
         await Push(customerId, $$"""
-            { "titles": { "created": [{ "core_id": "{{coreId}}", "name_en": "doctor" }] } }
+            { "titles": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "doctor" }] } }
             """);
 
         var (_, body) = await Push(customerId, $$"""
             {
               "titles": {
-                "created": [{ "core_id": "{{coreId}}", "name_en": "professor" }],
-                "deleted": [{ "core_id": "{{coreId}}" }]
+                "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "professor" }],
+                "deleted": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }]
               }
             }
             """);
@@ -123,7 +123,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         var (_, body) = await Push(Guid.NewGuid(), """
             {
               "not_a_table": {
-                "created": [{ "core_id": "1", "name_en": "x" }]
+                "created": [{ "core_id": "1", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "x" }]
               }
             }
             """);
@@ -138,7 +138,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         var (_, body) = await Push(Guid.NewGuid(), """
             {
               "titles": {
-                "created": [ null, { "core_id": "keep", "name_en": "doctor" } ]
+                "created": [ null, { "core_id": "keep", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "doctor" } ]
               }
             }
             """);
@@ -159,7 +159,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
               "persons": {
                 "created": [{
                   "mobile_id": "{{mobileId}}",
-                  "core_id": "{{coreId}}",
+                  "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "first_name": "ada"
                 }]
               }
@@ -190,7 +190,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
               "persons": {
                 "created": [{
                   "mobile_id": "{{mobileId}}",
-                  "core_id": "{{UniqueCoreId()}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "gender_id": "missing-gender",
                   "first_name": "linus"
                 }]
@@ -217,15 +217,15 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         var (_, body) = await Push(customerId, $$"""
             {
               "genders": {
-                "created": [{ "core_id": "{{genderCoreId}}", "name_en": "female" }]
+                "created": [{ "core_id": "{{genderCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "female" }]
               },
               "titles": {
-                "created": [{ "core_id": "{{titleCoreId}}", "name_en": "dr" }]
+                "created": [{ "core_id": "{{titleCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "dr" }]
               },
               "persons": {
                 "created": [{
                   "mobile_id": "{{mobileId}}",
-                  "core_id": "{{UniqueCoreId()}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "gender_id": "{{genderCoreId}}",
                   "title_id": "{{titleCoreId}}",
                   "first_name": "marie"
@@ -254,7 +254,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         await Push(customerId, $$"""
             {
               "persons": {
-                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "first_name": "pat" }]
+                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "first_name": "pat" }]
               }
             }
             """);
@@ -264,7 +264,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
               "patients": {
                 "created": [{
                   "mobile_id": "{{Guid.NewGuid()}}",
-                  "core_id": "{{UniqueCoreId()}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{Guid.NewGuid()}}"
                 }]
               }
@@ -278,7 +278,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
               "patients": {
                 "created": [{
                   "mobile_id": "{{patientId}}",
-                  "core_id": "{{UniqueCoreId()}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}"
                 }]
               }
@@ -299,7 +299,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
             {
               "providers": {
                 "created": [{
-                  "core_id": "{{providerCoreId}}",
+                  "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}",
                   "username": "docone",
                   "password": "secret",
@@ -314,7 +314,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         await Push(customerId, $$"""
             {
               "persons": {
-                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "first_name": "doc" }]
+                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "first_name": "doc" }]
               }
             }
             """);
@@ -323,7 +323,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
             {
               "providers": {
                 "created": [{
-                  "core_id": "{{providerCoreId}}",
+                  "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}",
                   "username": "docone",
                   "password": "secret",
@@ -347,11 +347,11 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         await Push(customerId, $$"""
             {
               "persons": {
-                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "first_name": "doc" }]
+                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "first_name": "doc" }]
               },
               "providers": {
                 "created": [{
-                  "core_id": "{{providerCoreId}}",
+                  "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}",
                   "username": "apptone",
                   "password": "secret",
@@ -367,7 +367,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
               "appointments": {
                 "created": [{
                   "mobile_id": "{{Guid.NewGuid()}}",
-                  "core_id": "{{UniqueCoreId()}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "provider_id": "missing",
                   "subject": "checkup",
                   "start_time": "2026-08-14T08:00:00Z",
@@ -383,7 +383,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
               "appointments": {
                 "created": [{
                   "mobile_id": "{{appointmentId}}",
-                  "core_id": "{{UniqueCoreId()}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "provider_id": "{{providerCoreId}}",
                   "patient_id": "{{Guid.NewGuid()}}",
                   "subject": "checkup",
@@ -419,7 +419,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
             {
               "payments": {
                 "created": [{
-                  "core_id": "{{UniqueCoreId()}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "provider_id": "{{providerCoreId}}",
                   "patient_id": "{{patientId}}",
                   "type_id": "missing-type",
@@ -443,7 +443,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         Guid customerId = Guid.NewGuid();
         string rows = string.Join(",",
             Enumerable.Range(1, 251).Select(index =>
-                $$"""{ "core_id": "{{index}}-{{customerId:N}}", "name_en": "title {{index}}" }"""));
+                $$"""{ "core_id": "{{index}}-{{customerId:N}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "title {{index}}" }"""));
 
         var (_, body) = await Push(customerId, $$"""
             { "titles": { "created": [{{rows}}] } }
@@ -461,10 +461,10 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         Guid customerB = Guid.NewGuid();
 
         await Push(customerA, $$"""
-            { "titles": { "created": [{ "core_id": "{{coreId}}", "name_en": "alpha" }] } }
+            { "titles": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "alpha" }] } }
             """);
         await Push(customerB, $$"""
-            { "titles": { "created": [{ "core_id": "{{coreId}}", "name_en": "beta" }] } }
+            { "titles": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "beta" }] } }
             """);
 
         using var scope = _factory.Services.CreateScope();
@@ -478,11 +478,11 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         await Push(customerId, $$"""
             {
               "persons": {
-                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "first_name": "pat" }]
+                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "first_name": "pat" }]
               },
               "providers": {
                 "created": [{
-                  "core_id": "{{providerCoreId}}",
+                  "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}",
                   "username": "clinone",
                   "password": "secret",
@@ -493,7 +493,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
               "patients": {
                 "created": [{
                   "mobile_id": "{{patientId}}",
-                  "core_id": "{{UniqueCoreId()}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}"
                 }]
               }

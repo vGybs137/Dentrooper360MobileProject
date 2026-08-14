@@ -43,6 +43,8 @@ public partial class Appointment : IAuditableEntity, IGuidKeyedEntity
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    public DateTimeOffset LastSyncedAt { get; set; }
+
     public virtual Provider? CreatedByProvider { get; set; }
 
     public virtual Provider? UpdatedByProvider { get; set; }

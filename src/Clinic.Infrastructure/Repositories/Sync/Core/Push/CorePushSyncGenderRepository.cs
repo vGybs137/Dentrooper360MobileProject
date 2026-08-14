@@ -33,6 +33,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
                 gendersBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
                 gender => _db.Add(gender),
                 "Gender");
         }
@@ -50,7 +51,8 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
             NameEn = entity.NameEn!,
             NameAr = entity.NameAr,
             NameFr = entity.NameFr,
-            CreatedAt = context.SyncTimestamp,
+            CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,
+            LastSyncedAt = context.SyncTimestamp,
             CreatedByProviderId = SyncServerScope.ServerId
         };
     }
@@ -61,7 +63,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         gender.NameAr = entity.NameAr;
         gender.NameFr = entity.NameFr;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(gender, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(gender, entity.UpdatedAt, context.SyncTimestamp);
         else
             CorePushAudit.ClearSoftDelete(gender);
     }

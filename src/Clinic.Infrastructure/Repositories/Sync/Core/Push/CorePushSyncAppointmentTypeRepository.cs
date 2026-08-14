@@ -33,6 +33,7 @@ public sealed class CorePushSyncAppointmentTypeRepository(ClinicDbContext db) : 
                 appointmentTypesBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
                 appointmentType => _db.Add(appointmentType),
                 "Appointment type");
         }
@@ -51,7 +52,8 @@ public sealed class CorePushSyncAppointmentTypeRepository(ClinicDbContext db) : 
             NameAr = entity.NameAr,
             NameFr = entity.NameFr,
             Color = entity.Color,
-            CreatedAt = context.SyncTimestamp,
+            CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,
+            LastSyncedAt = context.SyncTimestamp,
             CreatedByProviderId = SyncServerScope.ServerId
         };
     }
@@ -63,7 +65,7 @@ public sealed class CorePushSyncAppointmentTypeRepository(ClinicDbContext db) : 
         appointmentType.NameFr = entity.NameFr;
         appointmentType.Color = entity.Color;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(appointmentType, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(appointmentType, entity.UpdatedAt, context.SyncTimestamp);
         else
             CorePushAudit.ClearSoftDelete(appointmentType);
     }

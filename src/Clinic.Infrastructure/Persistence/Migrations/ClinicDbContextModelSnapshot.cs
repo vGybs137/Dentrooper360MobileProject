@@ -64,6 +64,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("end_time");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("LocationId")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
@@ -173,6 +177,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
@@ -247,6 +255,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(6)
@@ -315,6 +327,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("Symbol")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -378,6 +394,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -452,6 +472,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -539,6 +563,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsVip")
                         .HasColumnType("bit")
                         .HasColumnName("is_vip");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uniqueidentifier")
@@ -637,6 +665,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPosted")
                         .HasColumnType("bit")
                         .HasColumnName("is_posted");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<string>("MethodId")
                         .IsRequired()
@@ -740,6 +772,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
@@ -814,6 +850,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
@@ -887,6 +927,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
@@ -1013,6 +1057,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(75)")
                         .HasColumnName("last_name");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(50)
                         .IsUnicode(false)
@@ -1065,7 +1113,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CustomerId = new Guid("00000000-0000-0000-0000-000000000000"),
                             FirstName = "Server",
-                            IsActive = true
+                            IsActive = true,
+                            LastSyncedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });
 
@@ -1113,6 +1162,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("LastSuccessfulLogin")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_successful_login");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<DateTimeOffset?>("LockedUntil")
                         .HasColumnType("datetimeoffset")
@@ -1180,6 +1233,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CustomerId = new Guid("00000000-0000-0000-0000-000000000000"),
                             IsLocked = false,
+                            LastSyncedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LoginAttempts = 0,
                             Password = "server",
                             PersonId = new Guid("00000000-0000-0000-0000-000000000000"),
@@ -1240,6 +1294,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_active")
                         .HasDefaultValue(true, "DF_recalls_is_active");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<string>("Note")
                         .HasColumnType("nvarchar(max)")
@@ -1365,6 +1423,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_posted");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("NameAr")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)")
@@ -1473,6 +1535,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)")
@@ -1546,6 +1612,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.Property<string>("NameAr")
                         .HasMaxLength(50)

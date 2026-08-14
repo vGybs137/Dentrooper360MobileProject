@@ -31,6 +31,8 @@ public partial class Location : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    public DateTimeOffset LastSyncedAt { get; set; }
+
     public virtual ICollection<Appointment> Appointments { get; set; } = [];
 
     public virtual Provider CreatedByProvider { get; set; } = null!;

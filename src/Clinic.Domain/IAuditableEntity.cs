@@ -11,4 +11,6 @@ public interface IAuditableEntity
     DateTimeOffset? DeletedAt { get; set; }
 
     string? DeletedByProviderId { get; set; }
+
+    DateTimeOffset LastSyncedAt { get; set; }
 }

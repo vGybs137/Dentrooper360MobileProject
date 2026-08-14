@@ -78,6 +78,7 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
                 recallsById,
                 () => Create(context, entity),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
                 recall => _db.Add(recall),
                 "Recall");
         }
@@ -91,7 +92,8 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
         {
             Id = entity.Id,
             CustomerId = context.CustomerId,
-            CreatedAt = context.SyncTimestamp,
+            CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,
+            LastSyncedAt = context.SyncTimestamp,
             CreatedByProviderId = SyncServerScope.ServerId
         };
 
@@ -115,7 +117,7 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
         recall.Note = entity.Note;
         recall.IsActive = entity.IsActive;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(recall, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(recall, entity.UpdatedAt, context.SyncTimestamp);
         else
             CorePushAudit.ClearSoftDelete(recall);
     }

@@ -33,6 +33,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
                 titlesBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
                 title => _db.Add(title),
                 "Title");
         }
@@ -50,7 +51,8 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
             NameEn = entity.NameEn!,
             NameAr = entity.NameAr,
             NameFr = entity.NameFr,
-            CreatedAt = context.SyncTimestamp,
+            CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,
+            LastSyncedAt = context.SyncTimestamp,
             CreatedByProviderId = SyncServerScope.ServerId
         };
     }
@@ -61,7 +63,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         title.NameAr = entity.NameAr;
         title.NameFr = entity.NameFr;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(title, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(title, entity.UpdatedAt, context.SyncTimestamp);
         else
             CorePushAudit.ClearSoftDelete(title);
     }

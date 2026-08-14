@@ -27,6 +27,8 @@ public partial class BloodType : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    public DateTimeOffset LastSyncedAt { get; set; }
+
     public virtual ICollection<Person> People { get; set; } = [];
 
     public virtual Provider CreatedByProvider { get; set; } = null!;

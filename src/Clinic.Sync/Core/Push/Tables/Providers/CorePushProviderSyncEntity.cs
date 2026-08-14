@@ -1,8 +1,9 @@
 using Clinic.Domain.Enums;
+using Clinic.Sync.Core.Push.Abstraction;
 
 namespace Clinic.Sync.Core.Push.Tables.Providers;
 
-public sealed class CorePushProviderSyncEntity
+public sealed class CorePushProviderSyncEntity : ICorePushAuditableSyncEntity
 {
     public required string Id { get; set; }
 
@@ -19,6 +20,12 @@ public sealed class CorePushProviderSyncEntity
     public TimeOnly WorkingHoursStart { get; set; }
 
     public TimeOnly WorkingHoursEnd { get; set; }
+
+    public DateTimeOffset? CreatedAt { get; set; }
+
+    public DateTimeOffset? UpdatedAt { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
 
     public required SyncEntityOperation Operation { get; set; }
 }

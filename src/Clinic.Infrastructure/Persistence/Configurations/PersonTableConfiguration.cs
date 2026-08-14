@@ -66,6 +66,9 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
             .HasMaxLength(450)
             .HasColumnName("updated_by_provider_id");
 
+        builder.Property(e => e.LastSyncedAt)
+            .HasColumnName("last_synced_at");
+
         // ============================================================
         // Business Fields
         // ============================================================
@@ -158,7 +161,8 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
             CoreId = SyncServerScope.ServerCoreId,
             FirstName = "Server",
             IsActive = true,
-            CreatedAt = SyncServerScope.ServerCreatedAt
+            CreatedAt = SyncServerScope.ServerCreatedAt,
+            LastSyncedAt = SyncServerScope.ServerCreatedAt
         });
     }
 }

@@ -47,7 +47,7 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
         var json = CorePushHttp.PushRequest(
             Guid.Empty,
             Guid.NewGuid(),
-            """{ "titles": { "created": [{ "core_id": "1", "name_en": "Dr" }] } }""");
+            """{ "titles": { "created": [{ "core_id": "1", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "Dr" }] } }""");
 
         var (response, body) = await CorePushHttp.PostPushAsync(_client, json);
 
@@ -127,7 +127,7 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
             {
               "titles": {
                 "created": [
-                  { "core_id": "{{coreId}}", "name_en": "doctor", "name_ar": "طبيب" }
+                  { "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "doctor", "name_ar": "طبيب" }
                 ]
               }
             }
@@ -158,7 +158,7 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
             {
               "titles": {
                 "created": [
-                  { "core_id": "1" }
+                  { "core_id": "1", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }
                 ]
               }
             }
