@@ -1,23 +1,49 @@
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Push.Abstraction;
+using Clinic.Sync.Core.Push.Tables.AppointmentTypes;
+using Clinic.Sync.Core.Push.Tables.BloodTypes;
+using Clinic.Sync.Core.Push.Tables.Currencies;
+using Clinic.Sync.Core.Push.Tables.Genders;
+using Clinic.Sync.Core.Push.Tables.Locations;
+using Clinic.Sync.Core.Push.Tables.PaymentMethods;
+using Clinic.Sync.Core.Push.Tables.PaymentStatuses;
+using Clinic.Sync.Core.Push.Tables.PaymentTypes;
+using Clinic.Sync.Core.Push.Tables.ServiceStatuses;
 using Clinic.Sync.Core.Push.Tables.Titles;
+
 namespace Clinic.Sync.Core.Push.Orchestration;
 
 public sealed class CorePushTableRegistry
 {
     public static IReadOnlyList<CorePushTableDefinition> TableDefinitions { get; } =
     [
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.BloodTypes),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.BloodTypes,
+            typeof(CorePushBloodTypePayload),
+            typeof(CorePushBloodTypePayloadValidator),
+            typeof(CorePushBloodTypeTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushBloodTypeSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Genders),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Genders,
+            typeof(CorePushGenderPayload),
+            typeof(CorePushGenderPayloadValidator),
+            typeof(CorePushGenderTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushGenderSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Locations),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Locations,
+            typeof(CorePushLocationPayload),
+            typeof(CorePushLocationPayloadValidator),
+            typeof(CorePushLocationTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushLocationSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.Currencies),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.Currencies,
+            typeof(CorePushCurrencyPayload),
+            typeof(CorePushCurrencyPayloadValidator),
+            typeof(CorePushCurrencyTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushCurrencySyncEntity>)),
 
         new CorePushTableDefinition(
             SyncTableDefinitions.Titles,
@@ -26,20 +52,40 @@ public sealed class CorePushTableRegistry
             typeof(CorePushTitleTableHandler),
             typeof(ICorePushSyncTableRepository<CorePushTitleSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.AppointmentTypes),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.AppointmentTypes,
+            typeof(CorePushAppointmentTypePayload),
+            typeof(CorePushAppointmentTypePayloadValidator),
+            typeof(CorePushAppointmentTypeTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushAppointmentTypeSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.ServiceStatuses),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.ServiceStatuses,
+            typeof(CorePushServiceStatusPayload),
+            typeof(CorePushServiceStatusPayloadValidator),
+            typeof(CorePushServiceStatusTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushServiceStatusSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.PaymentMethods),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.PaymentMethods,
+            typeof(CorePushPaymentMethodPayload),
+            typeof(CorePushPaymentMethodPayloadValidator),
+            typeof(CorePushPaymentMethodTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushPaymentMethodSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.PaymentTypes),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.PaymentTypes,
+            typeof(CorePushPaymentTypePayload),
+            typeof(CorePushPaymentTypePayloadValidator),
+            typeof(CorePushPaymentTypeTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushPaymentTypeSyncEntity>)),
 
-        // new CorePushTableDefinition(
-        //     SyncTableDefinitions.PaymentStatuses),
+        new CorePushTableDefinition(
+            SyncTableDefinitions.PaymentStatuses,
+            typeof(CorePushPaymentStatusPayload),
+            typeof(CorePushPaymentStatusPayloadValidator),
+            typeof(CorePushPaymentStatusTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushPaymentStatusSyncEntity>)),
 
         // new CorePushTableDefinition(
         //     SyncTableDefinitions.Persons),
