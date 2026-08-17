@@ -1,5 +1,6 @@
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Auth.Security;
+using Clinic.Application.Auth.Tokens;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,6 +29,8 @@ public static class DependencyInjection
             .ValidateOnStart();
 
         services.AddSingleton<IPasswordHasher, Sha256PasswordHasher>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 
         return services;
     }
