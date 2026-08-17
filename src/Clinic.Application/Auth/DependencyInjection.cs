@@ -1,0 +1,31 @@
+using Clinic.Application.Auth.Options;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Clinic.Application.Auth;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplicationAuth(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.Secret),
+                "Jwt:Secret is required.")
+            .Validate(
+                options => options.Secret.Length >= 32,
+                "Jwt:Secret must be at least 32 characters.")
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.Issuer),
+                "Jwt:Issuer is required.")
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.Audience),
+                "Jwt:Audience is required.")
+            .ValidateOnStart();
+
+        return services;
+    }
+}
