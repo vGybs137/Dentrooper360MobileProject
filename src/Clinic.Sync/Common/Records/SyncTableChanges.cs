@@ -1,8 +1,8 @@
 using System.Text.Json;
 
-namespace Clinic.Sync.Core.Push.Records;
+namespace Clinic.Sync.Common.Records;
 
-public sealed class CorePushTableChanges
+public sealed class SyncTableChanges
 {
     public List<JsonElement> Created { get; init; } = [];
 

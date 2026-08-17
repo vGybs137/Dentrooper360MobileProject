@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Clinic.Domain.Enums;
+using Clinic.Sync.Common.Records;
 using Clinic.Sync.Core.Pull.Context;
-using Clinic.Sync.Core.Push.Records;
 
 namespace Clinic.Sync.Core.Pull.Abstraction;
 
@@ -27,9 +27,9 @@ public abstract class CorePullSyncTableHandlerBase<TPayload>(
         if (rows.Count == 0)
             return;
 
-        if (!context.Changes.TryGetValue(TableName, out CorePushTableChanges? changes))
+        if (!context.Changes.TryGetValue(TableName, out SyncTableChanges? changes))
         {
-            changes = new CorePushTableChanges();
+            changes = new SyncTableChanges();
             context.Changes[TableName] = changes;
         }
 

@@ -35,6 +35,22 @@ public static class CorePushHttp
         return await PostAsync(client, "/api/sync/core/ack", json, cancellationToken);
     }
 
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePullAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default)
+    {
+        return await PostAsync(client, "/api/sync/mobile/pull", json, cancellationToken);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePushAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default)
+    {
+        return await PostAsync(client, "/api/sync/mobile/push", json, cancellationToken);
+    }
+
     private static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAsync(
         HttpClient client,
         string url,

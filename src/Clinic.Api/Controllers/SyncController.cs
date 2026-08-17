@@ -3,6 +3,8 @@ using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Ack.Records;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
+using Clinic.Sync.Mobile.Pull.Records;
+using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
@@ -15,12 +17,18 @@ public class SyncController(
     IValidator<CorePushRequestPayload> corePushValidator,
     IValidator<CorePullRequestPayload> corePullValidator,
     IValidator<CoreAckRequestPayload> coreAckValidator,
-    ICoreSyncService coreSyncService) : ControllerBase
+    IValidator<MobilePullRequestPayload> mobilePullValidator,
+    IValidator<MobilePushRequestPayload> mobilePushValidator,
+    ICoreSyncService coreSyncService,
+    IMobileSyncService mobileSyncService) : ControllerBase
 {
     public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
     public readonly IValidator<CorePullRequestPayload> _corePullValidator = corePullValidator;
     public readonly IValidator<CoreAckRequestPayload> _coreAckValidator = coreAckValidator;
+    public readonly IValidator<MobilePullRequestPayload> _mobilePullValidator = mobilePullValidator;
+    public readonly IValidator<MobilePushRequestPayload> _mobilePushValidator = mobilePushValidator;
     public readonly ICoreSyncService _coreSyncService = coreSyncService;
+    public readonly IMobileSyncService _mobileSyncService = mobileSyncService;
 
     [HttpGet]
     public IActionResult Get()
@@ -61,6 +69,30 @@ public class SyncController(
             request,
             _coreAckValidator,
             (payload, warnings, token) => _coreSyncService.AckAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    [HttpPost("mobile/pull")]
+    public async Task<ActionResult<ApiResponse<MobilePullResponsePayload>>> MobilePull(
+        [FromBody] MobilePullRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _mobilePullValidator,
+            (payload, warnings, token) => _mobileSyncService.PullAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    [HttpPost("mobile/push")]
+    public async Task<ActionResult<ApiResponse<object?>>> MobilePush(
+        [FromBody] MobilePushRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _mobilePushValidator,
+            (payload, warnings, token) => _mobileSyncService.PushAsync(payload, warnings, token),
             cancellationToken);
     }
 

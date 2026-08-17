@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Clinic.Sync.Common.Records;
+
 namespace Clinic.Sync.Core.Push.Records;
 
 public sealed class CorePushRequestPayload
@@ -10,5 +12,5 @@ public sealed class CorePushRequestPayload
     public string? BatchId { get; init; }
 
     [JsonPropertyName("changes")]
-    public Dictionary<string, CorePushTableChanges>? Changes { get; init; }
+    public Dictionary<string, SyncTableChanges>? Changes { get; init; }
 }
