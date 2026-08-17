@@ -1,14 +1,19 @@
+using Clinic.Infrastructure.Persistence;
 using Clinic.Sync.Core.Push.Abstraction;
 
 namespace Clinic.Tests.Infrastructure;
 
-public sealed class ImmediateCorePushSyncUnitOfWork : ICorePushSyncUnitOfWork
+public sealed class ImmediateCorePushSyncUnitOfWork(ClinicDbContext db) : ICorePushSyncUnitOfWork
 {
-    public Task ExecuteInTransactionAsync(
+    private readonly ClinicDbContext _db = db;
+
+    public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> action,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(action);
-        return action(cancellationToken);
+
+        await action(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
     }
 }

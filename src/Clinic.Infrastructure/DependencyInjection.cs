@@ -3,6 +3,7 @@ using Clinic.Infrastructure.Repositories.Sync.Core.Ack;
 using Clinic.Infrastructure.Repositories.Sync.Core.Pull;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull;
+using Clinic.Infrastructure.Repositories.Sync.Mobile.Push;
 using Clinic.Sync.Core.Ack.Abstraction;
 using Clinic.Sync.Core.Pull.Abstraction;
 using Clinic.Sync.Core.Push.Abstraction;
@@ -11,6 +12,8 @@ using Clinic.Sync.Core.Push.Tables.Patients;
 using Clinic.Sync.Core.Push.Tables.Persons;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Records;
+using Clinic.Sync.Mobile.Push.Abstraction;
+using Clinic.Sync.Mobile.Push.Records;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullServiceRecord>, MobilePullSyncServiceRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullPaymentRecord>, MobilePullSyncPaymentRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullRecallRecord>, MobilePullSyncRecallRepository>();
+        services.AddScoped<IMobilePushSyncTableRepository<MobilePushLocationRecord>, MobilePushSyncLocationRepository>();
 
         return services;
     }

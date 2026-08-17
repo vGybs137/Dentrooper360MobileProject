@@ -10,7 +10,10 @@ using Clinic.Sync.Mobile.Pull.Tables.Patients;
 using Clinic.Sync.Mobile.Pull.Tables.Recalls;
 using Clinic.Sync.Mobile.Pull.Tables.Services;
 using Clinic.Sync.Mobile.Pull.Validation;
+using Clinic.Sync.Mobile.Push.Abstraction;
+using Clinic.Sync.Mobile.Push.Orchestration;
 using Clinic.Sync.Mobile.Push.Records;
+using Clinic.Sync.Mobile.Push.Tables.Locations;
 using Clinic.Sync.Mobile.Push.Validation;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +36,9 @@ public static class MobileSyncDependencyInjection
         services.AddScoped<IMobilePullSyncTableHandler, MobilePullServiceTableHandler>();
         services.AddScoped<IMobilePullSyncTableHandler, MobilePullPaymentTableHandler>();
         services.AddScoped<IMobilePullSyncTableHandler, MobilePullRecallTableHandler>();
+
+        services.AddScoped<IMobilePushSyncOrchestrator, MobilePushSyncOrchestrator>();
+        services.AddScoped<IMobilePushSyncTableHandler, MobilePushLocationTableHandler>();
 
         return services;
     }
