@@ -1,4 +1,5 @@
 using Clinic.Application.Auth.Options;
+using Clinic.Application.Auth.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -25,6 +26,8 @@ public static class DependencyInjection
                 options => !string.IsNullOrWhiteSpace(options.Audience),
                 "Jwt:Audience is required.")
             .ValidateOnStart();
+
+        services.AddSingleton<IPasswordHasher, Sha256PasswordHasher>();
 
         return services;
     }
