@@ -1,6 +1,10 @@
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Auth.Security;
+using Clinic.Application.Auth.Services;
 using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Auth.Validation;
+using Clinic.Contracts.Auth;
+using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,6 +35,10 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, Sha256PasswordHasher>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();
+        services.AddScoped<IValidator<RefreshRequest>, RefreshRequestValidator>();
+        services.AddScoped<IValidator<LogoutRequest>, LogoutRequestValidator>();
 
         return services;
     }
