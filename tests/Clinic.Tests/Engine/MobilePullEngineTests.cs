@@ -351,6 +351,147 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
     }
 
     [Fact]
+    public async Task Pull_FirstSync_ReturnsCreatedPayment()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string typeCoreId = UniqueCoreId();
+        string methodCoreId = UniqueCoreId();
+        string currencyCoreId = UniqueCoreId();
+        string statusCoreId = UniqueCoreId();
+        string paymentCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId, statusCoreId);
+        await PushPayment(
+            customerId,
+            paymentCoreId,
+            providerCoreId,
+            patientId,
+            typeCoreId,
+            methodCoreId,
+            currencyCoreId,
+            statusCoreId,
+            1500);
+
+        var (_, body) = await MobilePull(customerId, 0);
+        JsonElement payments = Changes(body).GetProperty("payments");
+
+        Assert.Equal(1, payments.GetProperty("created").GetArrayLength());
+        JsonElement record = payments.GetProperty("created")[0];
+        Assert.Equal(ExpectedCompositeId(customerId, paymentCoreId), record.GetProperty("id").GetString());
+        Assert.Equal(ExpectedCompositeId(customerId, providerCoreId), record.GetProperty("provider_id").GetString());
+        Assert.Equal(patientId, record.GetProperty("patient_id").GetGuid());
+        Assert.False(record.TryGetProperty("type_id", out _));
+        Assert.False(record.TryGetProperty("method_id", out _));
+        Assert.False(record.TryGetProperty("currency_id", out _));
+        Assert.False(record.TryGetProperty("status_id", out _));
+        Assert.Equal("Cash", record.GetProperty("type").GetString());
+        Assert.Equal("Card", record.GetProperty("method").GetString());
+        Assert.Equal("USD", record.GetProperty("currency").GetString());
+        Assert.Equal("Completed", record.GetProperty("status").GetString());
+        Assert.Equal(1500, record.GetProperty("amount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsUpdatedPaymentOnly()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string typeCoreId = UniqueCoreId();
+        string methodCoreId = UniqueCoreId();
+        string currencyCoreId = UniqueCoreId();
+        string statusCoreId = UniqueCoreId();
+        string paymentCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId, statusCoreId);
+        await PushPayment(
+            customerId,
+            paymentCoreId,
+            providerCoreId,
+            patientId,
+            typeCoreId,
+            methodCoreId,
+            currencyCoreId,
+            statusCoreId,
+            1500);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushPaymentUpdate(
+            customerId,
+            paymentCoreId,
+            providerCoreId,
+            patientId,
+            typeCoreId,
+            methodCoreId,
+            currencyCoreId,
+            statusCoreId,
+            2500);
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement payments = Changes(secondPull).GetProperty("payments");
+
+        Assert.Empty(payments.GetProperty("created").EnumerateArray());
+        Assert.Equal(1, payments.GetProperty("updated").GetArrayLength());
+        Assert.Empty(payments.GetProperty("deleted").EnumerateArray());
+        Assert.Equal(2500, payments.GetProperty("updated")[0].GetProperty("amount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsDeletedPaymentIdOnly()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string typeCoreId = UniqueCoreId();
+        string methodCoreId = UniqueCoreId();
+        string currencyCoreId = UniqueCoreId();
+        string statusCoreId = UniqueCoreId();
+        string paymentCoreId = UniqueCoreId();
+        string paymentId = ExpectedCompositeId(customerId, paymentCoreId);
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId, statusCoreId);
+        await PushPayment(
+            customerId,
+            paymentCoreId,
+            providerCoreId,
+            patientId,
+            typeCoreId,
+            methodCoreId,
+            currencyCoreId,
+            statusCoreId,
+            1500);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushPaymentDelete(customerId, paymentCoreId);
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement payments = Changes(secondPull).GetProperty("payments");
+
+        Assert.Empty(payments.GetProperty("created").EnumerateArray());
+        Assert.Empty(payments.GetProperty("updated").EnumerateArray());
+        Assert.Equal(1, payments.GetProperty("deleted").GetArrayLength());
+        Assert.Equal(paymentId, payments.GetProperty("deleted")[0].GetString());
+    }
+
+    [Fact]
     public async Task Pull_NoChangesSinceTimestamp_ReturnsEmptyLocations()
     {
         Guid customerId = Guid.NewGuid();
@@ -538,6 +679,84 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
                 customerId,
                 Guid.NewGuid(),
                 $$"""{ "services": { "deleted": [{ "core_id": "{{serviceCoreId}}", "created_at": "2026-01-01T00:00:00Z", "deleted_at": "2026-01-03T00:00:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushPaymentLookups(
+        Guid customerId,
+        string typeCoreId,
+        string methodCoreId,
+        string currencyCoreId,
+        string statusCoreId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""
+                {
+                  "payment_types": { "created": [{ "core_id": "{{typeCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "cash" }] },
+                  "payment_methods": { "created": [{ "core_id": "{{methodCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "card" }] },
+                  "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] },
+                  "payment_statuses": { "created": [{ "core_id": "{{statusCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "completed" }] }
+                }
+                """));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushPayment(
+        Guid customerId,
+        string paymentCoreId,
+        string providerCoreId,
+        Guid patientId,
+        string typeCoreId,
+        string methodCoreId,
+        string currencyCoreId,
+        string statusCoreId,
+        int amount)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "payments": { "created": [{ "core_id": "{{paymentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "type_id": "{{typeCoreId}}", "method_id": "{{methodCoreId}}", "currency_id": "{{currencyCoreId}}", "status_id": "{{statusCoreId}}", "amount": {{amount}}, "date": "2026-08-14T10:00:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushPaymentUpdate(
+        Guid customerId,
+        string paymentCoreId,
+        string providerCoreId,
+        Guid patientId,
+        string typeCoreId,
+        string methodCoreId,
+        string currencyCoreId,
+        string statusCoreId,
+        int amount)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "payments": { "updated": [{ "core_id": "{{paymentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "type_id": "{{typeCoreId}}", "method_id": "{{methodCoreId}}", "currency_id": "{{currencyCoreId}}", "status_id": "{{statusCoreId}}", "amount": {{amount}}, "date": "2026-08-14T10:00:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushPaymentDelete(Guid customerId, string paymentCoreId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "payments": { "deleted": [{ "core_id": "{{paymentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "deleted_at": "2026-01-03T00:00:00Z" }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

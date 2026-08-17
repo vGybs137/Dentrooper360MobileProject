@@ -1,0 +1,76 @@
+using Clinic.Domain.Enums;
+using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Mobile.Pull.Abstraction;
+using Clinic.Sync.Mobile.Pull.Context;
+using Clinic.Sync.Mobile.Pull.Helpers;
+using Clinic.Sync.Mobile.Pull.Records;
+using Microsoft.EntityFrameworkCore;
+
+namespace Clinic.Infrastructure.Repositories.Sync.Mobile.Pull;
+
+public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
+    : IMobilePullSyncTableRepository<MobilePullPaymentRecord>
+{
+    private readonly ClinicDbContext _db = db;
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullPaymentRecord>>> LoadAsync(
+        MobilePullSyncContext context,
+        CancellationToken cancellationToken)
+    {
+        List<Payment> rows = await _db.Payments
+            .AsNoTracking()
+            .Include(payment => payment.Type)
+            .Include(payment => payment.Method)
+            .Include(payment => payment.Currency)
+            .Include(payment => payment.Status)
+            .Where(payment =>
+                payment.CustomerId == context.CustomerId &&
+                payment.LastModifiedAt > context.LastPulledSince)
+            .ToListAsync(cancellationToken);
+
+        if (rows.Count == 0)
+            return [];
+
+        List<MobilePullTableChange<MobilePullPaymentRecord>> changes = new(rows.Count);
+
+        foreach (Payment payment in rows)
+        {
+            SyncEntityOperation operation = MobilePullChangeClassifier.Classify(payment, context.LastPulledSince);
+
+            if (operation == SyncEntityOperation.Deleted)
+            {
+                changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
+                    operation,
+                    null,
+                    payment.Id));
+                continue;
+            }
+
+            changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
+                operation,
+                Map(payment),
+                null));
+        }
+
+        return changes;
+    }
+
+    private static MobilePullPaymentRecord Map(Payment payment) =>
+        new()
+        {
+            Id = payment.Id,
+            ProviderId = payment.ProviderId,
+            PatientId = payment.PatientId,
+            Type = payment.Type.NameEn,
+            Method = payment.Method.NameEn,
+            Currency = payment.Currency.Symbol,
+            Status = payment.Status.NameEn,
+            Amount = payment.Amount,
+            Date = payment.Date,
+            PostedDate = payment.PostedDate,
+            Description = payment.Description,
+            IsPosted = payment.IsPosted,
+            IsActive = payment.IsActive
+        };
+}

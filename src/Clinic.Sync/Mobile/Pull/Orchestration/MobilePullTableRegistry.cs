@@ -10,6 +10,7 @@ public static class MobilePullTableRegistry
         SyncTableNames.Locations,
         SyncTableNames.Patients,
         SyncTableNames.Appointments,
-        SyncTableNames.Services
+        SyncTableNames.Services,
+        SyncTableNames.Payments
     ];
 }
