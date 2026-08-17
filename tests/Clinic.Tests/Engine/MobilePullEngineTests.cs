@@ -249,6 +249,108 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
     }
 
     [Fact]
+    public async Task Pull_FirstSync_ReturnsCreatedService()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string statusCoreId = UniqueCoreId();
+        string serviceCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushServiceStatus(customerId, statusCoreId, "planned", 15);
+        await PushService(
+            customerId,
+            serviceCoreId,
+            providerCoreId,
+            patientId,
+            statusCoreId,
+            "cleaning",
+            120.5f,
+            42);
+
+        var (_, body) = await MobilePull(customerId, 0);
+        JsonElement services = Changes(body).GetProperty("services");
+
+        Assert.Equal(1, services.GetProperty("created").GetArrayLength());
+        JsonElement record = services.GetProperty("created")[0];
+        Assert.Equal(ExpectedCompositeId(customerId, serviceCoreId), record.GetProperty("id").GetString());
+        Assert.Equal(ExpectedCompositeId(customerId, providerCoreId), record.GetProperty("provider_id").GetString());
+        Assert.Equal(patientId, record.GetProperty("patient_id").GetGuid());
+        Assert.False(record.TryGetProperty("status_id", out _));
+        Assert.Equal("Planned", record.GetProperty("status").GetString());
+        Assert.Equal("Cleaning", record.GetProperty("name_en").GetString());
+        Assert.Equal(120.5f, record.GetProperty("fee").GetSingle());
+        Assert.Equal(42, record.GetProperty("color").GetInt32());
+        Assert.Equal(15, record.GetProperty("status_color").GetInt32());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsUpdatedServiceOnly()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string statusCoreId = UniqueCoreId();
+        string serviceCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushServiceStatus(customerId, statusCoreId, "planned");
+        await PushService(customerId, serviceCoreId, providerCoreId, patientId, statusCoreId, "cleaning", 120.5f);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushServiceUpdate(customerId, serviceCoreId, providerCoreId, patientId, statusCoreId, "whitening", 200f);
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement services = Changes(secondPull).GetProperty("services");
+
+        Assert.Empty(services.GetProperty("created").EnumerateArray());
+        Assert.Equal(1, services.GetProperty("updated").GetArrayLength());
+        Assert.Empty(services.GetProperty("deleted").EnumerateArray());
+        Assert.Equal("Whitening", services.GetProperty("updated")[0].GetProperty("name_en").GetString());
+        Assert.Equal(200f, services.GetProperty("updated")[0].GetProperty("fee").GetSingle());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsDeletedServiceIdOnly()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string statusCoreId = UniqueCoreId();
+        string serviceCoreId = UniqueCoreId();
+        string serviceId = ExpectedCompositeId(customerId, serviceCoreId);
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushServiceStatus(customerId, statusCoreId, "planned");
+        await PushService(customerId, serviceCoreId, providerCoreId, patientId, statusCoreId, "cleaning", 120.5f);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushServiceDelete(customerId, serviceCoreId);
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement services = Changes(secondPull).GetProperty("services");
+
+        Assert.Empty(services.GetProperty("created").EnumerateArray());
+        Assert.Empty(services.GetProperty("updated").EnumerateArray());
+        Assert.Equal(1, services.GetProperty("deleted").GetArrayLength());
+        Assert.Equal(serviceId, services.GetProperty("deleted")[0].GetString());
+    }
+
+    [Fact]
     public async Task Pull_NoChangesSinceTimestamp_ReturnsEmptyLocations()
     {
         Guid customerId = Guid.NewGuid();
@@ -371,6 +473,71 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
                 customerId,
                 Guid.NewGuid(),
                 $$"""{ "appointments": { "deleted": [{ "mobile_id": "{{appointmentId}}", "core_id": "{{appointmentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "deleted_at": "2026-01-03T00:00:00Z", "provider_id": "{{providerCoreId}}", "subject": "checkup", "start_time": "2026-08-14T08:00:00Z", "end_time": "2026-08-14T08:30:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushServiceStatus(Guid customerId, string statusCoreId, string nameEn, int? color = null)
+    {
+        string colorJson = color is null ? string.Empty : $$""", "color": {{color}}""";
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "service_statuses": { "created": [{ "core_id": "{{statusCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "{{nameEn}}"{{colorJson}} }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushService(
+        Guid customerId,
+        string serviceCoreId,
+        string providerCoreId,
+        Guid patientId,
+        string statusCoreId,
+        string nameEn,
+        float fee,
+        int? color = null)
+    {
+        string colorJson = color is null ? string.Empty : $$""", "color": {{color}}""";
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "services": { "created": [{ "core_id": "{{serviceCoreId}}", "created_at": "2026-01-01T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "status_id": "{{statusCoreId}}", "name_en": "{{nameEn}}", "date": "2026-08-14T08:00:00Z", "fee": {{fee}}{{colorJson}} }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushServiceUpdate(
+        Guid customerId,
+        string serviceCoreId,
+        string providerCoreId,
+        Guid patientId,
+        string statusCoreId,
+        string nameEn,
+        float fee)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "services": { "updated": [{ "core_id": "{{serviceCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "status_id": "{{statusCoreId}}", "name_en": "{{nameEn}}", "date": "2026-08-14T08:00:00Z", "fee": {{fee}} }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushServiceDelete(Guid customerId, string serviceCoreId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "services": { "deleted": [{ "core_id": "{{serviceCoreId}}", "created_at": "2026-01-01T00:00:00Z", "deleted_at": "2026-01-03T00:00:00Z" }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

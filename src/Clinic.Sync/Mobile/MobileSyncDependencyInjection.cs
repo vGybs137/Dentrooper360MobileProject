@@ -6,6 +6,7 @@ using Clinic.Sync.Mobile.Pull.Tables.Appointments;
 using Clinic.Sync.Mobile.Pull.Tables.AppointmentTypes;
 using Clinic.Sync.Mobile.Pull.Tables.Locations;
 using Clinic.Sync.Mobile.Pull.Tables.Patients;
+using Clinic.Sync.Mobile.Pull.Tables.Services;
 using Clinic.Sync.Mobile.Pull.Validation;
 using Clinic.Sync.Mobile.Push.Records;
 using Clinic.Sync.Mobile.Push.Validation;
@@ -27,6 +28,7 @@ public static class MobileSyncDependencyInjection
         services.AddScoped<IMobilePullSyncTableHandler, MobilePullLocationTableHandler>();
         services.AddScoped<IMobilePullSyncTableHandler, MobilePullPatientTableHandler>();
         services.AddScoped<IMobilePullSyncTableHandler, MobilePullAppointmentTableHandler>();
+        services.AddScoped<IMobilePullSyncTableHandler, MobilePullServiceTableHandler>();
 
         return services;
     }
