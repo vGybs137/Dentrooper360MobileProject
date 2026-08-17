@@ -37,6 +37,8 @@ public partial class Patient : IAuditableEntity, IGuidKeyedEntity
 
     public DateTimeOffset LastSyncedAt { get; set; }
 
+    public DateTimeOffset LastModifiedAt { get; set; }
+
     public virtual ICollection<Appointment> Appointments { get; set; } = [];
 
     public virtual Provider CreatedByProvider { get; set; } = null!;

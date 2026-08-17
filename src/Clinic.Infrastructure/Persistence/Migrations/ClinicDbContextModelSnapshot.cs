@@ -64,6 +64,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("end_time");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -177,6 +181,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -255,6 +263,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -327,6 +339,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -394,6 +410,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
 
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
@@ -473,6 +493,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -515,6 +539,63 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasFilter("([core_id] IS NOT NULL)");
 
                     b.ToTable("locations", (string)null);
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.MobileSyncOutbox", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BatchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("batch_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("entity_id");
+
+                    b.Property<int>("EntityType")
+                        .HasColumnType("int")
+                        .HasColumnName("entity_type");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("error_code");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("error_message");
+
+                    b.Property<int>("Operation")
+                        .HasColumnType("int")
+                        .HasColumnName("operation");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("processed_at");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "BatchId" }, "IX_mobile_sync_outbox_batch_id");
+
+                    b.HasIndex(new[] { "CustomerId", "Status", "EntityType" }, "IX_mobile_sync_outbox_customer_status_entity_type");
+
+                    b.ToTable("mobile_sync_outbox", (string)null);
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Patient", b =>
@@ -563,6 +644,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsVip")
                         .HasColumnType("bit")
                         .HasColumnName("is_vip");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
 
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
@@ -665,6 +750,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsPosted")
                         .HasColumnType("bit")
                         .HasColumnName("is_posted");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
 
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
@@ -772,6 +861,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -850,6 +943,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -927,6 +1024,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
 
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
@@ -1052,6 +1153,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnName("is_active")
                         .HasDefaultValue(true, "DF_persons_is_active");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<string>("LastName")
                         .HasMaxLength(75)
                         .HasColumnType("nvarchar(75)")
@@ -1114,6 +1219,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                             CustomerId = new Guid("00000000-0000-0000-0000-000000000000"),
                             FirstName = "Server",
                             IsActive = true,
+                            LastModifiedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LastSyncedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
                         });
                 });
@@ -1158,6 +1264,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsLocked")
                         .HasColumnType("bit")
                         .HasColumnName("is_locked");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
 
                     b.Property<DateTimeOffset?>("LastSuccessfulLogin")
                         .HasColumnType("datetimeoffset")
@@ -1233,6 +1343,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             CustomerId = new Guid("00000000-0000-0000-0000-000000000000"),
                             IsLocked = false,
+                            LastModifiedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LastSyncedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LoginAttempts = 0,
                             Password = "server",
@@ -1294,6 +1405,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_active")
                         .HasDefaultValue(true, "DF_recalls_is_active");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
 
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
@@ -1423,6 +1538,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("is_posted");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -1535,6 +1654,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
@@ -1579,63 +1702,6 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.ToTable("service_statuses", (string)null);
                 });
 
-            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.MobileSyncOutbox", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("id");
-
-                    b.Property<Guid?>("BatchId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("batch_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("customer_id");
-
-                    b.Property<Guid>("EntityId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("entity_id");
-
-                    b.Property<int>("EntityType")
-                        .HasColumnType("int")
-                        .HasColumnName("entity_type");
-
-                    b.Property<string>("ErrorCode")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)")
-                        .HasColumnName("error_code");
-
-                    b.Property<string>("ErrorMessage")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)")
-                        .HasColumnName("error_message");
-
-                    b.Property<int>("Operation")
-                        .HasColumnType("int")
-                        .HasColumnName("operation");
-
-                    b.Property<DateTimeOffset?>("ProcessedAt")
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnName("processed_at");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("int")
-                        .HasColumnName("status");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex(new[] { "BatchId" }, "IX_mobile_sync_outbox_batch_id");
-
-                    b.HasIndex(new[] { "CustomerId", "Status", "EntityType" }, "IX_mobile_sync_outbox_customer_status_entity_type");
-
-                    b.ToTable("mobile_sync_outbox", (string)null);
-                });
-
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Title", b =>
                 {
                     b.Property<string>("Id")
@@ -1669,6 +1735,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
 
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")

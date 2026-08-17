@@ -33,7 +33,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
                 bloodTypesBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
-                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context),
                 bloodType => _db.Add(bloodType),
                 "Blood type");
         }
@@ -59,7 +59,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
     {
         bloodType.Name = entity.Name!;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(bloodType, entity.UpdatedAt, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(bloodType, entity.UpdatedAt, context);
         else
             CorePushAudit.ClearSoftDelete(bloodType);
     }

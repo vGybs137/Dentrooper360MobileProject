@@ -70,7 +70,7 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
                 servicesById,
                 () => Create(context, entity),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
-                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context),
                 service => _db.Add(service),
                 "Service");
         }
@@ -110,7 +110,7 @@ public sealed class CorePushSyncServiceRepository(ClinicDbContext db) : ICorePus
         service.PostedDate = entity.PostedDate;
         service.IsPosted = entity.IsPosted;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(service, entity.UpdatedAt, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(service, entity.UpdatedAt, context);
         else
             CorePushAudit.ClearSoftDelete(service);
     }

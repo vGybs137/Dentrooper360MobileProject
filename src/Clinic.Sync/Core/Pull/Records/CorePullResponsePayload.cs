@@ -1,5 +1,5 @@
 using Clinic.Contracts.Common;
-using Clinic.Sync.Core.Push.Records;
+using Clinic.Sync.Common.Records;
 
 namespace Clinic.Sync.Core.Pull.Records;
 
@@ -11,7 +11,7 @@ public sealed class CorePullResponsePayload
 
     public DateTimeOffset SyncTimestamp { get; set; }
 
-    public Dictionary<string, CorePushTableChanges> Changes { get; set; } = [];
+    public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
 
     public int CreatedCount { get; set; }
 

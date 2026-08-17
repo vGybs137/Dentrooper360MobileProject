@@ -33,7 +33,7 @@ public sealed class CorePushSyncCurrencyRepository(ClinicDbContext db) : ICorePu
                 currenciesBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
-                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context),
                 currency => _db.Add(currency),
                 "Currency");
         }
@@ -61,7 +61,7 @@ public sealed class CorePushSyncCurrencyRepository(ClinicDbContext db) : ICorePu
         currency.Symbol = entity.Symbol!;
         currency.Decimals = entity.Decimals;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(currency, entity.UpdatedAt, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(currency, entity.UpdatedAt, context);
         else
             CorePushAudit.ClearSoftDelete(currency);
     }

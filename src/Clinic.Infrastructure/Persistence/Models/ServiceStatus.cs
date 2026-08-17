@@ -35,6 +35,8 @@ public partial class ServiceStatus : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset LastSyncedAt { get; set; }
 
+    public DateTimeOffset LastModifiedAt { get; set; }
+
     public virtual ICollection<Service> Services { get; set; } = [];
 
     public virtual Provider CreatedByProvider { get; set; } = null!;

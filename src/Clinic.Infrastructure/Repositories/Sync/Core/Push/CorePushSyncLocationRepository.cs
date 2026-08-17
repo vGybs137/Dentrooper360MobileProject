@@ -33,7 +33,7 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
                 locationsBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
-                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context),
                 location => _db.Add(location),
                 "Location");
         }
@@ -63,7 +63,7 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
         location.NameAr = entity.NameAr;
         location.NameFr = entity.NameFr;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(location, entity.UpdatedAt, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(location, entity.UpdatedAt, context);
         else
             CorePushAudit.ClearSoftDelete(location);
     }

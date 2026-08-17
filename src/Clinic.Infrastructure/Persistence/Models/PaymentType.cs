@@ -33,6 +33,8 @@ public partial class PaymentType : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset LastSyncedAt { get; set; }
 
+    public DateTimeOffset LastModifiedAt { get; set; }
+
     public virtual ICollection<Payment> Payments { get; set; } = [];
 
     public virtual Provider CreatedByProvider { get; set; } = null!;

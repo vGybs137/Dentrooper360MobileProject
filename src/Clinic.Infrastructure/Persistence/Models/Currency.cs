@@ -31,6 +31,8 @@ public partial class Currency : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset LastSyncedAt { get; set; }
 
+    public DateTimeOffset LastModifiedAt { get; set; }
+
     public virtual ICollection<Patient> Patients { get; set; } = [];
 
     public virtual ICollection<Payment> Payments { get; set; } = [];

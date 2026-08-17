@@ -33,7 +33,7 @@ public sealed class CorePushSyncPaymentTypeRepository(ClinicDbContext db) : ICor
                 paymentTypesBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
-                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context),
                 paymentType => _db.Add(paymentType),
                 "Payment type");
         }
@@ -63,7 +63,7 @@ public sealed class CorePushSyncPaymentTypeRepository(ClinicDbContext db) : ICor
         paymentType.NameAr = entity.NameAr;
         paymentType.NameFr = entity.NameFr;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(paymentType, entity.UpdatedAt, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(paymentType, entity.UpdatedAt, context);
         else
             CorePushAudit.ClearSoftDelete(paymentType);
     }

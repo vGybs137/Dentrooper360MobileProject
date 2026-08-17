@@ -501,6 +501,38 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
             """);
     }
 
+    [Fact]
+    public async Task Push_SetsLastModifiedAtOnCreateAndUpdate()
+    {
+        Guid customerId = Guid.NewGuid();
+        string coreId = UniqueCoreId();
+
+        await Push(customerId, $$"""
+            { "titles": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "name_en": "doctor" }] } }
+            """);
+
+        DateTimeOffset firstModified;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
+            firstModified = title.LastModifiedAt;
+            Assert.True(firstModified > DateTimeOffset.MinValue);
+        }
+
+        await Push(customerId, $$"""
+            { "titles": { "updated": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T02:00:00Z", "name_en": "professor" }] } }
+            """);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
+            Assert.True(title.LastModifiedAt >= firstModified);
+        }
+    }
+
     private async Task<(HttpResponseMessage Response, System.Text.Json.JsonDocument Body)> Push(
         Guid customerId,
         string changesJson)
