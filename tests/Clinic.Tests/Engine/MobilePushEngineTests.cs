@@ -334,6 +334,9 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
     {
         Guid customerId = Guid.NewGuid();
         Guid patientId = Guid.NewGuid();
+        string currencyCoreId = UniqueCoreId();
+
+        await PushCurrency(customerId, currencyCoreId);
 
         var (pushResponse, _) = await MobilePush(
             customerId,
@@ -343,6 +346,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
               "patients": {
                 "created": [{
                   "id": "{{patientId}}",
+                  "currency": "USD",
                   "first_name": "mobile patient",
                   "is_active": true,
                   "is_vip": false,
@@ -359,7 +363,10 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         var (_, pullBody) = await MobilePull(customerId, 0);
         JsonElement patients = Changes(pullBody).GetProperty("patients");
         Assert.Equal(1, patients.GetProperty("created").GetArrayLength());
-        Assert.Equal("Mobile patient", patients.GetProperty("created")[0].GetProperty("first_name").GetString());
+        JsonElement record = patients.GetProperty("created")[0];
+        Assert.Equal("Mobile patient", record.GetProperty("first_name").GetString());
+        Assert.False(record.TryGetProperty("currency_id", out _));
+        Assert.Equal("USD", record.GetProperty("currency").GetString());
     }
 
     [Fact]
@@ -603,6 +610,18 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                 customerId,
                 Guid.NewGuid(),
                 $$"""{ "service_statuses": { "created": [{ "core_id": "{{statusCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "{{nameEn}}" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushCurrency(Guid customerId, string currencyCoreId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

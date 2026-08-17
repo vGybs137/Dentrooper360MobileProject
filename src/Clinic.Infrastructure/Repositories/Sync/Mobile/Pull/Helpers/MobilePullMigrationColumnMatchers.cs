@@ -29,7 +29,7 @@ internal static class MobilePullMigrationColumnMatchers
 
         return columns.Any(column => column.ToLowerInvariant() switch
         {
-            "currency_id" => HasOptionalText(patient.CurrencyId),
+            "currency" => patient.CurrencyId is not null,
             "is_vip" => patient.IsVip,
             "vip_status_date" => patient.VipStatusDate is not null,
             "balance" => patient.Balance != 0,

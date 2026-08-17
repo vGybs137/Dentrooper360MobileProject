@@ -20,6 +20,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
     {
         List<Patient> rows = await _db.Patients
             .AsNoTracking()
+            .Include(patient => patient.Currency)
             .Include(patient => patient.Person)
                 .ThenInclude(person => person.Gender)
             .Include(patient => patient.Person)
@@ -65,6 +66,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
     {
         List<Patient> rows = await _db.Patients
             .AsNoTracking()
+            .Include(patient => patient.Currency)
             .Include(patient => patient.Person)
                 .ThenInclude(person => person.Gender)
             .Include(patient => patient.Person)
@@ -87,6 +89,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
         List<Patient> rows = await _db.Patients
             .AsNoTracking()
+            .Include(patient => patient.Currency)
             .Include(patient => patient.Person)
                 .ThenInclude(person => person.Gender)
             .Include(patient => patient.Person)
@@ -158,7 +161,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         return new MobilePullPatientRecord
         {
             Id = patient.Id,
-            CurrencyId = patient.CurrencyId,
+            Currency = patient.Currency?.Symbol,
             IsVip = patient.IsVip,
             VipStatusDate = patient.VipStatusDate,
             Balance = patient.Balance,

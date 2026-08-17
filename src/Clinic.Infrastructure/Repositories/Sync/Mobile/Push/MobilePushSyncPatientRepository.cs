@@ -2,7 +2,6 @@ using Clinic.Application.Normalization;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
-using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Tables;
@@ -34,15 +33,10 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
             .Where(patient => patient.CustomerId == context.CustomerId && ids.Contains(patient.Id))
             .ToDictionaryAsync(patient => patient.Id, cancellationToken);
 
-        string[] currencyIds = CorePushLookups.DistinctIds(changes
-            .Where(change => change.Operation != SyncEntityOperation.Deleted && change.Record?.CurrencyId is not null)
-            .Select(change => change.Record!.CurrencyId));
-        HashSet<string> validCurrencyIds = await CorePushLookups.LoadValidStringIds(
-            _db.Currencies,
+        IReadOnlyDictionary<string, string> currenciesBySymbol = await MobilePushLookupResolver.LoadCurrencyIdsBySymbol(
+            _db,
             context.CustomerId,
-            currencyIds,
             cancellationToken);
-
         IReadOnlyDictionary<string, string> gendersByName = await MobilePushLookupResolver.LoadGenderIdsByNameEn(
             _db,
             context.CustomerId,
@@ -63,10 +57,10 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
             switch (change.Operation)
             {
                 case SyncEntityOperation.Created:
-                    ApplyCreated(context, change.Record!, patientsById, validCurrencyIds, gendersByName, bloodTypesByName, titlesByName);
+                    ApplyCreated(context, change.Record!, patientsById, currenciesBySymbol, gendersByName, bloodTypesByName, titlesByName);
                     break;
                 case SyncEntityOperation.Updated:
-                    ApplyUpdated(context, change.Record!, patientsById, validCurrencyIds, gendersByName, bloodTypesByName, titlesByName);
+                    ApplyUpdated(context, change.Record!, patientsById, currenciesBySymbol, gendersByName, bloodTypesByName, titlesByName);
                     break;
                 case SyncEntityOperation.Deleted:
                     ApplyDeleted(context, change.DeletedId!, patientsById);
@@ -98,7 +92,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
         MobilePushSyncContext context,
         MobilePushPatientRecord record,
         Dictionary<Guid, Patient> patientsById,
-        HashSet<string> validCurrencyIds,
+        IReadOnlyDictionary<string, string> currenciesBySymbol,
         IReadOnlyDictionary<string, string> gendersByName,
         IReadOnlyDictionary<string, string> bloodTypesByName,
         IReadOnlyDictionary<string, string> titlesByName)
@@ -106,7 +100,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
         if (patientsById.TryGetValue(record.Id, out Patient? existing))
         {
             EnsureNotConflicted(existing, context);
-            ApplyValues(existing, existing.Person, record, validCurrencyIds, gendersByName, bloodTypesByName, titlesByName);
+            ApplyValues(existing, existing.Person, record, currenciesBySymbol, gendersByName, bloodTypesByName, titlesByName);
             StampUpdate(existing, context);
             RecordOutbox(context, existing, SyncEntityOperation.Updated);
             return;
@@ -127,7 +121,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
             CreatedByProviderId = SyncServerScope.ServerId
         };
 
-        ApplyValues(created, person, record, validCurrencyIds, gendersByName, bloodTypesByName, titlesByName);
+        ApplyValues(created, person, record, currenciesBySymbol, gendersByName, bloodTypesByName, titlesByName);
         MobilePushAudit.StampCreate(person, context);
         MobilePushAudit.StampCreate(created, context);
         patientsById[created.Id] = created;
@@ -140,14 +134,14 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
         MobilePushSyncContext context,
         MobilePushPatientRecord record,
         Dictionary<Guid, Patient> patientsById,
-        HashSet<string> validCurrencyIds,
+        IReadOnlyDictionary<string, string> currenciesBySymbol,
         IReadOnlyDictionary<string, string> gendersByName,
         IReadOnlyDictionary<string, string> bloodTypesByName,
         IReadOnlyDictionary<string, string> titlesByName)
     {
         if (!patientsById.TryGetValue(record.Id, out Patient? existing))
         {
-            ApplyCreated(context, record, patientsById, validCurrencyIds, gendersByName, bloodTypesByName, titlesByName);
+            ApplyCreated(context, record, patientsById, currenciesBySymbol, gendersByName, bloodTypesByName, titlesByName);
             return;
         }
 
@@ -155,7 +149,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
             throw new MobilePushConflictException(SyncTableNames.Patients, record.Id.ToString());
 
         EnsureNotConflicted(existing, context);
-        ApplyValues(existing, existing.Person, record, validCurrencyIds, gendersByName, bloodTypesByName, titlesByName);
+        ApplyValues(existing, existing.Person, record, currenciesBySymbol, gendersByName, bloodTypesByName, titlesByName);
         StampUpdate(existing, context);
         RecordOutbox(context, existing, SyncEntityOperation.Updated);
     }
@@ -206,14 +200,12 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
         Patient patient,
         Person person,
         MobilePushPatientRecord record,
-        HashSet<string> validCurrencyIds,
+        IReadOnlyDictionary<string, string> currenciesBySymbol,
         IReadOnlyDictionary<string, string> gendersByName,
         IReadOnlyDictionary<string, string> bloodTypesByName,
         IReadOnlyDictionary<string, string> titlesByName)
     {
-        patient.CurrencyId = record.CurrencyId is not null && validCurrencyIds.Contains(record.CurrencyId)
-            ? record.CurrencyId
-            : null;
+        patient.CurrencyId = MobilePushLookupResolver.ResolveId(currenciesBySymbol, record.Currency);
         patient.IsVip = record.IsVip;
         patient.VipStatusDate = record.VipStatusDate;
         patient.Balance = record.Balance;

@@ -115,6 +115,7 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         JsonElement record = patients.GetProperty("created")[0];
         Assert.Equal(patientId, record.GetProperty("id").GetGuid());
         Assert.False(record.TryGetProperty("person_id", out _));
+        Assert.False(record.TryGetProperty("currency_id", out _));
         Assert.Equal("Pat", record.GetProperty("first_name").GetString());
         Assert.True(record.GetProperty("is_active").GetBoolean());
         Assert.False(record.GetProperty("is_vip").GetBoolean());

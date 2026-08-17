@@ -15,7 +15,7 @@ public static class MobileSyncColumnNames
             },
             [SyncTableNames.Patients] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                "currency_id", "is_vip", "vip_status_date", "balance", "gender", "blood_type", "title",
+                "currency", "is_vip", "vip_status_date", "balance", "gender", "blood_type", "title",
                 "first_name", "father_name", "last_name", "birth_date", "address", "country_code",
                 "phone_number", "email_address", "is_active", "profile_photo"
             },

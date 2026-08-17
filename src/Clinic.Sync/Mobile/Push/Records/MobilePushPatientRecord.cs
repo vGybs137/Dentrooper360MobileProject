@@ -7,8 +7,8 @@ public sealed class MobilePushPatientRecord
     [JsonPropertyName("id")]
     public required Guid Id { get; init; }
 
-    [JsonPropertyName("currency_id")]
-    public string? CurrencyId { get; init; }
+    [JsonPropertyName("currency")]
+    public string? Currency { get; init; }
 
     [JsonPropertyName("is_vip")]
     public bool IsVip { get; init; }
