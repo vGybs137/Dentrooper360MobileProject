@@ -3,6 +3,7 @@ using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
+using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Records;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,74 @@ public sealed class MobilePullSyncAppointmentRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullAppointmentRecord>(
                 operation,
+                Map(appointment),
+                null));
+        }
+
+        return changes;
+    }
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullAppointmentRecord>>> LoadAllAsync(
+        MobilePullSyncContext context,
+        CancellationToken cancellationToken)
+    {
+        List<Appointment> rows = await _db.Appointments
+            .AsNoTracking()
+            .Where(appointment => appointment.CustomerId == context.CustomerId)
+            .ToListAsync(cancellationToken);
+
+        return BuildFullSyncChanges(rows);
+    }
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullAppointmentRecord>>> LoadForMigrationColumnsAsync(
+        MobilePullSyncContext context,
+        IReadOnlyList<string> columns,
+        CancellationToken cancellationToken)
+    {
+        if (columns.Count == 0)
+            return [];
+
+        List<Appointment> rows = await _db.Appointments
+            .AsNoTracking()
+            .Where(appointment =>
+                appointment.CustomerId == context.CustomerId &&
+                appointment.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        List<MobilePullTableChange<MobilePullAppointmentRecord>> changes = [];
+
+        foreach (Appointment appointment in rows)
+        {
+            if (!MobilePullMigrationColumnMatchers.MatchesAny(appointment, columns))
+                continue;
+
+            changes.Add(new MobilePullTableChange<MobilePullAppointmentRecord>(
+                SyncEntityOperation.Updated,
+                Map(appointment),
+                null));
+        }
+
+        return changes;
+    }
+
+    private static List<MobilePullTableChange<MobilePullAppointmentRecord>> BuildFullSyncChanges(
+        IReadOnlyList<Appointment> rows)
+    {
+        List<MobilePullTableChange<MobilePullAppointmentRecord>> changes = new(rows.Count);
+
+        foreach (Appointment appointment in rows)
+        {
+            if (appointment.DeletedAt is not null)
+            {
+                changes.Add(new MobilePullTableChange<MobilePullAppointmentRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    appointment.Id.ToString()));
+                continue;
+            }
+
+            changes.Add(new MobilePullTableChange<MobilePullAppointmentRecord>(
+                SyncEntityOperation.Created,
                 Map(appointment),
                 null));
         }

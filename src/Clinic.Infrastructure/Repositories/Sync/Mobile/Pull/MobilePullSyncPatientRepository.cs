@@ -1,6 +1,7 @@
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Records;
@@ -51,6 +52,87 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
                 operation,
+                Map(patient),
+                null));
+        }
+
+        return changes;
+    }
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullPatientRecord>>> LoadAllAsync(
+        MobilePullSyncContext context,
+        CancellationToken cancellationToken)
+    {
+        List<Patient> rows = await _db.Patients
+            .AsNoTracking()
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.Gender)
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.BloodType)
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.Title)
+            .Where(patient => patient.CustomerId == context.CustomerId)
+            .ToListAsync(cancellationToken);
+
+        return BuildFullSyncChanges(rows);
+    }
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullPatientRecord>>> LoadForMigrationColumnsAsync(
+        MobilePullSyncContext context,
+        IReadOnlyList<string> columns,
+        CancellationToken cancellationToken)
+    {
+        if (columns.Count == 0)
+            return [];
+
+        List<Patient> rows = await _db.Patients
+            .AsNoTracking()
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.Gender)
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.BloodType)
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.Title)
+            .Where(patient =>
+                patient.CustomerId == context.CustomerId &&
+                patient.DeletedAt == null &&
+                patient.Person.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        List<MobilePullTableChange<MobilePullPatientRecord>> changes = [];
+
+        foreach (Patient patient in rows)
+        {
+            if (!MobilePullMigrationColumnMatchers.MatchesAny(patient, columns))
+                continue;
+
+            changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
+                SyncEntityOperation.Updated,
+                Map(patient),
+                null));
+        }
+
+        return changes;
+    }
+
+    private static List<MobilePullTableChange<MobilePullPatientRecord>> BuildFullSyncChanges(
+        IReadOnlyList<Patient> rows)
+    {
+        List<MobilePullTableChange<MobilePullPatientRecord>> changes = new(rows.Count);
+
+        foreach (Patient patient in rows)
+        {
+            if (patient.DeletedAt is not null || patient.Person.DeletedAt is not null)
+            {
+                changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    patient.Id.ToString()));
+                continue;
+            }
+
+            changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
+                SyncEntityOperation.Created,
                 Map(patient),
                 null));
         }

@@ -10,5 +10,9 @@ public sealed class MobilePullSyncContext
 
     public DateTimeOffset SnapshotTimestamp { get; set; }
 
+    public int? SchemaVersion { get; set; }
+
+    public MobilePullMigrationState Migration { get; set; } = MobilePullMigrationState.Empty;
+
     public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
 }

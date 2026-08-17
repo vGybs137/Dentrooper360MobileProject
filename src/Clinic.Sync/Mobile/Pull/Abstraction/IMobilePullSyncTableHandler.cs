@@ -15,6 +15,15 @@ public interface IMobilePullSyncTableRepository<TRecord>
     Task<IReadOnlyList<MobilePullTableChange<TRecord>>> LoadAsync(
         MobilePullSyncContext context,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MobilePullTableChange<TRecord>>> LoadAllAsync(
+        MobilePullSyncContext context,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MobilePullTableChange<TRecord>>> LoadForMigrationColumnsAsync(
+        MobilePullSyncContext context,
+        IReadOnlyList<string> columns,
+        CancellationToken cancellationToken);
 }
 
 public readonly record struct MobilePullTableChange<TRecord>(

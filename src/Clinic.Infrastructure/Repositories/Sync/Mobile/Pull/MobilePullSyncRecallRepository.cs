@@ -3,6 +3,7 @@ using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
+using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Records;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,74 @@ public sealed class MobilePullSyncRecallRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullRecallRecord>(
                 operation,
+                Map(recall),
+                null));
+        }
+
+        return changes;
+    }
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullRecallRecord>>> LoadAllAsync(
+        MobilePullSyncContext context,
+        CancellationToken cancellationToken)
+    {
+        List<Recall> rows = await _db.Recalls
+            .AsNoTracking()
+            .Where(recall => recall.CustomerId == context.CustomerId)
+            .ToListAsync(cancellationToken);
+
+        return BuildFullSyncChanges(rows);
+    }
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullRecallRecord>>> LoadForMigrationColumnsAsync(
+        MobilePullSyncContext context,
+        IReadOnlyList<string> columns,
+        CancellationToken cancellationToken)
+    {
+        if (columns.Count == 0)
+            return [];
+
+        List<Recall> rows = await _db.Recalls
+            .AsNoTracking()
+            .Where(recall =>
+                recall.CustomerId == context.CustomerId &&
+                recall.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        List<MobilePullTableChange<MobilePullRecallRecord>> changes = [];
+
+        foreach (Recall recall in rows)
+        {
+            if (!MobilePullMigrationColumnMatchers.MatchesAny(recall, columns))
+                continue;
+
+            changes.Add(new MobilePullTableChange<MobilePullRecallRecord>(
+                SyncEntityOperation.Updated,
+                Map(recall),
+                null));
+        }
+
+        return changes;
+    }
+
+    private static List<MobilePullTableChange<MobilePullRecallRecord>> BuildFullSyncChanges(
+        IReadOnlyList<Recall> rows)
+    {
+        List<MobilePullTableChange<MobilePullRecallRecord>> changes = new(rows.Count);
+
+        foreach (Recall recall in rows)
+        {
+            if (recall.DeletedAt is not null)
+            {
+                changes.Add(new MobilePullTableChange<MobilePullRecallRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    recall.Id));
+                continue;
+            }
+
+            changes.Add(new MobilePullTableChange<MobilePullRecallRecord>(
+                SyncEntityOperation.Created,
                 Map(recall),
                 null));
         }

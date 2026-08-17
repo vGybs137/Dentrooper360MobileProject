@@ -3,6 +3,7 @@ using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
+using Clinic.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Orchestration;
 using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push;
@@ -31,7 +32,9 @@ public sealed class MobileSyncService(
         var context = new MobilePullSyncContext
         {
             CustomerId = customerId,
-            LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt)
+            LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt),
+            SchemaVersion = request.SchemaVersion,
+            Migration = MobilePullMigrationResolver.Resolve(request.Migration, request.SchemaVersion)
         };
 
         try

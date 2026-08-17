@@ -3,6 +3,7 @@ using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
+using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Records;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +50,82 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
                 operation,
+                Map(payment),
+                null));
+        }
+
+        return changes;
+    }
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullPaymentRecord>>> LoadAllAsync(
+        MobilePullSyncContext context,
+        CancellationToken cancellationToken)
+    {
+        List<Payment> rows = await _db.Payments
+            .AsNoTracking()
+            .Include(payment => payment.Type)
+            .Include(payment => payment.Method)
+            .Include(payment => payment.Currency)
+            .Include(payment => payment.Status)
+            .Where(payment => payment.CustomerId == context.CustomerId)
+            .ToListAsync(cancellationToken);
+
+        return BuildFullSyncChanges(rows);
+    }
+
+    public async Task<IReadOnlyList<MobilePullTableChange<MobilePullPaymentRecord>>> LoadForMigrationColumnsAsync(
+        MobilePullSyncContext context,
+        IReadOnlyList<string> columns,
+        CancellationToken cancellationToken)
+    {
+        if (columns.Count == 0)
+            return [];
+
+        List<Payment> rows = await _db.Payments
+            .AsNoTracking()
+            .Include(payment => payment.Type)
+            .Include(payment => payment.Method)
+            .Include(payment => payment.Currency)
+            .Include(payment => payment.Status)
+            .Where(payment =>
+                payment.CustomerId == context.CustomerId &&
+                payment.DeletedAt == null)
+            .ToListAsync(cancellationToken);
+
+        List<MobilePullTableChange<MobilePullPaymentRecord>> changes = [];
+
+        foreach (Payment payment in rows)
+        {
+            if (!MobilePullMigrationColumnMatchers.MatchesAny(payment, columns))
+                continue;
+
+            changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
+                SyncEntityOperation.Updated,
+                Map(payment),
+                null));
+        }
+
+        return changes;
+    }
+
+    private static List<MobilePullTableChange<MobilePullPaymentRecord>> BuildFullSyncChanges(
+        IReadOnlyList<Payment> rows)
+    {
+        List<MobilePullTableChange<MobilePullPaymentRecord>> changes = new(rows.Count);
+
+        foreach (Payment payment in rows)
+        {
+            if (payment.DeletedAt is not null)
+            {
+                changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    payment.Id));
+                continue;
+            }
+
+            changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
+                SyncEntityOperation.Created,
                 Map(payment),
                 null));
         }

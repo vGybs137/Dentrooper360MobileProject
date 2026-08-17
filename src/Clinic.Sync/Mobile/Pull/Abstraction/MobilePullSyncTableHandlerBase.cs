@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Records;
+using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
+using Clinic.Sync.Mobile.Pull.Helpers;
 
 namespace Clinic.Sync.Mobile.Pull.Abstraction;
 
@@ -21,8 +23,20 @@ public abstract class MobilePullSyncTableHandlerBase<TRecord>(
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        IReadOnlyList<MobilePullTableChange<TRecord>> rows =
-            await _repository.LoadAsync(context, cancellationToken);
+        List<MobilePullTableChange<TRecord>> rows = [];
+
+        rows.AddRange(await _repository.LoadAsync(context, cancellationToken));
+
+        if (context.Migration.RequiresFullSync(TableName))
+            rows.AddRange(await _repository.LoadAllAsync(context, cancellationToken));
+
+        if (context.Migration.TryGetColumns(TableName, out IReadOnlyList<string>? columns))
+        {
+            rows.AddRange(await _repository.LoadForMigrationColumnsAsync(
+                context,
+                columns,
+                cancellationToken));
+        }
 
         if (rows.Count == 0)
             return;
@@ -33,22 +47,6 @@ public abstract class MobilePullSyncTableHandlerBase<TRecord>(
             context.Changes[TableName] = changes;
         }
 
-        foreach (MobilePullTableChange<TRecord> row in rows)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            switch (row.Operation)
-            {
-                case SyncEntityOperation.Created:
-                    changes.Created.Add(JsonSerializer.SerializeToElement(row.Record!, JsonOptions));
-                    break;
-                case SyncEntityOperation.Updated:
-                    changes.Updated.Add(JsonSerializer.SerializeToElement(row.Record!, JsonOptions));
-                    break;
-                case SyncEntityOperation.Deleted:
-                    changes.Deleted.Add(JsonSerializer.SerializeToElement(row.DeletedId!, JsonOptions));
-                    break;
-            }
-        }
+        MobilePullChangeMerger.Merge(changes, rows, JsonOptions);
     }
 }

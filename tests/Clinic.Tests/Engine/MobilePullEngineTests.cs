@@ -593,6 +593,139 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Assert.False(Changes(secondPull).TryGetProperty("locations", out _));
     }
 
+    [Fact]
+    public async Task Pull_MigrationTable_ReturnsAllRecallsEvenWhenIncrementalIsEmpty()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string recallCoreId = UniqueCoreId();
+        string recallId = ExpectedCompositeId(customerId, recallCoreId);
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushRecall(customerId, recallCoreId, providerCoreId, patientId, "migration recall");
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        var (_, body) = await MobilePullWithMigration(
+            customerId,
+            timestamp,
+            schemaVersion: 2,
+            """
+            {
+              "from": 1,
+              "tables": ["recalls"],
+              "columns": []
+            }
+            """);
+
+        JsonElement recalls = Changes(body).GetProperty("recalls");
+        Assert.Equal(1, recalls.GetProperty("created").GetArrayLength());
+        Assert.Equal(recallId, recalls.GetProperty("created")[0].GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public async Task Pull_MigrationColumn_ReturnsPatientsWithProfilePhotoWhenIncrementalIsEmpty()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string personCoreId = UniqueCoreId();
+        const string profilePhoto = "AQID";
+
+        await PushPerson(customerId, personId, personCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushPersonUpdateWithPhoto(customerId, personId, personCoreId, "Pat", profilePhoto);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        var (_, body) = await MobilePullWithMigration(
+            customerId,
+            timestamp,
+            schemaVersion: 2,
+            """
+            {
+              "from": 1,
+              "tables": [],
+              "columns": [
+                {
+                  "table": "patients",
+                  "columns": ["profile_photo"]
+                }
+              ]
+            }
+            """);
+
+        JsonElement patients = Changes(body).GetProperty("patients");
+        Assert.Equal(1, patients.GetProperty("updated").GetArrayLength());
+        Assert.Equal(profilePhoto, patients.GetProperty("updated")[0].GetProperty("profile_photo").GetString());
+    }
+
+    [Fact]
+    public async Task Pull_Migration_IgnoresUnsupportedTablesAndColumns()
+    {
+        Guid customerId = Guid.NewGuid();
+
+        var (_, body) = await MobilePullWithMigration(
+            customerId,
+            lastPulledAt: 0,
+            schemaVersion: 2,
+            """
+            {
+              "from": 1,
+              "tables": ["titles"],
+              "columns": [
+                {
+                  "table": "patients",
+                  "columns": ["secret_field"]
+                }
+              ]
+            }
+            """);
+
+        Assert.Empty(Changes(body).EnumerateObject());
+    }
+
+    private async Task PushPersonUpdateWithPhoto(
+        Guid customerId,
+        Guid personId,
+        string personCoreId,
+        string firstName,
+        string profilePhoto)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "persons": { "updated": [{ "mobile_id": "{{personId}}", "core_id": "{{personCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "first_name": "{{firstName}}", "profile_photo": "{{profilePhoto}}" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task<(HttpResponseMessage Response, JsonDocument Body)> MobilePullWithMigration(
+        Guid customerId,
+        long lastPulledAt,
+        int schemaVersion,
+        string migrationJson)
+    {
+        return await CorePushHttp.PostMobilePullAsync(
+            _client,
+            $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": {{lastPulledAt}},
+              "schema_version": {{schemaVersion}},
+              "migration": {{migrationJson}}
+            }
+            """);
+    }
+
     private async Task PushPerson(Guid customerId, Guid personId, string? coreId = null, string firstName = "pat")
     {
         coreId ??= UniqueCoreId();
