@@ -1,6 +1,7 @@
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Helpers;
@@ -59,6 +60,6 @@ public sealed class MobilePullSyncAppointmentTypeRepository(ClinicDbContext db)
             NameEn = type.NameEn,
             NameAr = type.NameAr,
             NameFr = type.NameFr,
-            Color = type.Color
+            Color = ColorHelper.ToHex(type.Color)
         };
 }

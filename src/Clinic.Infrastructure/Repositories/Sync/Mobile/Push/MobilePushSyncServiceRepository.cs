@@ -208,7 +208,7 @@ public sealed class MobilePushSyncServiceRepository(ClinicDbContext db)
         service.Date = record.Date;
         service.Note = record.Note;
         service.Fee = record.Fee;
-        service.Color = record.Color;
+        service.Color = ColorHelper.FromHex(record.Color);
         service.PostedDate = record.PostedDate;
         service.IsPosted = record.IsPosted;
     }

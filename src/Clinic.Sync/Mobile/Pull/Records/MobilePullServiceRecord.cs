@@ -38,10 +38,10 @@ public sealed class MobilePullServiceRecord
     public float Fee { get; init; }
 
     [JsonPropertyName("color")]
-    public int? Color { get; init; }
+    public string? Color { get; init; }
 
     [JsonPropertyName("status_color")]
-    public int? StatusColor { get; init; }
+    public string? StatusColor { get; init; }
 
     [JsonPropertyName("posted_date")]
     public DateTimeOffset? PostedDate { get; init; }

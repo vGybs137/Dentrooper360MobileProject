@@ -17,5 +17,5 @@ public sealed class MobilePushAppointmentTypeRecord
     public string? NameFr { get; init; }
 
     [JsonPropertyName("color")]
-    public int? Color { get; init; }
+    public string? Color { get; init; }
 }

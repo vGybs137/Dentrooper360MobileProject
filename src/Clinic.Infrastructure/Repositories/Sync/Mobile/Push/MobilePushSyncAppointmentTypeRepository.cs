@@ -98,7 +98,7 @@ public sealed class MobilePushSyncAppointmentTypeRepository(ClinicDbContext db)
             NameEn = ResolveNameEn(record.NameEn),
             NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
             NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),
-            Color = record.Color,
+            Color = ColorHelper.FromHex(record.Color),
             CreatedByProviderId = SyncServerScope.ServerId
         };
 
@@ -161,6 +161,6 @@ public sealed class MobilePushSyncAppointmentTypeRepository(ClinicDbContext db)
         type.NameEn = ResolveNameEn(record.NameEn);
         type.NameAr = StringNormalizer.CapitalizeOptional(record.NameAr);
         type.NameFr = StringNormalizer.CapitalizeOptional(record.NameFr);
-        type.Color = record.Color;
+        type.Color = ColorHelper.FromHex(record.Color);
     }
 }

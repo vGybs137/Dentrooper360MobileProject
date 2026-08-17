@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Tests.Infrastructure;
 using Xunit;
 
@@ -94,7 +95,7 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         JsonElement record = types.GetProperty("created")[0];
         Assert.Equal(ExpectedCompositeId(customerId, coreId), record.GetProperty("id").GetString());
         Assert.Equal("Checkup", record.GetProperty("name_en").GetString());
-        Assert.Equal(42, record.GetProperty("color").GetInt32());
+        Assert.Equal(ColorHelper.ToHex(42), record.GetProperty("color").GetString());
     }
 
     [Fact]
@@ -284,8 +285,8 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Assert.Equal("Planned", record.GetProperty("status").GetString());
         Assert.Equal("Cleaning", record.GetProperty("name_en").GetString());
         Assert.Equal(120.5f, record.GetProperty("fee").GetSingle());
-        Assert.Equal(42, record.GetProperty("color").GetInt32());
-        Assert.Equal(15, record.GetProperty("status_color").GetInt32());
+        Assert.Equal(ColorHelper.ToHex(42), record.GetProperty("color").GetString());
+        Assert.Equal(ColorHelper.ToHex(15), record.GetProperty("status_color").GetString());
     }
 
     [Fact]

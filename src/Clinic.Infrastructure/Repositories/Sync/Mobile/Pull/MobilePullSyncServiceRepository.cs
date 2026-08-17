@@ -1,6 +1,7 @@
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Helpers;
@@ -67,8 +68,8 @@ public sealed class MobilePullSyncServiceRepository(ClinicDbContext db)
             Date = service.Date,
             Note = service.Note,
             Fee = service.Fee,
-            Color = service.Color,
-            StatusColor = service.Status.Color,
+            Color = ColorHelper.ToHex(service.Color),
+            StatusColor = ColorHelper.ToHex(service.Status.Color),
             PostedDate = service.PostedDate,
             IsPosted = service.IsPosted
         };

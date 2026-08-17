@@ -38,7 +38,7 @@ public sealed class MobilePushServiceRecord
     public float Fee { get; init; }
 
     [JsonPropertyName("color")]
-    public int? Color { get; init; }
+    public string? Color { get; init; }
 
     [JsonPropertyName("posted_date")]
     public DateTimeOffset? PostedDate { get; init; }

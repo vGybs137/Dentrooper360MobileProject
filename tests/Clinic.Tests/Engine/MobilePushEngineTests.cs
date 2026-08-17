@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Tests.Infrastructure;
 using Xunit;
 
@@ -184,7 +185,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                 "created": [{
                   "id": "{{typeId}}",
                   "name_en": "mobile checkup",
-                  "color": 42
+                  "color": "#00002A"
                 }],
                 "updated": [],
                 "deleted": []
@@ -198,7 +199,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         JsonElement types = Changes(pullBody).GetProperty("appointment_types");
         Assert.Equal(1, types.GetProperty("created").GetArrayLength());
         Assert.Equal("Mobile checkup", types.GetProperty("created")[0].GetProperty("name_en").GetString());
-        Assert.Equal(42, types.GetProperty("created")[0].GetProperty("color").GetInt32());
+        Assert.Equal("#00002A", types.GetProperty("created")[0].GetProperty("color").GetString());
     }
 
     [Fact]
@@ -222,7 +223,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                 "created": [{
                   "id": "{{typeId}}",
                   "name_en": "mobile rename",
-                  "color": 99
+                  "color": "#000063"
                 }],
                 "updated": [],
                 "deleted": []
@@ -236,7 +237,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         JsonElement types = Changes(secondPull).GetProperty("appointment_types");
         Assert.Equal(1, types.GetProperty("updated").GetArrayLength());
         Assert.Equal("Mobile rename", types.GetProperty("updated")[0].GetProperty("name_en").GetString());
-        Assert.Equal(99, types.GetProperty("updated")[0].GetProperty("color").GetInt32());
+        Assert.Equal("#000063", types.GetProperty("updated")[0].GetProperty("color").GetString());
     }
 
     [Fact]
@@ -256,7 +257,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                 "updated": [{
                   "id": "{{typeId}}",
                   "name_en": "new type",
-                  "color": 7
+                  "color": "#000007"
                 }],
                 "deleted": []
               }
@@ -317,7 +318,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                 "updated": [{
                   "id": "{{typeId}}",
                   "name_en": "stale edit",
-                  "color": 30
+                  "color": "#00001E"
                 }],
                 "deleted": []
               }
