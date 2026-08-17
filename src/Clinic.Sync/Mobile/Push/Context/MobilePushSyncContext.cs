@@ -1,4 +1,5 @@
 using Clinic.Sync.Common.Records;
+using Clinic.Sync.Mobile.Push.Records;
 
 namespace Clinic.Sync.Mobile.Push.Context;
 
@@ -13,4 +14,6 @@ public sealed class MobilePushSyncContext
     public DateTimeOffset LastModifiedCursor { get; set; }
 
     public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
+
+    public List<MobilePushSyncOutboxEntry> OutboxEntries { get; } = [];
 }

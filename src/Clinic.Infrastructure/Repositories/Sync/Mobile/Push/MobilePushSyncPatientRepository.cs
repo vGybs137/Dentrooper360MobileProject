@@ -108,6 +108,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
             EnsureNotConflicted(existing, context);
             ApplyValues(existing, existing.Person, record, validCurrencyIds, gendersByName, bloodTypesByName, titlesByName);
             StampUpdate(existing, context);
+            RecordOutbox(context, existing, SyncEntityOperation.Updated);
             return;
         }
 
@@ -132,6 +133,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
         patientsById[created.Id] = created;
         _db.Persons.Add(person);
         _db.Patients.Add(created);
+        RecordOutbox(context, created, SyncEntityOperation.Created);
     }
 
     private void ApplyUpdated(
@@ -155,6 +157,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
         EnsureNotConflicted(existing, context);
         ApplyValues(existing, existing.Person, record, validCurrencyIds, gendersByName, bloodTypesByName, titlesByName);
         StampUpdate(existing, context);
+        RecordOutbox(context, existing, SyncEntityOperation.Updated);
     }
 
     private void ApplyDeleted(
@@ -174,6 +177,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
         EnsureNotConflicted(existing, context);
         MobilePushAudit.StampDelete(existing.Person, context);
         MobilePushAudit.StampDelete(existing, context);
+        RecordOutbox(context, existing, SyncEntityOperation.Deleted);
     }
 
     private static void EnsureNotConflicted(Patient patient, MobilePushSyncContext context)
@@ -187,6 +191,15 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
     {
         MobilePushAudit.StampUpdate(patient.Person, context);
         MobilePushAudit.StampUpdate(patient, context);
+    }
+
+    private static void RecordOutbox(
+        MobilePushSyncContext context,
+        Patient patient,
+        SyncEntityOperation operation)
+    {
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Patient, patient.Id, operation);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Person, patient.PersonId, operation);
     }
 
     private static void ApplyValues(

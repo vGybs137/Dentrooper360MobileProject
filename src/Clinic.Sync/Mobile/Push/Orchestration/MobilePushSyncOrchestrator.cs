@@ -10,10 +10,12 @@ public interface IMobilePushSyncOrchestrator
 }
 
 public sealed class MobilePushSyncOrchestrator(
-    IEnumerable<IMobilePushSyncTableHandler> handlers) : IMobilePushSyncOrchestrator
+    IEnumerable<IMobilePushSyncTableHandler> handlers,
+    IMobilePushSyncOutboxRepository outboxRepository) : IMobilePushSyncOrchestrator
 {
     private readonly Dictionary<string, IMobilePushSyncTableHandler> _handlersByTableName =
         handlers.ToDictionary(handler => handler.TableName, StringComparer.OrdinalIgnoreCase);
+    private readonly IMobilePushSyncOutboxRepository _outboxRepository = outboxRepository;
 
     public async Task HandleAsync(MobilePushSyncContext context, CancellationToken cancellationToken)
     {
@@ -29,5 +31,7 @@ public sealed class MobilePushSyncOrchestrator(
 
             await handler.ProcessAsync(context, cancellationToken);
         }
+
+        await _outboxRepository.EnqueueAsync(context, cancellationToken);
     }
 }

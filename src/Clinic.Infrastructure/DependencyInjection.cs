@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IMobilePushSyncTableRepository<MobilePushServiceRecord>, MobilePushSyncServiceRepository>();
         services.AddScoped<IMobilePushSyncTableRepository<MobilePushPaymentRecord>, MobilePushSyncPaymentRepository>();
         services.AddScoped<IMobilePushSyncTableRepository<MobilePushRecallRecord>, MobilePushSyncRecallRepository>();
+        services.AddScoped<IMobilePushSyncOutboxRepository, MobilePushSyncOutboxRepository>();
 
         return services;
     }
