@@ -33,7 +33,7 @@ public sealed class CorePushSyncServiceStatusRepository(ClinicDbContext db) : IC
                 serviceStatusesBySyncId,
                 coreId => Create(context, entity, coreId),
                 existing => ApplyValues(existing, entity, context, isUpdate: true),
-                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context.SyncTimestamp),
+                existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context),
                 serviceStatus => _db.Add(serviceStatus),
                 "Service status");
         }
@@ -65,7 +65,7 @@ public sealed class CorePushSyncServiceStatusRepository(ClinicDbContext db) : IC
         serviceStatus.NameFr = entity.NameFr;
         serviceStatus.Color = entity.Color;
         if (isUpdate)
-            CorePushAudit.RestoreAndStampUpdate(serviceStatus, entity.UpdatedAt, context.SyncTimestamp);
+            CorePushAudit.RestoreAndStampUpdate(serviceStatus, entity.UpdatedAt, context);
         else
             CorePushAudit.ClearSoftDelete(serviceStatus);
     }

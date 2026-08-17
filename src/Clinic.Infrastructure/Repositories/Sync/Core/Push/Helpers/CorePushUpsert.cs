@@ -100,6 +100,7 @@ internal static class CorePushUpsert
                 }
 
                 TEntity created = create();
+                CorePushAudit.StampCreate(created, context);
                 context.Results.AddCreated();
                 add(created);
                 byId.Add(id, created);
@@ -109,6 +110,7 @@ internal static class CorePushUpsert
                 if (!byId.TryGetValue(id, out var existingOnUpdate))
                 {
                     TEntity inserted = create();
+                    CorePushAudit.StampCreate(inserted, context);
                     CorePushUpsertResults.DoesNotExistCreated(context, entityLabel, id);
                     add(inserted);
                     byId.Add(id, inserted);

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Sync.Common.Constants;
@@ -68,6 +68,9 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
 
         builder.Property(e => e.LastSyncedAt)
             .HasColumnName("last_synced_at");
+
+        builder.Property(e => e.LastModifiedAt)
+            .HasColumnName("last_modified_at");
 
         // ============================================================
         // Business Fields
@@ -162,7 +165,8 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
             FirstName = "Server",
             IsActive = true,
             CreatedAt = SyncServerScope.ServerCreatedAt,
-            LastSyncedAt = SyncServerScope.ServerCreatedAt
+            LastSyncedAt = SyncServerScope.ServerCreatedAt,
+            LastModifiedAt = SyncServerScope.ServerCreatedAt
         });
     }
 }

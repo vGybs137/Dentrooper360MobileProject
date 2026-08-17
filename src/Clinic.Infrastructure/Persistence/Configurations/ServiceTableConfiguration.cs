@@ -1,4 +1,4 @@
-﻿using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -68,6 +68,9 @@ public class ServiceTableConfiguration : IEntityTypeConfiguration<Service>
 
         builder.Property(e => e.LastSyncedAt)
             .HasColumnName("last_synced_at");
+
+        builder.Property(e => e.LastModifiedAt)
+            .HasColumnName("last_modified_at");
 
         // ============================================================
         // Business Fields

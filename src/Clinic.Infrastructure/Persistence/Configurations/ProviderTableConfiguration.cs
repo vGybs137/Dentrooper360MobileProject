@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Sync.Common.Constants;
@@ -91,6 +91,9 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
         builder.Property(e => e.LastSyncedAt)
             .HasColumnName("last_synced_at");
 
+        builder.Property(e => e.LastModifiedAt)
+            .HasColumnName("last_modified_at");
+
         // ============================================================
         // Indexes
         // ============================================================
@@ -133,7 +136,8 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             LoginAttempts = 0,
             IsLocked = false,
             CreatedAt = SyncServerScope.ServerCreatedAt,
-            LastSyncedAt = SyncServerScope.ServerCreatedAt
+            LastSyncedAt = SyncServerScope.ServerCreatedAt,
+            LastModifiedAt = SyncServerScope.ServerCreatedAt
         });
     }
 }

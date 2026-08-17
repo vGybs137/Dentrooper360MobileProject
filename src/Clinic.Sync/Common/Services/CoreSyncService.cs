@@ -35,11 +35,14 @@ public sealed class CoreSyncService(
         var customerId = Guid.Parse(request.CustomerId!);
         var batchId = Guid.Parse(request.BatchId!);
 
+        var syncTimestamp = DateTimeOffset.UtcNow;
+
         var context = new CorePushSyncContext
         {
             CustomerId = customerId,
             BatchId = batchId,
-            SyncTimestamp = DateTimeOffset.UtcNow,
+            SyncTimestamp = syncTimestamp,
+            LastModifiedCursor = syncTimestamp,
             Changes = request.Changes ?? []
         };
 

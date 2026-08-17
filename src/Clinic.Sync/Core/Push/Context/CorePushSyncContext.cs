@@ -10,6 +10,8 @@ public sealed class CorePushSyncContext
 
     public DateTimeOffset SyncTimestamp { get; set; }
 
+    public DateTimeOffset LastModifiedCursor { get; set; }
+
     public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
 
     public CorePushSyncContextResults Results { get; set; } = new();

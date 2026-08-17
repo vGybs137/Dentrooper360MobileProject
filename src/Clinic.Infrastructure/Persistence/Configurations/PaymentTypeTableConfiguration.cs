@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Clinic.Infrastructure.Persistence.Models;
 
@@ -68,6 +68,9 @@ public class PaymentTypeTableConfiguration : IEntityTypeConfiguration<PaymentTyp
 
         builder.Property(e => e.LastSyncedAt)
             .HasColumnName("last_synced_at");
+
+        builder.Property(e => e.LastModifiedAt)
+            .HasColumnName("last_modified_at");
 
         // ============================================================
         // Indexes
