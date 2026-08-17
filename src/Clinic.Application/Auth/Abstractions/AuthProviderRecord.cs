@@ -1,0 +1,34 @@
+namespace Clinic.Application.Auth.Abstractions;
+
+public sealed class AuthProviderRecord
+{
+    public required string Id { get; init; }
+
+    public required Guid CustomerId { get; init; }
+
+    public required Guid PersonId { get; init; }
+
+    public required string Username { get; init; }
+
+    public required string Password { get; init; }
+
+    public int? Color { get; init; }
+
+    public required TimeOnly WorkingHoursStart { get; init; }
+
+    public required TimeOnly WorkingHoursEnd { get; init; }
+
+    public DateTimeOffset? LastSuccessfulLogin { get; init; }
+
+    public required int LoginAttempts { get; init; }
+
+    public required bool IsLocked { get; init; }
+
+    public DateTimeOffset? LockedUntil { get; init; }
+
+    public string? FirstName { get; init; }
+
+    public string? FatherName { get; init; }
+
+    public string? LastName { get; init; }
+}
