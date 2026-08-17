@@ -7,6 +7,7 @@ public static class MobilePullTableRegistry
     public static IReadOnlyList<string> OrderedTableNames { get; } =
     [
         SyncTableNames.AppointmentTypes,
-        SyncTableNames.Locations
+        SyncTableNames.Locations,
+        SyncTableNames.Patients
     ];
 }

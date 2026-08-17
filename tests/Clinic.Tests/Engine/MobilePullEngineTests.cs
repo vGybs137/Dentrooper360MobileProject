@@ -98,6 +98,54 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
     }
 
     [Fact]
+    public async Task Pull_FirstSync_ReturnsCreatedPatient()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+
+        await PushPerson(customerId, personId);
+        await PushPatient(customerId, patientId, personId);
+
+        var (_, body) = await MobilePull(customerId, 0);
+        JsonElement patients = Changes(body).GetProperty("patients");
+
+        Assert.Equal(1, patients.GetProperty("created").GetArrayLength());
+        JsonElement record = patients.GetProperty("created")[0];
+        Assert.Equal(patientId, record.GetProperty("id").GetGuid());
+        Assert.False(record.TryGetProperty("person_id", out _));
+        Assert.Equal("Pat", record.GetProperty("first_name").GetString());
+        Assert.True(record.GetProperty("is_active").GetBoolean());
+        Assert.False(record.GetProperty("is_vip").GetBoolean());
+        Assert.Equal(0, record.GetProperty("balance").GetInt32());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsUpdatedPatientWhenPersonChanges()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string personCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId, personCoreId, "Jane");
+        await PushPatient(customerId, patientId, personId);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushPersonUpdate(customerId, personId, personCoreId, "Janet");
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement patients = Changes(secondPull).GetProperty("patients");
+
+        Assert.Empty(patients.GetProperty("created").EnumerateArray());
+        Assert.Equal(1, patients.GetProperty("updated").GetArrayLength());
+        Assert.Empty(patients.GetProperty("deleted").EnumerateArray());
+        Assert.Equal("Janet", patients.GetProperty("updated")[0].GetProperty("first_name").GetString());
+    }
+
+    [Fact]
     public async Task Pull_NoChangesSinceTimestamp_ReturnsEmptyLocations()
     {
         Guid customerId = Guid.NewGuid();
@@ -111,6 +159,43 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         var (_, secondPull) = await MobilePull(customerId, timestamp);
 
         Assert.False(Changes(secondPull).TryGetProperty("locations", out _));
+    }
+
+    private async Task PushPerson(Guid customerId, Guid personId, string? coreId = null, string firstName = "pat")
+    {
+        coreId ??= UniqueCoreId();
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "persons": { "created": [{ "mobile_id": "{{personId}}", "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "{{firstName}}" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushPersonUpdate(Guid customerId, Guid personId, string personCoreId, string firstName)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "persons": { "updated": [{ "mobile_id": "{{personId}}", "core_id": "{{personCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "first_name": "{{firstName}}" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushPatient(Guid customerId, Guid patientId, Guid personId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "patients": { "created": [{ "mobile_id": "{{patientId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "person_id": "{{personId}}" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     private async Task PushAppointmentType(Guid customerId, string coreId, string nameEn, int color)
