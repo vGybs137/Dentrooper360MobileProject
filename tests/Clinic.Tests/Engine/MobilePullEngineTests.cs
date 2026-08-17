@@ -492,6 +492,91 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
     }
 
     [Fact]
+    public async Task Pull_FirstSync_ReturnsCreatedRecall()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string recallCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushRecall(customerId, recallCoreId, providerCoreId, patientId, "cleaning");
+
+        var (_, body) = await MobilePull(customerId, 0);
+        JsonElement recalls = Changes(body).GetProperty("recalls");
+
+        Assert.Equal(1, recalls.GetProperty("created").GetArrayLength());
+        JsonElement record = recalls.GetProperty("created")[0];
+        Assert.Equal(ExpectedCompositeId(customerId, recallCoreId), record.GetProperty("id").GetString());
+        Assert.Equal(ExpectedCompositeId(customerId, providerCoreId), record.GetProperty("provider_id").GetString());
+        Assert.Equal(patientId, record.GetProperty("patient_id").GetGuid());
+        Assert.Equal("Cleaning", record.GetProperty("service_name_en").GetString());
+        Assert.Equal(6, record.GetProperty("interval").GetInt32());
+        Assert.Equal(1, record.GetProperty("reminder_interval").GetInt32());
+        Assert.True(record.GetProperty("is_active").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsUpdatedRecallOnly()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string recallCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushRecall(customerId, recallCoreId, providerCoreId, patientId, "cleaning");
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushRecallUpdate(customerId, recallCoreId, providerCoreId, patientId, "whitening");
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement recalls = Changes(secondPull).GetProperty("recalls");
+
+        Assert.Empty(recalls.GetProperty("created").EnumerateArray());
+        Assert.Equal(1, recalls.GetProperty("updated").GetArrayLength());
+        Assert.Empty(recalls.GetProperty("deleted").EnumerateArray());
+        Assert.Equal("Whitening", recalls.GetProperty("updated")[0].GetProperty("service_name_en").GetString());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsDeletedRecallIdOnly()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string recallCoreId = UniqueCoreId();
+        string recallId = ExpectedCompositeId(customerId, recallCoreId);
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushRecall(customerId, recallCoreId, providerCoreId, patientId, "cleaning");
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushRecallDelete(customerId, recallCoreId);
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement recalls = Changes(secondPull).GetProperty("recalls");
+
+        Assert.Empty(recalls.GetProperty("created").EnumerateArray());
+        Assert.Empty(recalls.GetProperty("updated").EnumerateArray());
+        Assert.Equal(1, recalls.GetProperty("deleted").GetArrayLength());
+        Assert.Equal(recallId, recalls.GetProperty("deleted")[0].GetString());
+    }
+
+    [Fact]
     public async Task Pull_NoChangesSinceTimestamp_ReturnsEmptyLocations()
     {
         Guid customerId = Guid.NewGuid();
@@ -757,6 +842,52 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
                 customerId,
                 Guid.NewGuid(),
                 $$"""{ "payments": { "deleted": [{ "core_id": "{{paymentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "deleted_at": "2026-01-03T00:00:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushRecall(
+        Guid customerId,
+        string recallCoreId,
+        string providerCoreId,
+        Guid patientId,
+        string serviceNameEn)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "recalls": { "created": [{ "core_id": "{{recallCoreId}}", "created_at": "2026-01-01T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "service_name_en": "{{serviceNameEn}}", "interval": 6, "reminder_interval": 1, "date": "2026-08-14T08:00:00Z", "due_date": "2027-02-14T08:00:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushRecallUpdate(
+        Guid customerId,
+        string recallCoreId,
+        string providerCoreId,
+        Guid patientId,
+        string serviceNameEn)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "recalls": { "updated": [{ "core_id": "{{recallCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "service_name_en": "{{serviceNameEn}}", "interval": 6, "reminder_interval": 1, "date": "2026-08-14T08:00:00Z", "due_date": "2027-02-14T08:00:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushRecallDelete(Guid customerId, string recallCoreId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "recalls": { "deleted": [{ "core_id": "{{recallCoreId}}", "created_at": "2026-01-01T00:00:00Z", "deleted_at": "2026-01-03T00:00:00Z" }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
