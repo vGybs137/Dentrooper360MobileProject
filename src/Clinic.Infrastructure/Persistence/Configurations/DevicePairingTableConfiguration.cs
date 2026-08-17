@@ -1,0 +1,58 @@
+using Clinic.Infrastructure.Persistence.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Clinic.Infrastructure.Persistence.Configurations;
+
+public sealed class DevicePairingTableConfiguration : IEntityTypeConfiguration<DevicePairing>
+{
+    public void Configure(EntityTypeBuilder<DevicePairing> builder)
+    {
+        builder.ToTable("device_pairings");
+
+        builder.HasKey(e => e.Id);
+
+        builder.Property(e => e.Id)
+            .ValueGeneratedNever()
+            .HasColumnName("id");
+
+        builder.Property(e => e.CustomerId).HasColumnName("customer_id");
+
+        builder.Property(e => e.DeviceId).HasColumnName("device_id");
+
+        builder.Property(e => e.DeviceName)
+            .HasMaxLength(100)
+            .HasColumnName("device_name");
+
+        builder.Property(e => e.Platform)
+            .HasMaxLength(50)
+            .HasColumnName("platform");
+
+        builder.Property(e => e.Version)
+            .HasMaxLength(50)
+            .HasColumnName("version");
+
+        builder.Property(e => e.ApiKeyHash)
+            .HasMaxLength(64)
+            .IsUnicode(false)
+            .HasColumnName("api_key_hash");
+
+        builder.Property(e => e.PairedAt).HasColumnName("paired_at");
+
+        builder.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+
+        builder.Property(e => e.FailedAttempts).HasColumnName("failed_attempts");
+
+        builder.Property(e => e.IsLocked).HasColumnName("is_locked");
+
+        builder.Property(e => e.LockedUntil).HasColumnName("locked_until");
+
+        builder.HasIndex(e => e.DeviceId, "UX_device_pairings_device_id")
+            .IsUnique();
+
+        builder.HasIndex(e => e.ApiKeyHash, "UX_device_pairings_api_key_hash")
+            .IsUnique();
+
+        builder.HasIndex(e => e.CustomerId, "IX_device_pairings_customer_id");
+    }
+}

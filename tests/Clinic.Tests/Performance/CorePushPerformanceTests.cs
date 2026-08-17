@@ -119,11 +119,10 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
     public async Task Push_InvalidEnvelope_FailsFast()
     {
         var stopwatch = Stopwatch.StartNew();
-        var (response, body) = await CorePushHttp.PostPushAsync(_client, """{ "changes": { "titles": { "created": [] } } }""");
+        var (response, _) = await CorePushHttp.PostPushAsync(_client, """{ "changes": { "titles": { "created": [] } } }""");
         stopwatch.Stop();
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.Contains("PUSH_CUSTOMER_ID_REQUIRED", CorePushHttp.ErrorCodes(body));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(2));
     }
 

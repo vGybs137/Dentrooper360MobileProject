@@ -12,14 +12,18 @@ namespace Clinic.Api.Controllers;
 [Route("api/auth")]
 public class AuthController(
     IAuthService authService,
+    IDevicePairingService pairingService,
     IValidator<LoginRequest> loginValidator,
     IValidator<RefreshRequest> refreshValidator,
-    IValidator<LogoutRequest> logoutValidator) : ControllerBase
+    IValidator<LogoutRequest> logoutValidator,
+    IValidator<PairRequest> pairValidator) : ControllerBase
 {
     private readonly IAuthService _authService = authService;
+    private readonly IDevicePairingService _pairingService = pairingService;
     private readonly IValidator<LoginRequest> _loginValidator = loginValidator;
     private readonly IValidator<RefreshRequest> _refreshValidator = refreshValidator;
     private readonly IValidator<LogoutRequest> _logoutValidator = logoutValidator;
+    private readonly IValidator<PairRequest> _pairValidator = pairValidator;
 
     [AllowAnonymous]
     [HttpPost("login")]
@@ -57,6 +61,19 @@ public class AuthController(
             request,
             _logoutValidator,
             (payload, token) => _authService.LogoutAsync(payload, token),
+            cancellationToken);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("pair")]
+    public Task<ActionResult<ApiResponse<PairResponse>>> Pair(
+        [FromBody] PairRequest request,
+        CancellationToken cancellationToken)
+    {
+        return ExecuteAsync(
+            request,
+            _pairValidator,
+            (payload, token) => _pairingService.PairAsync(payload, token),
             cancellationToken);
     }
 

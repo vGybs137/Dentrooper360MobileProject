@@ -39,6 +39,7 @@ public static class DependencyInjection
 
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IAuthProviderRepository, AuthProviderRepository>();
+        services.AddScoped<IDevicePairingRepository, DevicePairingRepository>();
         services.AddScoped<ICorePushSyncUnitOfWork, CorePushSyncUnitOfWork>();
         services.AddScoped<ICorePullOutboxRepository, CorePullOutboxRepository>();
         services.AddScoped<ICorePullSyncTableRepository<CorePushPersonPayload>, CorePullSyncPersonRepository>();

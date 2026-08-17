@@ -61,7 +61,20 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
     }
 
     [Fact]
-    public async Task CorePush_WithoutJwt_StillReturns200()
+    public async Task CorePush_WithoutApiKey_Returns401()
+    {
+        var json = CorePushHttp.PushRequest(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            """{ "titles": { "created": [] } }""");
+
+        var (response, _) = await CorePushHttp.PostPushAsync(_client, json, attachCoreApiKey: false);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CorePush_WithApiKey_DoesNotRequireJwt_Returns200()
     {
         var json = CorePushHttp.PushRequest(
             Guid.NewGuid(),

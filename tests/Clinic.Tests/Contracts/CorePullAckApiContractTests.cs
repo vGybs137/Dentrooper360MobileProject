@@ -15,12 +15,11 @@ public sealed class CorePullAckApiContractTests : IClassFixture<CorePushWebAppli
     }
 
     [Fact]
-    public async Task Pull_MissingCustomerId_Returns422()
+    public async Task Pull_MissingCustomerId_Returns401()
     {
-        var (response, body) = await CorePushHttp.PostPullAsync(_client, """{ "tables": ["persons"] }""");
+        var (response, _) = await CorePushHttp.PostPullAsync(_client, """{ "tables": ["persons"] }""");
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.Contains("PULL_CUSTOMER_ID_REQUIRED", CorePushHttp.ErrorCodes(body));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
