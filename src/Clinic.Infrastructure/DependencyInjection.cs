@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullLocationRecord>, MobilePullSyncLocationRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullAppointmentTypeRecord>, MobilePullSyncAppointmentTypeRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullPatientRecord>, MobilePullSyncPatientRepository>();
+        services.AddScoped<IMobilePullSyncTableRepository<MobilePullAppointmentRecord>, MobilePullSyncAppointmentRepository>();
 
         return services;
     }

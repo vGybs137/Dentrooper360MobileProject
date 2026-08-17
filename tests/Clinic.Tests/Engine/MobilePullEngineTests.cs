@@ -146,6 +146,109 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
     }
 
     [Fact]
+    public async Task Pull_FirstSync_ReturnsCreatedAppointment()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        Guid appointmentId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string typeCoreId = UniqueCoreId();
+        string locationCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+        await PushAppointmentType(customerId, typeCoreId, "checkup", 42);
+        await PushLocation(customerId, locationCoreId, "main");
+        await PushAppointment(
+            customerId,
+            appointmentId,
+            providerCoreId,
+            patientId,
+            typeCoreId,
+            locationCoreId,
+            "checkup");
+
+        var (_, body) = await MobilePull(customerId, 0);
+        JsonElement appointments = Changes(body).GetProperty("appointments");
+
+        Assert.Equal(1, appointments.GetProperty("created").GetArrayLength());
+        JsonElement record = appointments.GetProperty("created")[0];
+        Assert.Equal(appointmentId, record.GetProperty("id").GetGuid());
+        Assert.Equal(ExpectedCompositeId(customerId, providerCoreId), record.GetProperty("provider_id").GetString());
+        Assert.Equal(patientId, record.GetProperty("patient_id").GetGuid());
+        Assert.Equal(ExpectedCompositeId(customerId, typeCoreId), record.GetProperty("type_id").GetString());
+        Assert.Equal(ExpectedCompositeId(customerId, locationCoreId), record.GetProperty("location_id").GetString());
+        Assert.Equal("Checkup", record.GetProperty("subject").GetString());
+        Assert.Equal("New", record.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsUpdatedAppointmentOnly()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid appointmentId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string appointmentCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushAppointment(
+            customerId,
+            appointmentId,
+            providerCoreId,
+            appointmentCoreId: appointmentCoreId,
+            subject: "checkup");
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushAppointmentUpdate(customerId, appointmentId, providerCoreId, appointmentCoreId, "follow-up");
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement appointments = Changes(secondPull).GetProperty("appointments");
+
+        Assert.Empty(appointments.GetProperty("created").EnumerateArray());
+        Assert.Equal(1, appointments.GetProperty("updated").GetArrayLength());
+        Assert.Empty(appointments.GetProperty("deleted").EnumerateArray());
+        Assert.Equal("Follow-up", appointments.GetProperty("updated")[0].GetProperty("subject").GetString());
+    }
+
+    [Fact]
+    public async Task Pull_Incremental_ReturnsDeletedAppointmentIdOnly()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid appointmentId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+        string appointmentCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushAppointment(
+            customerId,
+            appointmentId,
+            providerCoreId,
+            appointmentCoreId: appointmentCoreId,
+            subject: "checkup");
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushAppointmentDelete(customerId, appointmentId, providerCoreId, appointmentCoreId);
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement appointments = Changes(secondPull).GetProperty("appointments");
+
+        Assert.Empty(appointments.GetProperty("created").EnumerateArray());
+        Assert.Empty(appointments.GetProperty("updated").EnumerateArray());
+        Assert.Equal(1, appointments.GetProperty("deleted").GetArrayLength());
+        Assert.Equal(appointmentId.ToString(), appointments.GetProperty("deleted")[0].GetString());
+    }
+
+    [Fact]
     public async Task Pull_NoChangesSinceTimestamp_ReturnsEmptyLocations()
     {
         Guid customerId = Guid.NewGuid();
@@ -194,6 +297,80 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
                 customerId,
                 Guid.NewGuid(),
                 $$"""{ "patients": { "created": [{ "mobile_id": "{{patientId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "person_id": "{{personId}}" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushProvider(Guid customerId, Guid personId, string providerCoreId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "providers": { "created": [{ "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "person_id": "{{personId}}", "username": "docone", "password": "secret", "working_hours_start": "08:00:00", "working_hours_end": "17:00:00" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushAppointment(
+        Guid customerId,
+        Guid appointmentId,
+        string providerCoreId,
+        Guid? patientId = null,
+        string? typeCoreId = null,
+        string? locationCoreId = null,
+        string subject = "checkup",
+        string? appointmentCoreId = null)
+    {
+        appointmentCoreId ??= UniqueCoreId();
+        string optionalFields = string.Empty;
+        if (patientId is not null)
+            optionalFields += ", \"patient_id\": \"" + patientId + "\"";
+        if (typeCoreId is not null)
+            optionalFields += ", \"type_id\": \"" + typeCoreId + "\"";
+        if (locationCoreId is not null)
+            optionalFields += ", \"location_id\": \"" + locationCoreId + "\"";
+
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "appointments": { "created": [{ "mobile_id": "{{appointmentId}}", "core_id": "{{appointmentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "provider_id": "{{providerCoreId}}"{{optionalFields}}, "subject": "{{subject}}", "start_time": "2026-08-14T08:00:00Z", "end_time": "2026-08-14T08:30:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushAppointmentUpdate(
+        Guid customerId,
+        Guid appointmentId,
+        string providerCoreId,
+        string appointmentCoreId,
+        string subject)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "appointments": { "updated": [{ "mobile_id": "{{appointmentId}}", "core_id": "{{appointmentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "provider_id": "{{providerCoreId}}", "subject": "{{subject}}", "start_time": "2026-08-14T08:00:00Z", "end_time": "2026-08-14T08:30:00Z" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushAppointmentDelete(
+        Guid customerId,
+        Guid appointmentId,
+        string providerCoreId,
+        string appointmentCoreId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "appointments": { "deleted": [{ "mobile_id": "{{appointmentId}}", "core_id": "{{appointmentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "deleted_at": "2026-01-03T00:00:00Z", "provider_id": "{{providerCoreId}}", "subject": "checkup", "start_time": "2026-08-14T08:00:00Z", "end_time": "2026-08-14T08:30:00Z" }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

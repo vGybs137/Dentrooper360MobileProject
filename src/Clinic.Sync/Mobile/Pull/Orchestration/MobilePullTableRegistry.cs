@@ -8,6 +8,7 @@ public static class MobilePullTableRegistry
     [
         SyncTableNames.AppointmentTypes,
         SyncTableNames.Locations,
-        SyncTableNames.Patients
+        SyncTableNames.Patients,
+        SyncTableNames.Appointments
     ];
 }
