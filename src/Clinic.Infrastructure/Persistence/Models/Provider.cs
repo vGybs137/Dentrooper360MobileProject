@@ -51,6 +51,8 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public virtual Person Person { get; set; } = null!;
 
+    public virtual ICollection<ProviderRefreshToken> RefreshTokens { get; set; } = [];
+
     public virtual Provider? CreatedByProvider { get; set; }
 
     public virtual Provider? UpdatedByProvider { get; set; }

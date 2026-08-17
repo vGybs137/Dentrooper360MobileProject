@@ -34,6 +34,8 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<Provider> Providers => Set<Provider>();
 
+    public virtual DbSet<ProviderRefreshToken> ProviderRefreshTokens => Set<ProviderRefreshToken>();
+
     public virtual DbSet<Recall> Recalls => Set<Recall>();
 
     public virtual DbSet<Service> Services => Set<Service>();
@@ -59,6 +61,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new PaymentTableConfiguration());
         modelBuilder.ApplyConfiguration(new PersonTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderTableConfiguration());
+        modelBuilder.ApplyConfiguration(new ProviderRefreshTokenTableConfiguration());
         modelBuilder.ApplyConfiguration(new RecallTableConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceStatusTableConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceTableConfiguration());

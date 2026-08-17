@@ -1354,6 +1354,57 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderRefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("provider_id");
+
+                    b.Property<Guid?>("ReplacedByTokenId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("replaced_by_token_id");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReplacedByTokenId");
+
+                    b.HasIndex(new[] { "ProviderId", "RevokedAt" }, "IX_provider_refresh_tokens_provider_id_revoked_at");
+
+                    b.HasIndex(new[] { "TokenHash" }, "UX_provider_refresh_tokens_token_hash")
+                        .IsUnique();
+
+                    b.ToTable("provider_refresh_tokens", (string)null);
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Recall", b =>
                 {
                     b.Property<string>("Id")
@@ -2227,6 +2278,26 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("UpdatedByProvider");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderRefreshToken", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_provider_refresh_tokens_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.ProviderRefreshToken", "ReplacedByToken")
+                        .WithMany()
+                        .HasForeignKey("ReplacedByTokenId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_provider_refresh_tokens_replaced_by");
+
+                    b.Navigation("Provider");
+
+                    b.Navigation("ReplacedByToken");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Recall", b =>
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
@@ -2518,6 +2589,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("RecallProviders");
 
                     b.Navigation("RecallUpdatedByProviders");
+
+                    b.Navigation("RefreshTokens");
 
                     b.Navigation("ServiceCreatedByProviders");
 
