@@ -1,0 +1,75 @@
+using System.Net;
+using Clinic.Tests.Infrastructure;
+using Xunit;
+
+namespace Clinic.Tests.Contracts;
+
+public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebApplicationFactory>
+{
+    private readonly HttpClient _client;
+
+    public MobileSyncAuthorizationTests(CorePushWebApplicationFactory factory)
+    {
+        _client = factory.CreateClientAndEnsureDatabase();
+    }
+
+    [Fact]
+    public async Task MobilePull_FirstSyncWithoutJwt_Returns200()
+    {
+        Guid customerId = Guid.NewGuid();
+        var json = $$"""
+            {
+              "customer_id": "{{customerId}}"
+            }
+            """;
+
+        var (response, _) = await CorePushHttp.PostMobilePullAsync(_client, json, attachAuth: false);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MobilePull_SubsequentSyncWithoutJwt_Returns401()
+    {
+        Guid customerId = Guid.NewGuid();
+        var json = $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": 1710000000000
+            }
+            """;
+
+        var (response, _) = await CorePushHttp.PostMobilePullAsync(_client, json, attachAuth: false);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MobilePull_SubsequentSyncWithJwt_Returns200()
+    {
+        Guid customerId = Guid.NewGuid();
+        var json = $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": 1710000000000
+            }
+            """;
+
+        var (response, _) = await CorePushHttp.PostMobilePullAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CorePush_WithoutJwt_StillReturns200()
+    {
+        var json = CorePushHttp.PushRequest(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            """{ "titles": { "created": [] } }""");
+
+        var (response, _) = await CorePushHttp.PostPushAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+}

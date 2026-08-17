@@ -38,30 +38,100 @@ public static class CorePushHttp
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePullAsync(
         HttpClient client,
         string json,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool attachAuth = true)
     {
-        return await PostAsync(client, "/api/sync/mobile/pull", json, cancellationToken);
+        return await PostAsync(client, "/api/sync/mobile/pull", json, cancellationToken, attachAuth);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePushAsync(
         HttpClient client,
         string json,
+        CancellationToken cancellationToken = default,
+        bool attachAuth = true)
+    {
+        return await PostAsync(client, "/api/sync/mobile/push", json, cancellationToken, attachAuth);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostJsonAsync(
+        HttpClient client,
+        string url,
+        string json,
+        string? bearerToken = null,
         CancellationToken cancellationToken = default)
     {
-        return await PostAsync(client, "/api/sync/mobile/push", json, cancellationToken);
+        return await PostAsync(client, url, json, cancellationToken, attachMobileAuth: false, bearerToken);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> GetJsonAsync(
+        HttpClient client,
+        string url,
+        string? bearerToken = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (!string.IsNullOrWhiteSpace(bearerToken))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
+
+        HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
+        string raw = await response.Content.ReadAsStringAsync(cancellationToken);
+        JsonDocument body = JsonDocument.Parse(string.IsNullOrWhiteSpace(raw) ? "{}" : raw);
+        return (response, body);
     }
 
     private static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAsync(
         HttpClient client,
         string url,
         string json,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool attachMobileAuth = true,
+        string? bearerToken = null)
     {
-        using var content = new StringContent(json, Encoding.UTF8, "application/json");
-        HttpResponseMessage response = await client.PostAsync(url, content, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        };
+
+        if (!string.IsNullOrWhiteSpace(bearerToken))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
+        else if (attachMobileAuth && TryCreateMobileBearerToken(url, json, out string? token))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
         string raw = await response.Content.ReadAsStringAsync(cancellationToken);
         JsonDocument body = JsonDocument.Parse(string.IsNullOrWhiteSpace(raw) ? "{}" : raw);
         return (response, body);
+    }
+
+    private static bool TryCreateMobileBearerToken(string url, string json, out string? token)
+    {
+        token = null;
+        if (!url.Contains("/api/sync/mobile/", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json);
+            JsonElement root = document.RootElement;
+            if (!root.TryGetProperty("last_pulled_at", out JsonElement lastPulledAt) ||
+                lastPulledAt.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ||
+                !lastPulledAt.TryGetInt64(out long value) ||
+                value <= 0)
+            {
+                return false;
+            }
+
+            string? customerId = root.TryGetProperty("customer_id", out JsonElement customerIdElement)
+                ? customerIdElement.GetString()
+                : null;
+
+            token = TestJwt.Create(customerId);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     public static string PushRequest(Guid customerId, Guid batchId, string changesJson) =>

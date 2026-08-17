@@ -1346,7 +1346,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                             LastModifiedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LastSyncedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             LoginAttempts = 0,
-                            Password = "server",
+                            Password = "b3eacd33433b31b5252351032c9b3e7a2e7aa7738d5decdf0dd6c62680853c06",
                             PersonId = new Guid("00000000-0000-0000-0000-000000000000"),
                             Username = "server",
                             WorkingHoursEnd = new TimeOnly(23, 59, 0),
