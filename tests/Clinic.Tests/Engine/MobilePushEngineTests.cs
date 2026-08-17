@@ -168,6 +168,166 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         Assert.Contains("MOBILE_SYNC_PUSH_CONFLICT", CorePushHttp.ErrorCodes(body));
     }
 
+    [Fact]
+    public async Task Push_CreateAppointmentType_ThenPullReturnsIt()
+    {
+        Guid customerId = Guid.NewGuid();
+        string typeCoreId = UniqueCoreId();
+        string typeId = ExpectedCompositeId(customerId, typeCoreId);
+
+        var (pushResponse, _) = await MobilePush(
+            customerId,
+            0,
+            $$"""
+            {
+              "appointment_types": {
+                "created": [{
+                  "id": "{{typeId}}",
+                  "name_en": "mobile checkup",
+                  "color": 42
+                }],
+                "updated": [],
+                "deleted": []
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, pushResponse.StatusCode);
+
+        var (_, pullBody) = await MobilePull(customerId, 0);
+        JsonElement types = Changes(pullBody).GetProperty("appointment_types");
+        Assert.Equal(1, types.GetProperty("created").GetArrayLength());
+        Assert.Equal("Mobile checkup", types.GetProperty("created")[0].GetProperty("name_en").GetString());
+        Assert.Equal(42, types.GetProperty("created")[0].GetProperty("color").GetInt32());
+    }
+
+    [Fact]
+    public async Task Push_CreateExistingAppointmentType_UpdatesWithoutError()
+    {
+        Guid customerId = Guid.NewGuid();
+        string typeCoreId = UniqueCoreId();
+        string typeId = ExpectedCompositeId(customerId, typeCoreId);
+
+        await PushAppointmentType(customerId, typeCoreId, "checkup", 10);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        var (response, _) = await MobilePush(
+            customerId,
+            timestamp,
+            $$"""
+            {
+              "appointment_types": {
+                "created": [{
+                  "id": "{{typeId}}",
+                  "name_en": "mobile rename",
+                  "color": 99
+                }],
+                "updated": [],
+                "deleted": []
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var (_, secondPull) = await MobilePull(customerId, timestamp);
+        JsonElement types = Changes(secondPull).GetProperty("appointment_types");
+        Assert.Equal(1, types.GetProperty("updated").GetArrayLength());
+        Assert.Equal("Mobile rename", types.GetProperty("updated")[0].GetProperty("name_en").GetString());
+        Assert.Equal(99, types.GetProperty("updated")[0].GetProperty("color").GetInt32());
+    }
+
+    [Fact]
+    public async Task Push_UpdateMissingAppointmentType_CreatesIt()
+    {
+        Guid customerId = Guid.NewGuid();
+        string typeCoreId = UniqueCoreId();
+        string typeId = ExpectedCompositeId(customerId, typeCoreId);
+
+        var (response, _) = await MobilePush(
+            customerId,
+            0,
+            $$"""
+            {
+              "appointment_types": {
+                "created": [],
+                "updated": [{
+                  "id": "{{typeId}}",
+                  "name_en": "new type",
+                  "color": 7
+                }],
+                "deleted": []
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var (_, pullBody) = await MobilePull(customerId, 0);
+        JsonElement types = Changes(pullBody).GetProperty("appointment_types");
+        Assert.Equal(1, types.GetProperty("created").GetArrayLength());
+        Assert.Equal("New type", types.GetProperty("created")[0].GetProperty("name_en").GetString());
+    }
+
+    [Fact]
+    public async Task Push_DeleteMissingAppointmentType_Succeeds()
+    {
+        Guid customerId = Guid.NewGuid();
+        string typeId = ExpectedCompositeId(customerId, UniqueCoreId());
+
+        var (response, _) = await MobilePush(
+            customerId,
+            0,
+            $$"""
+            {
+              "appointment_types": {
+                "created": [],
+                "updated": [],
+                "deleted": ["{{typeId}}"]
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Push_AppointmentTypeWhenServerNewer_Returns409Conflict()
+    {
+        Guid customerId = Guid.NewGuid();
+        string typeCoreId = UniqueCoreId();
+        string typeId = ExpectedCompositeId(customerId, typeCoreId);
+
+        await PushAppointmentType(customerId, typeCoreId, "checkup", 10);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        await PushAppointmentTypeUpdate(customerId, typeCoreId, "server edit", 20);
+
+        var (response, body) = await MobilePush(
+            customerId,
+            timestamp,
+            $$"""
+            {
+              "appointment_types": {
+                "created": [],
+                "updated": [{
+                  "id": "{{typeId}}",
+                  "name_en": "stale edit",
+                  "color": 30
+                }],
+                "deleted": []
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("MOBILE_SYNC_PUSH_CONFLICT", CorePushHttp.ErrorCodes(body));
+    }
+
     private async Task PushLocation(Guid customerId, string coreId, string nameEn)
     {
         var (response, _) = await CorePushHttp.PostPushAsync(
@@ -188,6 +348,30 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                 customerId,
                 Guid.NewGuid(),
                 $$"""{ "locations": { "updated": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "name_en": "{{nameEn}}" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushAppointmentType(Guid customerId, string coreId, string nameEn, int color)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "appointment_types": { "created": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "{{nameEn}}", "color": {{color}} }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task PushAppointmentTypeUpdate(Guid customerId, string coreId, string nameEn, int color)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "appointment_types": { "updated": [{ "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "name_en": "{{nameEn}}", "color": {{color}} }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
