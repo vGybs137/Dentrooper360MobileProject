@@ -18,6 +18,14 @@ public sealed class PairRequestValidator : AbstractValidator<PairRequest>
                     .WithMessage("customer_id must be a valid non-empty GUID.");
             });
 
+        RuleFor(request => request.ProductId)
+            .NotEmpty()
+            .WithErrorCode("AUTH_PRODUCT_ID_REQUIRED")
+            .WithMessage("product_id is required.")
+            .MaximumLength(100)
+            .WithErrorCode("AUTH_PRODUCT_ID_INVALID")
+            .WithMessage("product_id must be at most 100 characters.");
+
         RuleFor(request => request.DeviceId)
             .NotEmpty()
             .WithErrorCode("AUTH_DEVICE_ID_REQUIRED")

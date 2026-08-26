@@ -125,7 +125,7 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
             }
 
             changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
-                SyncEntityOperation.Created,
+                SyncEntityOperation.Updated,
                 Map(payment),
                 null));
         }

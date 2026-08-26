@@ -1,5 +1,6 @@
 using Clinic.Domain;
 using Clinic.Domain.Enums;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Mobile.Pull.Helpers;
 using Xunit;
 
@@ -33,7 +34,7 @@ public sealed class MobilePullChangeClassifierTests
     }
 
     [Fact]
-    public void Classify_NewRow_ReturnsCreated()
+    public void Classify_NewRow_OnFirstSync_ReturnsCreated()
     {
         var entity = new AuditableStub
         {
@@ -42,6 +43,19 @@ public sealed class MobilePullChangeClassifierTests
 
         Assert.Equal(
             SyncEntityOperation.Created,
+            MobilePullChangeClassifier.Classify(entity, TimeHelper.UnixEpoch));
+    }
+
+    [Fact]
+    public void Classify_NewRow_OnIncrementalSync_ReturnsUpdated()
+    {
+        var entity = new AuditableStub
+        {
+            CreatedAt = new DateTimeOffset(2026, 1, 3, 0, 0, 0, TimeSpan.Zero)
+        };
+
+        Assert.Equal(
+            SyncEntityOperation.Updated,
             MobilePullChangeClassifier.Classify(entity, new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero)));
     }
 

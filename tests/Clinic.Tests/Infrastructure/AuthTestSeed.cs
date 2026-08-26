@@ -78,6 +78,7 @@ public static class AuthTestSeed
         {
             Id = Guid.NewGuid(),
             CustomerId = customerId,
+            ProductId = "dentrooper360",
             DeviceId = resolvedDeviceId,
             DeviceName = "Clinic Tablet",
             Platform = "android",

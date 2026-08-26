@@ -14,6 +14,17 @@ public static class TimeHelper
         return DateTimeOffset.FromUnixTimeMilliseconds(unixMilliseconds);
     }
 
+    public static long ToUnixMilliseconds(DateOnly value)
+    {
+        var dateTime = value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        return new DateTimeOffset(dateTime, TimeSpan.Zero).ToUnixTimeMilliseconds();
+    }
+
+    public static DateOnly FromUnixMillisecondsToDateOnly(long unixMilliseconds)
+    {
+        return DateOnly.FromDateTime(FromUnixMilliseconds(unixMilliseconds).UtcDateTime);
+    }
+
     public static DateTimeOffset FromLastPulledAt(long? lastPulledAt)
     {
         if (lastPulledAt is null or <= 0)

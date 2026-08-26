@@ -178,16 +178,7 @@ public static class CorePushHttp
 
         await PostPairAsync(
             client,
-            $$"""
-            {
-              "customer_id": "{{customerId}}",
-              "device_id": "{{deviceId}}",
-              "device_name": "test-device",
-              "platform": "test",
-              "version": "1.0.0",
-              "x_api_key": "{{apiKey}}"
-            }
-            """,
+            PairRequest(deviceId, apiKey, customerId, deviceName: "test-device", platform: "test", version: "1.0.0"),
             cancellationToken);
 
         request.Headers.TryAddWithoutValidation(CoreSyncAuthorizeAttribute.HeaderName, apiKey.ToString());
@@ -256,7 +247,8 @@ public static class CorePushHttp
         Guid? customerId,
         string deviceName = "Clinic Tablet",
         string platform = "android",
-        string version = "1.0.0")
+        string version = "1.0.0",
+        string productId = "dentrooper360")
     {
         string customerJson = customerId is { } id
             ? $"\"{id}\""
@@ -265,6 +257,7 @@ public static class CorePushHttp
         return $$"""
             {
               "customer_id": {{customerJson}},
+              "product_id": "{{productId}}",
               "device_id": "{{deviceId}}",
               "device_name": "{{deviceName}}",
               "platform": "{{platform}}",

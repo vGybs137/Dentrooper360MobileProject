@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Records;
+using Clinic.Sync.Common.Serialization;
 using Clinic.Sync.Mobile.Push.Abstraction;
 using Clinic.Sync.Mobile.Push.Context;
 
@@ -11,11 +12,7 @@ public abstract class MobilePushSyncTableHandlerBase<TRecord>(
 {
     private readonly IMobilePushSyncTableRepository<TRecord> _repository = repository;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        PropertyNameCaseInsensitive = true
-    };
+    private static readonly JsonSerializerOptions JsonOptions = MobileSyncJsonSerializerOptions.Create();
 
     public abstract string TableName { get; }
 
@@ -30,14 +27,14 @@ public abstract class MobilePushSyncTableHandlerBase<TRecord>(
 
         foreach (JsonElement record in changes.Created)
         {
-            if (TryDeserialize(record, out TRecord? payload))
-                operations.Add(new MobilePushTableChange<TRecord>(SyncEntityOperation.Created, payload, null));
+            TRecord payload = DeserializeRecord(record, SyncEntityOperation.Created);
+            operations.Add(new MobilePushTableChange<TRecord>(SyncEntityOperation.Created, payload, null));
         }
 
         foreach (JsonElement record in changes.Updated)
         {
-            if (TryDeserialize(record, out TRecord? payload))
-                operations.Add(new MobilePushTableChange<TRecord>(SyncEntityOperation.Updated, payload, null));
+            TRecord payload = DeserializeRecord(record, SyncEntityOperation.Updated);
+            operations.Add(new MobilePushTableChange<TRecord>(SyncEntityOperation.Updated, payload, null));
         }
 
         foreach (JsonElement deletedId in changes.Deleted)
@@ -54,18 +51,24 @@ public abstract class MobilePushSyncTableHandlerBase<TRecord>(
         await _repository.ApplyAsync(context, operations, cancellationToken);
     }
 
-    private static bool TryDeserialize(JsonElement record, out TRecord? payload)
+    private TRecord DeserializeRecord(JsonElement record, SyncEntityOperation operation)
     {
         try
         {
-            payload = record.Deserialize<TRecord>(JsonOptions);
-            return payload is not null;
+            TRecord? payload = record.Deserialize<TRecord>(JsonOptions);
+            if (payload is not null)
+                return payload;
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
-            payload = default;
-            return false;
+            throw new InvalidOperationException(
+                $"Failed to deserialize {operation.ToString().ToLowerInvariant()} record for table '{TableName}'. " +
+                "Ensure ids are GUIDs and date fields are unix milliseconds.",
+                exception);
         }
+
+        throw new InvalidOperationException(
+            $"Failed to deserialize {operation.ToString().ToLowerInvariant()} record for table '{TableName}'.");
     }
 
     private static string? DeserializeDeletedId(JsonElement element)

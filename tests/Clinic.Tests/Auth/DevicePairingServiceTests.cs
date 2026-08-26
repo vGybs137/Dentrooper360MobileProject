@@ -175,6 +175,7 @@ public sealed class DevicePairingServiceTests
         new()
         {
             CustomerId = customerId,
+            ProductId = "dentrooper360",
             DeviceId = DeviceId.ToString(),
             DeviceName = "Clinic Tablet",
             Platform = "android",
@@ -193,6 +194,7 @@ public sealed class DevicePairingServiceTests
         {
             Id = Guid.NewGuid(),
             CustomerId = customerId,
+            ProductId = "dentrooper360",
             DeviceId = deviceId ?? Guid.NewGuid(),
             DeviceName = "Clinic Tablet",
             Platform = "android",
@@ -261,6 +263,7 @@ public sealed class DevicePairingServiceTests
             {
                 Id = existing?.Id ?? Guid.NewGuid(),
                 CustomerId = existing?.CustomerId,
+                ProductId = pairing.ProductId,
                 DeviceId = pairing.DeviceId,
                 DeviceName = pairing.DeviceName,
                 Platform = pairing.Platform,
@@ -287,6 +290,7 @@ public sealed class DevicePairingServiceTests
             {
                 Id = existing?.Id ?? Guid.NewGuid(),
                 CustomerId = pairing.CustomerId,
+                ProductId = pairing.ProductId,
                 DeviceId = pairing.DeviceId,
                 DeviceName = pairing.DeviceName,
                 Platform = pairing.Platform,

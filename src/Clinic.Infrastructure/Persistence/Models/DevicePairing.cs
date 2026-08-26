@@ -6,6 +6,8 @@ public sealed class DevicePairing
 
     public Guid? CustomerId { get; set; }
 
+    public string ProductId { get; set; } = null!;
+
     public Guid DeviceId { get; set; }
 
     public string DeviceName { get; set; } = null!;

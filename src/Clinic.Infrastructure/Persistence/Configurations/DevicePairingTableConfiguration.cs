@@ -18,6 +18,10 @@ public sealed class DevicePairingTableConfiguration : IEntityTypeConfiguration<D
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
+        builder.Property(e => e.ProductId)
+            .HasMaxLength(100)
+            .HasColumnName("product_id");
+
         builder.Property(e => e.DeviceId).HasColumnName("device_id");
 
         builder.Property(e => e.DeviceName)

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Records;
+using Clinic.Sync.Common.Serialization;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Records;
@@ -10,10 +11,7 @@ namespace Clinic.Tests.Contracts;
 
 public sealed class MobilePullChangeMergerTests
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    private static readonly JsonSerializerOptions JsonOptions = MobileSyncJsonSerializerOptions.Create();
 
     [Fact]
     public void Merge_DeduplicatesDuplicateRecordIds()

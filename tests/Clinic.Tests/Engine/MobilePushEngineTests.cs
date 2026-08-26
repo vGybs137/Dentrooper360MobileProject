@@ -1,17 +1,22 @@
 using System.Net;
 using System.Text.Json;
+using Clinic.Infrastructure.Persistence;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Clinic.Tests.Engine;
 
 public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplicationFactory>
 {
+    private readonly CorePushWebApplicationFactory _factory;
     private readonly HttpClient _client;
 
     public MobilePushEngineTests(CorePushWebApplicationFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClientAndEnsureDatabase();
     }
 
@@ -409,6 +414,68 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         JsonElement appointments = Changes(pullBody).GetProperty("appointments");
         Assert.Equal(1, appointments.GetProperty("created").GetArrayLength());
         Assert.Equal("Mobile checkup", appointments.GetProperty("created")[0].GetProperty("subject").GetString());
+    }
+
+    [Fact]
+    public async Task Push_DeleteAppointment_SetsStatusToDeleted()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        Guid appointmentId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+
+        var (createResponse, _) = await MobilePush(
+            customerId,
+            0,
+            $$"""
+            {
+              "appointments": {
+                "created": [{
+                  "id": "{{appointmentId}}",
+                  "provider_id": "{{ExpectedCompositeId(customerId, providerCoreId)}}",
+                  "patient_id": "{{patientId}}",
+                  "subject": "mobile checkup",
+                  "status": "New",
+                  "start_time": "2026-08-14T08:00:00Z",
+                  "end_time": "2026-08-14T08:30:00Z"
+                }],
+                "updated": [],
+                "deleted": []
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        var (deleteResponse, _) = await MobilePush(
+            customerId,
+            timestamp,
+            $$"""
+            {
+              "appointments": {
+                "created": [],
+                "updated": [],
+                "deleted": ["{{appointmentId}}"]
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
+
+        using IServiceScope scope = _factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        var appointment = await db.Appointments.AsNoTracking().SingleAsync(item => item.Id == appointmentId);
+
+        Assert.Equal("Deleted", appointment.Status);
+        Assert.NotNull(appointment.DeletedAt);
     }
 
     [Fact]

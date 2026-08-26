@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Records;
+using Clinic.Sync.Common.Serialization;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Helpers;
@@ -12,10 +13,7 @@ public abstract class MobilePullSyncTableHandlerBase<TRecord>(
 {
     private readonly IMobilePullSyncTableRepository<TRecord> _repository = repository;
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    private static readonly JsonSerializerOptions JsonOptions = MobileSyncJsonSerializerOptions.Create();
 
     public abstract string TableName { get; }
 

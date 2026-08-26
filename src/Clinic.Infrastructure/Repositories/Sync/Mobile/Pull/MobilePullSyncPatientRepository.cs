@@ -2,6 +2,7 @@ using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Records;
@@ -135,7 +136,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
             }
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
-                SyncEntityOperation.Created,
+                SyncEntityOperation.Updated,
                 Map(patient),
                 null));
         }
@@ -148,7 +149,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         if (patient.DeletedAt is not null || patient.Person.DeletedAt is not null)
             return SyncEntityOperation.Deleted;
 
-        if (patient.CreatedAt > lastPulledSince)
+        if (patient.CreatedAt > lastPulledSince && lastPulledSince <= TimeHelper.UnixEpoch)
             return SyncEntityOperation.Created;
 
         return SyncEntityOperation.Updated;

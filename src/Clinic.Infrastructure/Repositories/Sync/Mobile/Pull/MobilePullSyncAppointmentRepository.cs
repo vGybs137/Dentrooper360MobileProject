@@ -113,7 +113,7 @@ public sealed class MobilePullSyncAppointmentRepository(ClinicDbContext db)
             }
 
             changes.Add(new MobilePullTableChange<MobilePullAppointmentRecord>(
-                SyncEntityOperation.Created,
+                SyncEntityOperation.Updated,
                 Map(appointment),
                 null));
         }

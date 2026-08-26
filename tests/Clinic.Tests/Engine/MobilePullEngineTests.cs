@@ -105,7 +105,7 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Guid personId = Guid.NewGuid();
         Guid patientId = Guid.NewGuid();
 
-        await PushPerson(customerId, personId);
+        await PushPerson(customerId, personId, firstName: "pat", fatherName: "michael", lastName: "doe");
         await PushPatient(customerId, patientId, personId);
 
         var (_, body) = await MobilePull(customerId, 0);
@@ -117,6 +117,8 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Assert.False(record.TryGetProperty("person_id", out _));
         Assert.False(record.TryGetProperty("currency_id", out _));
         Assert.Equal("Pat", record.GetProperty("first_name").GetString());
+        Assert.Equal("Michael", record.GetProperty("father_name").GetString());
+        Assert.Equal("Doe", record.GetProperty("last_name").GetString());
         Assert.True(record.GetProperty("is_active").GetBoolean());
         Assert.False(record.GetProperty("is_vip").GetBoolean());
         Assert.Equal(0, record.GetProperty("balance").GetInt32());
@@ -184,6 +186,8 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Assert.Equal(ExpectedCompositeId(customerId, locationCoreId), record.GetProperty("location_id").GetString());
         Assert.Equal("Checkup", record.GetProperty("subject").GetString());
         Assert.Equal("New", record.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Number, record.GetProperty("start_time").ValueKind);
+        Assert.Equal(JsonValueKind.Number, record.GetProperty("end_time").ValueKind);
     }
 
     [Fact]
@@ -625,8 +629,8 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
             """);
 
         JsonElement recalls = Changes(body).GetProperty("recalls");
-        Assert.Equal(1, recalls.GetProperty("created").GetArrayLength());
-        Assert.Equal(recallId, recalls.GetProperty("created")[0].GetProperty("id").GetString());
+        Assert.Equal(1, recalls.GetProperty("updated").GetArrayLength());
+        Assert.Equal(recallId, recalls.GetProperty("updated")[0].GetProperty("id").GetString());
     }
 
     [Fact]
@@ -727,15 +731,27 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
             """);
     }
 
-    private async Task PushPerson(Guid customerId, Guid personId, string? coreId = null, string firstName = "pat")
+    private async Task PushPerson(
+        Guid customerId,
+        Guid personId,
+        string? coreId = null,
+        string firstName = "pat",
+        string? fatherName = null,
+        string? lastName = null)
     {
         coreId ??= UniqueCoreId();
+        string optionalFields = string.Empty;
+        if (fatherName is not null)
+            optionalFields += ", \"father_name\": \"" + fatherName + "\"";
+        if (lastName is not null)
+            optionalFields += ", \"last_name\": \"" + lastName + "\"";
+
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             CorePushHttp.PushRequest(
                 customerId,
                 Guid.NewGuid(),
-                $$"""{ "persons": { "created": [{ "mobile_id": "{{personId}}", "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "{{firstName}}" }] } }"""));
+                $$"""{ "persons": { "created": [{ "mobile_id": "{{personId}}", "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "{{firstName}}"{{optionalFields}} }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

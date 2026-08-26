@@ -16,6 +16,7 @@ public sealed class DevicePairingService(IDevicePairingRepository pairings) : ID
     {
         if (!GuidValidator.BeValidNonEmptyGuid(request.DeviceId) ||
             !GuidValidator.BeValidNonEmptyGuid(request.XApiKey) ||
+            string.IsNullOrWhiteSpace(request.ProductId) ||
             string.IsNullOrWhiteSpace(request.DeviceName) ||
             string.IsNullOrWhiteSpace(request.Platform) ||
             string.IsNullOrWhiteSpace(request.Version))
@@ -79,6 +80,7 @@ public sealed class DevicePairingService(IDevicePairingRepository pairings) : ID
                 Id = incoming.Id,
                 CustomerId = customerId.Value,
                 DeviceId = incoming.DeviceId,
+                ProductId = incoming.ProductId,
                 DeviceName = incoming.DeviceName,
                 Platform = incoming.Platform,
                 Version = incoming.Version,
@@ -114,6 +116,7 @@ public sealed class DevicePairingService(IDevicePairingRepository pairings) : ID
         new()
         {
             DeviceId = deviceId,
+            ProductId = request.ProductId!.Trim(),
             DeviceName = request.DeviceName!.Trim(),
             Platform = request.Platform!.Trim(),
             Version = request.Version!.Trim(),

@@ -6,6 +6,8 @@ public sealed class DevicePairingRecord
 
     public Guid? CustomerId { get; init; }
 
+    public required string ProductId { get; init; }
+
     public required Guid DeviceId { get; init; }
 
     public required string DeviceName { get; init; }

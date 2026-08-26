@@ -112,6 +112,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
             Id = pairing.Id == Guid.Empty ? Guid.NewGuid() : pairing.Id,
             CustomerId = null,
             DeviceId = pairing.DeviceId,
+            ProductId = pairing.ProductId,
             FailedAttempts = 0,
             IsLocked = false,
             UpdatedAt = now
@@ -123,6 +124,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
 
     private static void ApplyMetadata(DevicePairing entity, DevicePairingRecord pairing)
     {
+        entity.ProductId = pairing.ProductId;
         entity.DeviceName = pairing.DeviceName;
         entity.Platform = pairing.Platform;
         entity.Version = pairing.Version;
@@ -134,6 +136,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         {
             Id = pairing.Id,
             CustomerId = pairing.CustomerId,
+            ProductId = pairing.ProductId,
             DeviceId = pairing.DeviceId,
             DeviceName = pairing.DeviceName,
             Platform = pairing.Platform,

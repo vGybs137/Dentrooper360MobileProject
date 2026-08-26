@@ -7,6 +7,9 @@ public sealed class PairRequest
     [JsonPropertyName("customer_id")]
     public string? CustomerId { get; init; }
 
+    [JsonPropertyName("product_id")]
+    public string? ProductId { get; init; }
+
     [JsonPropertyName("device_id")]
     public string? DeviceId { get; init; }
 
