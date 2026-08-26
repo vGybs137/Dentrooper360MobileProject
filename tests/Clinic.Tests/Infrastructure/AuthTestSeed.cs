@@ -29,6 +29,7 @@ public static class AuthTestSeed
             CustomerId = customerId,
             FirstName = "Ada",
             LastName = "Lovelace",
+            EmailAddress = "ada@example.com",
             IsActive = true,
             CreatedAt = now,
             LastSyncedAt = now,

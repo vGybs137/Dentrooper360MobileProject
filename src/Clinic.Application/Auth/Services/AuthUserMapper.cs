@@ -12,6 +12,7 @@ internal static class AuthUserMapper
         {
             Id = provider.Id,
             FullName = PersonFullNameComposer.Compose(provider.FirstName, provider.FatherName, provider.LastName),
+            Email = provider.EmailAddress,
             Color = provider.Color,
             StartingHour = provider.WorkingHoursStart.ToString("HH:mm", CultureInfo.InvariantCulture),
             EndingHour = provider.WorkingHoursEnd.ToString("HH:mm", CultureInfo.InvariantCulture)

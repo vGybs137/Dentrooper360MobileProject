@@ -31,4 +31,6 @@ public sealed class AuthProviderRecord
     public string? FatherName { get; init; }
 
     public string? LastName { get; init; }
+
+    public string? EmailAddress { get; init; }
 }

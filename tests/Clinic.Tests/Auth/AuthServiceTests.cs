@@ -35,6 +35,7 @@ public sealed class AuthServiceTests
         Assert.Equal("access-token", response.Data!.AccessToken);
         Assert.Equal("refresh-token", response.Data.RefreshToken);
         Assert.Equal("Ada Lovelace", response.Data.User.FullName);
+        Assert.Equal("ada@example.com", response.Data.User.Email);
         Assert.Equal("08:00", response.Data.User.StartingHour);
         Assert.Equal("17:00", response.Data.User.EndingHour);
     }
@@ -138,6 +139,7 @@ public sealed class AuthServiceTests
         Assert.True(response.Success);
         Assert.Equal("provider-1", response.Data!.Id);
         Assert.Equal("Ada Lovelace", response.Data.FullName);
+        Assert.Equal("ada@example.com", response.Data.Email);
     }
 
     private AuthProviderRecord CreateProvider(
@@ -157,7 +159,8 @@ public sealed class AuthServiceTests
             IsLocked = isLocked,
             LockedUntil = lockedUntil,
             FirstName = "Ada",
-            LastName = "Lovelace"
+            LastName = "Lovelace",
+            EmailAddress = "ada@example.com"
         };
 
     private AuthService CreateService(AuthProviderRecord provider, bool rotateSuccessfully = true) =>

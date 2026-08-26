@@ -10,6 +10,9 @@ public sealed class AuthUserResponse
     [JsonPropertyName("full_name")]
     public required string FullName { get; init; }
 
+    [JsonPropertyName("email")]
+    public string? Email { get; init; }
+
     [JsonPropertyName("color")]
     public int? Color { get; init; }
 

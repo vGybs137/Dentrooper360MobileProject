@@ -109,6 +109,7 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
             LockedUntil = provider.LockedUntil,
             FirstName = provider.Person.FirstName,
             FatherName = provider.Person.FatherName,
-            LastName = provider.Person.LastName
+            LastName = provider.Person.LastName,
+            EmailAddress = provider.Person.EmailAddress
         };
 }
