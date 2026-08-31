@@ -81,6 +81,8 @@ public class PatientTableConfiguration : IEntityTypeConfiguration<Patient>
 
         builder.Property(e => e.VipStatusDate).HasColumnName("vip_status_date");
 
+        builder.Property(e => e.FileDate).HasColumnName("file_date");
+
         // ============================================================
         // Indexes
         // ============================================================

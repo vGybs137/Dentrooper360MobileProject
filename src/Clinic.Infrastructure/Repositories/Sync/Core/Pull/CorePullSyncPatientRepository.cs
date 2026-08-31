@@ -60,6 +60,7 @@ public sealed class CorePullSyncPatientRepository(ClinicDbContext db)
                 : null,
             IsVip = patient.IsVip,
             VipStatusDate = patient.VipStatusDate,
+            FileDate = patient.FileDate,
             Balance = patient.Balance
         };
     }

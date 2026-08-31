@@ -17,6 +17,8 @@ public sealed class CorePushPatientSyncEntity : ICorePushAuditableSyncEntity
 
     public DateTimeOffset? VipStatusDate { get; set; }
 
+    public DateTimeOffset? FileDate { get; set; }
+
     public int Balance { get; set; }
 
     public DateTimeOffset? CreatedAt { get; set; }

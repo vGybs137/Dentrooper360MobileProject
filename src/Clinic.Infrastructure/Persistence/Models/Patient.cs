@@ -21,6 +21,8 @@ public partial class Patient : IAuditableEntity, IGuidKeyedEntity
 
     public DateTimeOffset? VipStatusDate { get; set; }
 
+    public DateTimeOffset? FileDate { get; set; }
+
     public int Balance { get; set; }
 
     public string CreatedByProviderId { get; set; } = null!;

@@ -719,6 +719,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(450)")
                         .HasColumnName("deleted_by_provider_id");
 
+                    b.Property<DateTimeOffset?>("FileDate")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("file_date");
+
                     b.Property<bool>("IsVip")
                         .HasColumnType("bit")
                         .HasColumnName("is_vip");

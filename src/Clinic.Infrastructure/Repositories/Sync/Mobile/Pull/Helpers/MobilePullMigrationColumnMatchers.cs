@@ -32,6 +32,7 @@ internal static class MobilePullMigrationColumnMatchers
             "currency" => patient.CurrencyId is not null,
             "is_vip" => patient.IsVip,
             "vip_status_date" => patient.VipStatusDate is not null,
+            "file_date" => patient.FileDate is not null,
             "balance" => patient.Balance != 0,
             "gender" => person.GenderId is not null,
             "blood_type" => person.BloodTypeId is not null,

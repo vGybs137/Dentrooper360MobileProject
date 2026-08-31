@@ -165,6 +165,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
             Currency = patient.Currency?.Symbol,
             IsVip = patient.IsVip,
             VipStatusDate = patient.VipStatusDate,
+            FileDate = patient.FileDate,
             Balance = patient.Balance,
             Gender = person.Gender?.NameEn,
             BloodType = person.BloodType?.Name,

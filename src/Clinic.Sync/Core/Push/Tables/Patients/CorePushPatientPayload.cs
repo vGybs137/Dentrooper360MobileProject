@@ -32,6 +32,9 @@ public sealed class CorePushPatientPayload : ICorePushSyncTablePayload
     [JsonPropertyName("vip_status_date")]
     public DateTimeOffset? VipStatusDate { get; init; }
 
+    [JsonPropertyName("file_date")]
+    public DateTimeOffset? FileDate { get; init; }
+
     [JsonPropertyName("balance")]
     public int? Balance { get; init; }
 }
