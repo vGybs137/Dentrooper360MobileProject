@@ -13,6 +13,9 @@ public sealed class AuthUserResponse
     [JsonPropertyName("email")]
     public string? Email { get; init; }
 
+    [JsonPropertyName("currency_symbol")]
+    public string? CurrencySymbol { get; init; }
+
     [JsonPropertyName("color")]
     public int? Color { get; init; }
 

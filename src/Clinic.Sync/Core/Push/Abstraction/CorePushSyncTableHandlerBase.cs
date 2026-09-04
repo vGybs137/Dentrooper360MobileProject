@@ -81,12 +81,10 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
             }
             catch (Exception exception)
             {
-                string coreId = StringNormalizer.Normalize(record.Payload.CoreId!);
-
                 context.Results.AddError(new ResponseError
                 {
                     Code = "CORE_PUSH_ROW_PROCESSING_FAILED",
-                    Message = $"{TableName} with core_id '{coreId}' failed: {exception.Message}"
+                    Message = $"{TableName} failed: {exception.Message}"
                 });
             }
 
@@ -245,27 +243,27 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
 
         foreach (CorePushSyncOperationRecord<TPayload> record in records)
         {
-            if (!TryGetNormalizedCoreId(record.Payload, out string? coreId) || coreId is null)
+            if (!TryGetBatchIdentityKey(context, record.Payload, out string? identityKey) || identityKey is null)
                 continue;
 
-            if (!selected.TryGetValue(coreId, out CorePushSyncOperationRecord<TPayload>? existing))
+            if (!selected.TryGetValue(identityKey, out CorePushSyncOperationRecord<TPayload>? existing))
             {
-                selected[coreId] = record;
+                selected[identityKey] = record;
                 continue;
             }
 
-            if (duplicateReported.Add(coreId))
+            if (duplicateReported.Add(identityKey))
             {
                 context.Results.AddError(new ResponseError
                 {
                     Code = "CORE_PUSH_DUPLICATE_CORE_ID",
-                    Message = $"{TableName} core_id '{coreId}' appears more than once in the same batch. " +
+                    Message = $"{TableName} identity '{identityKey}' appears more than once in the same batch. " +
                               "The record with the highest-priority operation will be processed."
                 });
             }
 
             if (GetOperationPriority(record) > GetOperationPriority(existing))
-                selected[coreId] = record;
+                selected[identityKey] = record;
         }
 
         return [.. selected.Values];
@@ -296,6 +294,12 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
         auditable.UpdatedAt = payload.UpdatedAt;
         auditable.DeletedAt = payload.DeletedAt;
     }
+
+    protected virtual bool TryGetBatchIdentityKey(
+        CorePushSyncContext context,
+        TPayload payload,
+        out string? identityKey) =>
+        TryGetNormalizedCoreId(payload, out identityKey);
 
     private static bool TryGetNormalizedCoreId(TPayload record, out string? coreId)
     {

@@ -4,6 +4,7 @@ using Clinic.Sync.Core.Push.Tables.Appointments;
 using Clinic.Sync.Core.Push.Tables.AppointmentTypes;
 using Clinic.Sync.Core.Push.Tables.BloodTypes;
 using Clinic.Sync.Core.Push.Tables.Currencies;
+using Clinic.Sync.Core.Push.Tables.CustomerDefaultCurrencies;
 using Clinic.Sync.Core.Push.Tables.Genders;
 using Clinic.Sync.Core.Push.Tables.Locations;
 using Clinic.Sync.Core.Push.Tables.Patients;
@@ -51,6 +52,13 @@ public sealed class CorePushTableRegistry
             typeof(CorePushCurrencyPayloadValidator),
             typeof(CorePushCurrencyTableHandler),
             typeof(ICorePushSyncTableRepository<CorePushCurrencySyncEntity>)),
+
+        new CorePushTableDefinition(
+            SyncTableDefinitions.CustomerDefaultCurrencies,
+            typeof(CorePushCustomerDefaultCurrencyPayload),
+            typeof(CorePushCustomerDefaultCurrencyPayloadValidator),
+            typeof(CorePushCustomerDefaultCurrencyTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushCustomerDefaultCurrencySyncEntity>)),
 
         new CorePushTableDefinition(
             SyncTableDefinitions.Titles,

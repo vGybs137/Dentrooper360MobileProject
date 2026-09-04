@@ -16,6 +16,8 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<Currency> Currencies => Set<Currency>();
 
+    public virtual DbSet<CustomerDefaultCurrency> CustomerDefaultCurrencies => Set<CustomerDefaultCurrency>();
+
     public virtual DbSet<Gender> Genders => Set<Gender>();
 
     public virtual DbSet<Location> Locations => Set<Location>();
@@ -54,6 +56,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new AppointmentTypeTableConfiguration());
         modelBuilder.ApplyConfiguration(new BloodTypeTableConfiguration());
         modelBuilder.ApplyConfiguration(new CurrencyTableConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomerDefaultCurrencyTableConfiguration());
         modelBuilder.ApplyConfiguration(new GenderTableConfiguration());
         modelBuilder.ApplyConfiguration(new LocationTableConfiguration());
         modelBuilder.ApplyConfiguration(new PatientTableConfiguration());

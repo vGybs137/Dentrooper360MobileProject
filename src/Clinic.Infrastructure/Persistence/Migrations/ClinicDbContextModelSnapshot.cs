@@ -377,6 +377,75 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.ToTable("currencies", (string)null);
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.CustomerDefaultCurrency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
+                    b.Property<string>("CurrencyId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("currency_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("CurrencyId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
+
+                    b.HasIndex(new[] { "CustomerId" }, "UX_customer_default_currencies_customer_id")
+                        .IsUnique()
+                        .HasFilter("([deleted_at] IS NULL)");
+
+                    b.ToTable("customer_default_currencies", (string)null);
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.DevicePairing", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2045,6 +2114,39 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("UpdatedByProvider");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.CustomerDefaultCurrency", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("CustomerDefaultCurrencyCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_customer_default_currencies_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Currency", "Currency")
+                        .WithMany("CustomerDefaultCurrencies")
+                        .HasForeignKey("CurrencyId")
+                        .IsRequired()
+                        .HasConstraintName("FK_customer_default_currencies_currency");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("CustomerDefaultCurrencyDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_customer_default_currencies_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("CustomerDefaultCurrencyUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_customer_default_currencies_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("Currency");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Gender", b =>
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
@@ -2532,6 +2634,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Currency", b =>
                 {
+                    b.Navigation("CustomerDefaultCurrencies");
+
                     b.Navigation("Patients");
 
                     b.Navigation("Payments");
@@ -2607,6 +2711,12 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("CurrencyDeletedByProviders");
 
                     b.Navigation("CurrencyUpdatedByProviders");
+
+                    b.Navigation("CustomerDefaultCurrencyCreatedByProviders");
+
+                    b.Navigation("CustomerDefaultCurrencyDeletedByProviders");
+
+                    b.Navigation("CustomerDefaultCurrencyUpdatedByProviders");
 
                     b.Navigation("GenderCreatedByProviders");
 

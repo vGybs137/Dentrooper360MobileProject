@@ -85,6 +85,12 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public virtual ICollection<Currency> CurrencyUpdatedByProviders { get; set; } = [];
 
+    public virtual ICollection<CustomerDefaultCurrency> CustomerDefaultCurrencyCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<CustomerDefaultCurrency> CustomerDefaultCurrencyDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<CustomerDefaultCurrency> CustomerDefaultCurrencyUpdatedByProviders { get; set; } = [];
+
     public virtual ICollection<Gender> GenderCreatedByProviders { get; set; } = [];
 
     public virtual ICollection<Gender> GenderDeletedByProviders { get; set; } = [];

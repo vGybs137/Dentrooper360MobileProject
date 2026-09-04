@@ -37,6 +37,8 @@ public partial class Currency : IAuditableEntity, IStringKeyedEntity
 
     public virtual ICollection<Payment> Payments { get; set; } = [];
 
+    public virtual ICollection<CustomerDefaultCurrency> CustomerDefaultCurrencies { get; set; } = [];
+
     public virtual Provider CreatedByProvider { get; set; } = null!;
 
     public virtual Provider? UpdatedByProvider { get; set; }

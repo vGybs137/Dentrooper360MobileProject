@@ -11,11 +11,13 @@ namespace Clinic.Application.Auth.Services;
 
 public sealed class AuthService(
     IAuthProviderRepository providers,
+    ICustomerDefaultCurrencyRepository customerDefaultCurrencies,
     IPasswordHasher passwordHasher,
     IJwtTokenService jwtTokens,
     IRefreshTokenService refreshTokens) : IAuthService
 {
     private readonly IAuthProviderRepository _providers = providers;
+    private readonly ICustomerDefaultCurrencyRepository _customerDefaultCurrencies = customerDefaultCurrencies;
     private readonly IPasswordHasher _passwordHasher = passwordHasher;
     private readonly IJwtTokenService _jwtTokens = jwtTokens;
     private readonly IRefreshTokenService _refreshTokens = refreshTokens;
@@ -88,7 +90,7 @@ public sealed class AuthService(
                 AccessToken = accessToken.Token,
                 RefreshToken = rotated.RawToken,
                 ExpiresAt = accessToken.ExpiresAt,
-                User = AuthUserMapper.Map(provider)
+                User = await MapUserAsync(provider, cancellationToken)
             },
             200);
     }
@@ -137,7 +139,7 @@ public sealed class AuthService(
                 404);
         }
 
-        return ServiceResponse.Success(AuthUserMapper.Map(provider), 200);
+        return ServiceResponse.Success(await MapUserAsync(provider, cancellationToken), 200);
     }
 
     private async Task<LoginResponse> CreateLoginResponseAsync(
@@ -157,8 +159,19 @@ public sealed class AuthService(
             AccessToken = accessToken.Token,
             RefreshToken = refreshToken.RawToken,
             ExpiresAt = accessToken.ExpiresAt,
-            User = AuthUserMapper.Map(provider)
+            User = await MapUserAsync(provider, cancellationToken)
         };
+    }
+
+    private async Task<AuthUserResponse> MapUserAsync(
+        AuthProviderRecord provider,
+        CancellationToken cancellationToken)
+    {
+        string? currencySymbol = await _customerDefaultCurrencies.GetDefaultCurrencySymbolAsync(
+            provider.CustomerId,
+            cancellationToken);
+
+        return AuthUserMapper.Map(provider, currencySymbol);
     }
 
     private static bool IsCurrentlyLocked(AuthProviderRecord provider, DateTimeOffset now) =>

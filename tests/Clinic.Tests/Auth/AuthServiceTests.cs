@@ -36,8 +36,28 @@ public sealed class AuthServiceTests
         Assert.Equal("refresh-token", response.Data.RefreshToken);
         Assert.Equal("Ada Lovelace", response.Data.User.FullName);
         Assert.Equal("ada@example.com", response.Data.User.Email);
+        Assert.Null(response.Data.User.CurrencySymbol);
         Assert.Equal("08:00", response.Data.User.StartingHour);
         Assert.Equal("17:00", response.Data.User.EndingHour);
+    }
+
+    [Fact]
+    public async Task LoginAsync_ReturnsDefaultCurrencySymbolWhenConfigured()
+    {
+        AuthProviderRecord provider = CreateProvider();
+        AuthService service = CreateService(provider, currencySymbol: "USD");
+
+        ServiceResponse<LoginResponse> response = await service.LoginAsync(
+            new LoginRequest
+            {
+                CustomerId = CustomerId.ToString(),
+                Username = "ada",
+                Password = "secret"
+            },
+            CancellationToken.None);
+
+        Assert.True(response.Success);
+        Assert.Equal("USD", response.Data!.User.CurrencySymbol);
     }
 
     [Fact]
@@ -163,12 +183,25 @@ public sealed class AuthServiceTests
             EmailAddress = "ada@example.com"
         };
 
-    private AuthService CreateService(AuthProviderRecord provider, bool rotateSuccessfully = true) =>
+    private AuthService CreateService(
+        AuthProviderRecord provider,
+        bool rotateSuccessfully = true,
+        string? currencySymbol = null) =>
         new(
             new FakeAuthProviderRepository(provider),
+            new FakeCustomerDefaultCurrencyRepository(currencySymbol),
             _hasher,
             new FakeJwtTokenService(),
             new FakeRefreshTokenService(provider, rotateSuccessfully));
+
+    private sealed class FakeCustomerDefaultCurrencyRepository(string? currencySymbol)
+        : ICustomerDefaultCurrencyRepository
+    {
+        public Task<string?> GetDefaultCurrencySymbolAsync(
+            Guid customerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(currencySymbol);
+    }
 
     private sealed class FakeAuthProviderRepository(AuthProviderRecord provider) : IAuthProviderRepository
     {

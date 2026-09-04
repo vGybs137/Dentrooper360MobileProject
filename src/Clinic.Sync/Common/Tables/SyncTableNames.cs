@@ -6,6 +6,7 @@ public static class SyncTableNames
     public const string AppointmentTypes = "appointment_types";
     public const string BloodTypes = "blood_types";
     public const string Currencies = "currencies";
+    public const string CustomerDefaultCurrencies = "customer_default_currencies";
     public const string Genders = "genders";
     public const string Locations = "locations";
     public const string Patients = "patients";
