@@ -7,14 +7,17 @@ public sealed class MobilePushPatientRecord
     [JsonPropertyName("id")]
     public required Guid Id { get; init; }
 
-    [JsonPropertyName("currency_id")]
-    public string? CurrencyId { get; init; }
+    [JsonPropertyName("currency")]
+    public string? Currency { get; init; }
 
     [JsonPropertyName("is_vip")]
     public bool IsVip { get; init; }
 
-    [JsonPropertyName("vip_status_date")]
-    public DateTimeOffset? VipStatusDate { get; init; }
+    [JsonPropertyName("file_date")]
+    public DateTimeOffset? FileDate { get; init; }
+
+    [JsonPropertyName("referral_source")]
+    public string? ReferralSource { get; init; }
 
     [JsonPropertyName("balance")]
     public int Balance { get; init; }

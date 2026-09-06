@@ -1,4 +1,6 @@
+using Clinic.Application.Auth.Abstractions;
 using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Repositories.Auth;
 using Clinic.Infrastructure.Repositories.Sync.Core.Ack;
 using Clinic.Infrastructure.Repositories.Sync.Core.Pull;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push;
@@ -35,6 +37,10 @@ public static class DependencyInjection
             );
         });
 
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IAuthProviderRepository, AuthProviderRepository>();
+        services.AddScoped<ICustomerDefaultCurrencyRepository, CustomerDefaultCurrencyRepository>();
+        services.AddScoped<IDevicePairingRepository, DevicePairingRepository>();
         services.AddScoped<ICorePushSyncUnitOfWork, CorePushSyncUnitOfWork>();
         services.AddScoped<ICorePullOutboxRepository, CorePullOutboxRepository>();
         services.AddScoped<ICorePullSyncTableRepository<CorePushPersonPayload>, CorePullSyncPersonRepository>();

@@ -39,7 +39,7 @@ public static class CorePullAckSeed
                 Id = Guid.NewGuid(),
                 CustomerId = customerId,
                 EntityType = SyncEntityType.Person,
-                EntityId = personId,
+                EntityId = personId.ToString(),
                 Operation = SyncEntityOperation.Created,
                 Status = SyncOperationStatus.Pending,
                 CreatedAt = now.AddMilliseconds(index)

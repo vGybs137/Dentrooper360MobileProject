@@ -22,7 +22,9 @@ public sealed class MobileSyncOutboxTableConfiguration : IEntityTypeConfiguratio
             .HasConversion<int>()
             .HasColumnName("entity_type");
 
-        builder.Property(e => e.EntityId).HasColumnName("entity_id");
+        builder.Property(e => e.EntityId)
+            .HasMaxLength(150)
+            .HasColumnName("entity_id");
 
         builder.Property(e => e.Operation)
             .HasConversion<int>()

@@ -33,6 +33,8 @@ public class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
 
         builder.Property(e => e.PatientId).HasColumnName("patient_id");
 
+        builder.Property(e => e.AppointmentId).HasColumnName("appointment_id");
+
         builder.Property(e => e.ProviderId)
             .HasMaxLength(450)
             .HasColumnName("provider_id");
@@ -128,6 +130,10 @@ public class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
             .HasForeignKey(d => d.PatientId)
             .OnDelete(DeleteBehavior.ClientSetNull)
             .HasConstraintName("FK_recalls_patient");
+
+        builder.HasOne(d => d.Appointment).WithMany(p => p.Recalls)
+            .HasForeignKey(d => d.AppointmentId)
+            .HasConstraintName("FK_recalls_appointment");
 
         builder.HasOne(d => d.Provider).WithMany(p => p.RecallProviders)
             .HasForeignKey(d => d.ProviderId)

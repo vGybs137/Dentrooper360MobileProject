@@ -11,7 +11,6 @@ using Clinic.Sync.Mobile.Push.Abstraction;
 using Clinic.Sync.Mobile.Push.Context;
 using Clinic.Sync.Mobile.Push.Helpers;
 using Clinic.Sync.Mobile.Push.Records;
-using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Mobile.Push;
 
@@ -44,10 +43,6 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
             context.CustomerId,
             cancellationToken);
         IReadOnlyDictionary<string, string> currencyIdsBySymbol = await MobilePushLookupResolver.LoadCurrencyIdsBySymbol(
-            _db,
-            context.CustomerId,
-            cancellationToken);
-        IReadOnlyDictionary<string, string> statusIdsByName = await MobilePushLookupResolver.LoadPaymentStatusIdsByNameEn(
             _db,
             context.CustomerId,
             cancellationToken);
@@ -86,8 +81,7 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
                         validPatientIds,
                         typeIdsByName,
                         methodIdsByName,
-                        currencyIdsBySymbol,
-                        statusIdsByName);
+                        currencyIdsBySymbol);
                     break;
                 case SyncEntityOperation.Updated:
                     ApplyUpdated(
@@ -98,8 +92,7 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
                         validPatientIds,
                         typeIdsByName,
                         methodIdsByName,
-                        currencyIdsBySymbol,
-                        statusIdsByName);
+                        currencyIdsBySymbol);
                     break;
                 case SyncEntityOperation.Deleted:
                     ApplyDeleted(context, change.DeletedId!, paymentsById);
@@ -136,8 +129,7 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
         HashSet<Guid> validPatientIds,
         IReadOnlyDictionary<string, string> typeIdsByName,
         IReadOnlyDictionary<string, string> methodIdsByName,
-        IReadOnlyDictionary<string, string> currencyIdsBySymbol,
-        IReadOnlyDictionary<string, string> statusIdsByName)
+        IReadOnlyDictionary<string, string> currencyIdsBySymbol)
     {
         if (!BelongsToCustomer(context, record.Id))
             return;
@@ -149,11 +141,9 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
                 typeIdsByName,
                 methodIdsByName,
                 currencyIdsBySymbol,
-                statusIdsByName,
                 out string typeId,
                 out string methodId,
-                out string currencyId,
-                out string statusId))
+                out string currencyId))
         {
             return;
         }
@@ -161,8 +151,9 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
         if (paymentsById.TryGetValue(record.Id, out Payment? existing))
         {
             MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Payments, record.Id);
-            ApplyValues(existing, record, typeId, methodId, currencyId, statusId);
+            ApplyValues(existing, record, typeId, methodId, currencyId);
             MobilePushAudit.StampUpdate(existing, context);
+            MobilePushOutboxRecorder.Record(context, SyncEntityType.Payment, existing.Id, SyncEntityOperation.Updated);
             return;
         }
 
@@ -174,8 +165,9 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
             CreatedByProviderId = SyncServerScope.ServerId
         };
 
-        ApplyValues(created, record, typeId, methodId, currencyId, statusId);
+        ApplyValues(created, record, typeId, methodId, currencyId);
         MobilePushAudit.StampCreate(created, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Payment, created.Id, SyncEntityOperation.Created);
         paymentsById[created.Id] = created;
         _db.Payments.Add(created);
     }
@@ -188,8 +180,7 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
         HashSet<Guid> validPatientIds,
         IReadOnlyDictionary<string, string> typeIdsByName,
         IReadOnlyDictionary<string, string> methodIdsByName,
-        IReadOnlyDictionary<string, string> currencyIdsBySymbol,
-        IReadOnlyDictionary<string, string> statusIdsByName)
+        IReadOnlyDictionary<string, string> currencyIdsBySymbol)
     {
         if (!BelongsToCustomer(context, record.Id))
             return;
@@ -201,11 +192,9 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
                 typeIdsByName,
                 methodIdsByName,
                 currencyIdsBySymbol,
-                statusIdsByName,
                 out string typeId,
                 out string methodId,
-                out string currencyId,
-                out string statusId))
+                out string currencyId))
         {
             return;
         }
@@ -220,8 +209,7 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
                 validPatientIds,
                 typeIdsByName,
                 methodIdsByName,
-                currencyIdsBySymbol,
-                statusIdsByName);
+                currencyIdsBySymbol);
             return;
         }
 
@@ -229,8 +217,9 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
             throw new MobilePushConflictException(SyncTableNames.Payments, record.Id);
 
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Payments, record.Id);
-        ApplyValues(existing, record, typeId, methodId, currencyId, statusId);
+        ApplyValues(existing, record, typeId, methodId, currencyId);
         MobilePushAudit.StampUpdate(existing, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Payment, existing.Id, SyncEntityOperation.Updated);
     }
 
     private void ApplyDeleted(
@@ -249,6 +238,7 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
 
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Payments, id);
         MobilePushAudit.StampDelete(existing, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Payment, existing.Id, SyncEntityOperation.Deleted);
     }
 
     private static bool TryResolveForeignKeys(
@@ -258,23 +248,19 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
         IReadOnlyDictionary<string, string> typeIdsByName,
         IReadOnlyDictionary<string, string> methodIdsByName,
         IReadOnlyDictionary<string, string> currencyIdsBySymbol,
-        IReadOnlyDictionary<string, string> statusIdsByName,
         out string typeId,
         out string methodId,
-        out string currencyId,
-        out string statusId)
+        out string currencyId)
     {
         typeId = MobilePushLookupResolver.ResolveId(typeIdsByName, record.Type) ?? string.Empty;
         methodId = MobilePushLookupResolver.ResolveId(methodIdsByName, record.Method) ?? string.Empty;
         currencyId = MobilePushLookupResolver.ResolveId(currencyIdsBySymbol, record.Currency) ?? string.Empty;
-        statusId = MobilePushLookupResolver.ResolveId(statusIdsByName, record.Status) ?? string.Empty;
 
         return validProviderIds.Contains(record.ProviderId) &&
                validPatientIds.Contains(record.PatientId) &&
                !string.IsNullOrEmpty(typeId) &&
                !string.IsNullOrEmpty(methodId) &&
-               !string.IsNullOrEmpty(currencyId) &&
-               !string.IsNullOrEmpty(statusId);
+               !string.IsNullOrEmpty(currencyId);
     }
 
     private static bool BelongsToCustomer(MobilePushSyncContext context, string id) =>
@@ -288,20 +274,16 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
         MobilePushPaymentRecord record,
         string typeId,
         string methodId,
-        string currencyId,
-        string statusId)
+        string currencyId)
     {
         payment.ProviderId = record.ProviderId;
         payment.PatientId = record.PatientId;
         payment.TypeId = typeId;
         payment.MethodId = methodId;
         payment.CurrencyId = currencyId;
-        payment.StatusId = statusId;
         payment.Amount = record.Amount;
         payment.Date = record.Date;
-        payment.PostedDate = record.PostedDate;
         payment.Description = record.Description;
-        payment.IsPosted = record.IsPosted;
         payment.IsActive = record.IsActive;
     }
 }

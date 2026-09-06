@@ -289,6 +289,43 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
     }
 
     [Fact]
+    public async Task Patient_StoresReferralSource()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+
+        await Push(customerId, $$"""
+            {
+              "persons": {
+                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "pat" }]
+              }
+            }
+            """);
+
+        var (_, body) = await Push(customerId, $$"""
+            {
+              "patients": {
+                "created": [{
+                  "mobile_id": "{{patientId}}",
+                  "core_id": "{{UniqueCoreId()}}",
+                  "created_at": "2026-01-01T00:00:00Z",
+                  "person_id": "{{personId}}",
+                  "referral_source": " Instagram "
+                }]
+              }
+            }
+            """);
+
+        Assert.Equal(1, DataInt(body, "createdCount"));
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        var patient = db.Patients.Single(item => item.Id == patientId);
+        Assert.Equal("Instagram", patient.ReferralSource);
+    }
+
+    [Fact]
     public async Task Provider_RequiresExistingPerson()
     {
         Guid customerId = Guid.NewGuid();
@@ -406,6 +443,29 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
     }
 
     [Fact]
+    public async Task CustomerDefaultCurrency_LinksCustomerToCurrency()
+    {
+        Guid customerId = Guid.NewGuid();
+        string currencyCoreId = UniqueCoreId();
+
+        await Push(customerId, $$"""
+            { "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] } }
+            """);
+
+        var (_, body) = await Push(customerId, $$"""
+            { "customer_default_currencies": { "created": [{ "created_at": "2026-01-01T00:00:00Z", "currency_id": "{{currencyCoreId}}" }] } }
+            """);
+
+        Assert.Equal(1, DataInt(body, "createdCount"));
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        var defaultCurrency = db.CustomerDefaultCurrencies.Single(item => item.CustomerId == customerId);
+        Assert.NotEqual(Guid.Empty, defaultCurrency.Id);
+        Assert.Equal(CoreSyncIdHelper.BuildId(customerId, currencyCoreId), defaultCurrency.CurrencyId);
+    }
+
+    [Fact]
     public async Task Payment_MissingRequiredCurrency_SkipsTheRow()
     {
         Guid customerId = Guid.NewGuid();
@@ -425,7 +485,6 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "type_id": "missing-type",
                   "method_id": "missing-method",
                   "currency_id": "missing-currency",
-                  "status_id": "missing-status",
                   "amount": 1000,
                   "date": "2026-08-14T10:00:00Z"
                 }]

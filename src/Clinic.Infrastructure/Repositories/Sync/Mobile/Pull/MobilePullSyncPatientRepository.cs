@@ -2,6 +2,7 @@ using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Records;
@@ -20,6 +21,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
     {
         List<Patient> rows = await _db.Patients
             .AsNoTracking()
+            .Include(patient => patient.Currency)
             .Include(patient => patient.Person)
                 .ThenInclude(person => person.Gender)
             .Include(patient => patient.Person)
@@ -65,6 +67,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
     {
         List<Patient> rows = await _db.Patients
             .AsNoTracking()
+            .Include(patient => patient.Currency)
             .Include(patient => patient.Person)
                 .ThenInclude(person => person.Gender)
             .Include(patient => patient.Person)
@@ -87,6 +90,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
         List<Patient> rows = await _db.Patients
             .AsNoTracking()
+            .Include(patient => patient.Currency)
             .Include(patient => patient.Person)
                 .ThenInclude(person => person.Gender)
             .Include(patient => patient.Person)
@@ -132,7 +136,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
             }
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
-                SyncEntityOperation.Created,
+                SyncEntityOperation.Updated,
                 Map(patient),
                 null));
         }
@@ -145,7 +149,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         if (patient.DeletedAt is not null || patient.Person.DeletedAt is not null)
             return SyncEntityOperation.Deleted;
 
-        if (patient.CreatedAt > lastPulledSince)
+        if (patient.CreatedAt > lastPulledSince && lastPulledSince <= TimeHelper.UnixEpoch)
             return SyncEntityOperation.Created;
 
         return SyncEntityOperation.Updated;
@@ -158,9 +162,10 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         return new MobilePullPatientRecord
         {
             Id = patient.Id,
-            CurrencyId = patient.CurrencyId,
+            Currency = patient.Currency?.Symbol,
             IsVip = patient.IsVip,
-            VipStatusDate = patient.VipStatusDate,
+            FileDate = patient.FileDate,
+            ReferralSource = patient.ReferralSource,
             Balance = patient.Balance,
             Gender = person.Gender?.NameEn,
             BloodType = person.BloodType?.Name,

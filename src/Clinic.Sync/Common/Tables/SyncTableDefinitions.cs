@@ -22,6 +22,11 @@ public static class SyncTableDefinitions
             SyncTableNames.Currencies,
             40);
 
+    public static readonly SyncTableDefinition CustomerDefaultCurrencies =
+        new(
+            SyncTableNames.CustomerDefaultCurrencies,
+            45);
+
     public static readonly SyncTableDefinition Titles =
         new(
             SyncTableNames.Titles,
@@ -46,11 +51,6 @@ public static class SyncTableDefinitions
         new(
             SyncTableNames.PaymentTypes,
             130);
-
-    public static readonly SyncTableDefinition PaymentStatuses =
-        new(
-            SyncTableNames.PaymentStatuses,
-            140);
 
     public static readonly SyncTableDefinition Persons =
         new(

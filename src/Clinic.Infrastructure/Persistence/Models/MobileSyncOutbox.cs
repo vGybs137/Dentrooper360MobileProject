@@ -10,7 +10,7 @@ public sealed class MobileSyncOutbox
 
     public SyncEntityType EntityType { get; set; }
 
-    public Guid EntityId { get; set; }
+    public string EntityId { get; set; } = null!;
 
     public SyncEntityOperation Operation { get; set; }
 

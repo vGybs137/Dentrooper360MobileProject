@@ -28,6 +28,10 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
             syncEntities
                 .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
                 .Select(entity => entity.PatientId));
+        Guid[] appointmentIds = CorePushLookups.DistinctIds(
+            syncEntities
+                .Where(entity => entity.Operation != SyncEntityOperation.Deleted && entity.AppointmentId.HasValue)
+                .Select(entity => entity.AppointmentId!.Value));
 
         var recallsById = await CorePushLookups.LoadByStringId(
             _db.Recalls,
@@ -44,6 +48,11 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
             _db.Patients,
             context.CustomerId,
             patientIds,
+            cancellationToken);
+        HashSet<Guid> validAppointmentIds = await CorePushLookups.LoadValidGuidIds(
+            _db.Appointments,
+            context.CustomerId,
+            appointmentIds,
             cancellationToken);
 
         foreach (CorePushRecallSyncEntity entity in syncEntities)
@@ -66,6 +75,16 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
                     {
                         Code = "CORE_PUSH_RECALL_PATIENT_NOT_FOUND",
                         Message = $"Recall with core_id '{entity.CoreId}' references patient_id '{entity.PatientId}' that does not exist."
+                    });
+                    continue;
+                }
+
+                if (entity.AppointmentId is Guid appointmentId && !validAppointmentIds.Contains(appointmentId))
+                {
+                    context.Results.AddError(new ResponseError
+                    {
+                        Code = "CORE_PUSH_RECALL_APPOINTMENT_NOT_FOUND",
+                        Message = $"Recall with core_id '{entity.CoreId}' references appointment_id '{appointmentId}' that does not exist."
                     });
                     continue;
                 }
@@ -106,6 +125,7 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
         recall.CoreId = entity.CoreId;
         recall.ProviderId = entity.ProviderId;
         recall.PatientId = entity.PatientId;
+        recall.AppointmentId = entity.AppointmentId;
         recall.ServiceCode = entity.ServiceCode;
         recall.ServiceNameEn = entity.ServiceNameEn;
         recall.ServiceNameAr = entity.ServiceNameAr;

@@ -45,10 +45,6 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
             .HasMaxLength(450)
             .HasColumnName("provider_id");
 
-        builder.Property(e => e.StatusId)
-            .HasMaxLength(450)
-            .HasColumnName("status_id");
-
         builder.Property(e => e.TypeId)
             .HasMaxLength(450)
             .HasColumnName("type_id");
@@ -88,7 +84,9 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
         builder.ToTable("payments");
 
 
-        builder.Property(e => e.Amount).HasColumnName("amount");
+        builder.Property(e => e.Amount)
+            .HasPrecision(18, 2)
+            .HasColumnName("amount");
 
         builder.Property(e => e.Date).HasColumnName("date");
 
@@ -97,10 +95,6 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(e => e.IsActive)
             .HasDefaultValue(true, "DF_payments_is_active")
             .HasColumnName("is_active");
-
-        builder.Property(e => e.IsPosted).HasColumnName("is_posted");
-
-        builder.Property(e => e.PostedDate).HasColumnName("posted_date");
 
         // ============================================================
         // Indexes
@@ -142,11 +136,6 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
             .HasForeignKey(d => d.ProviderId)
             .OnDelete(DeleteBehavior.ClientSetNull)
             .HasConstraintName("FK_payments_provider");
-
-        builder.HasOne(d => d.Status).WithMany(p => p.Payments)
-            .HasForeignKey(d => d.StatusId)
-            .OnDelete(DeleteBehavior.ClientSetNull)
-            .HasConstraintName("FK_payments_status");
 
         builder.HasOne(d => d.Type).WithMany(p => p.Payments)
             .HasForeignKey(d => d.TypeId)

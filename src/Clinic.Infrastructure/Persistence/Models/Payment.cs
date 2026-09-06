@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 using Clinic.Domain;
 
@@ -23,17 +22,11 @@ public partial class Payment : IAuditableEntity, IStringKeyedEntity
 
     public string CurrencyId { get; set; } = null!;
 
-    public string StatusId { get; set; } = null!;
-
-    public int Amount { get; set; }
+    public decimal Amount { get; set; }
 
     public DateTimeOffset Date { get; set; }
 
-    public DateTimeOffset? PostedDate { get; set; }
-
     public string? Description { get; set; }
-
-    public bool IsPosted { get; set; }
 
     public bool IsActive { get; set; }
 
@@ -64,8 +57,6 @@ public partial class Payment : IAuditableEntity, IStringKeyedEntity
     public virtual Patient Patient { get; set; } = null!;
 
     public virtual Provider Provider { get; set; } = null!;
-
-    public virtual PaymentStatus Status { get; set; } = null!;
 
     public virtual PaymentType Type { get; set; } = null!;
 

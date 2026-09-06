@@ -8,7 +8,7 @@ public sealed class CorePullOutboxItem
 
     public SyncEntityType EntityType { get; init; }
 
-    public Guid EntityId { get; init; }
+    public string EntityId { get; init; } = null!;
 
     public SyncEntityOperation Operation { get; init; }
 

@@ -1,0 +1,77 @@
+using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Security;
+using Clinic.Sync.Core.Ack.Records;
+using Clinic.Sync.Core.Pull.Records;
+using Clinic.Sync.Core.Push.Records;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Clinic.Api.Auth;
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
+{
+    public const string HeaderName = "X-Api-Key";
+
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (context.Result is not null)
+        {
+            await next();
+            return;
+        }
+
+        string? apiKey = context.HttpContext.Request.Headers[HeaderName].FirstOrDefault();
+        if (!ApiKeyHasher.TryHash(apiKey, out string apiKeyHash))
+        {
+            context.Result = new UnauthorizedResult();
+            return;
+        }
+
+        IDevicePairingRepository pairings = context.HttpContext.RequestServices
+            .GetRequiredService<IDevicePairingRepository>();
+
+        DevicePairingRecord? pairing = await pairings.GetByApiKeyHashAsync(
+            apiKeyHash,
+            context.HttpContext.RequestAborted);
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        if (pairing is null ||
+            pairing.CustomerId is null ||
+            pairing.CustomerId == Guid.Empty ||
+            IsCurrentlyLocked(pairing, now))
+        {
+            context.Result = new UnauthorizedResult();
+            return;
+        }
+
+        string? bodyCustomerId = GetCustomerId(context);
+        if (!CustomerIdsMatch(bodyCustomerId, pairing.CustomerId.Value))
+        {
+            context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
+            return;
+        }
+
+        await next();
+    }
+
+    private static string? GetCustomerId(ActionExecutingContext context) =>
+        GetPayload(context) switch
+        {
+            CorePushRequestPayload push => push.CustomerId,
+            CorePullRequestPayload pull => pull.CustomerId,
+            CoreAckRequestPayload ack => ack.CustomerId,
+            _ => null
+        };
+
+    private static object? GetPayload(ActionExecutingContext context) =>
+        context.ActionArguments.Values.FirstOrDefault(argument =>
+            argument is CorePushRequestPayload or CorePullRequestPayload or CoreAckRequestPayload);
+
+    private static bool CustomerIdsMatch(string? bodyCustomerId, Guid pairingCustomerId) =>
+        Guid.TryParse(bodyCustomerId, out Guid bodyId) && bodyId == pairingCustomerId;
+
+    private static bool IsCurrentlyLocked(DevicePairingRecord pairing, DateTimeOffset now) =>
+        pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > now);
+}

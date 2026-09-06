@@ -130,7 +130,7 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             PersonId = SyncServerScope.ServerPersonId,
             CoreId = SyncServerScope.ServerCoreId,
             Username = "server",
-            Password = "server",
+            Password = "b3eacd33433b31b5252351032c9b3e7a2e7aa7738d5decdf0dd6c62680853c06",
             WorkingHoursStart = new TimeOnly(0, 0),
             WorkingHoursEnd = new TimeOnly(23, 59),
             LoginAttempts = 0,

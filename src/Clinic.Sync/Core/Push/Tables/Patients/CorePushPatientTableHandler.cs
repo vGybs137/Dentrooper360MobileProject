@@ -35,7 +35,8 @@ public sealed class CorePushPatientTableHandler(
             PersonId = Guid.Parse(record.PersonId!),
             CurrencyId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.CurrencyId),
             IsVip = record.IsVip ?? false,
-            VipStatusDate = record.VipStatusDate,
+            FileDate = record.FileDate,
+            ReferralSource = StringNormalizer.NormalizeOptional(record.ReferralSource),
             Balance = record.Balance ?? 0,
             Operation = operation
         };

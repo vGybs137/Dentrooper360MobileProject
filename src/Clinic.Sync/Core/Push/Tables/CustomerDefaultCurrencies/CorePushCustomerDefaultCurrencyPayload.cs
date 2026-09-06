@@ -1,11 +1,11 @@
 using System.Text.Json.Serialization;
 using Clinic.Sync.Core.Push.Abstraction;
 
-namespace Clinic.Sync.Core.Push.Tables.PaymentStatuses;
+namespace Clinic.Sync.Core.Push.Tables.CustomerDefaultCurrencies;
 
-public sealed class CorePushPaymentStatusPayload : ICorePushSyncTablePayload
+public sealed class CorePushCustomerDefaultCurrencyPayload : ICorePushSyncTablePayload
 {
-    [JsonPropertyName("core_id")]
+    [JsonIgnore]
     public string? CoreId { get; init; }
 
     [JsonPropertyName("created_at")]
@@ -17,12 +17,6 @@ public sealed class CorePushPaymentStatusPayload : ICorePushSyncTablePayload
     [JsonPropertyName("deleted_at")]
     public DateTimeOffset? DeletedAt { get; init; }
 
-    [JsonPropertyName("name_en")]
-    public string? NameEn { get; init; }
-
-    [JsonPropertyName("name_ar")]
-    public string? NameAr { get; init; }
-
-    [JsonPropertyName("name_fr")]
-    public string? NameFr { get; init; }
+    [JsonPropertyName("currency_id")]
+    public string? CurrencyId { get; init; }
 }

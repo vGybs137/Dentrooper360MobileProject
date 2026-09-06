@@ -14,7 +14,6 @@ public sealed class CorePushPaymentPayloadValidator : AbstractValidator<CorePush
             RuleFor(payload => payload.TypeId).RequiredLookupId("Payment", "type_id");
             RuleFor(payload => payload.MethodId).RequiredLookupId("Payment", "method_id");
             RuleFor(payload => payload.CurrencyId).RequiredLookupId("Payment", "currency_id");
-            RuleFor(payload => payload.StatusId).RequiredLookupId("Payment", "status_id");
             RuleFor(payload => payload.Amount).RequiredValue("Payment", "amount");
             RuleFor(payload => payload.Date).RequiredValue("Payment", "date");
         });

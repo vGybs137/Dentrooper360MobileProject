@@ -101,7 +101,8 @@ public sealed class CorePushSyncPatientRepository(ClinicDbContext db) : ICorePus
         patient.PersonId = entity.PersonId;
         patient.CurrencyId = entity.CurrencyId;
         patient.IsVip = entity.IsVip;
-        patient.VipStatusDate = entity.VipStatusDate;
+        patient.FileDate = entity.FileDate;
+        patient.ReferralSource = entity.ReferralSource;
         patient.Balance = entity.Balance;
         if (isUpdate)
             CorePushAudit.RestoreAndStampUpdate(patient, entity.UpdatedAt, context);

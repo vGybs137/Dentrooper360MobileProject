@@ -1,0 +1,22 @@
+namespace Clinic.Contracts.Auth;
+
+public static class AuthErrorCodes
+{
+    public const string InvalidCredentials = "INVALID_CREDENTIALS";
+
+    public const string AccountLocked = "ACCOUNT_LOCKED";
+
+    public const string InvalidRefreshToken = "INVALID_REFRESH_TOKEN";
+
+    public const string ProviderNotFound = "PROVIDER_NOT_FOUND";
+
+    public const string PairingFailed = "PAIRING_FAILED";
+
+    public const string DeviceLocked = "DEVICE_LOCKED";
+
+    public const string MaxDevicesReached = "MAX_DEVICES_REACHED";
+
+    public const string DeviceAlreadyPaired = "DEVICE_ALREADY_PAIRED";
+
+    public const string ApiKeyAlreadyInUse = "API_KEY_ALREADY_IN_USE";
+}

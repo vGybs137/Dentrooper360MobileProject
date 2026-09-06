@@ -23,6 +23,9 @@ public sealed class CorePushRecallPayload : ICorePushSyncTablePayload
     [JsonPropertyName("patient_id")]
     public string? PatientId { get; init; }
 
+    [JsonPropertyName("appointment_id")]
+    public string? AppointmentId { get; init; }
+
     [JsonPropertyName("service_code")]
     public string? ServiceCode { get; init; }
 

@@ -1,23 +1,14 @@
-using System;
-using System.Collections.Generic;
-
 using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public partial class PaymentStatus : IAuditableEntity, IStringKeyedEntity
+public partial class CustomerDefaultCurrency : IAuditableEntity, IGuidKeyedEntity
 {
-    public string Id { get; set; } = null!;
+    public Guid Id { get; set; }
 
     public Guid CustomerId { get; set; }
 
-    public string? CoreId { get; set; }
-
-    public string NameEn { get; set; } = null!;
-
-    public string? NameAr { get; set; }
-
-    public string? NameFr { get; set; }
+    public string CurrencyId { get; set; } = null!;
 
     public string CreatedByProviderId { get; set; } = null!;
 
@@ -35,7 +26,7 @@ public partial class PaymentStatus : IAuditableEntity, IStringKeyedEntity
 
     public DateTimeOffset LastModifiedAt { get; set; }
 
-    public virtual ICollection<Payment> Payments { get; set; } = [];
+    public virtual Currency Currency { get; set; } = null!;
 
     public virtual Provider CreatedByProvider { get; set; } = null!;
 

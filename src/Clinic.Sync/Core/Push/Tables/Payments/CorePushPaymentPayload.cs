@@ -32,23 +32,14 @@ public sealed class CorePushPaymentPayload : ICorePushSyncTablePayload
     [JsonPropertyName("currency_id")]
     public string? CurrencyId { get; init; }
 
-    [JsonPropertyName("status_id")]
-    public string? StatusId { get; init; }
-
     [JsonPropertyName("amount")]
-    public int? Amount { get; init; }
+    public decimal? Amount { get; init; }
 
     [JsonPropertyName("date")]
     public DateTimeOffset? Date { get; init; }
 
-    [JsonPropertyName("posted_date")]
-    public DateTimeOffset? PostedDate { get; init; }
-
     [JsonPropertyName("description")]
     public string? Description { get; init; }
-
-    [JsonPropertyName("is_posted")]
-    public bool? IsPosted { get; init; }
 
     [JsonPropertyName("is_active")]
     public bool? IsActive { get; init; }

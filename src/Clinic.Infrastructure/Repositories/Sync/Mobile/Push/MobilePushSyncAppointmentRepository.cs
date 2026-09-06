@@ -113,7 +113,8 @@ public sealed class MobilePushSyncAppointmentRepository(ClinicDbContext db)
         HashSet<string> validLocationIds)
     {
         if (!validProviderIds.Contains(record.ProviderId))
-            return;
+            throw new InvalidOperationException(
+                $"Cannot create appointment '{record.Id}' because provider_id '{record.ProviderId}' was not found for this customer.");
 
         if (appointmentsById.TryGetValue(record.Id, out Appointment? existing))
         {
@@ -148,7 +149,8 @@ public sealed class MobilePushSyncAppointmentRepository(ClinicDbContext db)
         HashSet<string> validLocationIds)
     {
         if (!validProviderIds.Contains(record.ProviderId))
-            return;
+            throw new InvalidOperationException(
+                $"Cannot update appointment '{record.Id}' because provider_id '{record.ProviderId}' was not found for this customer.");
 
         if (!appointmentsById.TryGetValue(record.Id, out Appointment? existing))
         {
@@ -180,6 +182,7 @@ public sealed class MobilePushSyncAppointmentRepository(ClinicDbContext db)
             return;
 
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Appointments, id);
+        existing.Status = "Deleted";
         MobilePushAudit.StampDelete(existing, context);
         MobilePushOutboxRecorder.Record(context, SyncEntityType.Appointment, existing.Id, SyncEntityOperation.Deleted);
     }

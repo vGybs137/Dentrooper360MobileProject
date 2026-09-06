@@ -51,6 +51,8 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public virtual Person Person { get; set; } = null!;
 
+    public virtual ICollection<ProviderRefreshToken> RefreshTokens { get; set; } = [];
+
     public virtual Provider? CreatedByProvider { get; set; }
 
     public virtual Provider? UpdatedByProvider { get; set; }
@@ -83,6 +85,12 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public virtual ICollection<Currency> CurrencyUpdatedByProviders { get; set; } = [];
 
+    public virtual ICollection<CustomerDefaultCurrency> CustomerDefaultCurrencyCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<CustomerDefaultCurrency> CustomerDefaultCurrencyDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<CustomerDefaultCurrency> CustomerDefaultCurrencyUpdatedByProviders { get; set; } = [];
+
     public virtual ICollection<Gender> GenderCreatedByProviders { get; set; } = [];
 
     public virtual ICollection<Gender> GenderDeletedByProviders { get; set; } = [];
@@ -114,12 +122,6 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
     public virtual ICollection<PaymentMethod> PaymentMethodDeletedByProviders { get; set; } = [];
 
     public virtual ICollection<PaymentMethod> PaymentMethodUpdatedByProviders { get; set; } = [];
-
-    public virtual ICollection<PaymentStatus> PaymentStatusCreatedByProviders { get; set; } = [];
-
-    public virtual ICollection<PaymentStatus> PaymentStatusDeletedByProviders { get; set; } = [];
-
-    public virtual ICollection<PaymentStatus> PaymentStatusUpdatedByProviders { get; set; } = [];
 
     public virtual ICollection<PaymentType> PaymentTypeCreatedByProviders { get; set; } = [];
 

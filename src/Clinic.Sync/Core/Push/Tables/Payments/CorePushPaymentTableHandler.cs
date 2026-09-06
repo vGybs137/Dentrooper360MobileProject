@@ -27,7 +27,6 @@ public sealed class CorePushPaymentTableHandler(
             TypeId = string.Empty,
             MethodId = string.Empty,
             CurrencyId = string.Empty,
-            StatusId = string.Empty,
             Operation = SyncEntityOperation.Deleted
         };
 
@@ -46,12 +45,9 @@ public sealed class CorePushPaymentTableHandler(
             TypeId = CoreSyncIdHelper.BuildId(context.CustomerId, StringNormalizer.Normalize(record.TypeId!)),
             MethodId = CoreSyncIdHelper.BuildId(context.CustomerId, StringNormalizer.Normalize(record.MethodId!)),
             CurrencyId = CoreSyncIdHelper.BuildId(context.CustomerId, StringNormalizer.Normalize(record.CurrencyId!)),
-            StatusId = CoreSyncIdHelper.BuildId(context.CustomerId, StringNormalizer.Normalize(record.StatusId!)),
             Amount = record.Amount!.Value,
             Date = record.Date!.Value,
-            PostedDate = record.PostedDate,
             Description = StringNormalizer.NormalizeOptional(record.Description),
-            IsPosted = record.IsPosted ?? false,
             IsActive = record.IsActive ?? true,
             Operation = operation
         };

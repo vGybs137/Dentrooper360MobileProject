@@ -113,7 +113,7 @@ public sealed class MobilePullSyncRecallRepository(ClinicDbContext db)
             }
 
             changes.Add(new MobilePullTableChange<MobilePullRecallRecord>(
-                SyncEntityOperation.Created,
+                SyncEntityOperation.Updated,
                 Map(recall),
                 null));
         }
@@ -127,6 +127,7 @@ public sealed class MobilePullSyncRecallRepository(ClinicDbContext db)
             Id = recall.Id,
             ProviderId = recall.ProviderId,
             PatientId = recall.PatientId,
+            AppointmentId = recall.AppointmentId,
             ServiceCode = recall.ServiceCode,
             ServiceNameEn = recall.ServiceNameEn,
             ServiceNameAr = recall.ServiceNameAr,

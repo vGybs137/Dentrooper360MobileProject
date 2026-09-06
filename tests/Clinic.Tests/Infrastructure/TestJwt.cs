@@ -1,0 +1,37 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Clinic.Application.Auth;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Clinic.Tests.Infrastructure;
+
+public static class TestJwt
+{
+    public const string Secret = "test-jwt-secret-at-least-32-characters-long";
+    public const string Issuer = "Clinic.Api";
+    public const string Audience = "Clinic.Mobile";
+
+    public static string Create(string? customerId = null, string providerId = "test-provider")
+    {
+        SigningCredentials credentials = new(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret)),
+            SecurityAlgorithms.HmacSha256);
+
+        Claim[] claims =
+        [
+            new(JwtRegisteredClaimNames.Sub, providerId),
+            new(AuthClaimTypes.CustomerId, customerId ?? Guid.Empty.ToString())
+        ];
+
+        JwtSecurityToken token = new(
+            issuer: Issuer,
+            audience: Audience,
+            claims: claims,
+            notBefore: DateTime.UtcNow.AddMinutes(-1),
+            expires: DateTime.UtcNow.AddMinutes(15),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}

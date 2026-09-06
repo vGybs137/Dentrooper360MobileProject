@@ -24,7 +24,6 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
             .Include(payment => payment.Type)
             .Include(payment => payment.Method)
             .Include(payment => payment.Currency)
-            .Include(payment => payment.Status)
             .Where(payment =>
                 payment.CustomerId == context.CustomerId &&
                 payment.LastModifiedAt > context.LastPulledSince)
@@ -66,7 +65,6 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
             .Include(payment => payment.Type)
             .Include(payment => payment.Method)
             .Include(payment => payment.Currency)
-            .Include(payment => payment.Status)
             .Where(payment => payment.CustomerId == context.CustomerId)
             .ToListAsync(cancellationToken);
 
@@ -86,7 +84,6 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
             .Include(payment => payment.Type)
             .Include(payment => payment.Method)
             .Include(payment => payment.Currency)
-            .Include(payment => payment.Status)
             .Where(payment =>
                 payment.CustomerId == context.CustomerId &&
                 payment.DeletedAt == null)
@@ -125,7 +122,7 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
             }
 
             changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
-                SyncEntityOperation.Created,
+                SyncEntityOperation.Updated,
                 Map(payment),
                 null));
         }
@@ -142,12 +139,9 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
             Type = payment.Type.NameEn,
             Method = payment.Method.NameEn,
             Currency = payment.Currency.Symbol,
-            Status = payment.Status.NameEn,
             Amount = payment.Amount,
             Date = payment.Date,
-            PostedDate = payment.PostedDate,
             Description = payment.Description,
-            IsPosted = payment.IsPosted,
             IsActive = payment.IsActive
         };
 }

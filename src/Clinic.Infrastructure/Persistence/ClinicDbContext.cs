@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Clinic.Infrastructure.Persistence.Configurations;
 using Clinic.Infrastructure.Persistence.Models;
@@ -16,6 +16,8 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<Currency> Currencies => Set<Currency>();
 
+    public virtual DbSet<CustomerDefaultCurrency> CustomerDefaultCurrencies => Set<CustomerDefaultCurrency>();
+
     public virtual DbSet<Gender> Genders => Set<Gender>();
 
     public virtual DbSet<Location> Locations => Set<Location>();
@@ -26,13 +28,15 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
 
-    public virtual DbSet<PaymentStatus> PaymentStatuses => Set<PaymentStatus>();
-
     public virtual DbSet<PaymentType> PaymentTypes => Set<PaymentType>();
 
     public virtual DbSet<Person> Persons => Set<Person>();
 
     public virtual DbSet<Provider> Providers => Set<Provider>();
+
+    public virtual DbSet<ProviderRefreshToken> ProviderRefreshTokens => Set<ProviderRefreshToken>();
+
+    public virtual DbSet<DevicePairing> DevicePairings => Set<DevicePairing>();
 
     public virtual DbSet<Recall> Recalls => Set<Recall>();
 
@@ -50,15 +54,17 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new AppointmentTypeTableConfiguration());
         modelBuilder.ApplyConfiguration(new BloodTypeTableConfiguration());
         modelBuilder.ApplyConfiguration(new CurrencyTableConfiguration());
+        modelBuilder.ApplyConfiguration(new CustomerDefaultCurrencyTableConfiguration());
         modelBuilder.ApplyConfiguration(new GenderTableConfiguration());
         modelBuilder.ApplyConfiguration(new LocationTableConfiguration());
         modelBuilder.ApplyConfiguration(new PatientTableConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentMethodTableConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentTypeTableConfiguration());
-        modelBuilder.ApplyConfiguration(new PaymentStatusTableConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentTableConfiguration());
         modelBuilder.ApplyConfiguration(new PersonTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderTableConfiguration());
+        modelBuilder.ApplyConfiguration(new ProviderRefreshTokenTableConfiguration());
+        modelBuilder.ApplyConfiguration(new DevicePairingTableConfiguration());
         modelBuilder.ApplyConfiguration(new RecallTableConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceStatusTableConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceTableConfiguration());

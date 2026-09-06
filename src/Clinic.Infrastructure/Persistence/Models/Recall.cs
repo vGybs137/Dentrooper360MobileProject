@@ -17,6 +17,8 @@ public partial class Recall : IAuditableEntity, IStringKeyedEntity
 
     public Guid PatientId { get; set; }
 
+    public Guid? AppointmentId { get; set; }
+
     public string? ServiceCode { get; set; }
 
     public string ServiceNameEn { get; set; } = null!;
@@ -56,6 +58,8 @@ public partial class Recall : IAuditableEntity, IStringKeyedEntity
     public virtual Provider CreatedByProvider { get; set; } = null!;
 
     public virtual Provider? DeletedByProvider { get; set; }
+
+    public virtual Appointment? Appointment { get; set; }
 
     public virtual Patient Patient { get; set; } = null!;
 

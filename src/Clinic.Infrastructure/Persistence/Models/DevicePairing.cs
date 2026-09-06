@@ -1,0 +1,30 @@
+namespace Clinic.Infrastructure.Persistence.Models;
+
+public sealed class DevicePairing
+{
+    public Guid Id { get; set; }
+
+    public Guid? CustomerId { get; set; }
+
+    public string ProductId { get; set; } = null!;
+
+    public Guid DeviceId { get; set; }
+
+    public string DeviceName { get; set; } = null!;
+
+    public string Platform { get; set; } = null!;
+
+    public string Version { get; set; } = null!;
+
+    public string ApiKeyHash { get; set; } = null!;
+
+    public DateTimeOffset? PairedAt { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; }
+
+    public int FailedAttempts { get; set; }
+
+    public bool IsLocked { get; set; }
+
+    public DateTimeOffset? LockedUntil { get; set; }
+}

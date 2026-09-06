@@ -13,6 +13,9 @@ public sealed class MobilePushRecallRecord
     [JsonPropertyName("patient_id")]
     public required Guid PatientId { get; init; }
 
+    [JsonPropertyName("appointment_id")]
+    public Guid? AppointmentId { get; init; }
+
     [JsonPropertyName("service_code")]
     public string? ServiceCode { get; init; }
 

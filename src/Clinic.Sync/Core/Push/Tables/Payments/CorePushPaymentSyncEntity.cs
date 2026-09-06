@@ -19,17 +19,11 @@ public sealed class CorePushPaymentSyncEntity : ICorePushAuditableSyncEntity
 
     public required string CurrencyId { get; set; }
 
-    public required string StatusId { get; set; }
-
-    public int Amount { get; set; }
+    public decimal Amount { get; set; }
 
     public DateTimeOffset Date { get; set; }
 
-    public DateTimeOffset? PostedDate { get; set; }
-
     public string? Description { get; set; }
-
-    public bool IsPosted { get; set; }
 
     public bool IsActive { get; set; }
 

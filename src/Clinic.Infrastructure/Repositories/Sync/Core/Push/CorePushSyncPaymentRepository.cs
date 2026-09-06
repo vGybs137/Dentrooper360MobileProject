@@ -30,7 +30,6 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
         string[] typeIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.TypeId));
         string[] methodIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.MethodId));
         string[] currencyIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.CurrencyId));
-        string[] statusIds = CorePushLookups.DistinctIds(liveEntities.Select(entity => entity.StatusId));
 
         var paymentsById = await CorePushLookups.LoadByStringId(
             _db.Payments,
@@ -63,11 +62,6 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
             context.CustomerId,
             currencyIds,
             cancellationToken);
-        HashSet<string> validStatusIds = await CorePushLookups.LoadValidStringIds(
-            _db.PaymentStatuses,
-            context.CustomerId,
-            statusIds,
-            cancellationToken);
 
         foreach (CorePushPaymentSyncEntity entity in syncEntities)
         {
@@ -79,8 +73,7 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
                     validPatientIds,
                     validTypeIds,
                     validMethodIds,
-                    validCurrencyIds,
-                    validStatusIds))
+                    validCurrencyIds))
             {
                 continue;
             }
@@ -123,12 +116,9 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
         payment.TypeId = entity.TypeId;
         payment.MethodId = entity.MethodId;
         payment.CurrencyId = entity.CurrencyId;
-        payment.StatusId = entity.StatusId;
         payment.Amount = entity.Amount;
         payment.Date = entity.Date;
-        payment.PostedDate = entity.PostedDate;
         payment.Description = entity.Description;
-        payment.IsPosted = entity.IsPosted;
         payment.IsActive = entity.IsActive;
         if (isUpdate)
             CorePushAudit.RestoreAndStampUpdate(payment, entity.UpdatedAt, context);
@@ -143,8 +133,7 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
         HashSet<Guid> validPatientIds,
         HashSet<string> validTypeIds,
         HashSet<string> validMethodIds,
-        HashSet<string> validCurrencyIds,
-        HashSet<string> validStatusIds)
+        HashSet<string> validCurrencyIds)
     {
         if (!validProviderIds.Contains(entity.ProviderId))
         {
@@ -173,12 +162,6 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
         if (!validCurrencyIds.Contains(entity.CurrencyId))
         {
             AddNotFound(context, entity, "CORE_PUSH_PAYMENT_CURRENCY_NOT_FOUND", "currency_id", entity.CurrencyId);
-            return false;
-        }
-
-        if (!validStatusIds.Contains(entity.StatusId))
-        {
-            AddNotFound(context, entity, "CORE_PUSH_PAYMENT_STATUS_NOT_FOUND", "status_id", entity.StatusId);
             return false;
         }
 

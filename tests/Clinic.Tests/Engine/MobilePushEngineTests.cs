@@ -1,17 +1,22 @@
 using System.Net;
 using System.Text.Json;
+using Clinic.Infrastructure.Persistence;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Tests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Clinic.Tests.Engine;
 
 public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplicationFactory>
 {
+    private readonly CorePushWebApplicationFactory _factory;
     private readonly HttpClient _client;
 
     public MobilePushEngineTests(CorePushWebApplicationFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClientAndEnsureDatabase();
     }
 
@@ -334,6 +339,9 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
     {
         Guid customerId = Guid.NewGuid();
         Guid patientId = Guid.NewGuid();
+        string currencyCoreId = UniqueCoreId();
+
+        await PushCurrency(customerId, currencyCoreId);
 
         var (pushResponse, _) = await MobilePush(
             customerId,
@@ -343,6 +351,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
               "patients": {
                 "created": [{
                   "id": "{{patientId}}",
+                  "currency": "USD",
                   "first_name": "mobile patient",
                   "is_active": true,
                   "is_vip": false,
@@ -359,7 +368,10 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         var (_, pullBody) = await MobilePull(customerId, 0);
         JsonElement patients = Changes(pullBody).GetProperty("patients");
         Assert.Equal(1, patients.GetProperty("created").GetArrayLength());
-        Assert.Equal("Mobile patient", patients.GetProperty("created")[0].GetProperty("first_name").GetString());
+        JsonElement record = patients.GetProperty("created")[0];
+        Assert.Equal("Mobile patient", record.GetProperty("first_name").GetString());
+        Assert.False(record.TryGetProperty("currency_id", out _));
+        Assert.Equal("USD", record.GetProperty("currency").GetString());
     }
 
     [Fact]
@@ -402,6 +414,68 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         JsonElement appointments = Changes(pullBody).GetProperty("appointments");
         Assert.Equal(1, appointments.GetProperty("created").GetArrayLength());
         Assert.Equal("Mobile checkup", appointments.GetProperty("created")[0].GetProperty("subject").GetString());
+    }
+
+    [Fact]
+    public async Task Push_DeleteAppointment_SetsStatusToDeleted()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        Guid appointmentId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+
+        await PushPerson(customerId, personId);
+        await PushProvider(customerId, personId, providerCoreId);
+        await PushPatient(customerId, patientId, personId);
+
+        var (createResponse, _) = await MobilePush(
+            customerId,
+            0,
+            $$"""
+            {
+              "appointments": {
+                "created": [{
+                  "id": "{{appointmentId}}",
+                  "provider_id": "{{ExpectedCompositeId(customerId, providerCoreId)}}",
+                  "patient_id": "{{patientId}}",
+                  "subject": "mobile checkup",
+                  "status": "New",
+                  "start_time": "2026-08-14T08:00:00Z",
+                  "end_time": "2026-08-14T08:30:00Z"
+                }],
+                "updated": [],
+                "deleted": []
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
+
+        var (_, firstPull) = await MobilePull(customerId, 0);
+        long timestamp = CorePushHttp.Data(firstPull).GetProperty("timestamp").GetInt64();
+
+        var (deleteResponse, _) = await MobilePush(
+            customerId,
+            timestamp,
+            $$"""
+            {
+              "appointments": {
+                "created": [],
+                "updated": [],
+                "deleted": ["{{appointmentId}}"]
+              }
+            }
+            """);
+
+        Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
+
+        using IServiceScope scope = _factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        var appointment = await db.Appointments.AsNoTracking().SingleAsync(item => item.Id == appointmentId);
+
+        Assert.Equal("Deleted", appointment.Status);
+        Assert.NotNull(appointment.DeletedAt);
     }
 
     [Fact]
@@ -459,14 +533,13 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         string typeCoreId = UniqueCoreId();
         string methodCoreId = UniqueCoreId();
         string currencyCoreId = UniqueCoreId();
-        string statusCoreId = UniqueCoreId();
         string paymentCoreId = UniqueCoreId();
         string paymentId = ExpectedCompositeId(customerId, paymentCoreId);
 
         await PushPerson(customerId, personId);
         await PushProvider(customerId, personId, providerCoreId);
         await PushPatient(customerId, patientId, personId);
-        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId, statusCoreId);
+        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId);
 
         var (pushResponse, _) = await MobilePush(
             customerId,
@@ -481,10 +554,8 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                   "type": "Cash",
                   "method": "Card",
                   "currency": "USD",
-                  "status": "Completed",
                   "amount": 1500,
                   "date": "2026-08-14T08:00:00Z",
-                  "is_posted": false,
                   "is_active": true
                 }],
                 "updated": [],
@@ -498,7 +569,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         var (_, pullBody) = await MobilePull(customerId, 0);
         JsonElement payments = Changes(pullBody).GetProperty("payments");
         Assert.Equal(1, payments.GetProperty("created").GetArrayLength());
-        Assert.Equal(1500, payments.GetProperty("created")[0].GetProperty("amount").GetInt32());
+        Assert.Equal(1500m, payments.GetProperty("created")[0].GetProperty("amount").GetDecimal());
     }
 
     [Fact]
@@ -607,12 +678,23 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    private async Task PushCurrency(Guid customerId, string currencyCoreId)
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(
+                customerId,
+                Guid.NewGuid(),
+                $$"""{ "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] } }"""));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private async Task PushPaymentLookups(
         Guid customerId,
         string typeCoreId,
         string methodCoreId,
-        string currencyCoreId,
-        string statusCoreId)
+        string currencyCoreId)
     {
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
@@ -623,8 +705,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                 {
                   "payment_types": { "created": [{ "core_id": "{{typeCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "cash" }] },
                   "payment_methods": { "created": [{ "core_id": "{{methodCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "card" }] },
-                  "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] },
-                  "payment_statuses": { "created": [{ "core_id": "{{statusCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "completed" }] }
+                  "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] }
                 }
                 """));
 

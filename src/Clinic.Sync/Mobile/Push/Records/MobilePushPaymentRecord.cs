@@ -22,23 +22,14 @@ public sealed class MobilePushPaymentRecord
     [JsonPropertyName("currency")]
     public required string Currency { get; init; }
 
-    [JsonPropertyName("status")]
-    public required string Status { get; init; }
-
     [JsonPropertyName("amount")]
-    public int Amount { get; init; }
+    public decimal Amount { get; init; }
 
     [JsonPropertyName("date")]
     public DateTimeOffset Date { get; init; }
 
-    [JsonPropertyName("posted_date")]
-    public DateTimeOffset? PostedDate { get; init; }
-
     [JsonPropertyName("description")]
     public string? Description { get; init; }
-
-    [JsonPropertyName("is_posted")]
-    public bool IsPosted { get; init; }
 
     [JsonPropertyName("is_active")]
     public bool IsActive { get; init; }

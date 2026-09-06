@@ -114,7 +114,7 @@ public sealed class MobilePullSyncAppointmentTypeRepository(ClinicDbContext db)
             }
 
             changes.Add(new MobilePullTableChange<MobilePullAppointmentTypeRecord>(
-                SyncEntityOperation.Created,
+                SyncEntityOperation.Updated,
                 Map(type),
                 null));
         }

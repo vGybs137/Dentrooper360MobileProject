@@ -42,6 +42,10 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
 
         string[] providerIds = CorePushLookups.DistinctIds(liveRecords.Select(record => record.ProviderId));
         Guid[] patientIds = CorePushLookups.DistinctIds(liveRecords.Select(record => record.PatientId));
+        Guid[] appointmentIds = CorePushLookups.DistinctIds(
+            liveRecords
+                .Where(record => record.AppointmentId.HasValue)
+                .Select(record => record.AppointmentId!.Value));
 
         HashSet<string> validProviderIds = await CorePushLookups.LoadValidStringIds(
             _db.Providers,
@@ -53,6 +57,11 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
             context.CustomerId,
             patientIds,
             cancellationToken);
+        HashSet<Guid> validAppointmentIds = await CorePushLookups.LoadValidGuidIds(
+            _db.Appointments,
+            context.CustomerId,
+            appointmentIds,
+            cancellationToken);
 
         foreach (MobilePushTableChange<MobilePushRecallRecord> change in changes)
         {
@@ -61,10 +70,22 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
             switch (change.Operation)
             {
                 case SyncEntityOperation.Created:
-                    ApplyCreated(context, change.Record!, recallsById, validProviderIds, validPatientIds);
+                    ApplyCreated(
+                        context,
+                        change.Record!,
+                        recallsById,
+                        validProviderIds,
+                        validPatientIds,
+                        validAppointmentIds);
                     break;
                 case SyncEntityOperation.Updated:
-                    ApplyUpdated(context, change.Record!, recallsById, validProviderIds, validPatientIds);
+                    ApplyUpdated(
+                        context,
+                        change.Record!,
+                        recallsById,
+                        validProviderIds,
+                        validPatientIds,
+                        validAppointmentIds);
                     break;
                 case SyncEntityOperation.Deleted:
                     ApplyDeleted(context, change.DeletedId!, recallsById);
@@ -98,12 +119,15 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
         MobilePushRecallRecord record,
         Dictionary<string, Recall> recallsById,
         HashSet<string> validProviderIds,
-        HashSet<Guid> validPatientIds)
+        HashSet<Guid> validPatientIds,
+        HashSet<Guid> validAppointmentIds)
     {
         if (!BelongsToCustomer(context, record.Id))
             return;
 
-        if (!validProviderIds.Contains(record.ProviderId) || !validPatientIds.Contains(record.PatientId))
+        if (!validProviderIds.Contains(record.ProviderId) ||
+            !validPatientIds.Contains(record.PatientId) ||
+            (record.AppointmentId is Guid appointmentId && !validAppointmentIds.Contains(appointmentId)))
             return;
 
         if (recallsById.TryGetValue(record.Id, out Recall? existing))
@@ -111,6 +135,7 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
             MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Recalls, record.Id);
             ApplyValues(existing, record);
             MobilePushAudit.StampUpdate(existing, context);
+            MobilePushOutboxRecorder.Record(context, SyncEntityType.Recall, existing.Id, SyncEntityOperation.Updated);
             return;
         }
 
@@ -124,6 +149,7 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
 
         ApplyValues(created, record);
         MobilePushAudit.StampCreate(created, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Recall, created.Id, SyncEntityOperation.Created);
         recallsById[created.Id] = created;
         _db.Recalls.Add(created);
     }
@@ -133,17 +159,20 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
         MobilePushRecallRecord record,
         Dictionary<string, Recall> recallsById,
         HashSet<string> validProviderIds,
-        HashSet<Guid> validPatientIds)
+        HashSet<Guid> validPatientIds,
+        HashSet<Guid> validAppointmentIds)
     {
         if (!BelongsToCustomer(context, record.Id))
             return;
 
-        if (!validProviderIds.Contains(record.ProviderId) || !validPatientIds.Contains(record.PatientId))
+        if (!validProviderIds.Contains(record.ProviderId) ||
+            !validPatientIds.Contains(record.PatientId) ||
+            (record.AppointmentId is Guid appointmentId && !validAppointmentIds.Contains(appointmentId)))
             return;
 
         if (!recallsById.TryGetValue(record.Id, out Recall? existing))
         {
-            ApplyCreated(context, record, recallsById, validProviderIds, validPatientIds);
+            ApplyCreated(context, record, recallsById, validProviderIds, validPatientIds, validAppointmentIds);
             return;
         }
 
@@ -153,6 +182,7 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Recalls, record.Id);
         ApplyValues(existing, record);
         MobilePushAudit.StampUpdate(existing, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Recall, existing.Id, SyncEntityOperation.Updated);
     }
 
     private void ApplyDeleted(
@@ -171,6 +201,7 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
 
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Recalls, id);
         MobilePushAudit.StampDelete(existing, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Recall, existing.Id, SyncEntityOperation.Deleted);
     }
 
     private static bool BelongsToCustomer(MobilePushSyncContext context, string id) =>
@@ -183,6 +214,7 @@ public sealed class MobilePushSyncRecallRepository(ClinicDbContext db)
     {
         recall.ProviderId = record.ProviderId;
         recall.PatientId = record.PatientId;
+        recall.AppointmentId = record.AppointmentId;
         recall.ServiceCode = record.ServiceCode;
         recall.ServiceNameEn = StringNormalizer.CapitalizeOptional(record.ServiceNameEn) ?? "Untitled";
         recall.ServiceNameAr = StringNormalizer.CapitalizeOptional(record.ServiceNameAr);

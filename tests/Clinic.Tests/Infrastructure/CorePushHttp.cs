@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Clinic.Api.Auth;
 
 namespace Clinic.Tests.Infrastructure;
 
@@ -11,57 +13,223 @@ public static class CorePushHttp
         PropertyNameCaseInsensitive = true
     };
 
+    private static readonly ConcurrentDictionary<Guid, (Guid DeviceId, Guid ApiKey)> CoreCredentials = new();
+
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPushAsync(
         HttpClient client,
         string json,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool attachCoreApiKey = true,
+        Guid? apiKey = null)
     {
-        return await PostAsync(client, "/api/sync/core/push", json, cancellationToken);
+        return await PostAsync(
+            client,
+            "/api/sync/core/push",
+            json,
+            cancellationToken,
+            attachCoreApiKey: attachCoreApiKey,
+            apiKey: apiKey);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPullAsync(
         HttpClient client,
         string json,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool attachCoreApiKey = true,
+        Guid? apiKey = null)
     {
-        return await PostAsync(client, "/api/sync/core/pull", json, cancellationToken);
+        return await PostAsync(
+            client,
+            "/api/sync/core/pull",
+            json,
+            cancellationToken,
+            attachCoreApiKey: attachCoreApiKey,
+            apiKey: apiKey);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAckAsync(
         HttpClient client,
         string json,
+        CancellationToken cancellationToken = default,
+        bool attachCoreApiKey = true,
+        Guid? apiKey = null)
+    {
+        return await PostAsync(
+            client,
+            "/api/sync/core/ack",
+            json,
+            cancellationToken,
+            attachCoreApiKey: attachCoreApiKey,
+            apiKey: apiKey);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPairAsync(
+        HttpClient client,
+        string json,
         CancellationToken cancellationToken = default)
     {
-        return await PostAsync(client, "/api/sync/core/ack", json, cancellationToken);
+        return await PostAsync(
+            client,
+            "/api/auth/pair",
+            json,
+            cancellationToken,
+            attachMobileAuth: false,
+            attachCoreApiKey: false);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePullAsync(
         HttpClient client,
         string json,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool attachAuth = true)
     {
-        return await PostAsync(client, "/api/sync/mobile/pull", json, cancellationToken);
+        return await PostAsync(client, "/api/sync/mobile/pull", json, cancellationToken, attachAuth);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePushAsync(
         HttpClient client,
         string json,
+        CancellationToken cancellationToken = default,
+        bool attachAuth = true)
+    {
+        return await PostAsync(client, "/api/sync/mobile/push", json, cancellationToken, attachAuth);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostJsonAsync(
+        HttpClient client,
+        string url,
+        string json,
+        string? bearerToken = null,
         CancellationToken cancellationToken = default)
     {
-        return await PostAsync(client, "/api/sync/mobile/push", json, cancellationToken);
+        return await PostAsync(
+            client,
+            url,
+            json,
+            cancellationToken,
+            attachMobileAuth: false,
+            bearerToken: bearerToken,
+            attachCoreApiKey: false);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> GetJsonAsync(
+        HttpClient client,
+        string url,
+        string? bearerToken = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (!string.IsNullOrWhiteSpace(bearerToken))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
+
+        HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
+        string raw = await response.Content.ReadAsStringAsync(cancellationToken);
+        JsonDocument body = JsonDocument.Parse(string.IsNullOrWhiteSpace(raw) ? "{}" : raw);
+        return (response, body);
     }
 
     private static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAsync(
         HttpClient client,
         string url,
         string json,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool attachMobileAuth = true,
+        string? bearerToken = null,
+        bool attachCoreApiKey = true,
+        Guid? apiKey = null)
     {
-        using var content = new StringContent(json, Encoding.UTF8, "application/json");
-        HttpResponseMessage response = await client.PostAsync(url, content, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(json, Encoding.UTF8, "application/json")
+        };
+
+        if (!string.IsNullOrWhiteSpace(bearerToken))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
+        else if (attachMobileAuth && TryCreateMobileBearerToken(url, json, out string? token))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        if (apiKey is { } explicitKey)
+            request.Headers.TryAddWithoutValidation(CoreSyncAuthorizeAttribute.HeaderName, explicitKey.ToString());
+        else if (attachCoreApiKey)
+            await AttachCoreApiKeyAsync(client, request, url, json, cancellationToken);
+
+        HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
         string raw = await response.Content.ReadAsStringAsync(cancellationToken);
         JsonDocument body = JsonDocument.Parse(string.IsNullOrWhiteSpace(raw) ? "{}" : raw);
         return (response, body);
+    }
+
+    private static async Task AttachCoreApiKeyAsync(
+        HttpClient client,
+        HttpRequestMessage request,
+        string url,
+        string json,
+        CancellationToken cancellationToken)
+    {
+        if (!url.Contains("/api/sync/core/", StringComparison.OrdinalIgnoreCase) ||
+            !TryGetCustomerId(json, out Guid customerId))
+        {
+            return;
+        }
+
+        (Guid deviceId, Guid apiKey) = CoreCredentials.GetOrAdd(
+            customerId,
+            _ => (Guid.NewGuid(), Guid.NewGuid()));
+
+        await PostPairAsync(
+            client,
+            PairRequest(deviceId, apiKey, customerId, deviceName: "test-device", platform: "test", version: "1.0.0"),
+            cancellationToken);
+
+        request.Headers.TryAddWithoutValidation(CoreSyncAuthorizeAttribute.HeaderName, apiKey.ToString());
+    }
+
+    private static bool TryGetCustomerId(string json, out Guid customerId)
+    {
+        customerId = default;
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json);
+            if (!document.RootElement.TryGetProperty("customer_id", out JsonElement customerIdElement))
+                return false;
+
+            return Guid.TryParse(customerIdElement.GetString(), out customerId) && customerId != Guid.Empty;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryCreateMobileBearerToken(string url, string json, out string? token)
+    {
+        token = null;
+        if (!url.Contains("/api/sync/mobile/", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json);
+            JsonElement root = document.RootElement;
+            if (!root.TryGetProperty("last_pulled_at", out JsonElement lastPulledAt) ||
+                lastPulledAt.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ||
+                !lastPulledAt.TryGetInt64(out long value) ||
+                value <= 0)
+            {
+                return false;
+            }
+
+            string? customerId = root.TryGetProperty("customer_id", out JsonElement customerIdElement)
+                ? customerIdElement.GetString()
+                : null;
+
+            token = TestJwt.Create(customerId);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     public static string PushRequest(Guid customerId, Guid batchId, string changesJson) =>
@@ -72,6 +240,32 @@ public static class CorePushHttp
           "changes": {{changesJson}}
         }
         """;
+
+    public static string PairRequest(
+        Guid deviceId,
+        Guid apiKey,
+        Guid? customerId,
+        string deviceName = "Clinic Tablet",
+        string platform = "android",
+        string version = "1.0.0",
+        string productId = "dentrooper360")
+    {
+        string customerJson = customerId is { } id
+            ? $"\"{id}\""
+            : "null";
+
+        return $$"""
+            {
+              "customer_id": {{customerJson}},
+              "product_id": "{{productId}}",
+              "device_id": "{{deviceId}}",
+              "device_name": "{{deviceName}}",
+              "platform": "{{platform}}",
+              "version": "{{version}}",
+              "x_api_key": "{{apiKey}}"
+            }
+            """;
+    }
 
     public static JsonElement Data(JsonDocument body) => body.RootElement.GetProperty("data");
 

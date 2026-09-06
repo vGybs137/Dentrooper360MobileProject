@@ -24,7 +24,7 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
     }
 
     [Fact]
-    public async Task Push_MissingCustomerId_Returns422WithContractShape()
+    public async Task Push_MissingCustomerId_Returns401()
     {
         var json = """
             {
@@ -33,26 +33,22 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
             }
             """;
 
-        var (response, body) = await CorePushHttp.PostPushAsync(_client, json);
+        var (response, _) = await CorePushHttp.PostPushAsync(_client, json);
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.False(body.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("data").ValueKind);
-        Assert.Contains("PUSH_CUSTOMER_ID_REQUIRED", CorePushHttp.ErrorCodes(body));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task Push_EmptyGuidCustomerId_Returns422Invalid()
+    public async Task Push_EmptyGuidCustomerId_Returns401()
     {
         var json = CorePushHttp.PushRequest(
             Guid.Empty,
             Guid.NewGuid(),
             """{ "titles": { "created": [{ "core_id": "1", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "name_en": "Dr" }] } }""");
 
-        var (response, body) = await CorePushHttp.PostPushAsync(_client, json);
+        var (response, _) = await CorePushHttp.PostPushAsync(_client, json);
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.Contains("PUSH_CUSTOMER_ID_INVALID", CorePushHttp.ErrorCodes(body));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

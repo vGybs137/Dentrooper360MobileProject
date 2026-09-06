@@ -23,4 +23,13 @@ public sealed class TimeHelperTests
         Assert.Equal(original, TimeHelper.FromUnixMilliseconds(unix));
         Assert.False(TimeHelper.IsFirstSync(unix));
     }
+
+    [Fact]
+    public void ToAndFromUnixMilliseconds_DateOnly_RoundTrip()
+    {
+        var original = new DateOnly(1990, 5, 15);
+        long unix = TimeHelper.ToUnixMilliseconds(original);
+
+        Assert.Equal(original, TimeHelper.FromUnixMillisecondsToDateOnly(unix));
+    }
 }

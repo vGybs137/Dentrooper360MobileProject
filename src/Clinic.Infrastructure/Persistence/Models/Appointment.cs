@@ -57,6 +57,8 @@ public partial class Appointment : IAuditableEntity, IGuidKeyedEntity
 
     public virtual Patient? Patient { get; set; }
 
+    public virtual ICollection<Recall> Recalls { get; set; } = [];
+
     public virtual Provider Provider { get; set; } = null!;
 
     public virtual AppointmentType? Type { get; set; }

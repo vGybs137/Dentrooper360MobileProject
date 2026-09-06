@@ -20,7 +20,12 @@ public sealed class CorePushWebApplicationFactory : WebApplicationFactory<Progra
         {
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:DefaultConnection"] = "Server=unused;Database=unused;Trusted_Connection=True;"
+                ["ConnectionStrings:DefaultConnection"] = "Server=unused;Database=unused;Trusted_Connection=True;",
+                ["Jwt:Secret"] = "test-jwt-secret-at-least-32-characters-long",
+                ["Jwt:Issuer"] = "Clinic.Api",
+                ["Jwt:Audience"] = "Clinic.Mobile",
+                ["Jwt:AccessTokenLifetimeMinutes"] = "15",
+                ["Jwt:RefreshTokenLifetimeDays"] = "7"
             });
         });
 

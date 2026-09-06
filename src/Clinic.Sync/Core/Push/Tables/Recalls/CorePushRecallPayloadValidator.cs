@@ -11,6 +11,7 @@ public sealed class CorePushRecallPayloadValidator : AbstractValidator<CorePushR
         {
             RuleFor(payload => payload.ProviderId).RequiredLookupId("Recall", "provider_id");
             RuleFor(payload => payload.PatientId).RequiredGuid("Recall", "patient_id");
+            RuleFor(payload => payload.AppointmentId).OptionalGuid("Recall", "appointment_id");
             RuleFor(payload => payload.ServiceCode).OptionalText("Recall", "service_code", 50);
             RuleFor(payload => payload.ServiceNameEn).RequiredText("Recall", "service_name_en", 255);
             RuleFor(payload => payload.ServiceNameAr).OptionalText("Recall", "service_name_ar", 255);

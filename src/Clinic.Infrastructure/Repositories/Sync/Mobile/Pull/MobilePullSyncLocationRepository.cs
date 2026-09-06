@@ -113,7 +113,7 @@ public sealed class MobilePullSyncLocationRepository(ClinicDbContext db)
             }
 
             changes.Add(new MobilePullTableChange<MobilePullLocationRecord>(
-                SyncEntityOperation.Created,
+                SyncEntityOperation.Updated,
                 Map(location),
                 null));
         }

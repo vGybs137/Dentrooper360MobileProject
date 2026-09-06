@@ -105,7 +105,7 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Guid personId = Guid.NewGuid();
         Guid patientId = Guid.NewGuid();
 
-        await PushPerson(customerId, personId);
+        await PushPerson(customerId, personId, firstName: "pat", fatherName: "michael", lastName: "doe");
         await PushPatient(customerId, patientId, personId);
 
         var (_, body) = await MobilePull(customerId, 0);
@@ -115,7 +115,10 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         JsonElement record = patients.GetProperty("created")[0];
         Assert.Equal(patientId, record.GetProperty("id").GetGuid());
         Assert.False(record.TryGetProperty("person_id", out _));
+        Assert.False(record.TryGetProperty("currency_id", out _));
         Assert.Equal("Pat", record.GetProperty("first_name").GetString());
+        Assert.Equal("Michael", record.GetProperty("father_name").GetString());
+        Assert.Equal("Doe", record.GetProperty("last_name").GetString());
         Assert.True(record.GetProperty("is_active").GetBoolean());
         Assert.False(record.GetProperty("is_vip").GetBoolean());
         Assert.Equal(0, record.GetProperty("balance").GetInt32());
@@ -183,6 +186,8 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Assert.Equal(ExpectedCompositeId(customerId, locationCoreId), record.GetProperty("location_id").GetString());
         Assert.Equal("Checkup", record.GetProperty("subject").GetString());
         Assert.Equal("New", record.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Number, record.GetProperty("start_time").ValueKind);
+        Assert.Equal(JsonValueKind.Number, record.GetProperty("end_time").ValueKind);
     }
 
     [Fact]
@@ -361,13 +366,12 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         string typeCoreId = UniqueCoreId();
         string methodCoreId = UniqueCoreId();
         string currencyCoreId = UniqueCoreId();
-        string statusCoreId = UniqueCoreId();
         string paymentCoreId = UniqueCoreId();
 
         await PushPerson(customerId, personId);
         await PushProvider(customerId, personId, providerCoreId);
         await PushPatient(customerId, patientId, personId);
-        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId, statusCoreId);
+        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId);
         await PushPayment(
             customerId,
             paymentCoreId,
@@ -376,7 +380,6 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
             typeCoreId,
             methodCoreId,
             currencyCoreId,
-            statusCoreId,
             1500);
 
         var (_, body) = await MobilePull(customerId, 0);
@@ -391,11 +394,13 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Assert.False(record.TryGetProperty("method_id", out _));
         Assert.False(record.TryGetProperty("currency_id", out _));
         Assert.False(record.TryGetProperty("status_id", out _));
+        Assert.False(record.TryGetProperty("status", out _));
+        Assert.False(record.TryGetProperty("is_posted", out _));
+        Assert.False(record.TryGetProperty("posted_date", out _));
         Assert.Equal("Cash", record.GetProperty("type").GetString());
         Assert.Equal("Card", record.GetProperty("method").GetString());
         Assert.Equal("USD", record.GetProperty("currency").GetString());
-        Assert.Equal("Completed", record.GetProperty("status").GetString());
-        Assert.Equal(1500, record.GetProperty("amount").GetInt32());
+        Assert.Equal(1500m, record.GetProperty("amount").GetDecimal());
     }
 
     [Fact]
@@ -408,13 +413,12 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         string typeCoreId = UniqueCoreId();
         string methodCoreId = UniqueCoreId();
         string currencyCoreId = UniqueCoreId();
-        string statusCoreId = UniqueCoreId();
         string paymentCoreId = UniqueCoreId();
 
         await PushPerson(customerId, personId);
         await PushProvider(customerId, personId, providerCoreId);
         await PushPatient(customerId, patientId, personId);
-        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId, statusCoreId);
+        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId);
         await PushPayment(
             customerId,
             paymentCoreId,
@@ -423,7 +427,6 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
             typeCoreId,
             methodCoreId,
             currencyCoreId,
-            statusCoreId,
             1500);
 
         var (_, firstPull) = await MobilePull(customerId, 0);
@@ -437,7 +440,6 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
             typeCoreId,
             methodCoreId,
             currencyCoreId,
-            statusCoreId,
             2500);
 
         var (_, secondPull) = await MobilePull(customerId, timestamp);
@@ -446,7 +448,7 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Assert.Empty(payments.GetProperty("created").EnumerateArray());
         Assert.Equal(1, payments.GetProperty("updated").GetArrayLength());
         Assert.Empty(payments.GetProperty("deleted").EnumerateArray());
-        Assert.Equal(2500, payments.GetProperty("updated")[0].GetProperty("amount").GetInt32());
+        Assert.Equal(2500m, payments.GetProperty("updated")[0].GetProperty("amount").GetDecimal());
     }
 
     [Fact]
@@ -459,14 +461,13 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         string typeCoreId = UniqueCoreId();
         string methodCoreId = UniqueCoreId();
         string currencyCoreId = UniqueCoreId();
-        string statusCoreId = UniqueCoreId();
         string paymentCoreId = UniqueCoreId();
         string paymentId = ExpectedCompositeId(customerId, paymentCoreId);
 
         await PushPerson(customerId, personId);
         await PushProvider(customerId, personId, providerCoreId);
         await PushPatient(customerId, patientId, personId);
-        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId, statusCoreId);
+        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId);
         await PushPayment(
             customerId,
             paymentCoreId,
@@ -475,7 +476,6 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
             typeCoreId,
             methodCoreId,
             currencyCoreId,
-            statusCoreId,
             1500);
 
         var (_, firstPull) = await MobilePull(customerId, 0);
@@ -624,8 +624,8 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
             """);
 
         JsonElement recalls = Changes(body).GetProperty("recalls");
-        Assert.Equal(1, recalls.GetProperty("created").GetArrayLength());
-        Assert.Equal(recallId, recalls.GetProperty("created")[0].GetProperty("id").GetString());
+        Assert.Equal(1, recalls.GetProperty("updated").GetArrayLength());
+        Assert.Equal(recallId, recalls.GetProperty("updated")[0].GetProperty("id").GetString());
     }
 
     [Fact]
@@ -726,15 +726,27 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
             """);
     }
 
-    private async Task PushPerson(Guid customerId, Guid personId, string? coreId = null, string firstName = "pat")
+    private async Task PushPerson(
+        Guid customerId,
+        Guid personId,
+        string? coreId = null,
+        string firstName = "pat",
+        string? fatherName = null,
+        string? lastName = null)
     {
         coreId ??= UniqueCoreId();
+        string optionalFields = string.Empty;
+        if (fatherName is not null)
+            optionalFields += ", \"father_name\": \"" + fatherName + "\"";
+        if (lastName is not null)
+            optionalFields += ", \"last_name\": \"" + lastName + "\"";
+
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             CorePushHttp.PushRequest(
                 customerId,
                 Guid.NewGuid(),
-                $$"""{ "persons": { "created": [{ "mobile_id": "{{personId}}", "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "{{firstName}}" }] } }"""));
+                $$"""{ "persons": { "created": [{ "mobile_id": "{{personId}}", "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "{{firstName}}"{{optionalFields}} }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -906,8 +918,7 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         Guid customerId,
         string typeCoreId,
         string methodCoreId,
-        string currencyCoreId,
-        string statusCoreId)
+        string currencyCoreId)
     {
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
@@ -918,8 +929,7 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
                 {
                   "payment_types": { "created": [{ "core_id": "{{typeCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "cash" }] },
                   "payment_methods": { "created": [{ "core_id": "{{methodCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "card" }] },
-                  "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] },
-                  "payment_statuses": { "created": [{ "core_id": "{{statusCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "completed" }] }
+                  "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] }
                 }
                 """));
 
@@ -934,15 +944,14 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         string typeCoreId,
         string methodCoreId,
         string currencyCoreId,
-        string statusCoreId,
-        int amount)
+        decimal amount)
     {
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             CorePushHttp.PushRequest(
                 customerId,
                 Guid.NewGuid(),
-                $$"""{ "payments": { "created": [{ "core_id": "{{paymentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "type_id": "{{typeCoreId}}", "method_id": "{{methodCoreId}}", "currency_id": "{{currencyCoreId}}", "status_id": "{{statusCoreId}}", "amount": {{amount}}, "date": "2026-08-14T10:00:00Z" }] } }"""));
+                $$"""{ "payments": { "created": [{ "core_id": "{{paymentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "type_id": "{{typeCoreId}}", "method_id": "{{methodCoreId}}", "currency_id": "{{currencyCoreId}}", "amount": {{amount}}, "date": "2026-08-14T10:00:00Z" }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -955,15 +964,14 @@ public sealed class MobilePullEngineTests : IClassFixture<CorePushWebApplication
         string typeCoreId,
         string methodCoreId,
         string currencyCoreId,
-        string statusCoreId,
-        int amount)
+        decimal amount)
     {
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             CorePushHttp.PushRequest(
                 customerId,
                 Guid.NewGuid(),
-                $$"""{ "payments": { "updated": [{ "core_id": "{{paymentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "type_id": "{{typeCoreId}}", "method_id": "{{methodCoreId}}", "currency_id": "{{currencyCoreId}}", "status_id": "{{statusCoreId}}", "amount": {{amount}}, "date": "2026-08-14T10:00:00Z" }] } }"""));
+                $$"""{ "payments": { "updated": [{ "core_id": "{{paymentCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z", "provider_id": "{{providerCoreId}}", "patient_id": "{{patientId}}", "type_id": "{{typeCoreId}}", "method_id": "{{methodCoreId}}", "currency_id": "{{currencyCoreId}}", "amount": {{amount}}, "date": "2026-08-14T10:00:00Z" }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
