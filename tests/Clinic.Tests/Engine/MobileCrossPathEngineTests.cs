@@ -57,11 +57,11 @@ public sealed class MobileCrossPathEngineTests : IClassFixture<CorePushWebApplic
                 item.Status == SyncOperationStatus.Pending));
             Assert.Contains(db.MobileSyncOutbox, item =>
                 item.EntityType == SyncEntityType.Patient &&
-                item.EntityId == patientId &&
+                item.EntityId == patientId.ToString() &&
                 item.Operation == SyncEntityOperation.Created);
             Assert.Contains(db.MobileSyncOutbox, item =>
                 item.EntityType == SyncEntityType.Person &&
-                item.EntityId == patient.PersonId &&
+                item.EntityId == patient.PersonId.ToString() &&
                 item.Operation == SyncEntityOperation.Created);
         }
 
@@ -119,7 +119,7 @@ public sealed class MobileCrossPathEngineTests : IClassFixture<CorePushWebApplic
             MobileSyncOutbox outbox = db.MobileSyncOutbox.Single(item =>
                 item.CustomerId == customerId &&
                 item.EntityType == SyncEntityType.Appointment &&
-                item.EntityId == appointmentId);
+                item.EntityId == appointmentId.ToString());
             Assert.Equal(SyncOperationStatus.Pending, outbox.Status);
             Assert.Equal(SyncEntityOperation.Created, outbox.Operation);
         }
@@ -135,7 +135,7 @@ public sealed class MobileCrossPathEngineTests : IClassFixture<CorePushWebApplic
     }
 
     [Fact]
-    public async Task MobilePush_CreateLocation_DoesNotEnqueueOutbox()
+    public async Task MobilePush_CreateLocation_EnqueuesOutbox()
     {
         Guid customerId = Guid.NewGuid();
         string locationId = ExpectedCompositeId(customerId, UniqueCoreId());
@@ -160,7 +160,11 @@ public sealed class MobileCrossPathEngineTests : IClassFixture<CorePushWebApplic
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Empty(db.MobileSyncOutbox.Where(item => item.CustomerId == customerId));
+        MobileSyncOutbox outbox = Assert.Single(db.MobileSyncOutbox.Where(item => item.CustomerId == customerId));
+        Assert.Equal(SyncEntityType.Location, outbox.EntityType);
+        Assert.Equal(locationId, outbox.EntityId);
+        Assert.Equal(SyncEntityOperation.Created, outbox.Operation);
+        Assert.Equal(SyncOperationStatus.Pending, outbox.Status);
     }
 
     [Fact]

@@ -533,14 +533,13 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         string typeCoreId = UniqueCoreId();
         string methodCoreId = UniqueCoreId();
         string currencyCoreId = UniqueCoreId();
-        string statusCoreId = UniqueCoreId();
         string paymentCoreId = UniqueCoreId();
         string paymentId = ExpectedCompositeId(customerId, paymentCoreId);
 
         await PushPerson(customerId, personId);
         await PushProvider(customerId, personId, providerCoreId);
         await PushPatient(customerId, patientId, personId);
-        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId, statusCoreId);
+        await PushPaymentLookups(customerId, typeCoreId, methodCoreId, currencyCoreId);
 
         var (pushResponse, _) = await MobilePush(
             customerId,
@@ -555,10 +554,8 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                   "type": "Cash",
                   "method": "Card",
                   "currency": "USD",
-                  "status": "Completed",
                   "amount": 1500,
                   "date": "2026-08-14T08:00:00Z",
-                  "is_posted": false,
                   "is_active": true
                 }],
                 "updated": [],
@@ -572,7 +569,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         var (_, pullBody) = await MobilePull(customerId, 0);
         JsonElement payments = Changes(pullBody).GetProperty("payments");
         Assert.Equal(1, payments.GetProperty("created").GetArrayLength());
-        Assert.Equal(1500, payments.GetProperty("created")[0].GetProperty("amount").GetInt32());
+        Assert.Equal(1500m, payments.GetProperty("created")[0].GetProperty("amount").GetDecimal());
     }
 
     [Fact]
@@ -697,8 +694,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
         Guid customerId,
         string typeCoreId,
         string methodCoreId,
-        string currencyCoreId,
-        string statusCoreId)
+        string currencyCoreId)
     {
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
@@ -709,8 +705,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
                 {
                   "payment_types": { "created": [{ "core_id": "{{typeCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "cash" }] },
                   "payment_methods": { "created": [{ "core_id": "{{methodCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "card" }] },
-                  "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] },
-                  "payment_statuses": { "created": [{ "core_id": "{{statusCoreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "completed" }] }
+                  "currencies": { "created": [{ "core_id": "{{currencyCoreId}}", "created_at": "2026-01-01T00:00:00Z", "symbol": "USD" }] }
                 }
                 """));
 

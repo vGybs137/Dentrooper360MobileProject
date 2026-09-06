@@ -52,11 +52,6 @@ public static class SyncTableDefinitions
             SyncTableNames.PaymentTypes,
             130);
 
-    public static readonly SyncTableDefinition PaymentStatuses =
-        new(
-            SyncTableNames.PaymentStatuses,
-            140);
-
     public static readonly SyncTableDefinition Persons =
         new(
             SyncTableNames.Persons,

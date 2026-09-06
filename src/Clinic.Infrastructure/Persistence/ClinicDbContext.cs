@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Clinic.Infrastructure.Persistence.Configurations;
 using Clinic.Infrastructure.Persistence.Models;
@@ -27,8 +27,6 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
     public virtual DbSet<Payment> Payments => Set<Payment>();
 
     public virtual DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
-
-    public virtual DbSet<PaymentStatus> PaymentStatuses => Set<PaymentStatus>();
 
     public virtual DbSet<PaymentType> PaymentTypes => Set<PaymentType>();
 
@@ -62,7 +60,6 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new PatientTableConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentMethodTableConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentTypeTableConfiguration());
-        modelBuilder.ApplyConfiguration(new PaymentStatusTableConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentTableConfiguration());
         modelBuilder.ApplyConfiguration(new PersonTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderTableConfiguration());

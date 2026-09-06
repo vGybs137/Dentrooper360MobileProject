@@ -38,12 +38,12 @@ public sealed class CoreAckSyncOrchestrator(
 
         await _liveEntityRepository.PrefetchAsync(context.CustomerId, context.OutboxItems, cancellationToken);
 
-        Dictionary<(SyncEntityType Type, Guid Id), CorePullOutboxItem> itemsByKey = context.OutboxItems
+        Dictionary<(SyncEntityType Type, string Id), CorePullOutboxItem> itemsByKey = context.OutboxItems
             .GroupBy(item => (item.EntityType, item.EntityId))
             .ToDictionary(group => group.Key, group => group.First());
 
-        HashSet<(SyncEntityType Type, Guid Id)> failed = [];
-        HashSet<(SyncEntityType Type, Guid Id)> createdKeys = [];
+        HashSet<(SyncEntityType Type, string Id)> failed = [];
+        HashSet<(SyncEntityType Type, string Id)> createdKeys = [];
 
         foreach (var issue in context.Errors)
             ApplyIssue(context, issue, SyncOperationStatus.Error, itemsByKey, failed);
@@ -56,12 +56,13 @@ public sealed class CoreAckSyncOrchestrator(
             cancellationToken.ThrowIfCancellationRequested();
 
             if (!CorePullTableMap.TryGetEntityType(created.Table, out SyncEntityType entityType) ||
+                string.IsNullOrWhiteSpace(created.MobileId) ||
                 !Guid.TryParse(created.MobileId, out Guid mobileId))
             {
                 continue;
             }
 
-            var key = (entityType, mobileId);
+            var key = (entityType, created.MobileId);
             if (failed.Contains(key))
                 continue;
 
@@ -121,10 +122,13 @@ public sealed class CoreAckSyncOrchestrator(
             if (failed.Contains(key) || createdKeys.Contains(key))
                 continue;
 
-            _liveEntityRepository.StampLastSyncedAt(
-                item.EntityType,
-                item.EntityId,
-                context.SyncTimestamp);
+            if (Guid.TryParse(item.EntityId, out Guid mobileId))
+            {
+                _liveEntityRepository.StampLastSyncedAt(
+                    item.EntityType,
+                    mobileId,
+                    context.SyncTimestamp);
+            }
 
             _outboxRepository.Mark(
                 item.Id,
@@ -143,16 +147,16 @@ public sealed class CoreAckSyncOrchestrator(
         CoreAckSyncContext context,
         Records.CoreAckIssue issue,
         SyncOperationStatus status,
-        Dictionary<(SyncEntityType Type, Guid Id), CorePullOutboxItem> itemsByKey,
-        HashSet<(SyncEntityType Type, Guid Id)> failed)
+        Dictionary<(SyncEntityType Type, string Id), CorePullOutboxItem> itemsByKey,
+        HashSet<(SyncEntityType Type, string Id)> failed)
     {
         if (!CorePullTableMap.TryGetEntityType(issue.Table, out SyncEntityType entityType) ||
-            !Guid.TryParse(issue.MobileId, out Guid mobileId))
+            string.IsNullOrWhiteSpace(issue.MobileId))
         {
             return;
         }
 
-        var key = (entityType, mobileId);
+        var key = (entityType, issue.MobileId);
         failed.Add(key);
 
         if (!itemsByKey.TryGetValue(key, out CorePullOutboxItem? item))

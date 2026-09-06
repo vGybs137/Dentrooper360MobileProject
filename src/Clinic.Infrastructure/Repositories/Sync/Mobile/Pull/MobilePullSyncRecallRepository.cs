@@ -127,6 +127,7 @@ public sealed class MobilePullSyncRecallRepository(ClinicDbContext db)
             Id = recall.Id,
             ProviderId = recall.ProviderId,
             PatientId = recall.PatientId,
+            AppointmentId = recall.AppointmentId,
             ServiceCode = recall.ServiceCode,
             ServiceNameEn = recall.ServiceNameEn,
             ServiceNameAr = recall.ServiceNameAr,

@@ -40,6 +40,9 @@ public sealed class CorePushRecallTableHandler(
             CoreId = coreId,
             ProviderId = CoreSyncIdHelper.BuildId(context.CustomerId, StringNormalizer.Normalize(record.ProviderId!)),
             PatientId = Guid.Parse(record.PatientId!),
+            AppointmentId = string.IsNullOrWhiteSpace(record.AppointmentId)
+                ? null
+                : Guid.Parse(record.AppointmentId),
             ServiceCode = StringNormalizer.NormalizeOptional(record.ServiceCode),
             ServiceNameEn = StringNormalizer.Capitalize(record.ServiceNameEn!),
             ServiceNameAr = StringNormalizer.CapitalizeOptional(record.ServiceNameAr),

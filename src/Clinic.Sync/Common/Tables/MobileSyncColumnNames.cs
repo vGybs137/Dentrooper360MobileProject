@@ -15,7 +15,7 @@ public static class MobileSyncColumnNames
             },
             [SyncTableNames.Patients] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                "currency", "is_vip", "vip_status_date", "file_date", "balance", "gender", "blood_type", "title",
+                "currency", "is_vip", "file_date", "referral_source", "balance", "gender", "blood_type", "title",
                 "first_name", "father_name", "last_name", "birth_date", "address", "country_code",
                 "phone_number", "email_address", "is_active", "profile_photo"
             },
@@ -31,12 +31,12 @@ public static class MobileSyncColumnNames
             },
             [SyncTableNames.Payments] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                "provider_id", "patient_id", "type", "method", "currency", "status", "amount", "date",
-                "posted_date", "description", "is_posted", "is_active"
+                "provider_id", "patient_id", "type", "method", "currency", "amount", "date",
+                "description", "is_active"
             },
             [SyncTableNames.Recalls] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                "provider_id", "patient_id", "service_code", "service_name_en", "service_name_ar",
+                "provider_id", "patient_id", "appointment_id", "service_code", "service_name_en", "service_name_ar",
                 "service_name_fr", "interval", "reminder_interval", "date", "due_date", "note", "is_active"
             }
         };

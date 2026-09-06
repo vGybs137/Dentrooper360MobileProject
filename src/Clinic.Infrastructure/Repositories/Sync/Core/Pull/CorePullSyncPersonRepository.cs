@@ -22,7 +22,9 @@ public sealed class CorePullSyncPersonRepository(ClinicDbContext db)
     {
         Guid[] ids = [.. context.OutboxItems
             .Where(item => item.EntityType == EntityType)
-            .Select(item => item.EntityId)];
+            .Select(item => Guid.TryParse(item.EntityId, out Guid id) ? id : (Guid?)null)
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)];
 
         if (ids.Length == 0)
             return [];
@@ -36,7 +38,8 @@ public sealed class CorePullSyncPersonRepository(ClinicDbContext db)
 
         foreach (var item in context.OutboxItems.Where(item => item.EntityType == EntityType))
         {
-            if (!people.TryGetValue(item.EntityId, out Person? person))
+            if (!Guid.TryParse(item.EntityId, out Guid entityId) ||
+                !people.TryGetValue(entityId, out Person? person))
                 continue;
 
             rows.Add((item.Operation, Map(person)));

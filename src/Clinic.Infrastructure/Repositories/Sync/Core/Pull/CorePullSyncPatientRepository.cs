@@ -22,7 +22,9 @@ public sealed class CorePullSyncPatientRepository(ClinicDbContext db)
     {
         Guid[] ids = [.. context.OutboxItems
             .Where(item => item.EntityType == EntityType)
-            .Select(item => item.EntityId)];
+            .Select(item => Guid.TryParse(item.EntityId, out Guid id) ? id : (Guid?)null)
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)];
 
         if (ids.Length == 0)
             return [];
@@ -36,7 +38,8 @@ public sealed class CorePullSyncPatientRepository(ClinicDbContext db)
 
         foreach (var item in context.OutboxItems.Where(item => item.EntityType == EntityType))
         {
-            if (!patients.TryGetValue(item.EntityId, out Patient? patient))
+            if (!Guid.TryParse(item.EntityId, out Guid entityId) ||
+                !patients.TryGetValue(entityId, out Patient? patient))
                 continue;
 
             rows.Add((item.Operation, Map(patient)));
@@ -59,8 +62,8 @@ public sealed class CorePullSyncPatientRepository(ClinicDbContext db)
                 ? currencyCoreId
                 : null,
             IsVip = patient.IsVip,
-            VipStatusDate = patient.VipStatusDate,
             FileDate = patient.FileDate,
+            ReferralSource = patient.ReferralSource,
             Balance = patient.Balance
         };
     }

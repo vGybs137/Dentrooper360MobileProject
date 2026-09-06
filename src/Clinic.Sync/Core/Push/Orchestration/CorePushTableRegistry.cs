@@ -10,7 +10,6 @@ using Clinic.Sync.Core.Push.Tables.Locations;
 using Clinic.Sync.Core.Push.Tables.Patients;
 using Clinic.Sync.Core.Push.Tables.PaymentMethods;
 using Clinic.Sync.Core.Push.Tables.Payments;
-using Clinic.Sync.Core.Push.Tables.PaymentStatuses;
 using Clinic.Sync.Core.Push.Tables.PaymentTypes;
 using Clinic.Sync.Core.Push.Tables.Persons;
 using Clinic.Sync.Core.Push.Tables.Providers;
@@ -94,13 +93,6 @@ public sealed class CorePushTableRegistry
             typeof(CorePushPaymentTypePayloadValidator),
             typeof(CorePushPaymentTypeTableHandler),
             typeof(ICorePushSyncTableRepository<CorePushPaymentTypeSyncEntity>)),
-
-        new CorePushTableDefinition(
-            SyncTableDefinitions.PaymentStatuses,
-            typeof(CorePushPaymentStatusPayload),
-            typeof(CorePushPaymentStatusPayloadValidator),
-            typeof(CorePushPaymentStatusTableHandler),
-            typeof(ICorePushSyncTableRepository<CorePushPaymentStatusSyncEntity>)),
 
         new CorePushTableDefinition(
             SyncTableDefinitions.Persons,

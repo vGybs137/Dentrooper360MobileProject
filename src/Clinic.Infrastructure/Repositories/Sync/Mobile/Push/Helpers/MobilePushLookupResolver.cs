@@ -96,21 +96,6 @@ public static class MobilePushLookupResolver
                 cancellationToken);
     }
 
-    public static async Task<IReadOnlyDictionary<string, string>> LoadPaymentStatusIdsByNameEn(
-        ClinicDbContext db,
-        Guid customerId,
-        CancellationToken cancellationToken)
-    {
-        return await db.PaymentStatuses
-            .AsNoTracking()
-            .Where(entity => entity.CustomerId == customerId && entity.DeletedAt == null)
-            .ToDictionaryAsync(
-                entity => entity.NameEn,
-                entity => entity.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
-    }
-
     public static async Task<IReadOnlyDictionary<string, string>> LoadCurrencyIdsBySymbol(
         ClinicDbContext db,
         Guid customerId,

@@ -12,7 +12,6 @@ public static class SyncTableNames
     public const string Patients = "patients";
     public const string Payments = "payments";
     public const string PaymentMethods = "payment_methods";
-    public const string PaymentStatuses = "payment_statuses";
     public const string PaymentTypes = "payment_types";
     public const string Persons = "persons";
     public const string Providers = "providers";

@@ -87,6 +87,7 @@ public sealed class MobilePushSyncAppointmentTypeRepository(ClinicDbContext db)
             MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.AppointmentTypes, record.Id);
             ApplyValues(existing, record);
             MobilePushAudit.StampUpdate(existing, context);
+            MobilePushOutboxRecorder.Record(context, SyncEntityType.AppointmentType, existing.Id, SyncEntityOperation.Updated);
             return;
         }
 
@@ -103,6 +104,7 @@ public sealed class MobilePushSyncAppointmentTypeRepository(ClinicDbContext db)
         };
 
         MobilePushAudit.StampCreate(created, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.AppointmentType, created.Id, SyncEntityOperation.Created);
         typesById[created.Id] = created;
         _db.AppointmentTypes.Add(created);
     }
@@ -127,6 +129,7 @@ public sealed class MobilePushSyncAppointmentTypeRepository(ClinicDbContext db)
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.AppointmentTypes, record.Id);
         ApplyValues(existing, record);
         MobilePushAudit.StampUpdate(existing, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.AppointmentType, existing.Id, SyncEntityOperation.Updated);
     }
 
     private void ApplyDeleted(
@@ -145,6 +148,7 @@ public sealed class MobilePushSyncAppointmentTypeRepository(ClinicDbContext db)
 
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.AppointmentTypes, id);
         MobilePushAudit.StampDelete(existing, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.AppointmentType, existing.Id, SyncEntityOperation.Deleted);
     }
 
     private static bool BelongsToCustomer(MobilePushSyncContext context, string id) =>

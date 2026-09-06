@@ -19,9 +19,9 @@ public partial class Patient : IAuditableEntity, IGuidKeyedEntity
 
     public bool IsVip { get; set; }
 
-    public DateTimeOffset? VipStatusDate { get; set; }
-
     public DateTimeOffset? FileDate { get; set; }
+
+    public string? ReferralSource { get; set; }
 
     public int Balance { get; set; }
 

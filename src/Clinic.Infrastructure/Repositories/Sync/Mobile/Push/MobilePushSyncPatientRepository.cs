@@ -207,8 +207,8 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
     {
         patient.CurrencyId = MobilePushLookupResolver.ResolveId(currenciesBySymbol, record.Currency);
         patient.IsVip = record.IsVip;
-        patient.VipStatusDate = record.VipStatusDate;
         patient.FileDate = record.FileDate;
+        patient.ReferralSource = StringNormalizer.NormalizeOptional(record.ReferralSource);
         patient.Balance = record.Balance;
 
         person.GenderId = MobilePushLookupResolver.ResolveId(gendersByName, record.Gender);

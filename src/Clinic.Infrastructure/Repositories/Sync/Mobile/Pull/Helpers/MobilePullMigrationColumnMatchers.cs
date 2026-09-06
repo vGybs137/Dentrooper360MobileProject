@@ -31,8 +31,8 @@ internal static class MobilePullMigrationColumnMatchers
         {
             "currency" => patient.CurrencyId is not null,
             "is_vip" => patient.IsVip,
-            "vip_status_date" => patient.VipStatusDate is not null,
             "file_date" => patient.FileDate is not null,
+            "referral_source" => HasOptionalText(patient.ReferralSource),
             "balance" => patient.Balance != 0,
             "gender" => person.GenderId is not null,
             "blood_type" => person.BloodTypeId is not null,
@@ -94,12 +94,9 @@ internal static class MobilePullMigrationColumnMatchers
             "type" => HasText(payment.Type.NameEn),
             "method" => HasText(payment.Method.NameEn),
             "currency" => HasText(payment.Currency.Symbol),
-            "status" => HasText(payment.Status.NameEn),
             "amount" => payment.Amount != 0,
             "date" => payment.Date != default,
-            "posted_date" => payment.PostedDate is not null,
             "description" => HasOptionalText(payment.Description),
-            "is_posted" => payment.IsPosted,
             "is_active" => payment.IsActive,
             _ => false
         });
@@ -109,6 +106,7 @@ internal static class MobilePullMigrationColumnMatchers
         {
             "provider_id" => HasText(recall.ProviderId),
             "patient_id" => recall.PatientId != Guid.Empty,
+            "appointment_id" => recall.AppointmentId is not null,
             "service_code" => HasOptionalText(recall.ServiceCode),
             "service_name_en" => HasText(recall.ServiceNameEn),
             "service_name_ar" => HasOptionalText(recall.ServiceNameAr),

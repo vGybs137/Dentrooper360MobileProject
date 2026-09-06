@@ -79,9 +79,11 @@ public class PatientTableConfiguration : IEntityTypeConfiguration<Patient>
 
         builder.Property(e => e.IsVip).HasColumnName("is_vip");
 
-        builder.Property(e => e.VipStatusDate).HasColumnName("vip_status_date");
-
         builder.Property(e => e.FileDate).HasColumnName("file_date");
+
+        builder.Property(e => e.ReferralSource)
+            .HasMaxLength(150)
+            .HasColumnName("referral_source");
 
         // ============================================================
         // Indexes

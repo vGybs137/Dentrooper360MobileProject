@@ -170,7 +170,9 @@ public sealed class CoreAckLiveEntityRepository(ClinicDbContext db) : ICoreAckLi
     {
         return [.. items
             .Where(item => item.EntityType == entityType)
-            .Select(item => item.EntityId)
+            .Select(item => Guid.TryParse(item.EntityId, out Guid id) ? id : (Guid?)null)
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
             .Distinct()];
     }
 }

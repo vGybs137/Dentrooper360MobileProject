@@ -14,6 +14,7 @@ public sealed class CorePushPatientPayloadValidator : AbstractValidator<CorePush
             {
                 RuleFor(payload => payload.PersonId).RequiredGuid("Patient", "person_id");
                 RuleFor(payload => payload.CurrencyId).OptionalLookupId("Patient", "currency_id");
+                RuleFor(payload => payload.ReferralSource).OptionalText("Patient", "referral_source", 150);
             },
             payload => payload.MobileId);
     }

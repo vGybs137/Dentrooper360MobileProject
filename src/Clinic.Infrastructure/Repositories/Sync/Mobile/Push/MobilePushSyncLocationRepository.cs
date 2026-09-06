@@ -87,6 +87,7 @@ public sealed class MobilePushSyncLocationRepository(ClinicDbContext db)
             MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Locations, record.Id);
             ApplyValues(existing, record);
             MobilePushAudit.StampUpdate(existing, context);
+            MobilePushOutboxRecorder.Record(context, SyncEntityType.Location, existing.Id, SyncEntityOperation.Updated);
             return;
         }
 
@@ -102,6 +103,7 @@ public sealed class MobilePushSyncLocationRepository(ClinicDbContext db)
         };
 
         MobilePushAudit.StampCreate(created, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Location, created.Id, SyncEntityOperation.Created);
         locationsById[created.Id] = created;
         _db.Locations.Add(created);
     }
@@ -126,6 +128,7 @@ public sealed class MobilePushSyncLocationRepository(ClinicDbContext db)
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Locations, record.Id);
         ApplyValues(existing, record);
         MobilePushAudit.StampUpdate(existing, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Location, existing.Id, SyncEntityOperation.Updated);
     }
 
     private void ApplyDeleted(
@@ -144,6 +147,7 @@ public sealed class MobilePushSyncLocationRepository(ClinicDbContext db)
 
         MobilePushConflictHelper.EnsureNotConflicted(existing, context, SyncTableNames.Locations, id);
         MobilePushAudit.StampDelete(existing, context);
+        MobilePushOutboxRecorder.Record(context, SyncEntityType.Location, existing.Id, SyncEntityOperation.Deleted);
     }
 
     private static bool BelongsToCustomer(MobilePushSyncContext context, string id) =>

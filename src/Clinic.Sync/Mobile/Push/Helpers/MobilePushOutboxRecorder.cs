@@ -12,6 +12,15 @@ public static class MobilePushOutboxRecorder
         Guid entityId,
         SyncEntityOperation operation)
     {
+        Record(context, entityType, entityId.ToString(), operation);
+    }
+
+    public static void Record(
+        MobilePushSyncContext context,
+        SyncEntityType entityType,
+        string entityId,
+        SyncEntityOperation operation)
+    {
         context.OutboxEntries.Add(new MobilePushSyncOutboxEntry(entityType, entityId, operation));
     }
 }

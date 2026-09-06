@@ -18,9 +18,9 @@ public sealed class MobilePushSyncOutboxRepository(ClinicDbContext db) : IMobile
         if (context.OutboxEntries.Count == 0)
             return;
 
-        Dictionary<(SyncEntityType EntityType, Guid EntityId), SyncEntityOperation> merged = MergeEntries(context.OutboxEntries);
+        Dictionary<(SyncEntityType EntityType, string EntityId), SyncEntityOperation> merged = MergeEntries(context.OutboxEntries);
 
-        Guid[] entityIds = [.. merged.Keys.Select(key => key.EntityId).Distinct()];
+        string[] entityIds = [.. merged.Keys.Select(key => key.EntityId).Distinct()];
         SyncEntityType[] entityTypes = [.. merged.Keys.Select(key => key.EntityType).Distinct()];
 
         List<MobileSyncOutbox> existingPending = await _db.MobileSyncOutbox
@@ -31,10 +31,10 @@ public sealed class MobilePushSyncOutboxRepository(ClinicDbContext db) : IMobile
                 entityTypes.Contains(item.EntityType))
             .ToListAsync(cancellationToken);
 
-        Dictionary<(SyncEntityType EntityType, Guid EntityId), MobileSyncOutbox> existingByKey =
+        Dictionary<(SyncEntityType EntityType, string EntityId), MobileSyncOutbox> existingByKey =
             existingPending.ToDictionary(item => (item.EntityType, item.EntityId));
 
-        foreach (KeyValuePair<(SyncEntityType EntityType, Guid EntityId), SyncEntityOperation> entry in merged)
+        foreach (KeyValuePair<(SyncEntityType EntityType, string EntityId), SyncEntityOperation> entry in merged)
         {
             if (existingByKey.TryGetValue(entry.Key, out MobileSyncOutbox? existing))
             {
@@ -56,14 +56,14 @@ public sealed class MobilePushSyncOutboxRepository(ClinicDbContext db) : IMobile
         }
     }
 
-    private static Dictionary<(SyncEntityType EntityType, Guid EntityId), SyncEntityOperation> MergeEntries(
+    private static Dictionary<(SyncEntityType EntityType, string EntityId), SyncEntityOperation> MergeEntries(
         IReadOnlyList<MobilePushSyncOutboxEntry> entries)
     {
-        Dictionary<(SyncEntityType EntityType, Guid EntityId), SyncEntityOperation> merged = new();
+        Dictionary<(SyncEntityType EntityType, string EntityId), SyncEntityOperation> merged = new();
 
         foreach (MobilePushSyncOutboxEntry entry in entries)
         {
-            (SyncEntityType EntityType, Guid EntityId) key = (entry.EntityType, entry.EntityId);
+            (SyncEntityType EntityType, string EntityId) key = (entry.EntityType, entry.EntityId);
 
             merged[key] = merged.TryGetValue(key, out SyncEntityOperation existing)
                 ? MobilePushOutboxOperationMerger.Merge(existing, entry.Operation)

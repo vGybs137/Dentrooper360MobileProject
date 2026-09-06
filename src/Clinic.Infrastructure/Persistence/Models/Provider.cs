@@ -123,12 +123,6 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public virtual ICollection<PaymentMethod> PaymentMethodUpdatedByProviders { get; set; } = [];
 
-    public virtual ICollection<PaymentStatus> PaymentStatusCreatedByProviders { get; set; } = [];
-
-    public virtual ICollection<PaymentStatus> PaymentStatusDeletedByProviders { get; set; } = [];
-
-    public virtual ICollection<PaymentStatus> PaymentStatusUpdatedByProviders { get; set; } = [];
-
     public virtual ICollection<PaymentType> PaymentTypeCreatedByProviders { get; set; } = [];
 
     public virtual ICollection<PaymentType> PaymentTypeDeletedByProviders { get; set; } = [];

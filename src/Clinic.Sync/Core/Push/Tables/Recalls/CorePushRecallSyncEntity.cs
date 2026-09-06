@@ -13,6 +13,8 @@ public sealed class CorePushRecallSyncEntity : ICorePushAuditableSyncEntity
 
     public Guid PatientId { get; set; }
 
+    public Guid? AppointmentId { get; set; }
+
     public string? ServiceCode { get; set; }
 
     public required string ServiceNameEn { get; set; }

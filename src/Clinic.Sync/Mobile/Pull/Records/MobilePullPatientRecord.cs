@@ -13,11 +13,11 @@ public sealed class MobilePullPatientRecord
     [JsonPropertyName("is_vip")]
     public bool IsVip { get; init; }
 
-    [JsonPropertyName("vip_status_date")]
-    public DateTimeOffset? VipStatusDate { get; init; }
-
     [JsonPropertyName("file_date")]
     public DateTimeOffset? FileDate { get; init; }
+
+    [JsonPropertyName("referral_source")]
+    public string? ReferralSource { get; init; }
 
     [JsonPropertyName("balance")]
     public int Balance { get; init; }

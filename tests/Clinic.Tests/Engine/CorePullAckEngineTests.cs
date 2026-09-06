@@ -123,7 +123,7 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
             Assert.Equal("core-person-1", person.CoreId);
             Assert.True(person.LastSyncedAt > SyncServerScope.ServerCreatedAt);
 
-            MobileSyncOutbox outbox = db.MobileSyncOutbox.Single(item => item.EntityId == personId);
+            MobileSyncOutbox outbox = db.MobileSyncOutbox.Single(item => item.EntityId == personId.ToString());
             Assert.Equal(SyncOperationStatus.Completed, outbox.Status);
         }
 
@@ -154,7 +154,7 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(SyncOperationStatus.Error, db.MobileSyncOutbox.Single(item => item.EntityId == personId).Status);
+        Assert.Equal(SyncOperationStatus.Error, db.MobileSyncOutbox.Single(item => item.EntityId == personId.ToString()).Status);
         Assert.False(db.Persons.Any(item => item.Id == personId));
     }
 
@@ -183,7 +183,7 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
         Person person = db.Persons.Single(item => item.Id == personId);
         Assert.Equal(originalSync, person.LastSyncedAt);
         Assert.Null(person.CoreId);
-        Assert.Equal(SyncOperationStatus.Error, db.MobileSyncOutbox.Single(item => item.EntityId == personId).Status);
+        Assert.Equal(SyncOperationStatus.Error, db.MobileSyncOutbox.Single(item => item.EntityId == personId.ToString()).Status);
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
         Person person = db.Persons.Single(item => item.Id == personId);
         Assert.Equal("Ada", person.FirstName);
         Assert.Equal(SyncServerScope.ServerCreatedAt, person.LastSyncedAt);
-        Assert.Equal(SyncOperationStatus.Conflict, db.MobileSyncOutbox.Single(item => item.EntityId == personId).Status);
+        Assert.Equal(SyncOperationStatus.Conflict, db.MobileSyncOutbox.Single(item => item.EntityId == personId.ToString()).Status);
     }
 
     private void SeedPerson(Guid customerId, Guid personId, string firstName)
@@ -291,7 +291,7 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
             Id = Guid.NewGuid(),
             CustomerId = customerId,
             EntityType = entityType,
-            EntityId = entityId,
+            EntityId = entityId.ToString(),
             Operation = operation,
             Status = SyncOperationStatus.Pending,
             CreatedAt = DateTimeOffset.UtcNow
