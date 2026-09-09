@@ -37,8 +37,6 @@ public sealed class AuthServiceTests
         Assert.Equal("Ada Lovelace", response.Data.User.FullName);
         Assert.Equal("ada@example.com", response.Data.User.Email);
         Assert.Null(response.Data.User.CurrencySymbol);
-        Assert.Equal("08:00", response.Data.User.StartingHour);
-        Assert.Equal("17:00", response.Data.User.EndingHour);
     }
 
     [Fact]
@@ -173,8 +171,6 @@ public sealed class AuthServiceTests
             Username = "ada",
             Password = _hasher.Hash("secret"),
             Color = 42,
-            WorkingHoursStart = new TimeOnly(8, 0),
-            WorkingHoursEnd = new TimeOnly(17, 0),
             LoginAttempts = 0,
             IsLocked = isLocked,
             LockedUntil = lockedUntil,

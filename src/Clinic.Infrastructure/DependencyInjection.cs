@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<ICoreAckOutboxRepository, CoreAckOutboxRepository>();
         services.AddScoped<ICoreAckLiveEntityRepository, CoreAckLiveEntityRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullLocationRecord>, MobilePullSyncLocationRepository>();
+        services.AddScoped<IMobilePullSyncTableRepository<MobilePullProviderWorkingHoursRecord>, MobilePullSyncProviderWorkingHoursRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullAppointmentTypeRecord>, MobilePullSyncAppointmentTypeRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullPatientRecord>, MobilePullSyncPatientRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullAppointmentRecord>, MobilePullSyncAppointmentRepository>();
@@ -56,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullPaymentRecord>, MobilePullSyncPaymentRepository>();
         services.AddScoped<IMobilePullSyncTableRepository<MobilePullRecallRecord>, MobilePullSyncRecallRepository>();
         services.AddScoped<IMobilePushSyncTableRepository<MobilePushLocationRecord>, MobilePushSyncLocationRepository>();
+        services.AddScoped<IMobilePushSyncTableRepository<MobilePushProviderWorkingHoursRecord>, MobilePushSyncProviderWorkingHoursRepository>();
         services.AddScoped<IMobilePushSyncTableRepository<MobilePushAppointmentTypeRecord>, MobilePushSyncAppointmentTypeRepository>();
         services.AddScoped<IMobilePushSyncTableRepository<MobilePushPatientRecord>, MobilePushSyncPatientRepository>();
         services.AddScoped<IMobilePushSyncTableRepository<MobilePushAppointmentRecord>, MobilePushSyncAppointmentRepository>();

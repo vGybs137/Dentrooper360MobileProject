@@ -37,8 +37,8 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.Equal("Ada Lovelace", profile.GetProperty("full_name").GetString());
         Assert.Equal("ada@example.com", profile.GetProperty("email").GetString());
         Assert.Equal(42, profile.GetProperty("color").GetInt32());
-        Assert.Equal("08:00", profile.GetProperty("starting_hour").GetString());
-        Assert.Equal("17:00", profile.GetProperty("ending_hour").GetString());
+        Assert.False(profile.TryGetProperty("starting_hour", out _));
+        Assert.False(profile.TryGetProperty("ending_hour", out _));
         Assert.False(profile.TryGetProperty("person", out _));
     }
 

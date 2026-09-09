@@ -13,6 +13,10 @@ public static class MobileSyncColumnNames
             {
                 "name_en", "name_ar", "name_fr"
             },
+            [SyncTableNames.ProviderWorkingHours] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "provider_id", "day_of_week", "start_hour", "end_hour"
+            },
             [SyncTableNames.Patients] = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
                 "currency", "is_vip", "file_date", "referral_source", "balance", "gender", "blood_type", "title",

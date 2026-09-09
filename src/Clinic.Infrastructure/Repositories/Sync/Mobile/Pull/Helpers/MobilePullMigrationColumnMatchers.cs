@@ -23,6 +23,16 @@ internal static class MobilePullMigrationColumnMatchers
             _ => false
         });
 
+    internal static bool MatchesAny(ProviderWorkingHours workingHours, IReadOnlyList<string> columns) =>
+        columns.Any(column => column.ToLowerInvariant() switch
+        {
+            "provider_id" => HasText(workingHours.ProviderId),
+            "day_of_week" => true,
+            "start_hour" => workingHours.StartHour != default,
+            "end_hour" => workingHours.EndHour != default,
+            _ => false
+        });
+
     internal static bool MatchesAny(Patient patient, IReadOnlyList<string> columns)
     {
         Person person = patient.Person;

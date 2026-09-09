@@ -13,6 +13,7 @@ public enum SyncEntityType
     Person,
     Provider,
     ProviderLocation,
+    ProviderWorkingHours,
     Patient,
     Appointment,
     Payment,

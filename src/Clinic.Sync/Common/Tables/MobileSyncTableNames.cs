@@ -6,6 +6,7 @@ public static class MobileSyncTableNames
     {
         SyncTableNames.AppointmentTypes,
         SyncTableNames.Locations,
+        SyncTableNames.ProviderWorkingHours,
         SyncTableNames.Patients,
         SyncTableNames.Appointments,
         SyncTableNames.Services,

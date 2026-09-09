@@ -101,8 +101,6 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
             Username = provider.Username,
             Password = provider.Password,
             Color = provider.Color,
-            WorkingHoursStart = provider.WorkingHoursStart,
-            WorkingHoursEnd = provider.WorkingHoursEnd,
             LastSuccessfulLogin = provider.LastSuccessfulLogin,
             LoginAttempts = provider.LoginAttempts,
             IsLocked = provider.IsLocked,

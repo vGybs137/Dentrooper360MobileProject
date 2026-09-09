@@ -141,6 +141,14 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public virtual ICollection<Provider> ProviderUpdatedByProviders { get; set; } = [];
 
+    public virtual ICollection<ProviderWorkingHours> ProviderWorkingHours { get; set; } = [];
+
+    public virtual ICollection<ProviderWorkingHours> ProviderWorkingHoursCreatedByProviders { get; set; } = [];
+
+    public virtual ICollection<ProviderWorkingHours> ProviderWorkingHoursDeletedByProviders { get; set; } = [];
+
+    public virtual ICollection<ProviderWorkingHours> ProviderWorkingHoursUpdatedByProviders { get; set; } = [];
+
     public virtual ICollection<Recall> RecallCreatedByProviders { get; set; } = [];
 
     public virtual ICollection<Recall> RecallDeletedByProviders { get; set; } = [];

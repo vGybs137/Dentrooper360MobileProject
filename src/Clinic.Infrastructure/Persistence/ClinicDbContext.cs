@@ -34,6 +34,8 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<Provider> Providers => Set<Provider>();
 
+    public virtual DbSet<ProviderWorkingHours> ProviderWorkingHours => Set<ProviderWorkingHours>();
+
     public virtual DbSet<ProviderRefreshToken> ProviderRefreshTokens => Set<ProviderRefreshToken>();
 
     public virtual DbSet<DevicePairing> DevicePairings => Set<DevicePairing>();
@@ -63,6 +65,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new PaymentTableConfiguration());
         modelBuilder.ApplyConfiguration(new PersonTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderTableConfiguration());
+        modelBuilder.ApplyConfiguration(new ProviderWorkingHoursTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderRefreshTokenTableConfiguration());
         modelBuilder.ApplyConfiguration(new DevicePairingTableConfiguration());
         modelBuilder.ApplyConfiguration(new RecallTableConfiguration());

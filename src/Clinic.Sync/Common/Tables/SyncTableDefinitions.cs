@@ -62,6 +62,11 @@ public static class SyncTableDefinitions
             SyncTableNames.Providers,
             510);
 
+    public static readonly SyncTableDefinition ProviderWorkingHours =
+        new(
+            SyncTableNames.ProviderWorkingHours,
+            515);
+
     public static readonly SyncTableDefinition Patients =
         new(
             SyncTableNames.Patients,

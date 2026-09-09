@@ -15,6 +15,7 @@ public static class SyncTableNames
     public const string PaymentTypes = "payment_types";
     public const string Persons = "persons";
     public const string Providers = "providers";
+    public const string ProviderWorkingHours = "provider_working_hours";
     public const string Recalls = "recalls";
     public const string Services = "services";
     public const string ServiceStatuses = "service_statuses";

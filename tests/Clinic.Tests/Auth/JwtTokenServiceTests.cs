@@ -24,8 +24,6 @@ public sealed class JwtTokenServiceTests
             PersonId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
             Username = "ada",
             Password = "hash",
-            WorkingHoursStart = new TimeOnly(8, 0),
-            WorkingHoursEnd = new TimeOnly(17, 0),
             LoginAttempts = 0,
             IsLocked = false
         };

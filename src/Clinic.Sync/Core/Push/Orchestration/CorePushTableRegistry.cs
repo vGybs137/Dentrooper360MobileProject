@@ -13,6 +13,7 @@ using Clinic.Sync.Core.Push.Tables.Payments;
 using Clinic.Sync.Core.Push.Tables.PaymentTypes;
 using Clinic.Sync.Core.Push.Tables.Persons;
 using Clinic.Sync.Core.Push.Tables.Providers;
+using Clinic.Sync.Core.Push.Tables.ProviderWorkingHours;
 using Clinic.Sync.Core.Push.Tables.Recalls;
 using Clinic.Sync.Core.Push.Tables.Services;
 using Clinic.Sync.Core.Push.Tables.ServiceStatuses;
@@ -107,6 +108,13 @@ public sealed class CorePushTableRegistry
             typeof(CorePushProviderPayloadValidator),
             typeof(CorePushProviderTableHandler),
             typeof(ICorePushSyncTableRepository<CorePushProviderSyncEntity>)),
+
+        new CorePushTableDefinition(
+            SyncTableDefinitions.ProviderWorkingHours,
+            typeof(CorePushProviderWorkingHoursPayload),
+            typeof(CorePushProviderWorkingHoursPayloadValidator),
+            typeof(CorePushProviderWorkingHoursTableHandler),
+            typeof(ICorePushSyncTableRepository<CorePushProviderWorkingHoursSyncEntity>)),
 
         new CorePushTableDefinition(
             SyncTableDefinitions.Patients,

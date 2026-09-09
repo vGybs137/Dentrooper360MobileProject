@@ -14,10 +14,6 @@ public sealed class AuthProviderRecord
 
     public int? Color { get; init; }
 
-    public required TimeOnly WorkingHoursStart { get; init; }
-
-    public required TimeOnly WorkingHoursEnd { get; init; }
-
     public DateTimeOffset? LastSuccessfulLogin { get; init; }
 
     public required int LoginAttempts { get; init; }

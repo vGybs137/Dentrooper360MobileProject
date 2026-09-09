@@ -18,10 +18,4 @@ public sealed class AuthUserResponse
 
     [JsonPropertyName("color")]
     public int? Color { get; init; }
-
-    [JsonPropertyName("starting_hour")]
-    public required string StartingHour { get; init; }
-
-    [JsonPropertyName("ending_hour")]
-    public required string EndingHour { get; init; }
 }

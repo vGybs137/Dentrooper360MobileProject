@@ -1,4 +1,3 @@
-using System.Globalization;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Helpers;
 using Clinic.Contracts.Auth;
@@ -14,8 +13,6 @@ internal static class AuthUserMapper
             FullName = PersonFullNameComposer.Compose(provider.FirstName, provider.FatherName, provider.LastName),
             Email = provider.EmailAddress,
             CurrencySymbol = currencySymbol,
-            Color = provider.Color,
-            StartingHour = provider.WorkingHoursStart.ToString("HH:mm", CultureInfo.InvariantCulture),
-            EndingHour = provider.WorkingHoursEnd.ToString("HH:mm", CultureInfo.InvariantCulture)
+            Color = provider.Color
         };
 }

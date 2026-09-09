@@ -1462,6 +1462,94 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.ToTable("provider_refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderWorkingHours", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CoreId")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("core_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<byte>("DayOfWeek")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("day_of_week");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<TimeOnly>("EndHour")
+                        .HasColumnType("time")
+                        .HasColumnName("end_hour");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("provider_id");
+
+                    b.Property<TimeOnly>("StartHour")
+                        .HasColumnType("time")
+                        .HasColumnName("start_hour");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByProviderId");
+
+                    b.HasIndex("DeletedByProviderId");
+
+                    b.HasIndex("UpdatedByProviderId");
+
+                    b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_provider_working_hours_customer_id_core_id")
+                        .IsUnique()
+                        .HasFilter("([core_id] IS NOT NULL)");
+
+                    b.HasIndex(new[] { "ProviderId", "DayOfWeek" }, "UX_provider_working_hours_provider_id_day_of_week")
+                        .IsUnique()
+                        .HasFilter("([deleted_at] IS NULL)");
+
+                    b.ToTable("provider_working_hours", (string)null);
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Recall", b =>
                 {
                     b.Property<string>("Id")
@@ -2361,6 +2449,39 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("ReplacedByToken");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderWorkingHours", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
+                        .WithMany("ProviderWorkingHoursCreatedByProviders")
+                        .HasForeignKey("CreatedByProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_provider_working_hours_created_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "DeletedByProvider")
+                        .WithMany("ProviderWorkingHoursDeletedByProviders")
+                        .HasForeignKey("DeletedByProviderId")
+                        .HasConstraintName("FK_provider_working_hours_deleted_by_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
+                        .WithMany("ProviderWorkingHours")
+                        .HasForeignKey("ProviderId")
+                        .IsRequired()
+                        .HasConstraintName("FK_provider_working_hours_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
+                        .WithMany("ProviderWorkingHoursUpdatedByProviders")
+                        .HasForeignKey("UpdatedByProviderId")
+                        .HasConstraintName("FK_provider_working_hours_updated_by_provider");
+
+                    b.Navigation("CreatedByProvider");
+
+                    b.Navigation("DeletedByProvider");
+
+                    b.Navigation("Provider");
+
+                    b.Navigation("UpdatedByProvider");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Recall", b =>
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Appointment", "Appointment")
@@ -2653,6 +2774,14 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("ProviderDeletedByProviders");
 
                     b.Navigation("ProviderUpdatedByProviders");
+
+                    b.Navigation("ProviderWorkingHours");
+
+                    b.Navigation("ProviderWorkingHoursCreatedByProviders");
+
+                    b.Navigation("ProviderWorkingHoursDeletedByProviders");
+
+                    b.Navigation("ProviderWorkingHoursUpdatedByProviders");
 
                     b.Navigation("RecallCreatedByProviders");
 
