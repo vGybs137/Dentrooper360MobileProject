@@ -13,23 +13,25 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         long? lastPulledAt = GetLastPulledAt(context);
-        if (lastPulledAt is null or <= 0)
-        {
-            await next();
-            return;
-        }
-
         ClaimsPrincipal user = context.HttpContext.User;
-        if (user.Identity?.IsAuthenticated != true)
+        bool isAuthenticated = user.Identity?.IsAuthenticated == true;
+
+        if (!isAuthenticated)
         {
+            if (lastPulledAt is null or <= 0)
+            {
+                await next();
+                return;
+            }
+
             context.Result = new UnauthorizedResult();
             return;
         }
 
         string? bodyCustomerId = GetCustomerId(context);
         string? claimCustomerId = user.FindFirst(AuthClaimTypes.CustomerId)?.Value;
-        if (!string.IsNullOrWhiteSpace(bodyCustomerId) &&
-            !string.IsNullOrWhiteSpace(claimCustomerId) &&
+        if (string.IsNullOrWhiteSpace(bodyCustomerId) ||
+            string.IsNullOrWhiteSpace(claimCustomerId) ||
             !CustomerIdsMatch(bodyCustomerId, claimCustomerId))
         {
             context.Result = new ForbidResult();

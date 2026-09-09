@@ -185,6 +185,7 @@ public sealed class AuthServiceTests
         string? currencySymbol = null) =>
         new(
             new FakeAuthProviderRepository(provider),
+            new FakeProviderClinicMembershipRepository(provider),
             new FakeCustomerDefaultCurrencyRepository(currencySymbol),
             _hasher,
             new FakeJwtTokenService(),
@@ -197,6 +198,48 @@ public sealed class AuthServiceTests
             Guid customerId,
             CancellationToken cancellationToken) =>
             Task.FromResult(currencySymbol);
+    }
+
+    private sealed class FakeProviderClinicMembershipRepository(AuthProviderRecord provider)
+        : IProviderClinicMembershipRepository
+    {
+        public Task<IReadOnlyList<ProviderClinicMembershipRecord>> ListForProviderAsync(
+            Guid customerId,
+            string providerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ProviderClinicMembershipRecord>>(
+            [
+                new ProviderClinicMembershipRecord
+                {
+                    Id = Guid.Empty,
+                    AccountId = Guid.Empty,
+                    CustomerId = provider.CustomerId,
+                    ProviderId = provider.Id,
+                    ClinicDisplayName = null,
+                    SyncScope = provider.SyncScope,
+                    ScopeVersion = provider.ScopeVersion,
+                    IsActive = true
+                }
+            ]);
+
+        public Task<ProviderClinicMembershipRecord?> GetForProviderAsync(
+            Guid customerId,
+            string providerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<ProviderClinicMembershipRecord?>(
+                customerId == provider.CustomerId && providerId == provider.Id
+                    ? new ProviderClinicMembershipRecord
+                    {
+                        Id = Guid.Empty,
+                        AccountId = Guid.Empty,
+                        CustomerId = provider.CustomerId,
+                        ProviderId = provider.Id,
+                        ClinicDisplayName = null,
+                        SyncScope = provider.SyncScope,
+                        ScopeVersion = provider.ScopeVersion,
+                        IsActive = true
+                    }
+                    : null);
     }
 
     private sealed class FakeAuthProviderRepository(AuthProviderRecord provider) : IAuthProviderRepository

@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Helpers;
 using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Validation;
@@ -11,12 +12,14 @@ namespace Clinic.Application.Auth.Services;
 
 public sealed class AuthService(
     IAuthProviderRepository providers,
+    IProviderClinicMembershipRepository memberships,
     ICustomerDefaultCurrencyRepository customerDefaultCurrencies,
     IPasswordHasher passwordHasher,
     IJwtTokenService jwtTokens,
     IRefreshTokenService refreshTokens) : IAuthService
 {
     private readonly IAuthProviderRepository _providers = providers;
+    private readonly IProviderClinicMembershipRepository _memberships = memberships;
     private readonly ICustomerDefaultCurrencyRepository _customerDefaultCurrencies = customerDefaultCurrencies;
     private readonly IPasswordHasher _passwordHasher = passwordHasher;
     private readonly IJwtTokenService _jwtTokens = jwtTokens;
@@ -114,11 +117,7 @@ public sealed class AuthService(
         ClaimsPrincipal principal,
         CancellationToken cancellationToken)
     {
-        string? providerId = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
-            ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        string? customerIdValue = principal.FindFirst(AuthClaimTypes.CustomerId)?.Value;
-
-        if (string.IsNullOrWhiteSpace(providerId) || !GuidValidator.BeValidNonEmptyGuid(customerIdValue))
+        if (!TryResolveIdentity(principal, out Guid customerId, out string providerId))
         {
             return Fail<AuthUserResponse>(
                 AuthErrorCodes.ProviderNotFound,
@@ -127,7 +126,7 @@ public sealed class AuthService(
         }
 
         AuthProviderRecord? provider = await _providers.GetByIdAsync(
-            Guid.Parse(customerIdValue!),
+            customerId,
             providerId,
             cancellationToken);
 
@@ -140,6 +139,154 @@ public sealed class AuthService(
         }
 
         return ServiceResponse.Success(await MapUserAsync(provider, cancellationToken), 200);
+    }
+
+    public async Task<ServiceResponse<ClinicsResponse>> ListClinicsAsync(
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        if (!TryResolveIdentity(principal, out Guid customerId, out string providerId))
+        {
+            return Fail<ClinicsResponse>(
+                AuthErrorCodes.ProviderNotFound,
+                "The current provider could not be resolved.",
+                401);
+        }
+
+        AuthProviderRecord? provider = await _providers.GetByIdAsync(
+            customerId,
+            providerId,
+            cancellationToken);
+
+        if (provider is null)
+        {
+            return Fail<ClinicsResponse>(
+                AuthErrorCodes.ProviderNotFound,
+                "The current provider could not be found.",
+                404);
+        }
+
+        IReadOnlyList<ProviderClinicMembershipRecord> memberships =
+            await _memberships.ListForProviderAsync(customerId, providerId, cancellationToken);
+
+        return ServiceResponse.Success(
+            new ClinicsResponse
+            {
+                ActiveCustomerId = customerId.ToString(),
+                Clinics = memberships.Select(MapMembership).ToList()
+            },
+            200);
+    }
+
+    public async Task<ServiceResponse<SwitchClinicResponse>> SwitchClinicAsync(
+        ClaimsPrincipal principal,
+        SwitchClinicRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryResolveIdentity(principal, out Guid activeCustomerId, out string activeProviderId))
+        {
+            return Fail<SwitchClinicResponse>(
+                AuthErrorCodes.ProviderNotFound,
+                "The current provider could not be resolved.",
+                401);
+        }
+
+        if (!GuidValidator.BeValidNonEmptyGuid(request.CustomerId))
+        {
+            return Fail<SwitchClinicResponse>(
+                AuthErrorCodes.ClinicSwitchForbidden,
+                "customer_id must be a valid non-empty GUID.",
+                422);
+        }
+
+        Guid targetCustomerId = Guid.Parse(request.CustomerId!);
+        if (targetCustomerId == activeCustomerId)
+        {
+            AuthProviderRecord? sameProvider = await _providers.GetByIdAsync(
+                activeCustomerId,
+                activeProviderId,
+                cancellationToken);
+
+            if (sameProvider is null)
+            {
+                return Fail<SwitchClinicResponse>(
+                    AuthErrorCodes.ProviderNotFound,
+                    "The current provider could not be found.",
+                    404);
+            }
+
+            DateTimeOffset sameNow = DateTimeOffset.UtcNow;
+            SwitchClinicResponse sameSession = await CreateSwitchResponseAsync(
+                sameProvider,
+                sameNow,
+                request.RefreshToken,
+                cancellationToken);
+            return ServiceResponse.Success(sameSession, 200);
+        }
+
+        IReadOnlyList<ProviderClinicMembershipRecord> memberships =
+            await _memberships.ListForProviderAsync(activeCustomerId, activeProviderId, cancellationToken);
+
+        ProviderClinicMembershipRecord? targetMembership = memberships
+            .FirstOrDefault(item => item.CustomerId == targetCustomerId);
+
+        if (targetMembership is null)
+        {
+            return Fail<SwitchClinicResponse>(
+                AuthErrorCodes.ClinicSwitchForbidden,
+                "The provider is not a member of the requested clinic.",
+                403);
+        }
+
+        AuthProviderRecord? targetProvider = await _providers.GetByIdAsync(
+            targetMembership.CustomerId,
+            targetMembership.ProviderId,
+            cancellationToken);
+
+        if (targetProvider is null)
+        {
+            return Fail<SwitchClinicResponse>(
+                AuthErrorCodes.ClinicMembershipNotFound,
+                "The target clinic provider could not be found.",
+                404);
+        }
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        if (IsCurrentlyLocked(targetProvider, now))
+            return AccountLocked<SwitchClinicResponse>();
+
+        SwitchClinicResponse session = await CreateSwitchResponseAsync(
+            targetProvider,
+            now,
+            request.RefreshToken,
+            cancellationToken);
+
+        return ServiceResponse.Success(session, 200);
+    }
+
+    private async Task<SwitchClinicResponse> CreateSwitchResponseAsync(
+        AuthProviderRecord provider,
+        DateTimeOffset now,
+        string? previousRefreshToken,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(previousRefreshToken))
+            await _refreshTokens.RevokeAsync(previousRefreshToken, now, cancellationToken);
+
+        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(provider, now);
+        IssuedRefreshToken refreshToken = await _refreshTokens.IssueAsync(
+            provider.Id,
+            provider.CustomerId,
+            now,
+            cancellationToken);
+
+        return new SwitchClinicResponse
+        {
+            AccessToken = accessToken.Token,
+            RefreshToken = refreshToken.RawToken,
+            ExpiresAt = accessToken.ExpiresAt,
+            User = await MapUserAsync(provider, cancellationToken)
+        };
     }
 
     private async Task<LoginResponse> CreateLoginResponseAsync(
@@ -172,6 +319,33 @@ public sealed class AuthService(
             cancellationToken);
 
         return AuthUserMapper.Map(provider, currencySymbol);
+    }
+
+    private static ClinicMembershipResponse MapMembership(ProviderClinicMembershipRecord membership) =>
+        new()
+        {
+            CustomerId = membership.CustomerId.ToString(),
+            ProviderId = membership.ProviderId,
+            ClinicDisplayName = membership.ClinicDisplayName,
+            SyncScope = MobileSyncScopeMapper.ToContract(membership.SyncScope),
+            ScopeVersion = membership.ScopeVersion,
+            IsActive = membership.IsActive
+        };
+
+    private static bool TryResolveIdentity(
+        ClaimsPrincipal principal,
+        out Guid customerId,
+        out string providerId)
+    {
+        customerId = Guid.Empty;
+        providerId = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+            ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? string.Empty;
+
+        string? customerIdValue = principal.FindFirst(AuthClaimTypes.CustomerId)?.Value;
+        return !string.IsNullOrWhiteSpace(providerId) &&
+               GuidValidator.BeValidNonEmptyGuid(customerIdValue) &&
+               Guid.TryParse(customerIdValue, out customerId);
     }
 
     private static bool IsCurrentlyLocked(AuthProviderRecord provider, DateTimeOffset now) =>

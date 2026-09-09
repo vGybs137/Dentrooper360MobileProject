@@ -1411,6 +1411,91 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderClinicMembership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("ClinicDisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("clinic_display_name");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("created_by_provider_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<string>("DeletedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("deleted_by_provider_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("provider_id");
+
+                    b.Property<int>("ScopeVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("scope_version");
+
+                    b.Property<byte>("SyncScope")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("sync_scope");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedByProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("updated_by_provider_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderId");
+
+                    b.HasIndex(new[] { "AccountId" }, "IX_provider_clinic_memberships_account_id");
+
+                    b.HasIndex(new[] { "CustomerId", "ProviderId" }, "UX_provider_clinic_memberships_customer_provider")
+                        .IsUnique()
+                        .HasFilter("([deleted_at] IS NULL)");
+
+                    b.ToTable("provider_clinic_memberships", (string)null);
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderRefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2427,6 +2512,18 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("Person");
 
                     b.Navigation("UpdatedByProvider");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderClinicMembership", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_provider_clinic_memberships_provider");
+
+                    b.Navigation("Provider");
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderRefreshToken", b =>

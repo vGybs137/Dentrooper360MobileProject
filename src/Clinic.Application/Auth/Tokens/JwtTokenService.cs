@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Helpers;
 using Clinic.Application.Auth.Options;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -26,7 +27,9 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(JwtRegisteredClaimNames.Sub, provider.Id),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(AuthClaimTypes.CustomerId, provider.CustomerId.ToString()),
-            new(AuthClaimTypes.PersonId, provider.PersonId.ToString())
+            new(AuthClaimTypes.PersonId, provider.PersonId.ToString()),
+            new(AuthClaimTypes.SyncScope, MobileSyncScopeMapper.ToContract(provider.SyncScope)),
+            new(AuthClaimTypes.ScopeVersion, provider.ScopeVersion.ToString())
         ];
 
         JwtSecurityToken token = new(

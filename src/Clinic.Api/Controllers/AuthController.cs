@@ -16,7 +16,8 @@ public class AuthController(
     IValidator<LoginRequest> loginValidator,
     IValidator<RefreshRequest> refreshValidator,
     IValidator<LogoutRequest> logoutValidator,
-    IValidator<PairRequest> pairValidator) : ControllerBase
+    IValidator<PairRequest> pairValidator,
+    IValidator<SwitchClinicRequest> switchClinicValidator) : ControllerBase
 {
     private readonly IAuthService _authService = authService;
     private readonly IDevicePairingService _pairingService = pairingService;
@@ -24,6 +25,7 @@ public class AuthController(
     private readonly IValidator<RefreshRequest> _refreshValidator = refreshValidator;
     private readonly IValidator<LogoutRequest> _logoutValidator = logoutValidator;
     private readonly IValidator<PairRequest> _pairValidator = pairValidator;
+    private readonly IValidator<SwitchClinicRequest> _switchClinicValidator = switchClinicValidator;
 
     [AllowAnonymous]
     [HttpPost("login")]
@@ -83,6 +85,27 @@ public class AuthController(
     {
         ServiceResponse<AuthUserResponse> response = await _authService.GetCurrentUserAsync(User, cancellationToken);
         return ToActionResult(response);
+    }
+
+    [Authorize]
+    [HttpGet("clinics")]
+    public async Task<ActionResult<ApiResponse<ClinicsResponse>>> Clinics(CancellationToken cancellationToken)
+    {
+        ServiceResponse<ClinicsResponse> response = await _authService.ListClinicsAsync(User, cancellationToken);
+        return ToActionResult(response);
+    }
+
+    [Authorize]
+    [HttpPost("switch-clinic")]
+    public Task<ActionResult<ApiResponse<SwitchClinicResponse>>> SwitchClinic(
+        [FromBody] SwitchClinicRequest request,
+        CancellationToken cancellationToken)
+    {
+        return ExecuteAsync(
+            request,
+            _switchClinicValidator,
+            (payload, token) => _authService.SwitchClinicAsync(User, payload, token),
+            cancellationToken);
     }
 
     private async Task<ActionResult<ApiResponse<TResponse>>> ExecuteAsync<TRequest, TResponse>(

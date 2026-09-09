@@ -15,4 +15,13 @@ public interface IAuthService
     Task<ServiceResponse<AuthUserResponse>> GetCurrentUserAsync(
         ClaimsPrincipal principal,
         CancellationToken cancellationToken);
+
+    Task<ServiceResponse<ClinicsResponse>> ListClinicsAsync(
+        ClaimsPrincipal principal,
+        CancellationToken cancellationToken);
+
+    Task<ServiceResponse<SwitchClinicResponse>> SwitchClinicAsync(
+        ClaimsPrincipal principal,
+        SwitchClinicRequest request,
+        CancellationToken cancellationToken);
 }

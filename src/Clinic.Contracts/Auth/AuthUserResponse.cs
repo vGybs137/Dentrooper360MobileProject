@@ -7,6 +7,9 @@ public sealed class AuthUserResponse
     [JsonPropertyName("id")]
     public required string Id { get; init; }
 
+    [JsonPropertyName("customer_id")]
+    public required string CustomerId { get; init; }
+
     [JsonPropertyName("full_name")]
     public required string FullName { get; init; }
 
@@ -18,4 +21,11 @@ public sealed class AuthUserResponse
 
     [JsonPropertyName("color")]
     public int? Color { get; init; }
+
+    /// <summary>One of <see cref="MobileSyncScopeCodes"/>.</summary>
+    [JsonPropertyName("sync_scope")]
+    public required string SyncScope { get; init; }
+
+    [JsonPropertyName("scope_version")]
+    public required int ScopeVersion { get; init; }
 }

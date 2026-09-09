@@ -1,6 +1,10 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Helpers;
 using Clinic.Contracts.Common;
+using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Helpers;
-using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Helpers;
@@ -17,24 +21,34 @@ namespace Clinic.Sync.Common.Services;
 public sealed class MobileSyncService(
     IMobilePullSyncOrchestrator mobilePullOrchestrator,
     IMobilePushSyncOrchestrator mobilePushOrchestrator,
-    ICorePushSyncUnitOfWork unitOfWork) : IMobileSyncService
+    ICorePushSyncUnitOfWork unitOfWork,
+    IProviderClinicMembershipRepository memberships) : IMobileSyncService
 {
     private readonly IMobilePullSyncOrchestrator _mobilePullOrchestrator = mobilePullOrchestrator;
     private readonly IMobilePushSyncOrchestrator _mobilePushOrchestrator = mobilePushOrchestrator;
     private readonly ICorePushSyncUnitOfWork _unitOfWork = unitOfWork;
+    private readonly IProviderClinicMembershipRepository _memberships = memberships;
 
     public async Task<ServiceResponse<MobilePullResponsePayload>> PullAsync(
         MobilePullRequestPayload request,
         IEnumerable<ValidationFailure> validationWarnings,
+        ClaimsPrincipal? principal,
         CancellationToken cancellationToken)
     {
         var customerId = Guid.Parse(request.CustomerId!);
+        (MobileSyncScope syncScope, int scopeVersion) = await ResolveScopeAsync(
+            customerId,
+            principal,
+            cancellationToken);
+
         var context = new MobilePullSyncContext
         {
             CustomerId = customerId,
             LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt),
             SchemaVersion = request.SchemaVersion,
-            Migration = MobilePullMigrationResolver.Resolve(request.Migration, request.SchemaVersion)
+            Migration = MobilePullMigrationResolver.Resolve(request.Migration, request.SchemaVersion),
+            SyncScope = syncScope,
+            ScopeVersion = scopeVersion
         };
 
         try
@@ -50,7 +64,9 @@ public sealed class MobileSyncService(
             var response = new MobilePullResponsePayload
             {
                 Timestamp = TimeHelper.ToUnixMilliseconds(context.SnapshotTimestamp),
-                Changes = context.Changes
+                Changes = context.Changes,
+                AppliedSyncScope = MobileSyncScopeMapper.ToContract(context.SyncScope),
+                ScopeVersion = context.ScopeVersion
             };
 
             return ServiceResponse.Success(response, 200);
@@ -113,5 +129,27 @@ public sealed class MobileSyncService(
                 [new ResponseError { Code = "MOBILE_SYNC_PUSH_FAILED", Message = exception.Message }],
                 500);
         }
+    }
+
+    private async Task<(MobileSyncScope Scope, int Version)> ResolveScopeAsync(
+        Guid customerId,
+        ClaimsPrincipal? principal,
+        CancellationToken cancellationToken)
+    {
+        string? providerId = principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+            ?? principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrWhiteSpace(providerId))
+            return (MobileSyncScope.FullClinic, 1);
+
+        ProviderClinicMembershipRecord? membership = await _memberships.GetForProviderAsync(
+            customerId,
+            providerId,
+            cancellationToken);
+
+        if (membership is null)
+            return (MobileSyncScope.FullClinic, 1);
+
+        return (membership.SyncScope, membership.ScopeVersion > 0 ? membership.ScopeVersion : 1);
     }
 }

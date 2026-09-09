@@ -61,6 +61,47 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
     }
 
     [Fact]
+    public async Task MobilePull_FirstSyncWithMismatchedJwt_Returns403()
+    {
+        Guid bodyCustomerId = Guid.NewGuid();
+        Guid claimCustomerId = Guid.NewGuid();
+        var json = $$"""
+            {
+              "customer_id": "{{bodyCustomerId}}"
+            }
+            """;
+
+        var (response, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/pull",
+            json,
+            bearerToken: TestJwt.Create(claimCustomerId.ToString()));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MobilePull_SubsequentSyncWithMismatchedJwt_Returns403()
+    {
+        Guid bodyCustomerId = Guid.NewGuid();
+        Guid claimCustomerId = Guid.NewGuid();
+        var json = $$"""
+            {
+              "customer_id": "{{bodyCustomerId}}",
+              "last_pulled_at": 1710000000000
+            }
+            """;
+
+        var (response, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/pull",
+            json,
+            bearerToken: TestJwt.Create(claimCustomerId.ToString()));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CorePush_WithoutApiKey_Returns401()
     {
         var json = CorePushHttp.PushRequest(

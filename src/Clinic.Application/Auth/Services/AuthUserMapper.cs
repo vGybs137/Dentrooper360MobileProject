@@ -10,9 +10,12 @@ internal static class AuthUserMapper
         new()
         {
             Id = provider.Id,
+            CustomerId = provider.CustomerId.ToString(),
             FullName = PersonFullNameComposer.Compose(provider.FirstName, provider.FatherName, provider.LastName),
             Email = provider.EmailAddress,
             CurrencySymbol = currencySymbol,
-            Color = provider.Color
+            Color = provider.Color,
+            SyncScope = MobileSyncScopeMapper.ToContract(provider.SyncScope),
+            ScopeVersion = provider.ScopeVersion
         };
 }

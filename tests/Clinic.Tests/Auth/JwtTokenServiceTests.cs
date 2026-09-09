@@ -37,6 +37,8 @@ public sealed class JwtTokenServiceTests
         Assert.Equal(provider.Id, jwt.Subject);
         Assert.Equal(provider.CustomerId.ToString(), jwt.Claims.Single(claim => claim.Type == AuthClaimTypes.CustomerId).Value);
         Assert.Equal(provider.PersonId.ToString(), jwt.Claims.Single(claim => claim.Type == AuthClaimTypes.PersonId).Value);
+        Assert.Equal("full_clinic", jwt.Claims.Single(claim => claim.Type == AuthClaimTypes.SyncScope).Value);
+        Assert.Equal("1", jwt.Claims.Single(claim => claim.Type == AuthClaimTypes.ScopeVersion).Value);
         Assert.False(string.IsNullOrWhiteSpace(jwt.Id));
     }
 

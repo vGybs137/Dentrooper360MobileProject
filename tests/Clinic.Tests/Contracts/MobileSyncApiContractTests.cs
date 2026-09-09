@@ -44,6 +44,8 @@ public sealed class MobileSyncApiContractTests : IClassFixture<CorePushWebApplic
         Assert.Equal(JsonValueKind.Object, data.GetProperty("changes").ValueKind);
         Assert.Empty(data.GetProperty("changes").EnumerateObject());
         Assert.True(data.GetProperty("timestamp").GetInt64() > 0);
+        Assert.Equal("full_clinic", data.GetProperty("appliedSyncScope").GetString());
+        Assert.Equal(1, data.GetProperty("scopeVersion").GetInt32());
         Assert.False(data.TryGetProperty("customerId", out _));
         Assert.False(data.TryGetProperty("createdCount", out _));
     }

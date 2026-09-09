@@ -1,5 +1,6 @@
 using Clinic.Application.Auth;
 using Clinic.Application.Auth.Abstractions;
+using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +23,7 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
                 item => item.Username.ToLower() == normalizedUsername,
                 cancellationToken);
 
-        return provider is null ? null : Map(provider);
+        return provider is null ? null : await MapAsync(provider, cancellationToken);
     }
 
     public async Task<AuthProviderRecord?> GetByIdAsync(
@@ -33,7 +34,7 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
         Provider? provider = await QueryLiveProviders(customerId)
             .FirstOrDefaultAsync(item => item.Id == providerId, cancellationToken);
 
-        return provider is null ? null : Map(provider);
+        return provider is null ? null : await MapAsync(provider, cancellationToken);
     }
 
     public async Task UpdateLoginSuccessAsync(
@@ -92,8 +93,19 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
                 provider.CustomerId == customerId &&
                 provider.DeletedAt == null);
 
-    private static AuthProviderRecord Map(Provider provider) =>
-        new()
+    private async Task<AuthProviderRecord> MapAsync(Provider provider, CancellationToken cancellationToken)
+    {
+        ProviderClinicMembership? membership = await _db.ProviderClinicMemberships
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                item =>
+                    item.CustomerId == provider.CustomerId &&
+                    item.ProviderId == provider.Id &&
+                    item.DeletedAt == null &&
+                    item.IsActive,
+                cancellationToken);
+
+        return new AuthProviderRecord
         {
             Id = provider.Id,
             CustomerId = provider.CustomerId,
@@ -108,6 +120,9 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
             FirstName = provider.Person.FirstName,
             FatherName = provider.Person.FatherName,
             LastName = provider.Person.LastName,
-            EmailAddress = provider.Person.EmailAddress
+            EmailAddress = provider.Person.EmailAddress,
+            SyncScope = membership?.SyncScope ?? MobileSyncScope.FullClinic,
+            ScopeVersion = membership?.ScopeVersion > 0 ? membership.ScopeVersion : 1
         };
+    }
 }

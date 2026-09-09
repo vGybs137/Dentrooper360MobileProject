@@ -85,7 +85,7 @@ public class SyncController(
         return await ExecuteAsync(
             request,
             _mobilePullValidator,
-            (payload, warnings, token) => _mobileSyncService.PullAsync(payload, warnings, token),
+            (payload, warnings, token) => _mobileSyncService.PullAsync(payload, warnings, User, token),
             cancellationToken);
     }
 

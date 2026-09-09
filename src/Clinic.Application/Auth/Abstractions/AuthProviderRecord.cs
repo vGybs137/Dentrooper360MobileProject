@@ -29,4 +29,9 @@ public sealed class AuthProviderRecord
     public string? LastName { get; init; }
 
     public string? EmailAddress { get; init; }
+
+    public Clinic.Domain.Enums.MobileSyncScope SyncScope { get; init; } =
+        Clinic.Domain.Enums.MobileSyncScope.FullClinic;
+
+    public int ScopeVersion { get; init; } = 1;
 }

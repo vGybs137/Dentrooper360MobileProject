@@ -1,4 +1,5 @@
 using Clinic.Sync.Common.Records;
+using Clinic.Domain.Enums;
 
 namespace Clinic.Sync.Mobile.Pull.Context;
 
@@ -13,6 +14,10 @@ public sealed class MobilePullSyncContext
     public int? SchemaVersion { get; set; }
 
     public MobilePullMigrationState Migration { get; set; } = MobilePullMigrationState.Empty;
+
+    public MobileSyncScope SyncScope { get; set; } = MobileSyncScope.FullClinic;
+
+    public int ScopeVersion { get; set; } = 1;
 
     public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
 }
