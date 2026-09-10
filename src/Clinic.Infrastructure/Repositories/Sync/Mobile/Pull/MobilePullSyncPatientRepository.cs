@@ -19,15 +19,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Patient> rows = await _db.Patients
-            .AsNoTracking()
-            .Include(patient => patient.Currency)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.Gender)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.BloodType)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.Title)
+        List<Patient> rows = await QueryPatients()
             .Where(patient =>
                 patient.CustomerId == context.CustomerId &&
                 (patient.LastModifiedAt > context.LastPulledSince ||
@@ -65,15 +57,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Patient> rows = await _db.Patients
-            .AsNoTracking()
-            .Include(patient => patient.Currency)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.Gender)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.BloodType)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.Title)
+        List<Patient> rows = await QueryPatients()
             .Where(patient => patient.CustomerId == context.CustomerId)
             .ToListAsync(cancellationToken);
 
@@ -88,15 +72,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         if (columns.Count == 0)
             return [];
 
-        List<Patient> rows = await _db.Patients
-            .AsNoTracking()
-            .Include(patient => patient.Currency)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.Gender)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.BloodType)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.Title)
+        List<Patient> rows = await QueryPatients()
             .Where(patient =>
                 patient.CustomerId == context.CustomerId &&
                 patient.DeletedAt == null &&
@@ -118,6 +94,17 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
         return changes;
     }
+
+    private IQueryable<Patient> QueryPatients() =>
+        _db.Patients
+            .AsNoTracking()
+            .Include(patient => patient.Currency)
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.Gender)
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.BloodType)
+            .Include(patient => patient.Person)
+                .ThenInclude(person => person.Title);
 
     private static List<MobilePullTableChange<MobilePullPatientRecord>> BuildFullSyncChanges(
         IReadOnlyList<Patient> rows)

@@ -1,9 +1,9 @@
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
-using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Records;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +33,18 @@ public sealed class MobilePullSyncAppointmentRepository(ClinicDbContext db)
 
         foreach (Appointment appointment in rows)
         {
+            if (MobilePullProviderPanelRules.ShouldEmitScopeExitDelete(context, appointment.ProviderId))
+            {
+                changes.Add(new MobilePullTableChange<MobilePullAppointmentRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    appointment.Id.ToString()));
+                continue;
+            }
+
+            if (!MobilePullProviderPanelRules.BelongsToProvider(context, appointment.ProviderId))
+                continue;
+
             SyncEntityOperation operation = MobilePullChangeClassifier.Classify(appointment, context.LastPulledSince);
 
             if (operation == SyncEntityOperation.Deleted)
@@ -57,11 +69,14 @@ public sealed class MobilePullSyncAppointmentRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Appointment> rows = await _db.Appointments
+        IQueryable<Appointment> query = _db.Appointments
             .AsNoTracking()
-            .Where(appointment => appointment.CustomerId == context.CustomerId)
-            .ToListAsync(cancellationToken);
+            .Where(appointment => appointment.CustomerId == context.CustomerId);
 
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(appointment => appointment.ProviderId == context.ProviderId);
+
+        List<Appointment> rows = await query.ToListAsync(cancellationToken);
         return BuildFullSyncChanges(rows);
     }
 
@@ -73,13 +88,16 @@ public sealed class MobilePullSyncAppointmentRepository(ClinicDbContext db)
         if (columns.Count == 0)
             return [];
 
-        List<Appointment> rows = await _db.Appointments
+        IQueryable<Appointment> query = _db.Appointments
             .AsNoTracking()
             .Where(appointment =>
                 appointment.CustomerId == context.CustomerId &&
-                appointment.DeletedAt == null)
-            .ToListAsync(cancellationToken);
+                appointment.DeletedAt == null);
 
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(appointment => appointment.ProviderId == context.ProviderId);
+
+        List<Appointment> rows = await query.ToListAsync(cancellationToken);
         List<MobilePullTableChange<MobilePullAppointmentRecord>> changes = [];
 
         foreach (Appointment appointment in rows)

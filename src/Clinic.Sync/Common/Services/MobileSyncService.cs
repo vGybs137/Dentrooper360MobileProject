@@ -36,7 +36,7 @@ public sealed class MobileSyncService(
         CancellationToken cancellationToken)
     {
         var customerId = Guid.Parse(request.CustomerId!);
-        (MobileSyncScope syncScope, int scopeVersion) = await ResolveScopeAsync(
+        (MobileSyncScope syncScope, int scopeVersion, string? providerId) = await ResolveScopeAsync(
             customerId,
             principal,
             cancellationToken);
@@ -48,7 +48,8 @@ public sealed class MobileSyncService(
             SchemaVersion = request.SchemaVersion,
             Migration = MobilePullMigrationResolver.Resolve(request.Migration, request.SchemaVersion),
             SyncScope = syncScope,
-            ScopeVersion = scopeVersion
+            ScopeVersion = scopeVersion,
+            ProviderId = providerId
         };
 
         try
@@ -131,7 +132,7 @@ public sealed class MobileSyncService(
         }
     }
 
-    private async Task<(MobileSyncScope Scope, int Version)> ResolveScopeAsync(
+    private async Task<(MobileSyncScope Scope, int Version, string? ProviderId)> ResolveScopeAsync(
         Guid customerId,
         ClaimsPrincipal? principal,
         CancellationToken cancellationToken)
@@ -140,7 +141,7 @@ public sealed class MobileSyncService(
             ?? principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
         if (string.IsNullOrWhiteSpace(providerId))
-            return (MobileSyncScope.FullClinic, 1);
+            return (MobileSyncScope.FullClinic, 1, null);
 
         ProviderClinicMembershipRecord? membership = await _memberships.GetForProviderAsync(
             customerId,
@@ -148,8 +149,11 @@ public sealed class MobileSyncService(
             cancellationToken);
 
         if (membership is null)
-            return (MobileSyncScope.FullClinic, 1);
+            return (MobileSyncScope.FullClinic, 1, providerId);
 
-        return (membership.SyncScope, membership.ScopeVersion > 0 ? membership.ScopeVersion : 1);
+        return (
+            membership.SyncScope,
+            membership.ScopeVersion > 0 ? membership.ScopeVersion : 1,
+            providerId);
     }
 }

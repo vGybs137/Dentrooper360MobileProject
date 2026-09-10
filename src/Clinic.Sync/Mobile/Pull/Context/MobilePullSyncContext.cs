@@ -19,5 +19,10 @@ public sealed class MobilePullSyncContext
 
     public int ScopeVersion { get; set; } = 1;
 
+    /// <summary>
+    /// Authenticated provider id (JWT sub). Required for ProviderPanel filtering.
+    /// </summary>
+    public string? ProviderId { get; set; }
+
     public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
 }

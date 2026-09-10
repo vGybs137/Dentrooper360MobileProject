@@ -33,6 +33,18 @@ public sealed class MobilePullSyncRecallRepository(ClinicDbContext db)
 
         foreach (Recall recall in rows)
         {
+            if (MobilePullProviderPanelRules.ShouldEmitScopeExitDelete(context, recall.ProviderId))
+            {
+                changes.Add(new MobilePullTableChange<MobilePullRecallRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    recall.Id));
+                continue;
+            }
+
+            if (!MobilePullProviderPanelRules.BelongsToProvider(context, recall.ProviderId))
+                continue;
+
             SyncEntityOperation operation = MobilePullChangeClassifier.Classify(recall, context.LastPulledSince);
 
             if (operation == SyncEntityOperation.Deleted)
@@ -57,11 +69,14 @@ public sealed class MobilePullSyncRecallRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Recall> rows = await _db.Recalls
+        IQueryable<Recall> query = _db.Recalls
             .AsNoTracking()
-            .Where(recall => recall.CustomerId == context.CustomerId)
-            .ToListAsync(cancellationToken);
+            .Where(recall => recall.CustomerId == context.CustomerId);
 
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(recall => recall.ProviderId == context.ProviderId);
+
+        List<Recall> rows = await query.ToListAsync(cancellationToken);
         return BuildFullSyncChanges(rows);
     }
 
@@ -73,12 +88,16 @@ public sealed class MobilePullSyncRecallRepository(ClinicDbContext db)
         if (columns.Count == 0)
             return [];
 
-        List<Recall> rows = await _db.Recalls
+        IQueryable<Recall> query = _db.Recalls
             .AsNoTracking()
             .Where(recall =>
                 recall.CustomerId == context.CustomerId &&
-                recall.DeletedAt == null)
-            .ToListAsync(cancellationToken);
+                recall.DeletedAt == null);
+
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(recall => recall.ProviderId == context.ProviderId);
+
+        List<Recall> rows = await query.ToListAsync(cancellationToken);
 
         List<MobilePullTableChange<MobilePullRecallRecord>> changes = [];
 

@@ -35,6 +35,18 @@ public sealed class MobilePullSyncServiceRepository(ClinicDbContext db)
 
         foreach (Service service in rows)
         {
+            if (MobilePullProviderPanelRules.ShouldEmitScopeExitDelete(context, service.ProviderId))
+            {
+                changes.Add(new MobilePullTableChange<MobilePullServiceRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    service.Id));
+                continue;
+            }
+
+            if (!MobilePullProviderPanelRules.BelongsToProvider(context, service.ProviderId))
+                continue;
+
             SyncEntityOperation operation = MobilePullChangeClassifier.Classify(service, context.LastPulledSince);
 
             if (operation == SyncEntityOperation.Deleted)
@@ -59,12 +71,15 @@ public sealed class MobilePullSyncServiceRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Service> rows = await _db.Services
+        IQueryable<Service> query = _db.Services
             .AsNoTracking()
             .Include(service => service.Status)
-            .Where(service => service.CustomerId == context.CustomerId)
-            .ToListAsync(cancellationToken);
+            .Where(service => service.CustomerId == context.CustomerId);
 
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(service => service.ProviderId == context.ProviderId);
+
+        List<Service> rows = await query.ToListAsync(cancellationToken);
         return BuildFullSyncChanges(rows);
     }
 
@@ -76,13 +91,17 @@ public sealed class MobilePullSyncServiceRepository(ClinicDbContext db)
         if (columns.Count == 0)
             return [];
 
-        List<Service> rows = await _db.Services
+        IQueryable<Service> query = _db.Services
             .AsNoTracking()
             .Include(service => service.Status)
             .Where(service =>
                 service.CustomerId == context.CustomerId &&
-                service.DeletedAt == null)
-            .ToListAsync(cancellationToken);
+                service.DeletedAt == null);
+
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(service => service.ProviderId == context.ProviderId);
+
+        List<Service> rows = await query.ToListAsync(cancellationToken);
 
         List<MobilePullTableChange<MobilePullServiceRecord>> changes = [];
 

@@ -36,6 +36,18 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
 
         foreach (Payment payment in rows)
         {
+            if (MobilePullProviderPanelRules.ShouldEmitScopeExitDelete(context, payment.ProviderId))
+            {
+                changes.Add(new MobilePullTableChange<MobilePullPaymentRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    payment.Id));
+                continue;
+            }
+
+            if (!MobilePullProviderPanelRules.BelongsToProvider(context, payment.ProviderId))
+                continue;
+
             SyncEntityOperation operation = MobilePullChangeClassifier.Classify(payment, context.LastPulledSince);
 
             if (operation == SyncEntityOperation.Deleted)
@@ -60,14 +72,17 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Payment> rows = await _db.Payments
+        IQueryable<Payment> query = _db.Payments
             .AsNoTracking()
             .Include(payment => payment.Type)
             .Include(payment => payment.Method)
             .Include(payment => payment.Currency)
-            .Where(payment => payment.CustomerId == context.CustomerId)
-            .ToListAsync(cancellationToken);
+            .Where(payment => payment.CustomerId == context.CustomerId);
 
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(payment => payment.ProviderId == context.ProviderId);
+
+        List<Payment> rows = await query.ToListAsync(cancellationToken);
         return BuildFullSyncChanges(rows);
     }
 
@@ -79,15 +94,19 @@ public sealed class MobilePullSyncPaymentRepository(ClinicDbContext db)
         if (columns.Count == 0)
             return [];
 
-        List<Payment> rows = await _db.Payments
+        IQueryable<Payment> query = _db.Payments
             .AsNoTracking()
             .Include(payment => payment.Type)
             .Include(payment => payment.Method)
             .Include(payment => payment.Currency)
             .Where(payment =>
                 payment.CustomerId == context.CustomerId &&
-                payment.DeletedAt == null)
-            .ToListAsync(cancellationToken);
+                payment.DeletedAt == null);
+
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(payment => payment.ProviderId == context.ProviderId);
+
+        List<Payment> rows = await query.ToListAsync(cancellationToken);
 
         List<MobilePullTableChange<MobilePullPaymentRecord>> changes = [];
 

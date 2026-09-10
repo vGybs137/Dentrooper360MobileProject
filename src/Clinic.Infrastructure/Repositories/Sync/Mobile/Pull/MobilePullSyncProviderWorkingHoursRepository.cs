@@ -33,6 +33,18 @@ public sealed class MobilePullSyncProviderWorkingHoursRepository(ClinicDbContext
 
         foreach (ProviderWorkingHours item in rows)
         {
+            if (MobilePullProviderPanelRules.ShouldEmitScopeExitDelete(context, item.ProviderId))
+            {
+                changes.Add(new MobilePullTableChange<MobilePullProviderWorkingHoursRecord>(
+                    SyncEntityOperation.Deleted,
+                    null,
+                    item.Id));
+                continue;
+            }
+
+            if (!MobilePullProviderPanelRules.BelongsToProvider(context, item.ProviderId))
+                continue;
+
             SyncEntityOperation operation = MobilePullChangeClassifier.Classify(item, context.LastPulledSince);
 
             if (operation == SyncEntityOperation.Deleted)
@@ -57,11 +69,14 @@ public sealed class MobilePullSyncProviderWorkingHoursRepository(ClinicDbContext
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<ProviderWorkingHours> rows = await _db.ProviderWorkingHours
+        IQueryable<ProviderWorkingHours> query = _db.ProviderWorkingHours
             .AsNoTracking()
-            .Where(item => item.CustomerId == context.CustomerId)
-            .ToListAsync(cancellationToken);
+            .Where(item => item.CustomerId == context.CustomerId);
 
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(item => item.ProviderId == context.ProviderId);
+
+        List<ProviderWorkingHours> rows = await query.ToListAsync(cancellationToken);
         return BuildFullSyncChanges(rows);
     }
 
@@ -73,12 +88,16 @@ public sealed class MobilePullSyncProviderWorkingHoursRepository(ClinicDbContext
         if (columns.Count == 0)
             return [];
 
-        List<ProviderWorkingHours> rows = await _db.ProviderWorkingHours
+        IQueryable<ProviderWorkingHours> query = _db.ProviderWorkingHours
             .AsNoTracking()
             .Where(item =>
                 item.CustomerId == context.CustomerId &&
-                item.DeletedAt == null)
-            .ToListAsync(cancellationToken);
+                item.DeletedAt == null);
+
+        if (MobilePullProviderPanelRules.IsProviderPanel(context))
+            query = query.Where(item => item.ProviderId == context.ProviderId);
+
+        List<ProviderWorkingHours> rows = await query.ToListAsync(cancellationToken);
 
         List<MobilePullTableChange<MobilePullProviderWorkingHoursRecord>> changes = [];
 
