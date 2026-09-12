@@ -135,6 +135,71 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     }
 
     [Fact]
+    public async Task Pair_SecondDistinctCustomerOnSameDevice_Succeeds()
+    {
+        Guid deviceId = Guid.NewGuid();
+        Guid apiKey = Guid.NewGuid();
+        Guid customerA = Guid.NewGuid();
+        Guid customerB = Guid.NewGuid();
+
+        var (firstResponse, _) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, apiKey, customerA));
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+
+        var (secondResponse, secondBody) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, apiKey, customerB));
+
+        Assert.Equal(HttpStatusCode.OK, secondResponse.StatusCode);
+        Assert.Equal(customerB, CorePushHttp.Data(secondBody).GetProperty("customer_id").GetGuid());
+
+        List<DevicePairing> pairings = GetPairings(deviceId);
+        Assert.Equal(2, pairings.Count);
+        Assert.Contains(pairings, item => item.CustomerId == customerA);
+        Assert.Contains(pairings, item => item.CustomerId == customerB);
+    }
+
+    [Fact]
+    public async Task Pair_SameCustomerTwice_DoesNotCreateDuplicateRow()
+    {
+        Guid deviceId = Guid.NewGuid();
+        Guid apiKey = Guid.NewGuid();
+        Guid customerId = Guid.NewGuid();
+        string json = CorePushHttp.PairRequest(deviceId, apiKey, customerId);
+
+        var (firstResponse, _) = await CorePushHttp.PostPairAsync(_client, json);
+        var (secondResponse, _) = await CorePushHttp.PostPairAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, secondResponse.StatusCode);
+        Assert.Single(GetPairings(deviceId));
+    }
+
+    [Fact]
+    public async Task Pair_ThirdDistinctCustomerOnSameDevice_ReturnsMaxCustomersReached()
+    {
+        Guid deviceId = Guid.NewGuid();
+        Guid apiKey = Guid.NewGuid();
+
+        for (int i = 0; i < DevicePairingDefaults.MaxCustomersPerDevice; i++)
+        {
+            var (response, _) = await CorePushHttp.PostPairAsync(
+                _client,
+                CorePushHttp.PairRequest(deviceId, apiKey, Guid.NewGuid()));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        var (failedResponse, failedBody) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, apiKey, Guid.NewGuid()));
+
+        Assert.Equal(HttpStatusCode.Conflict, failedResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.MaxCustomersReached, CorePushHttp.ErrorCodes(failedBody));
+        Assert.Equal(2, GetPairings(deviceId).Count(item => item.CustomerId is not null));
+    }
+
+    [Fact]
     public async Task Pair_FourthDeviceForCustomer_ReturnsMaxDevicesReached()
     {
         Guid customerId = Guid.NewGuid();
@@ -226,10 +291,37 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Fact]
+    public async Task CorePush_SecondPairedCustomerOnSameDevice_Returns200()
+    {
+        Guid deviceId = Guid.NewGuid();
+        Guid apiKey = Guid.NewGuid();
+        Guid customerA = Guid.NewGuid();
+        Guid customerB = Guid.NewGuid();
+
+        await CorePushHttp.PostPairAsync(_client, CorePushHttp.PairRequest(deviceId, apiKey, customerA));
+        await CorePushHttp.PostPairAsync(_client, CorePushHttp.PairRequest(deviceId, apiKey, customerB));
+
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(customerB, Guid.NewGuid(), """{ "titles": { "created": [] } }"""),
+            attachCoreApiKey: false,
+            apiKey: apiKey);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     private DevicePairing GetPairing(Guid deviceId)
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
         return db.DevicePairings.AsNoTracking().Single(item => item.DeviceId == deviceId);
+    }
+
+    private List<DevicePairing> GetPairings(Guid deviceId)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        return db.DevicePairings.AsNoTracking().Where(item => item.DeviceId == deviceId).ToList();
     }
 }

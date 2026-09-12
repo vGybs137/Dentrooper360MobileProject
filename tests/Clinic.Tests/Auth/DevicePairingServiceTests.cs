@@ -141,7 +141,7 @@ public sealed class DevicePairingServiceTests
     }
 
     [Fact]
-    public async Task PairAsync_ReturnsDeviceAlreadyPairedWhenDeviceBelongsToAnotherCustomer()
+    public async Task PairAsync_AllowsSecondDistinctCustomerOnSameDevice()
     {
         Guid otherCustomerId = Guid.Parse("44444444-4444-4444-4444-444444444444");
         FakeDevicePairingRepository repository = new();
@@ -152,8 +152,47 @@ public sealed class DevicePairingServiceTests
             CreateRequest(CustomerId.ToString()),
             CancellationToken.None);
 
+        Assert.True(response.Success);
+        Assert.Equal(200, response.StatusCode);
+        Assert.Equal(2, repository.Items.Count(item => item.DeviceId == DeviceId && item.CustomerId is not null));
+        Assert.Contains(repository.Items, item => item.CustomerId == CustomerId);
+        Assert.Contains(repository.Items, item => item.CustomerId == otherCustomerId);
+    }
+
+    [Fact]
+    public async Task PairAsync_RePairingSameCustomer_IsIdempotent()
+    {
+        FakeDevicePairingRepository repository = new();
+        repository.Items.Add(CreateStoredPairing(DeviceId, CustomerId, ApiKey));
+        DevicePairingService service = new(repository);
+
+        ServiceResponse<PairResponse> response = await service.PairAsync(
+            CreateRequest(CustomerId.ToString()),
+            CancellationToken.None);
+
+        Assert.True(response.Success);
+        Assert.Single(repository.Items.Where(item => item.DeviceId == DeviceId));
+        Assert.Equal(CustomerId, repository.Items[0].CustomerId);
+    }
+
+    [Fact]
+    public async Task PairAsync_ReturnsMaxCustomersReachedWhenDeviceAlreadyHasTwoCustomers()
+    {
+        Guid customerA = Guid.Parse("44444444-4444-4444-4444-444444444444");
+        Guid customerB = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        Guid customerC = Guid.Parse("66666666-6666-6666-6666-666666666666");
+        FakeDevicePairingRepository repository = new();
+        repository.Items.Add(CreateStoredPairing(DeviceId, customerA, ApiKey));
+        repository.Items.Add(CreateStoredPairing(DeviceId, customerB, ApiKey));
+        DevicePairingService service = new(repository);
+
+        ServiceResponse<PairResponse> response = await service.PairAsync(
+            CreateRequest(customerC.ToString()),
+            CancellationToken.None);
+
         Assert.Equal(409, response.StatusCode);
-        Assert.Equal(AuthErrorCodes.DeviceAlreadyPaired, response.Errors![0].Code);
+        Assert.Equal(AuthErrorCodes.MaxCustomersReached, response.Errors![0].Code);
+        Assert.Equal(2, repository.Items.Count(item => item.DeviceId == DeviceId && item.CustomerId is not null));
     }
 
     [Fact]
@@ -213,15 +252,30 @@ public sealed class DevicePairingServiceTests
     {
         public List<DevicePairingRecord> Items { get; } = [];
 
-        public Task<DevicePairingRecord?> GetByDeviceIdAsync(
+        public Task<IReadOnlyList<DevicePairingRecord>> ListByDeviceIdAsync(
             Guid deviceId,
             CancellationToken cancellationToken) =>
-            Task.FromResult(Items.FirstOrDefault(item => item.DeviceId == deviceId));
+            Task.FromResult<IReadOnlyList<DevicePairingRecord>>(
+                Items.Where(item => item.DeviceId == deviceId).ToList());
+
+        public Task<DevicePairingRecord?> GetByDeviceAndCustomerAsync(
+            Guid deviceId,
+            Guid customerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(Items.FirstOrDefault(item =>
+                item.DeviceId == deviceId && item.CustomerId == customerId));
 
         public Task<DevicePairingRecord?> GetByApiKeyHashAsync(
             string apiKeyHash,
             CancellationToken cancellationToken) =>
             Task.FromResult(Items.FirstOrDefault(item => item.ApiKeyHash == apiKeyHash));
+
+        public Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
+            string apiKeyHash,
+            Guid customerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(Items.FirstOrDefault(item =>
+                item.ApiKeyHash == apiKeyHash && item.CustomerId == customerId));
 
         public Task<int> CountSuccessfulByCustomerAsync(
             Guid customerId,
@@ -235,12 +289,28 @@ public sealed class DevicePairingServiceTests
             return Task.FromResult(count);
         }
 
+        public Task<int> CountSuccessfulCustomersByDeviceAsync(
+            Guid deviceId,
+            CancellationToken cancellationToken)
+        {
+            int count = Items
+                .Where(item => item.DeviceId == deviceId && item.CustomerId is not null)
+                .Select(item => item.CustomerId!.Value)
+                .Distinct()
+                .Count();
+
+            return Task.FromResult(count);
+        }
+
         public Task<DevicePairingRecord> RecordFailureAsync(
             DevicePairingRecord pairing,
             DateTimeOffset failedAt,
             CancellationToken cancellationToken)
         {
-            DevicePairingRecord? existing = Items.FirstOrDefault(item => item.DeviceId == pairing.DeviceId);
+            DevicePairingRecord? existing = Items.FirstOrDefault(item =>
+                item.DeviceId == pairing.DeviceId && item.CustomerId is null)
+                ?? Items.FirstOrDefault(item => item.DeviceId == pairing.DeviceId);
+
             int attempts = existing?.FailedAttempts ?? 0;
             bool isLocked = existing?.IsLocked ?? false;
             DateTimeOffset? lockedUntil = existing?.LockedUntil;
@@ -285,7 +355,15 @@ public sealed class DevicePairingServiceTests
             DateTimeOffset succeededAt,
             CancellationToken cancellationToken)
         {
-            DevicePairingRecord? existing = Items.FirstOrDefault(item => item.DeviceId == pairing.DeviceId);
+            DevicePairingRecord? existing = null;
+            if (pairing.CustomerId is { } customerId)
+            {
+                existing = Items.FirstOrDefault(item =>
+                    item.DeviceId == pairing.DeviceId && item.CustomerId == customerId)
+                    ?? Items.FirstOrDefault(item =>
+                        item.DeviceId == pairing.DeviceId && item.CustomerId is null);
+            }
+
             DevicePairingRecord updated = new()
             {
                 Id = existing?.Id ?? Guid.NewGuid(),

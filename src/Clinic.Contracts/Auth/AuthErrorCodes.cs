@@ -16,6 +16,8 @@ public static class AuthErrorCodes
 
     public const string MaxDevicesReached = "MAX_DEVICES_REACHED";
 
+    public const string MaxCustomersReached = "MAX_CUSTOMERS_REACHED";
+
     public const string DeviceAlreadyPaired = "DEVICE_ALREADY_PAIRED";
 
     public const string ApiKeyAlreadyInUse = "API_KEY_ALREADY_IN_USE";

@@ -10,13 +10,28 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
 {
     private readonly ClinicDbContext _db = db;
 
-    public async Task<DevicePairingRecord?> GetByDeviceIdAsync(
+    public async Task<IReadOnlyList<DevicePairingRecord>> ListByDeviceIdAsync(
         Guid deviceId,
+        CancellationToken cancellationToken)
+    {
+        List<DevicePairing> pairings = await _db.DevicePairings
+            .AsNoTracking()
+            .Where(item => item.DeviceId == deviceId)
+            .ToListAsync(cancellationToken);
+
+        return pairings.Select(Map).ToList();
+    }
+
+    public async Task<DevicePairingRecord?> GetByDeviceAndCustomerAsync(
+        Guid deviceId,
+        Guid customerId,
         CancellationToken cancellationToken)
     {
         DevicePairing? pairing = await _db.DevicePairings
             .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.DeviceId == deviceId, cancellationToken);
+            .FirstOrDefaultAsync(
+                item => item.DeviceId == deviceId && item.CustomerId == customerId,
+                cancellationToken);
 
         return pairing is null ? null : Map(pairing);
     }
@@ -28,6 +43,20 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         DevicePairing? pairing = await _db.DevicePairings
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.ApiKeyHash == apiKeyHash, cancellationToken);
+
+        return pairing is null ? null : Map(pairing);
+    }
+
+    public async Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
+        string apiKeyHash,
+        Guid customerId,
+        CancellationToken cancellationToken)
+    {
+        DevicePairing? pairing = await _db.DevicePairings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                item => item.ApiKeyHash == apiKeyHash && item.CustomerId == customerId,
+                cancellationToken);
 
         return pairing is null ? null : Map(pairing);
     }
@@ -47,12 +76,29 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         return query.CountAsync(cancellationToken);
     }
 
+    public Task<int> CountSuccessfulCustomersByDeviceAsync(
+        Guid deviceId,
+        CancellationToken cancellationToken)
+    {
+        return _db.DevicePairings
+            .AsNoTracking()
+            .Where(item => item.DeviceId == deviceId && item.CustomerId != null)
+            .Select(item => item.CustomerId!.Value)
+            .Distinct()
+            .CountAsync(cancellationToken);
+    }
+
     public async Task<DevicePairingRecord> RecordFailureAsync(
         DevicePairingRecord pairing,
         DateTimeOffset failedAt,
         CancellationToken cancellationToken)
     {
-        DevicePairing entity = await GetTrackedByDeviceIdAsync(pairing.DeviceId, cancellationToken)
+        List<DevicePairing> deviceRows = await _db.DevicePairings
+            .Where(item => item.DeviceId == pairing.DeviceId)
+            .ToListAsync(cancellationToken);
+
+        DevicePairing entity = deviceRows.FirstOrDefault(item => item.CustomerId is null)
+            ?? deviceRows.FirstOrDefault()
             ?? CreateUnpaired(pairing, failedAt);
 
         ApplyMetadata(entity, pairing);
@@ -60,6 +106,13 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
 
         if (entity.IsLocked && entity.LockedUntil is { } lockedUntil && lockedUntil <= failedAt)
         {
+            foreach (DevicePairing row in deviceRows)
+            {
+                row.IsLocked = false;
+                row.LockedUntil = null;
+                row.FailedAttempts = 0;
+            }
+
             entity.IsLocked = false;
             entity.LockedUntil = null;
             entity.FailedAttempts = 0;
@@ -71,6 +124,13 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         {
             entity.IsLocked = true;
             entity.LockedUntil = failedAt.Add(DevicePairingDefaults.LockoutDuration);
+
+            foreach (DevicePairing row in deviceRows.Where(item => item.Id != entity.Id))
+            {
+                row.IsLocked = true;
+                row.LockedUntil = entity.LockedUntil;
+                row.UpdatedAt = failedAt;
+            }
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -82,8 +142,22 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         DateTimeOffset succeededAt,
         CancellationToken cancellationToken)
     {
-        DevicePairing entity = await GetTrackedByDeviceIdAsync(pairing.DeviceId, cancellationToken)
-            ?? CreateUnpaired(pairing, succeededAt);
+        DevicePairing? entity = null;
+
+        if (pairing.CustomerId is { } customerId)
+        {
+            entity = await _db.DevicePairings
+                .FirstOrDefaultAsync(
+                    item => item.DeviceId == pairing.DeviceId && item.CustomerId == customerId,
+                    cancellationToken);
+
+            entity ??= await _db.DevicePairings
+                .FirstOrDefaultAsync(
+                    item => item.DeviceId == pairing.DeviceId && item.CustomerId == null,
+                    cancellationToken);
+        }
+
+        entity ??= CreateUnpaired(pairing, succeededAt);
 
         ApplyMetadata(entity, pairing);
         entity.CustomerId = pairing.CustomerId;
@@ -93,16 +167,20 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         entity.PairedAt ??= succeededAt;
         entity.UpdatedAt = succeededAt;
 
+        List<DevicePairing> otherRows = await _db.DevicePairings
+            .Where(item => item.DeviceId == pairing.DeviceId && item.Id != entity.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (DevicePairing row in otherRows)
+        {
+            row.IsLocked = false;
+            row.LockedUntil = null;
+            row.FailedAttempts = 0;
+            row.UpdatedAt = succeededAt;
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
         return Map(entity);
-    }
-
-    private async Task<DevicePairing?> GetTrackedByDeviceIdAsync(
-        Guid deviceId,
-        CancellationToken cancellationToken)
-    {
-        return await _db.DevicePairings
-            .FirstOrDefaultAsync(item => item.DeviceId == deviceId, cancellationToken);
     }
 
     private DevicePairing CreateUnpaired(DevicePairingRecord pairing, DateTimeOffset now)

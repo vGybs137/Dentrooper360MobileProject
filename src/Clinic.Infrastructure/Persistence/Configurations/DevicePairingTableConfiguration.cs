@@ -51,11 +51,17 @@ public sealed class DevicePairingTableConfiguration : IEntityTypeConfiguration<D
 
         builder.Property(e => e.LockedUntil).HasColumnName("locked_until");
 
-        builder.HasIndex(e => e.DeviceId, "UX_device_pairings_device_id")
-            .IsUnique();
+        builder.HasIndex(e => new { e.DeviceId, e.CustomerId }, "UX_device_pairings_device_id_customer_id")
+            .IsUnique()
+            .HasFilter("[customer_id] IS NOT NULL");
 
-        builder.HasIndex(e => e.ApiKeyHash, "UX_device_pairings_api_key_hash")
-            .IsUnique();
+        builder.HasIndex(e => e.DeviceId, "UX_device_pairings_device_id_unpaired")
+            .IsUnique()
+            .HasFilter("[customer_id] IS NULL");
+
+        builder.HasIndex(e => new { e.ApiKeyHash, e.CustomerId }, "UX_device_pairings_api_key_hash_customer_id")
+            .IsUnique()
+            .HasFilter("[customer_id] IS NOT NULL");
 
         builder.HasIndex(e => e.CustomerId, "IX_device_pairings_customer_id");
     }

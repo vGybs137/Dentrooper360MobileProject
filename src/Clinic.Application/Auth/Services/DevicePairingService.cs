@@ -27,9 +27,10 @@ public sealed class DevicePairingService(IDevicePairingRepository pairings) : ID
         DateTimeOffset now = DateTimeOffset.UtcNow;
         Guid deviceId = Guid.Parse(request.DeviceId!);
         DevicePairingRecord incoming = CreateIncoming(request, deviceId);
-        DevicePairingRecord? existing = await _pairings.GetByDeviceIdAsync(deviceId, cancellationToken);
+        IReadOnlyList<DevicePairingRecord> devicePairings =
+            await _pairings.ListByDeviceIdAsync(deviceId, cancellationToken);
 
-        if (existing is not null && IsCurrentlyLocked(existing, now))
+        if (devicePairings.Any(pairing => IsCurrentlyLocked(pairing, now)))
             return DeviceLocked();
 
         Guid? customerId = ParseOptionalCustomerId(request.CustomerId);
@@ -50,14 +51,25 @@ public sealed class DevicePairingService(IDevicePairingRepository pairings) : ID
                 cancellationToken);
         }
 
-        if (existing?.CustomerId is { } pairedCustomer && pairedCustomer != customerId.Value)
+        DevicePairingRecord? existingForCustomer = await _pairings.GetByDeviceAndCustomerAsync(
+            deviceId,
+            customerId.Value,
+            cancellationToken);
+
+        if (existingForCustomer is null)
         {
-            return await RecordBusinessFailureAsync(
-                incoming,
-                now,
-                AuthErrorCodes.DeviceAlreadyPaired,
-                "This device is already paired to a different customer.",
+            int customersOnDevice = await _pairings.CountSuccessfulCustomersByDeviceAsync(
+                deviceId,
                 cancellationToken);
+            if (customersOnDevice >= DevicePairingDefaults.MaxCustomersPerDevice)
+            {
+                return await RecordBusinessFailureAsync(
+                    incoming,
+                    now,
+                    AuthErrorCodes.MaxCustomersReached,
+                    "This device has reached the maximum number of paired customers.",
+                    cancellationToken);
+            }
         }
 
         int pairedCount = await _pairings.CountSuccessfulByCustomerAsync(

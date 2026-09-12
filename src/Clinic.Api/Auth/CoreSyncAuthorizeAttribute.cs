@@ -29,31 +29,48 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             return;
         }
 
-        IDevicePairingRepository pairings = context.HttpContext.RequestServices
-            .GetRequiredService<IDevicePairingRepository>();
-
-        DevicePairingRecord? pairing = await pairings.GetByApiKeyHashAsync(
-            apiKeyHash,
-            context.HttpContext.RequestAborted);
-
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        if (pairing is null ||
-            pairing.CustomerId is null ||
-            pairing.CustomerId == Guid.Empty ||
-            IsCurrentlyLocked(pairing, now))
+        string? bodyCustomerId = GetCustomerId(context);
+        if (!Guid.TryParse(bodyCustomerId, out Guid customerId) || customerId == Guid.Empty)
         {
             context.Result = new UnauthorizedResult();
             return;
         }
 
-        string? bodyCustomerId = GetCustomerId(context);
-        if (!CustomerIdsMatch(bodyCustomerId, pairing.CustomerId.Value))
+        IDevicePairingRepository pairings = context.HttpContext.RequestServices
+            .GetRequiredService<IDevicePairingRepository>();
+
+        DevicePairingRecord? pairing = await pairings.GetByApiKeyHashAndCustomerAsync(
+            apiKeyHash,
+            customerId,
+            context.HttpContext.RequestAborted);
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        if (pairing is not null)
         {
-            context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
+            if (IsCurrentlyLocked(pairing, now))
+            {
+                context.Result = new UnauthorizedResult();
+                return;
+            }
+
+            await next();
             return;
         }
 
-        await next();
+        DevicePairingRecord? anyForKey = await pairings.GetByApiKeyHashAsync(
+            apiKeyHash,
+            context.HttpContext.RequestAborted);
+
+        if (anyForKey is null ||
+            anyForKey.CustomerId is null ||
+            anyForKey.CustomerId == Guid.Empty ||
+            IsCurrentlyLocked(anyForKey, now))
+        {
+            context.Result = new UnauthorizedResult();
+            return;
+        }
+
+        context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
     }
 
     private static string? GetCustomerId(ActionExecutingContext context) =>
@@ -68,9 +85,6 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
     private static object? GetPayload(ActionExecutingContext context) =>
         context.ActionArguments.Values.FirstOrDefault(argument =>
             argument is CorePushRequestPayload or CorePullRequestPayload or CoreAckRequestPayload);
-
-    private static bool CustomerIdsMatch(string? bodyCustomerId, Guid pairingCustomerId) =>
-        Guid.TryParse(bodyCustomerId, out Guid bodyId) && bodyId == pairingCustomerId;
 
     private static bool IsCurrentlyLocked(DevicePairingRecord pairing, DateTimeOffset now) =>
         pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > now);
