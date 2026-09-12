@@ -23,6 +23,7 @@ public sealed class CorePushProviderTableHandler(
         {
             Id = CoreSyncIdHelper.BuildId(context.CustomerId, coreId),
             CoreId = coreId,
+            RoleId = string.Empty,
             Operation = SyncEntityOperation.Deleted
         };
 
@@ -40,8 +41,7 @@ public sealed class CorePushProviderTableHandler(
             Username = StringNormalizer.NormalizeOptional(record.Username),
             Password = record.Password,
             Color = record.Color,
-            WorkingHoursStart = record.WorkingHoursStart!.Value,
-            WorkingHoursEnd = record.WorkingHoursEnd!.Value,
+            RoleId = StringNormalizer.Normalize(record.RoleId!),
             Operation = operation
         };
     }

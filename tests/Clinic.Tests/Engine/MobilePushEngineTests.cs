@@ -661,7 +661,7 @@ public sealed class MobilePushEngineTests : IClassFixture<CorePushWebApplication
             CorePushHttp.PushRequest(
                 customerId,
                 Guid.NewGuid(),
-                $$"""{ "providers": { "created": [{ "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "person_id": "{{personId}}", "username": "docone", "password": "secret", "working_hours_start": "08:00:00", "working_hours_end": "17:00:00" }] } }"""));
+                $$"""{ "providers": { "created": [{ "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "person_id": "{{personId}}", "username": "docone", "password": "secret", "role_id": "provider" }] } }"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

@@ -29,9 +29,7 @@ public sealed class CorePushProviderPayload : ICorePushSyncTablePayload
     [JsonPropertyName("color")]
     public int? Color { get; init; }
 
-    [JsonPropertyName("working_hours_start")]
-    public TimeOnly? WorkingHoursStart { get; init; }
-
-    [JsonPropertyName("working_hours_end")]
-    public TimeOnly? WorkingHoursEnd { get; init; }
+    /// <summary>System role id (e.g. reception, provider) or normalized name (RECEPTION).</summary>
+    [JsonPropertyName("role_id")]
+    public string? RoleId { get; init; }
 }

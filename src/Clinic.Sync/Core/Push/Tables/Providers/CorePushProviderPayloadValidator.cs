@@ -12,8 +12,7 @@ public sealed class CorePushProviderPayloadValidator : AbstractValidator<CorePus
             RuleFor(payload => payload.PersonId).RequiredGuid("Provider", "person_id");
             RuleFor(payload => payload.Username).RequiredText("Provider", "username", 15);
             RuleFor(payload => payload.Password).Required("Provider", "password");
-            RuleFor(payload => payload.WorkingHoursStart).RequiredValue("Provider", "working_hours_start");
-            RuleFor(payload => payload.WorkingHoursEnd).RequiredValue("Provider", "working_hours_end");
+            RuleFor(payload => payload.RoleId).RequiredText("Provider", "role_id", 64);
         });
     }
 }

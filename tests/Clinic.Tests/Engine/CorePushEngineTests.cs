@@ -340,8 +340,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "person_id": "{{personId}}",
                   "username": "docone",
                   "password": "secret",
-                  "working_hours_start": "08:00:00",
-                  "working_hours_end": "17:00:00"
+                  "role_id": "provider"
                 }]
               }
             }
@@ -364,8 +363,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "person_id": "{{personId}}",
                   "username": "docone",
                   "password": "secret",
-                  "working_hours_start": "08:00:00",
-                  "working_hours_end": "17:00:00"
+                  "role_id": "provider"
                 }]
               }
             }
@@ -392,8 +390,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "person_id": "{{personId}}",
                   "username": "apptone",
                   "password": "secret",
-                  "working_hours_start": "08:00:00",
-                  "working_hours_end": "17:00:00"
+                  "role_id": "provider"
                 }]
               }
             }
@@ -545,8 +542,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "person_id": "{{personId}}",
                   "username": "clinone",
                   "password": "secret",
-                  "working_hours_start": "08:00:00",
-                  "working_hours_end": "17:00:00"
+                  "role_id": "provider"
                 }]
               },
               "patients": {

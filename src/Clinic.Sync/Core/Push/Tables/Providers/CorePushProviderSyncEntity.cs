@@ -17,9 +17,7 @@ public sealed class CorePushProviderSyncEntity : ICorePushAuditableSyncEntity
 
     public int? Color { get; set; }
 
-    public TimeOnly WorkingHoursStart { get; set; }
-
-    public TimeOnly WorkingHoursEnd { get; set; }
+    public required string RoleId { get; set; }
 
     public DateTimeOffset? CreatedAt { get; set; }
 
