@@ -34,4 +34,7 @@ public sealed class AuthProviderRecord
         Clinic.Domain.Enums.MobileSyncScope.FullClinic;
 
     public int ScopeVersion { get; init; } = 1;
+
+    /// <summary>Normalized role token (e.g. RECEPTION). Null when unresolved.</summary>
+    public string? RoleName { get; init; }
 }

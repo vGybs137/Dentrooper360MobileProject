@@ -39,6 +39,7 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.Equal("ada@example.com", profile.GetProperty("email").GetString());
         Assert.Equal(42, profile.GetProperty("color").GetInt32());
         Assert.Equal("full_clinic", profile.GetProperty("sync_scope").GetString());
+        Assert.Equal("RECEPTION", profile.GetProperty("role_name").GetString());
         Assert.Equal(1, profile.GetProperty("scope_version").GetInt32());
         Assert.False(profile.TryGetProperty("starting_hour", out _));
         Assert.False(profile.TryGetProperty("ending_hour", out _));
@@ -134,6 +135,7 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.Equal("Ada Lovelace", profile.GetProperty("full_name").GetString());
         Assert.Equal("ada@example.com", profile.GetProperty("email").GetString());
         Assert.Equal("full_clinic", profile.GetProperty("sync_scope").GetString());
+        Assert.Equal("RECEPTION", profile.GetProperty("role_name").GetString());
         Assert.Equal(1, profile.GetProperty("scope_version").GetInt32());
     }
 

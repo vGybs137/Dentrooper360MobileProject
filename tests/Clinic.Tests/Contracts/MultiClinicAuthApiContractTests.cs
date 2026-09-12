@@ -68,6 +68,7 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
         Assert.Equal(clinicB.ProviderId, user.GetProperty("id").GetString());
         Assert.Equal(clinicB.CustomerId.ToString(), user.GetProperty("customer_id").GetString());
         Assert.Equal("provider_panel", user.GetProperty("sync_scope").GetString());
+        Assert.Equal("PROVIDER", user.GetProperty("role_name").GetString());
         Assert.Equal(2, user.GetProperty("scope_version").GetInt32());
     }
 
@@ -117,8 +118,12 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
 
     private (AuthTestUser ClinicA, AuthTestUser ClinicB) SeedLinkedProviders()
     {
-        AuthTestUser clinicA = AuthTestSeed.SeedProvider(_factory);
-        AuthTestUser clinicB = AuthTestSeed.SeedProvider(_factory);
+        AuthTestUser clinicA = AuthTestSeed.SeedProvider(
+            _factory,
+            roleId: Clinic.Domain.Auth.ProviderRoleIds.Reception);
+        AuthTestUser clinicB = AuthTestSeed.SeedProvider(
+            _factory,
+            roleId: Clinic.Domain.Auth.ProviderRoleIds.Provider);
         Guid accountId = Guid.NewGuid();
         DateTimeOffset now = DateTimeOffset.UtcNow;
 

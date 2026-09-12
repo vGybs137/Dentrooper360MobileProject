@@ -18,5 +18,7 @@ public sealed class ProviderClinicMembershipRecord
 
     public required int ScopeVersion { get; init; }
 
+    public string? RoleName { get; init; }
+
     public required bool IsActive { get; init; }
 }

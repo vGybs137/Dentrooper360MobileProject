@@ -16,6 +16,7 @@ internal static class AuthUserMapper
             CurrencySymbol = currencySymbol,
             Color = provider.Color,
             SyncScope = MobileSyncScopeMapper.ToContract(provider.SyncScope),
-            ScopeVersion = provider.ScopeVersion
+            ScopeVersion = provider.ScopeVersion,
+            RoleName = provider.RoleName
         };
 }

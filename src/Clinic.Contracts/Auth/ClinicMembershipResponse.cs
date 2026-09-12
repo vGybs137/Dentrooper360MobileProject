@@ -20,6 +20,10 @@ public sealed class ClinicMembershipResponse
     [JsonPropertyName("scope_version")]
     public required int ScopeVersion { get; init; }
 
+    /// <summary>Normalized role name for this clinic membership (e.g. RECEPTION).</summary>
+    [JsonPropertyName("role_name")]
+    public string? RoleName { get; init; }
+
     [JsonPropertyName("is_active")]
     public required bool IsActive { get; init; }
 }

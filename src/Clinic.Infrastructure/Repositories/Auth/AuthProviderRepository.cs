@@ -1,5 +1,6 @@
 using Clinic.Application.Auth;
 using Clinic.Application.Auth.Abstractions;
+using Clinic.Domain.Auth;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
@@ -89,6 +90,7 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
         _db.Providers
             .AsNoTracking()
             .Include(provider => provider.Person)
+            .Include(provider => provider.Role)
             .Where(provider =>
                 provider.CustomerId == customerId &&
                 provider.DeletedAt == null);
@@ -104,6 +106,8 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
                     item.DeletedAt == null &&
                     item.IsActive,
                 cancellationToken);
+
+        (MobileSyncScope syncScope, string? roleName) = ResolveRole(provider);
 
         return new AuthProviderRecord
         {
@@ -121,8 +125,19 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
             FatherName = provider.Person.FatherName,
             LastName = provider.Person.LastName,
             EmailAddress = provider.Person.EmailAddress,
-            SyncScope = membership?.SyncScope ?? MobileSyncScope.FullClinic,
-            ScopeVersion = membership?.ScopeVersion > 0 ? membership.ScopeVersion : 1
+            SyncScope = syncScope,
+            // Scope version still bumps from membership when roles change via membership tooling;
+            // role-driven scope is the payload; version defaults to membership or 1.
+            ScopeVersion = membership?.ScopeVersion > 0 ? membership.ScopeVersion : 1,
+            RoleName = roleName
         };
+    }
+
+    private static (MobileSyncScope SyncScope, string? RoleName) ResolveRole(Provider provider)
+    {
+        if (provider.Role is not null)
+            return (provider.Role.SyncScope, provider.Role.NormalizedName);
+
+        return (MobileSyncScope.FullClinic, ProviderRoleNormalizedNames.Reception);
     }
 }

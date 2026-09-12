@@ -329,6 +329,7 @@ public sealed class AuthService(
             ClinicDisplayName = membership.ClinicDisplayName,
             SyncScope = MobileSyncScopeMapper.ToContract(membership.SyncScope),
             ScopeVersion = membership.ScopeVersion,
+            RoleName = membership.RoleName,
             IsActive = membership.IsActive
         };
 

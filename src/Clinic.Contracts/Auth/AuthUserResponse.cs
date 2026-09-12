@@ -28,4 +28,8 @@ public sealed class AuthUserResponse
 
     [JsonPropertyName("scope_version")]
     public required int ScopeVersion { get; init; }
+
+    /// <summary>Normalized role name (e.g. RECEPTION, PROVIDER).</summary>
+    [JsonPropertyName("role_name")]
+    public string? RoleName { get; init; }
 }
