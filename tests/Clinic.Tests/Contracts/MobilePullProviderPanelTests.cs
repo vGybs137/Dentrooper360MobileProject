@@ -134,7 +134,11 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
 
     private SeededClinic SeedMultiProviderClinic(MobileSyncScope syncScope)
     {
-        AuthTestUser primary = AuthTestSeed.SeedProvider(_factory);
+        string primaryRoleId =
+            syncScope == MobileSyncScope.ProviderPanel
+                ? Clinic.Domain.Auth.ProviderRoleIds.Provider
+                : Clinic.Domain.Auth.ProviderRoleIds.Reception;
+        AuthTestUser primary = AuthTestSeed.SeedProvider(_factory, roleId: primaryRoleId);
         DateTimeOffset now = DateTimeOffset.UtcNow.AddMinutes(-5);
         Guid otherPersonId = Guid.NewGuid();
         string otherProviderId = $"{primary.CustomerId:D}@other";
@@ -191,8 +195,7 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
             Username = "other",
             Password = "unused",
             Color = 7,
-            WorkingHoursStart = new TimeOnly(8, 0),
-            WorkingHoursEnd = new TimeOnly(17, 0),
+            RoleId = Clinic.Domain.Auth.ProviderRoleIds.Provider,
             LoginAttempts = 0,
             IsLocked = false,
             CreatedAt = now,

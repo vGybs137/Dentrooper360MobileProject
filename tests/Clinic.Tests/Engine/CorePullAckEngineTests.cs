@@ -258,8 +258,7 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
             PersonId = providerPersonId,
             Username = "doc",
             Password = "secret",
-            WorkingHoursStart = new TimeOnly(8, 0),
-            WorkingHoursEnd = new TimeOnly(17, 0),
+            RoleId = Clinic.Domain.Auth.ProviderRoleIds.Provider,
             CreatedAt = SyncServerScope.ServerCreatedAt,
             LastSyncedAt = SyncServerScope.ServerCreatedAt
         });

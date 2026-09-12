@@ -281,8 +281,7 @@ public sealed class MobileSyncPerformanceTests : IClassFixture<CorePushWebApplic
             PersonId = personId,
             Username = $"doc-{providerCoreId}",
             Password = "secret",
-            WorkingHoursStart = new TimeOnly(8, 0),
-            WorkingHoursEnd = new TimeOnly(17, 0),
+            RoleId = Clinic.Domain.Auth.ProviderRoleIds.Provider,
             CreatedAt = timestamp,
             LastSyncedAt = timestamp,
             LastModifiedAt = timestamp

@@ -1,4 +1,5 @@
 using Clinic.Application.Auth.Security;
+using Clinic.Domain.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,8 @@ public static class AuthTestSeed
     public static AuthTestUser SeedProvider(
         CorePushWebApplicationFactory factory,
         bool isLocked = false,
-        DateTimeOffset? lockedUntil = null)
+        DateTimeOffset? lockedUntil = null,
+        string roleId = ProviderRoleIds.Reception)
     {
         Guid customerId = Guid.NewGuid();
         Guid personId = Guid.NewGuid();
@@ -44,8 +46,7 @@ public static class AuthTestSeed
             Username = Username,
             Password = new Sha256PasswordHasher().Hash(Password),
             Color = 42,
-            WorkingHoursStart = new TimeOnly(8, 0),
-            WorkingHoursEnd = new TimeOnly(17, 0),
+            RoleId = roleId,
             LoginAttempts = 0,
             IsLocked = isLocked,
             LockedUntil = lockedUntil,

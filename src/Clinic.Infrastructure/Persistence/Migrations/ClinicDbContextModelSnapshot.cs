@@ -1352,6 +1352,12 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("person_id");
 
+                    b.Property<string>("RoleId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("role_id");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
@@ -1368,14 +1374,6 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("varchar(15)")
                         .HasColumnName("username");
 
-                    b.Property<TimeOnly>("WorkingHoursEnd")
-                        .HasColumnType("time")
-                        .HasColumnName("working_hours_end");
-
-                    b.Property<TimeOnly>("WorkingHoursStart")
-                        .HasColumnType("time")
-                        .HasColumnName("working_hours_start");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedByProviderId");
@@ -1383,6 +1381,9 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.HasIndex("DeletedByProviderId");
 
                     b.HasIndex("PersonId");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("IX_providers_role_id");
 
                     b.HasIndex("UpdatedByProviderId");
 
@@ -1405,9 +1406,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                             LoginAttempts = 0,
                             Password = "b3eacd33433b31b5252351032c9b3e7a2e7aa7738d5decdf0dd6c62680853c06",
                             PersonId = new Guid("00000000-0000-0000-0000-000000000000"),
-                            Username = "server",
-                            WorkingHoursEnd = new TimeOnly(23, 59, 0),
-                            WorkingHoursStart = new TimeOnly(0, 0, 0)
+                            RoleId = "admin",
+                            Username = "server"
                         });
                 });
 
@@ -1767,6 +1767,68 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasFilter("([core_id] IS NOT NULL)");
 
                     b.ToTable("recalls", (string)null);
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Role", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<byte>("SyncScope")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("sync_scope");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_roles_normalized_name");
+
+                    b.ToTable("roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "reception",
+                            Name = "Reception",
+                            NormalizedName = "RECEPTION",
+                            SyncScope = (byte)0
+                        },
+                        new
+                        {
+                            Id = "admit",
+                            Name = "Admit",
+                            NormalizedName = "ADMIT",
+                            SyncScope = (byte)0
+                        },
+                        new
+                        {
+                            Id = "admin",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN",
+                            SyncScope = (byte)0
+                        },
+                        new
+                        {
+                            Id = "provider",
+                            Name = "Provider",
+                            NormalizedName = "PROVIDER",
+                            SyncScope = (byte)1
+                        });
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Service", b =>
@@ -2500,6 +2562,13 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_providers_person");
 
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Role", "Role")
+                        .WithMany("Providers")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_providers_role");
+
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "UpdatedByProvider")
                         .WithMany("ProviderUpdatedByProviders")
                         .HasForeignKey("UpdatedByProviderId")
@@ -2510,6 +2579,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("DeletedByProvider");
 
                     b.Navigation("Person");
+
+                    b.Navigation("Role");
 
                     b.Navigation("UpdatedByProvider");
                 });
@@ -2909,6 +2980,11 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("TitleDeletedByProviders");
 
                     b.Navigation("TitleUpdatedByProviders");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Role", b =>
+                {
+                    b.Navigation("Providers");
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ServiceStatus", b =>

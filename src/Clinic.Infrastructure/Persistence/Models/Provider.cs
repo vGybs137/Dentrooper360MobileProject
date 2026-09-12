@@ -21,9 +21,7 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public int? Color { get; set; }
 
-    public TimeOnly WorkingHoursStart { get; set; }
-
-    public TimeOnly WorkingHoursEnd { get; set; }
+    public string RoleId { get; set; } = null!;
 
     public DateTimeOffset? LastSuccessfulLogin { get; set; }
 
@@ -50,6 +48,8 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
     public DateTimeOffset LastModifiedAt { get; set; }
 
     public virtual Person Person { get; set; } = null!;
+
+    public virtual Role Role { get; set; } = null!;
 
     public virtual ICollection<ProviderRefreshToken> RefreshTokens { get; set; } = [];
 

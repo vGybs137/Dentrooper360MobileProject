@@ -34,6 +34,8 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<Provider> Providers => Set<Provider>();
 
+    public virtual DbSet<Role> Roles => Set<Role>();
+
     public virtual DbSet<ProviderClinicMembership> ProviderClinicMemberships => Set<ProviderClinicMembership>();
 
     public virtual DbSet<ProviderWorkingHours> ProviderWorkingHours => Set<ProviderWorkingHours>();
@@ -66,6 +68,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new PaymentTypeTableConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentTableConfiguration());
         modelBuilder.ApplyConfiguration(new PersonTableConfiguration());
+        modelBuilder.ApplyConfiguration(new RoleTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderClinicMembershipTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderWorkingHoursTableConfiguration());

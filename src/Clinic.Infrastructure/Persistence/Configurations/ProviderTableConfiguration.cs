@@ -60,9 +60,9 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             .IsUnicode(false)
             .HasColumnName("username");
 
-        builder.Property(e => e.WorkingHoursEnd).HasColumnName("working_hours_end");
-
-        builder.Property(e => e.WorkingHoursStart).HasColumnName("working_hours_start");
+        builder.Property(e => e.RoleId)
+            .HasMaxLength(64)
+            .HasColumnName("role_id");
 
         // ============================================================
         // Audit Fields
@@ -102,6 +102,9 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
+        builder.HasIndex(e => e.RoleId)
+            .HasDatabaseName("IX_providers_role_id");
+
         // ============================================================
         // Relationships
         // ============================================================
@@ -110,6 +113,11 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             .HasForeignKey(d => d.PersonId)
             .OnDelete(DeleteBehavior.ClientSetNull)
             .HasConstraintName("FK_providers_person");
+
+        builder.HasOne(d => d.Role).WithMany(p => p.Providers)
+            .HasForeignKey(d => d.RoleId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("FK_providers_role");
 
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.ProviderCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)
@@ -131,8 +139,7 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             CoreId = SyncServerScope.ServerCoreId,
             Username = "server",
             Password = "b3eacd33433b31b5252351032c9b3e7a2e7aa7738d5decdf0dd6c62680853c06",
-            WorkingHoursStart = new TimeOnly(0, 0),
-            WorkingHoursEnd = new TimeOnly(23, 59),
+            RoleId = Clinic.Domain.Auth.ProviderRoleIds.Admin,
             LoginAttempts = 0,
             IsLocked = false,
             CreatedAt = SyncServerScope.ServerCreatedAt,
