@@ -515,11 +515,17 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.HasIndex(new[] { "CustomerId" }, "IX_device_pairings_customer_id");
 
-                    b.HasIndex(new[] { "ApiKeyHash" }, "UX_device_pairings_api_key_hash")
-                        .IsUnique();
+                    b.HasIndex(new[] { "ApiKeyHash", "CustomerId" }, "UX_device_pairings_api_key_hash_customer_id")
+                        .IsUnique()
+                        .HasFilter("[customer_id] IS NOT NULL");
 
-                    b.HasIndex(new[] { "DeviceId" }, "UX_device_pairings_device_id")
-                        .IsUnique();
+                    b.HasIndex(new[] { "DeviceId", "CustomerId" }, "UX_device_pairings_device_id_customer_id")
+                        .IsUnique()
+                        .HasFilter("[customer_id] IS NOT NULL");
+
+                    b.HasIndex(new[] { "DeviceId" }, "UX_device_pairings_device_id_unpaired")
+                        .IsUnique()
+                        .HasFilter("[customer_id] IS NULL");
 
                     b.ToTable("device_pairings", (string)null);
                 });
