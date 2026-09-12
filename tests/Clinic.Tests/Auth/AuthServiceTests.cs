@@ -1,9 +1,9 @@
 using System.Security.Claims;
-using Clinic.Application.Auth;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Services;
 using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using Xunit;
@@ -147,7 +147,7 @@ public sealed class AuthServiceTests
         ClaimsPrincipal principal = new(new ClaimsIdentity(
         [
             new Claim("sub", "provider-1"),
-            new Claim(AuthClaimTypes.CustomerId, CustomerId.ToString())
+            new Claim(SecurityClaimTypes.CustomerId, CustomerId.ToString())
         ], "test"));
 
         ServiceResponse<AuthUserResponse> response = await service.GetCurrentUserAsync(

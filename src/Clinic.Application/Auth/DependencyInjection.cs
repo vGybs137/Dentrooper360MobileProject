@@ -12,7 +12,19 @@ namespace Clinic.Application.Auth;
 
 public static class DependencyInjection
 {
+    /// <summary>
+    /// Legacy registration. Prefer <c>AddApplicationSecurity</c>.
+    /// </summary>
+    [Obsolete("Use AddApplicationSecurity from Clinic.Application.Security")]
     public static IServiceCollection AddApplicationAuth(
+        this IServiceCollection services,
+        IConfiguration configuration) =>
+        AddApplicationAuthCore(services, configuration);
+
+    /// <summary>
+    /// Registers legacy Auth implementations. Called by Security DI bridging.
+    /// </summary>
+    public static IServiceCollection AddApplicationAuthCore(
         this IServiceCollection services,
         IConfiguration configuration)
     {

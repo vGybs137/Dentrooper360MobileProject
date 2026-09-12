@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Clinic.Api.Auth;
+using Clinic.Api.Security;
 
 namespace Clinic.Tests.Infrastructure;
 
@@ -149,7 +149,7 @@ public static class CorePushHttp
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         if (apiKey is { } explicitKey)
-            request.Headers.TryAddWithoutValidation(CoreSyncAuthorizeAttribute.HeaderName, explicitKey.ToString());
+            request.Headers.TryAddWithoutValidation(CoreApiKeyAuthorizeAttribute.HeaderName, explicitKey.ToString());
         else if (attachCoreApiKey)
             await AttachCoreApiKeyAsync(client, request, url, json, cancellationToken);
 
@@ -181,7 +181,7 @@ public static class CorePushHttp
             PairRequest(deviceId, apiKey, customerId, deviceName: "test-device", platform: "test", version: "1.0.0"),
             cancellationToken);
 
-        request.Headers.TryAddWithoutValidation(CoreSyncAuthorizeAttribute.HeaderName, apiKey.ToString());
+        request.Headers.TryAddWithoutValidation(CoreApiKeyAuthorizeAttribute.HeaderName, apiKey.ToString());
     }
 
     private static bool TryGetCustomerId(string json, out Guid customerId)

@@ -1,4 +1,4 @@
-using Clinic.Api.Auth;
+using Clinic.Api.Security;
 using Clinic.Contracts.Common;
 using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Ack.Records;
@@ -37,7 +37,7 @@ public class SyncController(
         return Ok();
     }
 
-    [CoreSyncAuthorize]
+    [CoreApiKeyAuthorize]
     [HttpPost("core/push")]
     public async Task<ActionResult<ApiResponse<CorePushResponsePayload>>> CorePush(
         [FromBody] CorePushRequestPayload request,
@@ -50,7 +50,7 @@ public class SyncController(
             cancellationToken);
     }
 
-    [CoreSyncAuthorize]
+    [CoreApiKeyAuthorize]
     [HttpPost("core/pull")]
     public async Task<ActionResult<ApiResponse<CorePullResponsePayload>>> CorePull(
         [FromBody] CorePullRequestPayload request,
@@ -63,7 +63,7 @@ public class SyncController(
             cancellationToken);
     }
 
-    [CoreSyncAuthorize]
+    [CoreApiKeyAuthorize]
     [HttpPost("core/ack")]
     public async Task<ActionResult<ApiResponse<CoreAckResponsePayload>>> CoreAck(
         [FromBody] CoreAckRequestPayload request,

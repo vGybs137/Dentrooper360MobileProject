@@ -1,4 +1,6 @@
-using Clinic.Application.Auth.Services;
+using Clinic.Application.Security.Clinics;
+using Clinic.Application.Security.Pairing;
+using Clinic.Application.Security.Sessions;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using FluentValidation;
@@ -11,16 +13,18 @@ namespace Clinic.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 public class AuthController(
-    IAuthService authService,
+    IAuthSessionService sessionService,
     IDevicePairingService pairingService,
+    IClinicMembershipService clinicMembershipService,
     IValidator<LoginRequest> loginValidator,
     IValidator<RefreshRequest> refreshValidator,
     IValidator<LogoutRequest> logoutValidator,
     IValidator<PairRequest> pairValidator,
     IValidator<SwitchClinicRequest> switchClinicValidator) : ControllerBase
 {
-    private readonly IAuthService _authService = authService;
+    private readonly IAuthSessionService _sessionService = sessionService;
     private readonly IDevicePairingService _pairingService = pairingService;
+    private readonly IClinicMembershipService _clinicMembershipService = clinicMembershipService;
     private readonly IValidator<LoginRequest> _loginValidator = loginValidator;
     private readonly IValidator<RefreshRequest> _refreshValidator = refreshValidator;
     private readonly IValidator<LogoutRequest> _logoutValidator = logoutValidator;
@@ -36,7 +40,7 @@ public class AuthController(
         return ExecuteAsync(
             request,
             _loginValidator,
-            (payload, token) => _authService.LoginAsync(payload, token),
+            (payload, token) => _sessionService.LoginAsync(payload, token),
             cancellationToken);
     }
 
@@ -49,7 +53,7 @@ public class AuthController(
         return ExecuteAsync(
             request,
             _refreshValidator,
-            (payload, token) => _authService.RefreshAsync(payload, token),
+            (payload, token) => _sessionService.RefreshAsync(payload, token),
             cancellationToken);
     }
 
@@ -62,7 +66,7 @@ public class AuthController(
         return ExecuteAsync(
             request,
             _logoutValidator,
-            (payload, token) => _authService.LogoutAsync(payload, token),
+            (payload, token) => _sessionService.LogoutAsync(payload, token),
             cancellationToken);
     }
 
@@ -83,7 +87,8 @@ public class AuthController(
     [HttpGet("me")]
     public async Task<ActionResult<ApiResponse<AuthUserResponse>>> Me(CancellationToken cancellationToken)
     {
-        ServiceResponse<AuthUserResponse> response = await _authService.GetCurrentUserAsync(User, cancellationToken);
+        ServiceResponse<AuthUserResponse> response =
+            await _sessionService.GetCurrentUserAsync(User, cancellationToken);
         return ToActionResult(response);
     }
 
@@ -91,7 +96,8 @@ public class AuthController(
     [HttpGet("clinics")]
     public async Task<ActionResult<ApiResponse<ClinicsResponse>>> Clinics(CancellationToken cancellationToken)
     {
-        ServiceResponse<ClinicsResponse> response = await _authService.ListClinicsAsync(User, cancellationToken);
+        ServiceResponse<ClinicsResponse> response =
+            await _clinicMembershipService.ListClinicsAsync(User, cancellationToken);
         return ToActionResult(response);
     }
 
@@ -104,7 +110,7 @@ public class AuthController(
         return ExecuteAsync(
             request,
             _switchClinicValidator,
-            (payload, token) => _authService.SwitchClinicAsync(User, payload, token),
+            (payload, token) => _clinicMembershipService.SwitchClinicAsync(User, payload, token),
             cancellationToken);
     }
 

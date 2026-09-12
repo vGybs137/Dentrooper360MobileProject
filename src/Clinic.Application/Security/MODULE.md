@@ -1,0 +1,28 @@
+# Clinic.Application.Security
+
+Greenfield security module. This is the **canonical** application-layer auth surface.
+`Clinic.Application.Auth` remains as the legacy implementation used by bridging adapters
+until later phases replace hashing, tokens, pairing, audit, and sync authorization.
+
+## Boundaries
+
+| Area | Namespace | Responsibility |
+|------|-----------|----------------|
+| Claims | `Security` | JWT claim type names |
+| Crypto | `Security.Crypto` | Password hashing, API-key hashing |
+| Tokens | `Security.Tokens` | Access + refresh token issue/rotate/revoke |
+| Sessions | `Security.Sessions` | Login, refresh, logout, me |
+| Pairing | `Security.Pairing` | Device QR / API-key pairing |
+| Clinics | `Security.Clinics` | List memberships, switch clinic |
+| Audit | `Security.Audit` | Auth / clinic-switch audit events |
+| Authorization | `Security.Authorization` | Mobile sync bootstrap vs JWT+scope checks |
+
+## Entrypoint
+
+Call `AddApplicationSecurity(configuration)` from the API host.
+Do **not** register `AddApplicationAuth` directly from `Program.cs`.
+
+## Sync protocol
+
+WatermelonDB pull/push payload shapes stay in `Clinic.Sync`.
+This module only owns **who may call** sync and **what scope** they receive.

@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Clinic.Application.Auth;
+using Clinic.Application.Security;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Clinic.Tests.Infrastructure;
@@ -21,7 +21,7 @@ public static class TestJwt
         Claim[] claims =
         [
             new(JwtRegisteredClaimNames.Sub, providerId),
-            new(AuthClaimTypes.CustomerId, customerId ?? Guid.Empty.ToString())
+            new(SecurityClaimTypes.CustomerId, customerId ?? Guid.Empty.ToString())
         ];
 
         JwtSecurityToken token = new(

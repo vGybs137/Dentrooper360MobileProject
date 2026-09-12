@@ -1,44 +1,47 @@
 using System.Security.Claims;
-using Clinic.Application.Auth;
+using Clinic.Application.Security;
+using Clinic.Application.Security.Authorization;
 using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push.Records;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace Clinic.Api.Auth;
+namespace Clinic.Api.Security;
 
+/// <summary>
+/// Gates Watermelon mobile pull/push. Decision logic lives in
+/// <see cref="ISyncAuthorizationService"/> so Phase 3 can replace anonymous bootstrap.
+/// </summary>
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
+public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        long? lastPulledAt = GetLastPulledAt(context);
-        ClaimsPrincipal user = context.HttpContext.User;
-        bool isAuthenticated = user.Identity?.IsAuthenticated == true;
+        ISyncAuthorizationService authorization =
+            context.HttpContext.RequestServices.GetRequiredService<ISyncAuthorizationService>();
 
-        if (!isAuthenticated)
+        long? lastPulledAt = GetLastPulledAt(context);
+        Guid? bodyCustomerId = ParseCustomerId(GetCustomerId(context));
+        ClaimsPrincipal user = context.HttpContext.User;
+
+        SyncAuthorizationDecision decision = authorization.EvaluateMobileSync(
+            user,
+            bodyCustomerId,
+            lastPulledAt);
+
+        switch (decision.Status)
         {
-            if (lastPulledAt is null or <= 0)
-            {
+            case SyncAuthorizationStatus.Allowed:
                 await next();
                 return;
-            }
-
-            context.Result = new UnauthorizedResult();
-            return;
+            case SyncAuthorizationStatus.Forbidden:
+                context.Result = new ForbidResult();
+                return;
+            default:
+                context.Result = new UnauthorizedResult();
+                return;
         }
-
-        string? bodyCustomerId = GetCustomerId(context);
-        string? claimCustomerId = user.FindFirst(AuthClaimTypes.CustomerId)?.Value;
-        if (string.IsNullOrWhiteSpace(bodyCustomerId) ||
-            string.IsNullOrWhiteSpace(claimCustomerId) ||
-            !CustomerIdsMatch(bodyCustomerId, claimCustomerId))
-        {
-            context.Result = new ForbidResult();
-            return;
-        }
-
-        await next();
     }
 
     private static long? GetLastPulledAt(ActionExecutingContext context) =>
@@ -61,8 +64,6 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
         context.ActionArguments.Values.FirstOrDefault(argument =>
             argument is MobilePullRequestPayload or MobilePushRequestPayload);
 
-    private static bool CustomerIdsMatch(string bodyCustomerId, string claimCustomerId) =>
-        Guid.TryParse(bodyCustomerId, out Guid bodyId) &&
-        Guid.TryParse(claimCustomerId, out Guid claimId) &&
-        bodyId == claimId;
+    private static Guid? ParseCustomerId(string? customerId) =>
+        Guid.TryParse(customerId, out Guid parsed) ? parsed : null;
 }

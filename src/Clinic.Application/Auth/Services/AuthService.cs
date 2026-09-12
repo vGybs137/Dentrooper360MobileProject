@@ -4,6 +4,7 @@ using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Helpers;
 using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security;
 using Clinic.Application.Validation;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -343,7 +344,7 @@ public sealed class AuthService(
             ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? string.Empty;
 
-        string? customerIdValue = principal.FindFirst(AuthClaimTypes.CustomerId)?.Value;
+        string? customerIdValue = principal.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
         return !string.IsNullOrWhiteSpace(providerId) &&
                GuidValidator.BeValidNonEmptyGuid(customerIdValue) &&
                Guid.TryParse(customerIdValue, out customerId);

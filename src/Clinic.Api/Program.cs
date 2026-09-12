@@ -1,5 +1,5 @@
-using Clinic.Application.Auth;
 using Clinic.Application.Auth.Options;
+using Clinic.Application.Security;
 using Clinic.Infrastructure;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push;
 using Clinic.Sync;
@@ -15,7 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 
-builder.Services.AddApplicationAuth(builder.Configuration);
+builder.Services.AddApplicationSecurity(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddSyncInfrastructure(CorePushRepositoryAssembly.Value);

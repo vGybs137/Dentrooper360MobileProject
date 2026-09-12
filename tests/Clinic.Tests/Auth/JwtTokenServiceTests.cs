@@ -1,5 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
-using Clinic.Application.Auth;
+using Clinic.Application.Security;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Auth.Tokens;
@@ -35,10 +35,10 @@ public sealed class JwtTokenServiceTests
         Assert.Equal(options.Issuer, jwt.Issuer);
         Assert.Equal(options.Audience, jwt.Audiences.Single());
         Assert.Equal(provider.Id, jwt.Subject);
-        Assert.Equal(provider.CustomerId.ToString(), jwt.Claims.Single(claim => claim.Type == AuthClaimTypes.CustomerId).Value);
-        Assert.Equal(provider.PersonId.ToString(), jwt.Claims.Single(claim => claim.Type == AuthClaimTypes.PersonId).Value);
-        Assert.Equal("full_clinic", jwt.Claims.Single(claim => claim.Type == AuthClaimTypes.SyncScope).Value);
-        Assert.Equal("1", jwt.Claims.Single(claim => claim.Type == AuthClaimTypes.ScopeVersion).Value);
+        Assert.Equal(provider.CustomerId.ToString(), jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.CustomerId).Value);
+        Assert.Equal(provider.PersonId.ToString(), jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.PersonId).Value);
+        Assert.Equal("full_clinic", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.SyncScope).Value);
+        Assert.Equal("1", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.ScopeVersion).Value);
         Assert.False(string.IsNullOrWhiteSpace(jwt.Id));
     }
 
