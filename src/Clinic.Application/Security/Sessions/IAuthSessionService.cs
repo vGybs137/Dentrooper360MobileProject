@@ -2,9 +2,9 @@ using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using System.Security.Claims;
 
-namespace Clinic.Application.Auth.Services;
+namespace Clinic.Application.Security.Sessions;
 
-public interface IAuthService
+public interface IAuthSessionService
 {
     Task<ServiceResponse<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
 
@@ -14,14 +14,5 @@ public interface IAuthService
 
     Task<ServiceResponse<AuthUserResponse>> GetCurrentUserAsync(
         ClaimsPrincipal principal,
-        CancellationToken cancellationToken);
-
-    Task<ServiceResponse<ClinicsResponse>> ListClinicsAsync(
-        ClaimsPrincipal principal,
-        CancellationToken cancellationToken);
-
-    Task<ServiceResponse<SwitchClinicResponse>> SwitchClinicAsync(
-        ClaimsPrincipal principal,
-        SwitchClinicRequest request,
         CancellationToken cancellationToken);
 }

@@ -1,3 +1,4 @@
+using Clinic.Application.Security.Crypto;
 using Clinic.Contracts.Common;
 using Clinic.Domain.Auth;
 using Clinic.Domain.Enums;
@@ -12,9 +13,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
-public sealed class CorePushSyncProviderRepository(ClinicDbContext db) : ICorePushSyncTableRepository<CorePushProviderSyncEntity>
+public sealed class CorePushSyncProviderRepository(
+    ClinicDbContext db,
+    IProviderPasswordProtector passwordProtector) : ICorePushSyncTableRepository<CorePushProviderSyncEntity>
 {
     private readonly ClinicDbContext _db = db;
+    private readonly IProviderPasswordProtector _passwordProtector = passwordProtector;
 
     public async Task ApplyAsync(CorePushSyncContext context, List<CorePushProviderSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
@@ -67,6 +71,20 @@ public sealed class CorePushSyncProviderRepository(ClinicDbContext db) : ICorePu
                 }
 
                 entity.RoleId = resolvedRoleId;
+
+                try
+                {
+                    entity.Password = _passwordProtector.ProtectCoreSha256Hex(entity.Password!);
+                }
+                catch (ArgumentException)
+                {
+                    context.Results.AddError(new ResponseError
+                    {
+                        Code = "CORE_PUSH_PROVIDER_PASSWORD_INVALID",
+                        Message = $"Provider with core_id '{entity.CoreId}' has a password that is not a valid SHA-256 hex digest."
+                    });
+                    continue;
+                }
             }
 
             CorePushStringKeyUpsert.Apply(

@@ -7,10 +7,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Clinic.Api.Auth;
+namespace Clinic.Api.Security;
 
+/// <summary>
+/// Gates core (desktop) Watermelon sync via <c>X-Api-Key</c> + customer binding.
+/// Protocol shape stays in <c>Clinic.Sync</c>; this attribute only authorizes.
+/// </summary>
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
+public class CoreApiKeyAuthorizeAttribute : Attribute, IAsyncActionFilter
 {
     public const string HeaderName = "X-Api-Key";
 

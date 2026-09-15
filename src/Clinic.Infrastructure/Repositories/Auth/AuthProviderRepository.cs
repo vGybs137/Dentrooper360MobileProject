@@ -86,6 +86,23 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task UpdatePasswordHashAsync(
+        string providerId,
+        string passwordHash,
+        CancellationToken cancellationToken)
+    {
+        Provider? provider = await _db.Providers
+            .FirstOrDefaultAsync(item => item.Id == providerId, cancellationToken);
+
+        if (provider is null)
+            return;
+
+        provider.Password = passwordHash;
+        provider.LastModifiedAt = DateTimeOffset.UtcNow;
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     private IQueryable<Provider> QueryLiveProviders(Guid customerId) =>
         _db.Providers
             .AsNoTracking()
@@ -129,7 +146,8 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
             // Scope version still bumps from membership when roles change via membership tooling;
             // role-driven scope is the payload; version defaults to membership or 1.
             ScopeVersion = membership?.ScopeVersion > 0 ? membership.ScopeVersion : 1,
-            RoleName = roleName
+            RoleName = roleName,
+            AccountId = membership?.AccountId
         };
     }
 

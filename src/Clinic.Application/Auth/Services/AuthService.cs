@@ -2,8 +2,12 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Helpers;
-using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security;
+using Clinic.Application.Security.Audit;
+using Clinic.Application.Security.Clinics;
+using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Sessions;
 using Clinic.Application.Validation;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -14,68 +18,156 @@ public sealed class AuthService(
     IAuthProviderRepository providers,
     IProviderClinicMembershipRepository memberships,
     ICustomerDefaultCurrencyRepository customerDefaultCurrencies,
-    IPasswordHasher passwordHasher,
+    IDevicePairingRepository devicePairings,
+    IProviderPasswordProtector passwordProtector,
     IJwtTokenService jwtTokens,
-    IRefreshTokenService refreshTokens) : IAuthService
+    IRefreshTokenService refreshTokens,
+    IAuthAuditService audit) : IAuthSessionService, IClinicMembershipService
 {
     private readonly IAuthProviderRepository _providers = providers;
     private readonly IProviderClinicMembershipRepository _memberships = memberships;
     private readonly ICustomerDefaultCurrencyRepository _customerDefaultCurrencies = customerDefaultCurrencies;
-    private readonly IPasswordHasher _passwordHasher = passwordHasher;
+    private readonly IDevicePairingRepository _devicePairings = devicePairings;
+    private readonly IProviderPasswordProtector _passwordProtector = passwordProtector;
     private readonly IJwtTokenService _jwtTokens = jwtTokens;
     private readonly IRefreshTokenService _refreshTokens = refreshTokens;
+    private readonly IAuthAuditService _audit = audit;
 
     public async Task<ServiceResponse<LoginResponse>> LoginAsync(
         LoginRequest request,
         CancellationToken cancellationToken)
     {
-        if (!GuidValidator.BeValidNonEmptyGuid(request.CustomerId) ||
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string? deviceId = NormalizeDeviceId(request.DeviceId);
+        Guid? customerId = GuidValidator.BeValidNonEmptyGuid(request.CustomerId)
+            ? Guid.Parse(request.CustomerId!)
+            : null;
+
+        if (customerId is null ||
             string.IsNullOrWhiteSpace(request.Username) ||
             string.IsNullOrWhiteSpace(request.Password))
         {
+            await AuditLoginFailedAsync(
+                customerId,
+                providerId: null,
+                deviceId,
+                AuthErrorCodes.InvalidCredentials,
+                cancellationToken);
             return InvalidCredentials<LoginResponse>();
         }
 
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        Guid customerId = Guid.Parse(request.CustomerId!);
+        if (deviceId is not null)
+        {
+            ServiceResponse<LoginResponse>? pairingFailure =
+                await EnsureDevicePairedAsync<LoginResponse>(deviceId, customerId.Value, now, cancellationToken);
+            if (pairingFailure is not null)
+            {
+                await AuditLoginFailedAsync(
+                    customerId,
+                    providerId: null,
+                    deviceId,
+                    AuthErrorCodes.DeviceNotPaired,
+                    cancellationToken);
+                return pairingFailure;
+            }
+        }
+
         AuthProviderRecord? provider = await _providers.GetByUsernameAsync(
-            customerId,
+            customerId.Value,
             request.Username,
             cancellationToken);
 
         if (provider is null)
+        {
+            await AuditLoginFailedAsync(
+                customerId,
+                providerId: null,
+                deviceId,
+                AuthErrorCodes.InvalidCredentials,
+                cancellationToken);
             return InvalidCredentials<LoginResponse>();
+        }
 
         if (IsCurrentlyLocked(provider, now))
+        {
+            await AuditAccountLockedAsync(provider, deviceId, cancellationToken);
             return AccountLocked<LoginResponse>();
+        }
 
-        if (!_passwordHasher.Verify(request.Password, provider.Password))
+        if (!_passwordProtector.VerifyPlaintext(request.Password, provider.Password))
         {
             await _providers.UpdateLoginFailureAsync(provider.Id, now, cancellationToken);
-            return WillLockAfterFailure(provider, now)
-                ? AccountLocked<LoginResponse>()
-                : InvalidCredentials<LoginResponse>();
+            if (WillLockAfterFailure(provider, now))
+            {
+                await AuditAccountLockedAsync(provider, deviceId, cancellationToken);
+                return AccountLocked<LoginResponse>();
+            }
+
+            await AuditLoginFailedAsync(
+                customerId,
+                provider.Id,
+                deviceId,
+                AuthErrorCodes.InvalidCredentials,
+                cancellationToken);
+            return InvalidCredentials<LoginResponse>();
         }
 
         await _providers.UpdateLoginSuccessAsync(provider.Id, now, cancellationToken);
-        return ServiceResponse.Success(await CreateLoginResponseAsync(provider, now, cancellationToken), 200);
+        LoginResponse response = await CreateLoginResponseAsync(provider, now, deviceId, cancellationToken);
+        await _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.LoginSucceeded,
+                OccurredAt = now,
+                ProviderId = provider.Id,
+                CustomerId = provider.CustomerId,
+                DeviceId = deviceId,
+                Succeeded = true
+            },
+            cancellationToken);
+
+        return ServiceResponse.Success(response, 200);
     }
 
     public async Task<ServiceResponse<RefreshResponse>> RefreshAsync(
         RefreshRequest request,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.RefreshToken))
-            return InvalidRefreshToken<RefreshResponse>();
-
         DateTimeOffset now = DateTimeOffset.UtcNow;
+        string? deviceId = NormalizeDeviceId(request.DeviceId);
+
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            await AuditRefreshFailedAsync(deviceId, AuthErrorCodes.InvalidRefreshToken, cancellationToken);
+            return InvalidRefreshToken<RefreshResponse>();
+        }
+
         IssuedRefreshToken? rotated = await _refreshTokens.ValidateAndRotateAsync(
             request.RefreshToken,
             now,
             cancellationToken);
 
         if (rotated is null)
+        {
+            await AuditRefreshFailedAsync(deviceId, AuthErrorCodes.InvalidRefreshToken, cancellationToken);
             return InvalidRefreshToken<RefreshResponse>();
+        }
+
+        deviceId = deviceId ?? rotated.DeviceId;
+        if (deviceId is not null)
+        {
+            ServiceResponse<RefreshResponse>? pairingFailure =
+                await EnsureDevicePairedAsync<RefreshResponse>(
+                    deviceId,
+                    rotated.CustomerId,
+                    now,
+                    cancellationToken);
+            if (pairingFailure is not null)
+            {
+                await AuditRefreshFailedAsync(deviceId, AuthErrorCodes.DeviceNotPaired, cancellationToken);
+                return pairingFailure;
+            }
+        }
 
         AuthProviderRecord? provider = await _providers.GetByIdAsync(
             rotated.CustomerId,
@@ -83,9 +175,32 @@ public sealed class AuthService(
             cancellationToken);
 
         if (provider is null)
+        {
+            await AuditRefreshFailedAsync(deviceId, AuthErrorCodes.InvalidRefreshToken, cancellationToken);
             return InvalidRefreshToken<RefreshResponse>();
+        }
 
-        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(provider, now);
+        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(
+            provider,
+            now,
+            new AccessTokenContext
+            {
+                DeviceId = deviceId,
+                SessionId = rotated.FamilyId
+            });
+
+        await _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.RefreshSucceeded,
+                OccurredAt = now,
+                ProviderId = provider.Id,
+                CustomerId = provider.CustomerId,
+                DeviceId = deviceId,
+                SessionId = rotated.FamilyId.ToString(),
+                Succeeded = true
+            },
+            cancellationToken);
 
         return ServiceResponse.Success(
             new RefreshResponse
@@ -102,13 +217,26 @@ public sealed class AuthService(
         LogoutRequest request,
         CancellationToken cancellationToken)
     {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string? deviceId = null;
+
         if (!string.IsNullOrWhiteSpace(request.RefreshToken))
         {
             await _refreshTokens.RevokeAsync(
                 request.RefreshToken,
-                DateTimeOffset.UtcNow,
+                now,
                 cancellationToken);
         }
+
+        await _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.Logout,
+                OccurredAt = now,
+                DeviceId = deviceId,
+                Succeeded = true
+            },
+            cancellationToken);
 
         return ServiceResponse.Success<object?>(null, 204);
     }
@@ -143,6 +271,7 @@ public sealed class AuthService(
 
     public async Task<ServiceResponse<ClinicsResponse>> ListClinicsAsync(
         ClaimsPrincipal principal,
+        string? deviceId,
         CancellationToken cancellationToken)
     {
         if (!TryResolveIdentity(principal, out Guid customerId, out string providerId))
@@ -169,6 +298,25 @@ public sealed class AuthService(
         IReadOnlyList<ProviderClinicMembershipRecord> memberships =
             await _memberships.ListForProviderAsync(customerId, providerId, cancellationToken);
 
+        string? resolvedDeviceId = NormalizeDeviceId(deviceId)
+            ?? principal.FindFirst(SecurityClaimTypes.DeviceId)?.Value;
+
+        if (resolvedDeviceId is not null && Guid.TryParse(resolvedDeviceId, out Guid deviceGuid))
+        {
+            IReadOnlyList<DevicePairingRecord> pairings =
+                await _devicePairings.ListByDeviceIdAsync(deviceGuid, cancellationToken);
+            HashSet<Guid> pairedCustomerIds =
+            [
+                .. pairings
+                    .Where(item => item.CustomerId is not null && item.PairedAt is not null)
+                    .Select(item => item.CustomerId!.Value)
+            ];
+
+            memberships = memberships
+                .Where(item => pairedCustomerIds.Contains(item.CustomerId))
+                .ToList();
+        }
+
         return ServiceResponse.Success(
             new ClinicsResponse
             {
@@ -185,6 +333,12 @@ public sealed class AuthService(
     {
         if (!TryResolveIdentity(principal, out Guid activeCustomerId, out string activeProviderId))
         {
+            await AuditSwitchFailedAsync(
+                principal,
+                fromCustomerId: null,
+                toCustomerId: null,
+                AuthErrorCodes.ProviderNotFound,
+                cancellationToken);
             return Fail<SwitchClinicResponse>(
                 AuthErrorCodes.ProviderNotFound,
                 "The current provider could not be resolved.",
@@ -193,13 +347,54 @@ public sealed class AuthService(
 
         if (!GuidValidator.BeValidNonEmptyGuid(request.CustomerId))
         {
+            await AuditSwitchFailedAsync(
+                principal,
+                activeCustomerId,
+                null,
+                AuthErrorCodes.ClinicSwitchForbidden,
+                cancellationToken);
             return Fail<SwitchClinicResponse>(
                 AuthErrorCodes.ClinicSwitchForbidden,
                 "customer_id must be a valid non-empty GUID.",
                 422);
         }
 
+        DateTimeOffset now = DateTimeOffset.UtcNow;
         Guid targetCustomerId = Guid.Parse(request.CustomerId!);
+        string? deviceId = NormalizeDeviceId(request.DeviceId)
+            ?? principal.FindFirst(SecurityClaimTypes.DeviceId)?.Value;
+
+        if (deviceId is null)
+        {
+            await AuditSwitchFailedAsync(
+                principal,
+                activeCustomerId,
+                targetCustomerId,
+                AuthErrorCodes.DeviceNotPaired,
+                cancellationToken);
+            return Fail<SwitchClinicResponse>(
+                AuthErrorCodes.DeviceNotPaired,
+                "device_id is required to switch clinics.",
+                422);
+        }
+
+        ServiceResponse<SwitchClinicResponse>? pairingFailure =
+            await EnsureDevicePairedAsync<SwitchClinicResponse>(
+                deviceId,
+                targetCustomerId,
+                now,
+                cancellationToken);
+        if (pairingFailure is not null)
+        {
+            await AuditSwitchFailedAsync(
+                principal,
+                activeCustomerId,
+                targetCustomerId,
+                pairingFailure.Errors![0].Code,
+                cancellationToken);
+            return pairingFailure;
+        }
+
         if (targetCustomerId == activeCustomerId)
         {
             AuthProviderRecord? sameProvider = await _providers.GetByIdAsync(
@@ -209,17 +404,29 @@ public sealed class AuthService(
 
             if (sameProvider is null)
             {
+                await AuditSwitchFailedAsync(
+                    principal,
+                    activeCustomerId,
+                    targetCustomerId,
+                    AuthErrorCodes.ProviderNotFound,
+                    cancellationToken);
                 return Fail<SwitchClinicResponse>(
                     AuthErrorCodes.ProviderNotFound,
                     "The current provider could not be found.",
                     404);
             }
 
-            DateTimeOffset sameNow = DateTimeOffset.UtcNow;
             SwitchClinicResponse sameSession = await CreateSwitchResponseAsync(
                 sameProvider,
-                sameNow,
+                now,
                 request.RefreshToken,
+                deviceId,
+                cancellationToken);
+            await AuditSwitchSucceededAsync(
+                principal,
+                activeCustomerId,
+                targetCustomerId,
+                deviceId,
                 cancellationToken);
             return ServiceResponse.Success(sameSession, 200);
         }
@@ -232,6 +439,12 @@ public sealed class AuthService(
 
         if (targetMembership is null)
         {
+            await AuditSwitchFailedAsync(
+                principal,
+                activeCustomerId,
+                targetCustomerId,
+                AuthErrorCodes.ClinicSwitchForbidden,
+                cancellationToken);
             return Fail<SwitchClinicResponse>(
                 AuthErrorCodes.ClinicSwitchForbidden,
                 "The provider is not a member of the requested clinic.",
@@ -245,40 +458,186 @@ public sealed class AuthService(
 
         if (targetProvider is null)
         {
+            await AuditSwitchFailedAsync(
+                principal,
+                activeCustomerId,
+                targetCustomerId,
+                AuthErrorCodes.ClinicMembershipNotFound,
+                cancellationToken);
             return Fail<SwitchClinicResponse>(
                 AuthErrorCodes.ClinicMembershipNotFound,
                 "The target clinic provider could not be found.",
                 404);
         }
 
-        DateTimeOffset now = DateTimeOffset.UtcNow;
         if (IsCurrentlyLocked(targetProvider, now))
+        {
+            await AuditSwitchFailedAsync(
+                principal,
+                activeCustomerId,
+                targetCustomerId,
+                AuthErrorCodes.AccountLocked,
+                cancellationToken);
             return AccountLocked<SwitchClinicResponse>();
+        }
 
         SwitchClinicResponse session = await CreateSwitchResponseAsync(
             targetProvider,
             now,
             request.RefreshToken,
+            deviceId,
+            cancellationToken);
+
+        await AuditSwitchSucceededAsync(
+            principal,
+            activeCustomerId,
+            targetCustomerId,
+            deviceId,
             cancellationToken);
 
         return ServiceResponse.Success(session, 200);
+    }
+
+    public async Task<ServiceResponse<object?>> UnpairClinicAsync(
+        ClaimsPrincipal principal,
+        UnpairClinicRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryResolveIdentity(principal, out Guid activeCustomerId, out string providerId))
+        {
+            return Fail<object?>(
+                AuthErrorCodes.ProviderNotFound,
+                "The current provider could not be resolved.",
+                401);
+        }
+
+        if (!GuidValidator.BeValidNonEmptyGuid(request.CustomerId) ||
+            !GuidValidator.BeValidNonEmptyGuid(request.DeviceId))
+        {
+            return Fail<object?>(
+                AuthErrorCodes.ClinicNotPairedOnDevice,
+                "customer_id and device_id must be valid non-empty GUIDs.",
+                422);
+        }
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Guid targetCustomerId = Guid.Parse(request.CustomerId!);
+        Guid deviceGuid = Guid.Parse(request.DeviceId!);
+
+        bool removed = await _devicePairings.RemoveByDeviceAndCustomerAsync(
+            deviceGuid,
+            targetCustomerId,
+            cancellationToken);
+
+        if (!removed)
+        {
+            await _audit.RecordAsync(
+                new AuthAuditEvent
+                {
+                    EventType = AuthAuditEventType.ClinicUnpairFailed,
+                    OccurredAt = now,
+                    ProviderId = providerId,
+                    CustomerId = targetCustomerId,
+                    DeviceId = request.DeviceId,
+                    Succeeded = false,
+                    FailureReason = AuthErrorCodes.ClinicNotPairedOnDevice
+                },
+                cancellationToken);
+
+            return Fail<object?>(
+                AuthErrorCodes.ClinicNotPairedOnDevice,
+                "This device is not paired to the requested clinic.",
+                404);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.RefreshToken))
+            await _refreshTokens.RevokeFamilyByRawTokenAsync(request.RefreshToken, now, cancellationToken);
+
+        await _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.ClinicRemoved,
+                OccurredAt = now,
+                ProviderId = providerId,
+                CustomerId = targetCustomerId,
+                FromCustomerId = activeCustomerId,
+                DeviceId = request.DeviceId,
+                Succeeded = true,
+                Metadata = new Dictionary<string, string>
+                {
+                    ["was_active"] = (targetCustomerId == activeCustomerId).ToString()
+                }
+            },
+            cancellationToken);
+
+        return ServiceResponse.Success<object?>(null, 204);
+    }
+
+    private async Task<ServiceResponse<T>?> EnsureDevicePairedAsync<T>(
+        string deviceId,
+        Guid customerId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(deviceId, out Guid deviceGuid))
+        {
+            return Fail<T>(
+                AuthErrorCodes.DeviceNotPaired,
+                "device_id must be a valid GUID.",
+                401);
+        }
+
+        DevicePairingRecord? pairing = await _devicePairings.GetByDeviceAndCustomerAsync(
+            deviceGuid,
+            customerId,
+            cancellationToken);
+
+        if (pairing is null || pairing.PairedAt is null)
+        {
+            return Fail<T>(
+                AuthErrorCodes.DeviceNotPaired,
+                "The device is not paired to this clinic.",
+                401);
+        }
+
+        if (pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > now))
+        {
+            return Fail<T>(
+                AuthErrorCodes.DeviceLocked,
+                "The device is locked.",
+                401);
+        }
+
+        return null;
     }
 
     private async Task<SwitchClinicResponse> CreateSwitchResponseAsync(
         AuthProviderRecord provider,
         DateTimeOffset now,
         string? previousRefreshToken,
+        string? deviceId,
         CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(previousRefreshToken))
-            await _refreshTokens.RevokeAsync(previousRefreshToken, now, cancellationToken);
+            await _refreshTokens.RevokeFamilyByRawTokenAsync(previousRefreshToken, now, cancellationToken);
 
-        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(provider, now);
+        Guid sessionId = Guid.NewGuid();
+        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(
+            provider,
+            now,
+            new AccessTokenContext
+            {
+                DeviceId = deviceId,
+                SessionId = sessionId
+            });
+
         IssuedRefreshToken refreshToken = await _refreshTokens.IssueAsync(
             provider.Id,
             provider.CustomerId,
             now,
-            cancellationToken);
+            cancellationToken,
+            familyId: sessionId,
+            deviceId: deviceId);
 
         return new SwitchClinicResponse
         {
@@ -292,14 +651,26 @@ public sealed class AuthService(
     private async Task<LoginResponse> CreateLoginResponseAsync(
         AuthProviderRecord provider,
         DateTimeOffset now,
+        string? deviceId,
         CancellationToken cancellationToken)
     {
-        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(provider, now);
+        Guid sessionId = Guid.NewGuid();
+        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(
+            provider,
+            now,
+            new AccessTokenContext
+            {
+                DeviceId = deviceId,
+                SessionId = sessionId
+            });
+
         IssuedRefreshToken refreshToken = await _refreshTokens.IssueAsync(
             provider.Id,
             provider.CustomerId,
             now,
-            cancellationToken);
+            cancellationToken,
+            familyId: sessionId,
+            deviceId: deviceId);
 
         return new LoginResponse
         {
@@ -320,6 +691,100 @@ public sealed class AuthService(
 
         return AuthUserMapper.Map(provider, currencySymbol);
     }
+
+    private Task AuditSwitchSucceededAsync(
+        ClaimsPrincipal principal,
+        Guid fromCustomerId,
+        Guid toCustomerId,
+        string? deviceId,
+        CancellationToken cancellationToken) =>
+        _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.ClinicSwitchSucceeded,
+                OccurredAt = DateTimeOffset.UtcNow,
+                ProviderId = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                    ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                FromCustomerId = fromCustomerId,
+                ToCustomerId = toCustomerId,
+                CustomerId = toCustomerId,
+                DeviceId = deviceId,
+                Succeeded = true
+            },
+            cancellationToken);
+
+    private Task AuditSwitchFailedAsync(
+        ClaimsPrincipal principal,
+        Guid? fromCustomerId,
+        Guid? toCustomerId,
+        string failureReason,
+        CancellationToken cancellationToken) =>
+        _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.ClinicSwitchFailed,
+                OccurredAt = DateTimeOffset.UtcNow,
+                ProviderId = principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+                    ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                FromCustomerId = fromCustomerId,
+                ToCustomerId = toCustomerId,
+                CustomerId = toCustomerId ?? fromCustomerId,
+                DeviceId = principal.FindFirst(SecurityClaimTypes.DeviceId)?.Value,
+                Succeeded = false,
+                FailureReason = failureReason
+            },
+            cancellationToken);
+
+    private Task AuditLoginFailedAsync(
+        Guid? customerId,
+        string? providerId,
+        string? deviceId,
+        string failureReason,
+        CancellationToken cancellationToken) =>
+        _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.LoginFailed,
+                OccurredAt = DateTimeOffset.UtcNow,
+                ProviderId = providerId,
+                CustomerId = customerId,
+                DeviceId = deviceId,
+                Succeeded = false,
+                FailureReason = failureReason
+            },
+            cancellationToken);
+
+    private Task AuditAccountLockedAsync(
+        AuthProviderRecord provider,
+        string? deviceId,
+        CancellationToken cancellationToken) =>
+        _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.AccountLocked,
+                OccurredAt = DateTimeOffset.UtcNow,
+                ProviderId = provider.Id,
+                CustomerId = provider.CustomerId,
+                DeviceId = deviceId,
+                Succeeded = false,
+                FailureReason = AuthErrorCodes.AccountLocked
+            },
+            cancellationToken);
+
+    private Task AuditRefreshFailedAsync(
+        string? deviceId,
+        string failureReason,
+        CancellationToken cancellationToken) =>
+        _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.RefreshFailed,
+                OccurredAt = DateTimeOffset.UtcNow,
+                DeviceId = deviceId,
+                Succeeded = false,
+                FailureReason = failureReason
+            },
+            cancellationToken);
 
     private static ClinicMembershipResponse MapMembership(ProviderClinicMembershipRecord membership) =>
         new()
@@ -343,11 +808,14 @@ public sealed class AuthService(
             ?? principal.FindFirst(ClaimTypes.NameIdentifier)?.Value
             ?? string.Empty;
 
-        string? customerIdValue = principal.FindFirst(AuthClaimTypes.CustomerId)?.Value;
+        string? customerIdValue = principal.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
         return !string.IsNullOrWhiteSpace(providerId) &&
                GuidValidator.BeValidNonEmptyGuid(customerIdValue) &&
                Guid.TryParse(customerIdValue, out customerId);
     }
+
+    private static string? NormalizeDeviceId(string? deviceId) =>
+        string.IsNullOrWhiteSpace(deviceId) ? null : deviceId.Trim();
 
     private static bool IsCurrentlyLocked(AuthProviderRecord provider, DateTimeOffset now) =>
         provider.IsLocked && (provider.LockedUntil is null || provider.LockedUntil > now);

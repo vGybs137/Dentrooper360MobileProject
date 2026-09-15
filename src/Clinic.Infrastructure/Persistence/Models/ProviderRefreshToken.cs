@@ -12,6 +12,10 @@ public sealed class ProviderRefreshToken : IGuidKeyedEntity
 
     public string TokenHash { get; set; } = null!;
 
+    public Guid FamilyId { get; set; }
+
+    public string? DeviceId { get; set; }
+
     public DateTimeOffset ExpiresAt { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

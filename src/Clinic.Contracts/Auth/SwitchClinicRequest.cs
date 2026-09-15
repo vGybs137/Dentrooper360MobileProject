@@ -13,4 +13,7 @@ public sealed class SwitchClinicRequest
     /// </summary>
     [JsonPropertyName("refresh_token")]
     public string? RefreshToken { get; init; }
+
+    [JsonPropertyName("device_id")]
+    public string? DeviceId { get; init; }
 }

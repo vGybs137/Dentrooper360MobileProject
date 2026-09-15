@@ -4,6 +4,8 @@ using System.Text;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Helpers;
 using Clinic.Application.Auth.Options;
+using Clinic.Application.Security;
+using Clinic.Domain.Auth;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -13,7 +15,10 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
 {
     private readonly JwtOptions _options = options.Value;
 
-    public AccessTokenResult GenerateAccessToken(AuthProviderRecord provider, DateTimeOffset issuedAt)
+    public AccessTokenResult GenerateAccessToken(
+        AuthProviderRecord provider,
+        DateTimeOffset issuedAt,
+        AccessTokenContext? context = null)
     {
         DateTimeOffset expiresAt = issuedAt.AddMinutes(_options.AccessTokenLifetimeMinutes);
         byte[] keyBytes = Encoding.UTF8.GetBytes(_options.Secret);
@@ -22,15 +27,31 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new SymmetricSecurityKey(keyBytes),
             SecurityAlgorithms.HmacSha256);
 
-        Claim[] claims =
+        string role = string.IsNullOrWhiteSpace(provider.RoleName)
+            ? ProviderRoleNormalizedNames.Reception
+            : provider.RoleName;
+
+        List<Claim> claims =
         [
             new(JwtRegisteredClaimNames.Sub, provider.Id),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new(AuthClaimTypes.CustomerId, provider.CustomerId.ToString()),
-            new(AuthClaimTypes.PersonId, provider.PersonId.ToString()),
-            new(AuthClaimTypes.SyncScope, MobileSyncScopeMapper.ToContract(provider.SyncScope)),
-            new(AuthClaimTypes.ScopeVersion, provider.ScopeVersion.ToString())
+            new(SecurityClaimTypes.CustomerId, provider.CustomerId.ToString()),
+            new(SecurityClaimTypes.PersonId, provider.PersonId.ToString()),
+            new(SecurityClaimTypes.SyncScope, MobileSyncScopeMapper.ToContract(provider.SyncScope)),
+            new(SecurityClaimTypes.ScopeVersion, provider.ScopeVersion.ToString()),
+            new(SecurityClaimTypes.Role, role)
         ];
+
+        string? accountId = context?.AccountId
+            ?? (provider.AccountId is { } id ? id.ToString() : null);
+        if (!string.IsNullOrWhiteSpace(accountId))
+            claims.Add(new Claim(SecurityClaimTypes.AccountId, accountId));
+
+        if (!string.IsNullOrWhiteSpace(context?.DeviceId))
+            claims.Add(new Claim(SecurityClaimTypes.DeviceId, context.DeviceId));
+
+        if (context?.SessionId is { } sessionId)
+            claims.Add(new Claim(SecurityClaimTypes.SessionId, sessionId.ToString()));
 
         JwtSecurityToken token = new(
             issuer: _options.Issuer,

@@ -1,7 +1,7 @@
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 
-namespace Clinic.Application.Auth.Services;
+namespace Clinic.Application.Security.Pairing;
 
 public interface IDevicePairingService
 {

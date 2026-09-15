@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
+using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Tests.Infrastructure;
 using Xunit;
 
@@ -44,6 +46,13 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.False(profile.TryGetProperty("starting_hour", out _));
         Assert.False(profile.TryGetProperty("ending_hour", out _));
         Assert.False(profile.TryGetProperty("person", out _));
+
+        string accessToken = data.GetProperty("access_token").GetString()!;
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(accessToken);
+        Assert.Equal("RECEPTION", jwt.Claims.Single(c => c.Type == "role").Value);
+        Assert.Equal("full_clinic", jwt.Claims.Single(c => c.Type == "sync_scope").Value);
+        Assert.Equal("1", jwt.Claims.Single(c => c.Type == "scope_version").Value);
+        Assert.Equal(user.CustomerId.ToString(), jwt.Claims.Single(c => c.Type == "customer_id").Value);
     }
 
     [Fact]
@@ -69,6 +78,57 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains(AuthErrorCodes.AccountLocked, CorePushHttp.ErrorCodes(body));
+    }
+
+    [Fact]
+    public async Task Refresh_ReuseOfRotatedTokenRevokesFamily()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+        var (_, loginBody) = await LoginAsync(user.CustomerId, AuthTestSeed.Username, AuthTestSeed.Password);
+        string originalRefresh = CorePushHttp.Data(loginBody).GetProperty("refresh_token").GetString()!;
+
+        var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
+
+        Assert.Equal(HttpStatusCode.OK, refreshResponse.StatusCode);
+        string rotatedRefresh = CorePushHttp.Data(refreshBody).GetProperty("refresh_token").GetString()!;
+        Assert.NotEqual(originalRefresh, rotatedRefresh);
+
+        var (replayResponse, replayBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, replayResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(replayBody));
+
+        var (currentResponse, currentBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{rotatedRefresh}}" }""");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, currentResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(currentBody));
+
+        AuthAuditLog reuse = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.RefreshReuseDetected,
+            succeeded: false);
+        Assert.Equal(user.CustomerId, reuse.CustomerId);
+        Assert.Equal(user.ProviderId, reuse.ProviderId);
+    }
+
+    [Fact]
+    public async Task Login_RawSha256StoredPassword_Returns401()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProviderWithRawSha256Password(_factory);
+
+        var (response, body) = await LoginAsync(user.CustomerId, AuthTestSeed.Username, AuthTestSeed.Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidCredentials, CorePushHttp.ErrorCodes(body));
     }
 
     [Fact]

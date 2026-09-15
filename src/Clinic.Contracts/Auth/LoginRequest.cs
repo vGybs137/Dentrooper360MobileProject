@@ -12,4 +12,7 @@ public sealed class LoginRequest
 
     [JsonPropertyName("password")]
     public string? Password { get; init; }
+
+    [JsonPropertyName("device_id")]
+    public string? DeviceId { get; init; }
 }

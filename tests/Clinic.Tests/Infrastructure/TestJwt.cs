@@ -1,7 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Clinic.Application.Auth;
+using Clinic.Application.Security;
+using Clinic.Contracts.Auth;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Clinic.Tests.Infrastructure;
@@ -12,7 +13,12 @@ public static class TestJwt
     public const string Issuer = "Clinic.Api";
     public const string Audience = "Clinic.Mobile";
 
-    public static string Create(string? customerId = null, string providerId = "test-provider")
+    public static string Create(
+        string? customerId = null,
+        string providerId = "test-provider",
+        string syncScope = MobileSyncScopeCodes.FullClinic,
+        string role = "RECEPTION",
+        int scopeVersion = 1)
     {
         SigningCredentials credentials = new(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret)),
@@ -21,7 +27,10 @@ public static class TestJwt
         Claim[] claims =
         [
             new(JwtRegisteredClaimNames.Sub, providerId),
-            new(AuthClaimTypes.CustomerId, customerId ?? Guid.Empty.ToString())
+            new(SecurityClaimTypes.CustomerId, customerId ?? Guid.Empty.ToString()),
+            new(SecurityClaimTypes.SyncScope, syncScope),
+            new(SecurityClaimTypes.ScopeVersion, scopeVersion.ToString()),
+            new(SecurityClaimTypes.Role, role)
         ];
 
         JwtSecurityToken token = new(

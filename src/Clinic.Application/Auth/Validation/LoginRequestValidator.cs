@@ -28,5 +28,10 @@ public sealed class LoginRequestValidator : AbstractValidator<LoginRequest>
             .NotEmpty()
             .WithErrorCode("AUTH_PASSWORD_REQUIRED")
             .WithMessage("password is required.");
+
+        RuleFor(request => request.DeviceId)
+            .Must(value => value is null || GuidValidator.BeValidNonEmptyGuid(value))
+            .WithErrorCode("AUTH_DEVICE_ID_INVALID")
+            .WithMessage("device_id must be a valid non-empty GUID when provided.");
     }
 }

@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Clinic.Api.Auth;
+using Clinic.Api.Security;
 
 namespace Clinic.Tests.Infrastructure;
 
@@ -13,7 +13,8 @@ public static class CorePushHttp
         PropertyNameCaseInsensitive = true
     };
 
-    private static readonly ConcurrentDictionary<Guid, (Guid DeviceId, Guid ApiKey)> CoreCredentials = new();
+    private static readonly ConcurrentDictionary<Guid, (Guid DeviceId, Guid RegistrationKey, Guid DeviceApiKey)> CoreCredentials = new();
+    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> CoreCredentialLocks = new();
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPushAsync(
         HttpClient client,
@@ -149,7 +150,7 @@ public static class CorePushHttp
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         if (apiKey is { } explicitKey)
-            request.Headers.TryAddWithoutValidation(CoreSyncAuthorizeAttribute.HeaderName, explicitKey.ToString());
+            request.Headers.TryAddWithoutValidation(CoreApiKeyAuthorizeAttribute.HeaderName, explicitKey.ToString());
         else if (attachCoreApiKey)
             await AttachCoreApiKeyAsync(client, request, url, json, cancellationToken);
 
@@ -172,16 +173,40 @@ public static class CorePushHttp
             return;
         }
 
-        (Guid deviceId, Guid apiKey) = CoreCredentials.GetOrAdd(
-            customerId,
-            _ => (Guid.NewGuid(), Guid.NewGuid()));
+        SemaphoreSlim gate = CoreCredentialLocks.GetOrAdd(customerId, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            (Guid deviceId, Guid registrationKey, Guid deviceApiKey) = CoreCredentials.GetOrAdd(
+                customerId,
+                _ => (Guid.NewGuid(), Guid.NewGuid(), Guid.Empty));
 
-        await PostPairAsync(
-            client,
-            PairRequest(deviceId, apiKey, customerId, deviceName: "test-device", platform: "test", version: "1.0.0"),
-            cancellationToken);
+            if (deviceApiKey == Guid.Empty)
+            {
+                var (_, pairBody) = await PostPairAsync(
+                    client,
+                    PairRequest(deviceId, registrationKey, customerId, deviceName: "test-device", platform: "test", version: "1.0.0"),
+                    cancellationToken);
 
-        request.Headers.TryAddWithoutValidation(CoreSyncAuthorizeAttribute.HeaderName, apiKey.ToString());
+                if (!pairBody.RootElement.TryGetProperty("data", out JsonElement data) ||
+                    !data.TryGetProperty("device_api_key", out JsonElement deviceApiKeyElement) ||
+                    !Guid.TryParse(deviceApiKeyElement.GetString(), out deviceApiKey))
+                {
+                    throw new InvalidOperationException(
+                        $"Core test pairing failed for customer '{customerId}': {pairBody.RootElement}");
+                }
+
+                CoreCredentials[customerId] = (deviceId, registrationKey, deviceApiKey);
+            }
+
+            request.Headers.TryAddWithoutValidation(
+                CoreApiKeyAuthorizeAttribute.HeaderName,
+                deviceApiKey.ToString());
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     private static bool TryGetCustomerId(string json, out Guid customerId)
@@ -211,17 +236,13 @@ public static class CorePushHttp
         {
             using JsonDocument document = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json);
             JsonElement root = document.RootElement;
-            if (!root.TryGetProperty("last_pulled_at", out JsonElement lastPulledAt) ||
-                lastPulledAt.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined ||
-                !lastPulledAt.TryGetInt64(out long value) ||
-                value <= 0)
-            {
-                return false;
-            }
 
             string? customerId = root.TryGetProperty("customer_id", out JsonElement customerIdElement)
                 ? customerIdElement.GetString()
                 : null;
+
+            if (string.IsNullOrWhiteSpace(customerId))
+                return false;
 
             token = TestJwt.Create(customerId);
             return true;

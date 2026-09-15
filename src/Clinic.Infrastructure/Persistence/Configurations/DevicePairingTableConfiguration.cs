@@ -41,6 +41,11 @@ public sealed class DevicePairingTableConfiguration : IEntityTypeConfiguration<D
             .IsUnicode(false)
             .HasColumnName("api_key_hash");
 
+        builder.Property(e => e.RegistrationKeyHash)
+            .HasMaxLength(64)
+            .IsUnicode(false)
+            .HasColumnName("registration_key_hash");
+
         builder.Property(e => e.PairedAt).HasColumnName("paired_at");
 
         builder.Property(e => e.UpdatedAt).HasColumnName("updated_at");
@@ -62,6 +67,8 @@ public sealed class DevicePairingTableConfiguration : IEntityTypeConfiguration<D
         builder.HasIndex(e => new { e.ApiKeyHash, e.CustomerId }, "UX_device_pairings_api_key_hash_customer_id")
             .IsUnique()
             .HasFilter("[customer_id] IS NOT NULL");
+
+        builder.HasIndex(e => e.RegistrationKeyHash, "IX_device_pairings_registration_key_hash");
 
         builder.HasIndex(e => e.CustomerId, "IX_device_pairings_customer_id");
     }
