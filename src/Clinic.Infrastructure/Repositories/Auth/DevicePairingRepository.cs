@@ -47,6 +47,19 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         return pairing is null ? null : Map(pairing);
     }
 
+    public async Task<DevicePairingRecord?> GetByRegistrationKeyHashAsync(
+        string registrationKeyHash,
+        CancellationToken cancellationToken)
+    {
+        DevicePairing? pairing = await _db.DevicePairings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                item => item.RegistrationKeyHash == registrationKeyHash,
+                cancellationToken);
+
+        return pairing is null ? null : Map(pairing);
+    }
+
     public async Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
         string apiKeyHash,
         Guid customerId,
@@ -207,6 +220,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         entity.Platform = pairing.Platform;
         entity.Version = pairing.Version;
         entity.ApiKeyHash = pairing.ApiKeyHash;
+        entity.RegistrationKeyHash = pairing.RegistrationKeyHash ?? pairing.ApiKeyHash;
     }
 
     private static DevicePairingRecord Map(DevicePairing pairing) =>
@@ -220,6 +234,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
             Platform = pairing.Platform,
             Version = pairing.Version,
             ApiKeyHash = pairing.ApiKeyHash,
+            RegistrationKeyHash = pairing.RegistrationKeyHash,
             PairedAt = pairing.PairedAt,
             UpdatedAt = pairing.UpdatedAt,
             FailedAttempts = pairing.FailedAttempts,

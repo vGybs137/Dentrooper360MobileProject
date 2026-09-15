@@ -13,5 +13,7 @@ public enum AuthAuditEventType
     ClinicSwitchFailed = 9,
     BootstrapSyncAuthorized = 10,
     BootstrapSyncDenied = 11,
-    MobileSyncDenied = 12
+    MobileSyncDenied = 12,
+    PairFirstClinic = 13,
+    PairAdditionalClinic = 14
 }

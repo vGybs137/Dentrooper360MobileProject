@@ -95,6 +95,7 @@ public static class AuthTestSeed
             Platform = "android",
             Version = "1.0.0",
             ApiKeyHash = Clinic.Application.Auth.Security.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
+            RegistrationKeyHash = Clinic.Application.Auth.Security.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
             PairedAt = customerId is null ? null : now,
             UpdatedAt = now,
             FailedAttempts = failedAttempts,

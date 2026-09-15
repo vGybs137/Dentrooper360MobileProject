@@ -40,11 +40,16 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         JsonElement data = CorePushHttp.Data(body);
         Assert.Equal(deviceId, data.GetProperty("device_id").GetGuid());
         Assert.Equal(customerId, data.GetProperty("customer_id").GetGuid());
+        Assert.Equal(PairKinds.First, data.GetProperty("pair_kind").GetString());
         Assert.True(data.GetProperty("paired_at").GetDateTimeOffset() <= DateTimeOffset.UtcNow);
+
+        Guid deviceApiKey = data.GetProperty("device_api_key").GetGuid();
+        Assert.NotEqual(apiKey, deviceApiKey);
 
         DevicePairing pairing = GetPairing(deviceId);
         Assert.Equal(customerId, pairing.CustomerId);
-        Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), pairing.ApiKeyHash);
+        Assert.Equal(ApiKeyHasher.Hash(deviceApiKey.ToString()), pairing.ApiKeyHash);
+        Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), pairing.RegistrationKeyHash);
         Assert.NotEqual(apiKey.ToString(), pairing.ApiKeyHash);
         Assert.Equal(0, pairing.FailedAttempts);
         Assert.False(pairing.IsLocked);
@@ -67,6 +72,7 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         Assert.Null(pairing.CustomerId);
         Assert.Equal(1, pairing.FailedAttempts);
         Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), pairing.ApiKeyHash);
+        Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), pairing.RegistrationKeyHash);
     }
 
     [Fact]
@@ -86,7 +92,7 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     }
 
     [Fact]
-    public async Task Pair_FifthNullCustomerId_LocksDevice()
+    public async Task Pair_MaxFailedAttempts_LocksDevice()
     {
         Guid deviceId = Guid.NewGuid();
         Guid apiKey = Guid.NewGuid();
@@ -153,11 +159,13 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
 
         Assert.Equal(HttpStatusCode.OK, secondResponse.StatusCode);
         Assert.Equal(customerB, CorePushHttp.Data(secondBody).GetProperty("customer_id").GetGuid());
+        Assert.Equal(PairKinds.Additional, CorePushHttp.Data(secondBody).GetProperty("pair_kind").GetString());
 
         List<DevicePairing> pairings = GetPairings(deviceId);
         Assert.Equal(2, pairings.Count);
         Assert.Contains(pairings, item => item.CustomerId == customerA);
         Assert.Contains(pairings, item => item.CustomerId == customerB);
+        Assert.All(pairings, item => Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), item.RegistrationKeyHash));
     }
 
     [Fact]
@@ -299,16 +307,30 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         Guid customerA = Guid.NewGuid();
         Guid customerB = Guid.NewGuid();
 
-        await CorePushHttp.PostPairAsync(_client, CorePushHttp.PairRequest(deviceId, apiKey, customerA));
-        await CorePushHttp.PostPairAsync(_client, CorePushHttp.PairRequest(deviceId, apiKey, customerB));
+        var (_, pairA) = await CorePushHttp.PostPairAsync(_client, CorePushHttp.PairRequest(deviceId, apiKey, customerA));
+        var (_, pairB) = await CorePushHttp.PostPairAsync(_client, CorePushHttp.PairRequest(deviceId, apiKey, customerB));
+
+        Guid deviceApiKeyB = CorePushHttp.Data(pairB).GetProperty("device_api_key").GetGuid();
+        Assert.NotEqual(apiKey, deviceApiKeyB);
+        Assert.NotEqual(
+            CorePushHttp.Data(pairA).GetProperty("device_api_key").GetGuid(),
+            deviceApiKeyB);
 
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             CorePushHttp.PushRequest(customerB, Guid.NewGuid(), """{ "titles": { "created": [] } }"""),
             attachCoreApiKey: false,
-            apiKey: apiKey);
+            apiKey: deviceApiKeyB);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var (rejected, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            CorePushHttp.PushRequest(customerB, Guid.NewGuid(), """{ "titles": { "created": [] } }"""),
+            attachCoreApiKey: false,
+            apiKey: apiKey);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode);
     }
 
     private DevicePairing GetPairing(Guid deviceId)

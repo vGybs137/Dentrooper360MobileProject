@@ -18,6 +18,12 @@ public sealed class DevicePairing
 
     public string ApiKeyHash { get; set; } = null!;
 
+    /// <summary>
+    /// Hash of the QR registration key used at pair time. Distinct from
+    /// <see cref="ApiKeyHash"/>, which stores the rotated long-term device key.
+    /// </summary>
+    public string? RegistrationKeyHash { get; set; }
+
     public DateTimeOffset? PairedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

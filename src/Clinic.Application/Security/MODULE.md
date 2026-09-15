@@ -12,7 +12,7 @@ until later phases replace hashing, tokens, pairing, audit, and sync authorizati
 | Crypto | `Security.Crypto` | Argon2id; provider password = Argon2id(SHA-256 hex from core) |
 | Tokens | `Security.Tokens` | Access + refresh token issue/rotate/revoke |
 | Sessions | `Security.Sessions` | Login, refresh, logout, me |
-| Pairing | `Security.Pairing` | Device QR / API-key pairing |
+| Pairing | `Security.Pairing` | QR registration key → rotated device API key; first vs add-clinic |
 | Clinics | `Security.Clinics` | List memberships, switch clinic |
 | Audit | `Security.Audit` | Auth / clinic-switch audit events |
 | Authorization | `Security.Authorization` | Mobile sync bootstrap vs JWT+scope checks |

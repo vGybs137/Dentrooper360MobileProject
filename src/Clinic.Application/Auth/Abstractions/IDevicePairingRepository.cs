@@ -13,6 +13,10 @@ public interface IDevicePairingRepository
 
     Task<DevicePairingRecord?> GetByApiKeyHashAsync(string apiKeyHash, CancellationToken cancellationToken);
 
+    Task<DevicePairingRecord?> GetByRegistrationKeyHashAsync(
+        string registrationKeyHash,
+        CancellationToken cancellationToken);
+
     Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
         string apiKeyHash,
         Guid customerId,

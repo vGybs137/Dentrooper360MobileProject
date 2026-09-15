@@ -13,7 +13,7 @@ public static class CorePushHttp
         PropertyNameCaseInsensitive = true
     };
 
-    private static readonly ConcurrentDictionary<Guid, (Guid DeviceId, Guid ApiKey)> CoreCredentials = new();
+    private static readonly ConcurrentDictionary<Guid, (Guid DeviceId, Guid RegistrationKey, Guid DeviceApiKey)> CoreCredentials = new();
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPushAsync(
         HttpClient client,
@@ -172,16 +172,19 @@ public static class CorePushHttp
             return;
         }
 
-        (Guid deviceId, Guid apiKey) = CoreCredentials.GetOrAdd(
+        (Guid deviceId, Guid registrationKey, Guid _) = CoreCredentials.GetOrAdd(
             customerId,
-            _ => (Guid.NewGuid(), Guid.NewGuid()));
+            _ => (Guid.NewGuid(), Guid.NewGuid(), Guid.Empty));
 
-        await PostPairAsync(
+        var (_, pairBody) = await PostPairAsync(
             client,
-            PairRequest(deviceId, apiKey, customerId, deviceName: "test-device", platform: "test", version: "1.0.0"),
+            PairRequest(deviceId, registrationKey, customerId, deviceName: "test-device", platform: "test", version: "1.0.0"),
             cancellationToken);
 
-        request.Headers.TryAddWithoutValidation(CoreApiKeyAuthorizeAttribute.HeaderName, apiKey.ToString());
+        Guid deviceApiKey = Guid.Parse(Data(pairBody).GetProperty("device_api_key").GetString()!);
+        CoreCredentials[customerId] = (deviceId, registrationKey, deviceApiKey);
+
+        request.Headers.TryAddWithoutValidation(CoreApiKeyAuthorizeAttribute.HeaderName, deviceApiKey.ToString());
     }
 
     private static bool TryGetCustomerId(string json, out Guid customerId)

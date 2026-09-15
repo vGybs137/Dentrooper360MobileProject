@@ -224,6 +224,11 @@ public sealed class AuthServiceTests
             CancellationToken cancellationToken) =>
             Task.FromResult<DevicePairingRecord?>(null);
 
+        public Task<DevicePairingRecord?> GetByRegistrationKeyHashAsync(
+            string registrationKeyHash,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<DevicePairingRecord?>(null);
+
         public Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
             string apiKeyHash,
             Guid customerId,

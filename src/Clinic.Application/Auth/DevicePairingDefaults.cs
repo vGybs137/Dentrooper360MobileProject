@@ -6,7 +6,7 @@ public static class DevicePairingDefaults
 
     public const int MaxCustomersPerDevice = 2;
 
-    public const int MaxFailedAttempts = 5;
+    public const int MaxFailedAttempts = 3;
 
-    public static readonly TimeSpan LockoutDuration = AuthLockoutDefaults.LockoutDuration;
+    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(10);
 }

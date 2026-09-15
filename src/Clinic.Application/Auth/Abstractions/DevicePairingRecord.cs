@@ -18,6 +18,8 @@ public sealed class DevicePairingRecord
 
     public required string ApiKeyHash { get; init; }
 
+    public string? RegistrationKeyHash { get; init; }
+
     public DateTimeOffset? PairedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
