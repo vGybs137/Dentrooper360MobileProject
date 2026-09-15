@@ -15,14 +15,15 @@ public sealed class MobileSyncApiContractTests : IClassFixture<CorePushWebApplic
     }
 
     [Fact]
-    public async Task Pull_MissingCustomerId_Returns422WithApiResponseShape()
+    public async Task Pull_MissingCustomerId_Returns401WithoutJwt()
     {
-        var (response, body) = await CorePushHttp.PostMobilePullAsync(_client, """{ "last_pulled_at": 0 }""");
+        var (response, body) = await CorePushHttp.PostMobilePullAsync(
+            _client,
+            """{ "last_pulled_at": 0 }""",
+            attachAuth: false);
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.False(body.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("data").ValueKind);
-        Assert.Contains("PULL_CUSTOMER_ID_REQUIRED", CorePushHttp.ErrorCodes(body));
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.False(body.RootElement.TryGetProperty("success", out _));
     }
 
     [Fact]

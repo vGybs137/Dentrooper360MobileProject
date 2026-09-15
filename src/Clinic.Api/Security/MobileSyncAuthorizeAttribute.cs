@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Clinic.Application.Security;
 using Clinic.Application.Security.Authorization;
 using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push.Records;
@@ -10,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Clinic.Api.Security;
 
 /// <summary>
-/// Gates Watermelon mobile pull/push. Decision logic lives in
-/// <see cref="ISyncAuthorizationService"/> so Phase 3 can replace anonymous bootstrap.
+/// Gates Watermelon mobile pull/push. Requires JWT with matching body <c>customer_id</c>
+/// for every call, including the first sync after login.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
@@ -21,14 +20,13 @@ public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
         ISyncAuthorizationService authorization =
             context.HttpContext.RequestServices.GetRequiredService<ISyncAuthorizationService>();
 
-        long? lastPulledAt = GetLastPulledAt(context);
         Guid? bodyCustomerId = ParseCustomerId(GetCustomerId(context));
         ClaimsPrincipal user = context.HttpContext.User;
 
         SyncAuthorizationDecision decision = authorization.EvaluateMobileSync(
             user,
             bodyCustomerId,
-            lastPulledAt);
+            lastPulledAt: null);
 
         switch (decision.Status)
         {
@@ -43,14 +41,6 @@ public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 return;
         }
     }
-
-    private static long? GetLastPulledAt(ActionExecutingContext context) =>
-        GetPayload(context) switch
-        {
-            MobilePullRequestPayload pull => pull.LastPulledAt,
-            MobilePushRequestPayload push => push.LastPulledAt,
-            _ => null
-        };
 
     private static string? GetCustomerId(ActionExecutingContext context) =>
         GetPayload(context) switch

@@ -17,5 +17,6 @@ public interface IMobileSyncService
     Task<ServiceResponse<object?>> PushAsync(
         MobilePushRequestPayload request,
         IEnumerable<ValidationFailure> validationWarnings,
+        ClaimsPrincipal? principal,
         CancellationToken cancellationToken);
 }

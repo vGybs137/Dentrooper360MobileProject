@@ -2,11 +2,11 @@
 
 HTTP-layer security gates for Clinic.Api.
 
-| Attribute | Use |
-|-----------|-----|
-| `MobileSyncAuthorizeAttribute` | Mobile Watermelon pull/push (delegates to `ISyncAuthorizationService`) |
-| `CoreApiKeyAuthorizeAttribute` | Core sync via `X-Api-Key` |
-| `PairingBootstrapAuthorizeAttribute` | Phase 3 bootstrap catalog (stub) |
+| Attribute                            | Use                                                                    |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| `MobileSyncAuthorizeAttribute`       | Mobile Watermelon pull/push — JWT + matching `customer_id` (always) |
+| `CoreApiKeyAuthorizeAttribute`       | Core sync via `X-Api-Key`                                           |
+| `PairingBootstrapAuthorizeAttribute` | Unused stub (no bootstrap catalog endpoint)                         |
 
 Auth HTTP routes remain at `/api/auth/*` on `AuthController`, which depends on
 `Clinic.Application.Security` ports (not legacy `Clinic.Application.Auth.Services` directly).

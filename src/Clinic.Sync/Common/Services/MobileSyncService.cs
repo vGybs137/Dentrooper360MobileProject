@@ -87,14 +87,23 @@ public sealed class MobileSyncService(
     public async Task<ServiceResponse<object?>> PushAsync(
         MobilePushRequestPayload request,
         IEnumerable<ValidationFailure> validationWarnings,
+        ClaimsPrincipal? principal,
         CancellationToken cancellationToken)
     {
         var customerId = Guid.Parse(request.CustomerId!);
+        // Resolve scope from the JWT principal so push stays tenant/session-bound
+        // the same way pull does (authorize already enforced customer_id match).
+        (_, _, string? providerId) = await ResolveScopeAsync(
+            customerId,
+            principal,
+            cancellationToken);
+
         var context = new MobilePushSyncContext
         {
             CustomerId = customerId,
             LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt),
-            Changes = request.Changes ?? []
+            Changes = request.Changes ?? [],
+            ProviderId = providerId
         };
 
         try

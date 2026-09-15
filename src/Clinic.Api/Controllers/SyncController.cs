@@ -98,7 +98,7 @@ public class SyncController(
         return await ExecuteAsync(
             request,
             _mobilePushValidator,
-            (payload, warnings, token) => _mobileSyncService.PushAsync(payload, warnings, token),
+            (payload, warnings, token) => _mobileSyncService.PushAsync(payload, warnings, User, token),
             cancellationToken);
     }
 

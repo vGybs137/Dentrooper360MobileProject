@@ -4,9 +4,8 @@ using Clinic.Application.Security;
 namespace Clinic.Application.Security.Authorization;
 
 /// <summary>
-/// Mirrors current <c>MobileSyncAuthorizeAttribute</c> behavior until Phase 3.
-/// Anonymous first pull (<c>last_pulled_at</c> null/≤0) remains allowed here only
-/// so runtime stays compatible; Phase 3 removes that path.
+/// Mobile Watermelon pull/push require a JWT whose <c>customer_id</c> matches the body.
+/// There is no anonymous first-pull bypass and no pairing bootstrap catalog mode.
 /// </summary>
 public sealed class LegacySyncAuthorizationService : ISyncAuthorizationService
 {
@@ -15,15 +14,10 @@ public sealed class LegacySyncAuthorizationService : ISyncAuthorizationService
         Guid? bodyCustomerId,
         long? lastPulledAt)
     {
-        bool isAuthenticated = principal.Identity?.IsAuthenticated == true;
+        _ = lastPulledAt;
 
-        if (!isAuthenticated)
-        {
-            if (lastPulledAt is null or <= 0)
-                return SyncAuthorizationDecision.Allow(MobileSyncAuthMode.BootstrapCatalog);
-
+        if (principal.Identity?.IsAuthenticated != true)
             return SyncAuthorizationDecision.Unauthorized();
-        }
 
         string? claimCustomerId = principal.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
         if (bodyCustomerId is null ||
@@ -37,8 +31,7 @@ public sealed class LegacySyncAuthorizationService : ISyncAuthorizationService
         return SyncAuthorizationDecision.Allow(MobileSyncAuthMode.FullClinical);
     }
 
-    public bool IsPairingBootstrapAllowed(string? apiKey, Guid customerId) =>
-        !string.IsNullOrWhiteSpace(apiKey) && customerId != Guid.Empty;
+    public bool IsPairingBootstrapAllowed(string? apiKey, Guid customerId) => false;
 
     public bool IsCoreSyncAllowed(string? apiKey, Guid customerId) =>
         !string.IsNullOrWhiteSpace(apiKey) && customerId != Guid.Empty;

@@ -14,16 +14,33 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
     }
 
     [Fact]
-    public async Task MobilePull_FirstSyncWithoutJwt_Returns200()
+    public async Task MobilePull_FirstSyncWithoutJwt_Returns401()
     {
         Guid customerId = Guid.NewGuid();
         var json = $$"""
             {
-              "customer_id": "{{customerId}}"
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": 0
             }
             """;
 
         var (response, _) = await CorePushHttp.PostMobilePullAsync(_client, json, attachAuth: false);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MobilePull_FirstSyncWithJwt_Returns200()
+    {
+        Guid customerId = Guid.NewGuid();
+        var json = $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": 0
+            }
+            """;
+
+        var (response, _) = await CorePushHttp.PostMobilePullAsync(_client, json);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -67,7 +84,8 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
         Guid claimCustomerId = Guid.NewGuid();
         var json = $$"""
             {
-              "customer_id": "{{bodyCustomerId}}"
+              "customer_id": "{{bodyCustomerId}}",
+              "last_pulled_at": 0
             }
             """;
 
@@ -99,6 +117,23 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             bearerToken: TestJwt.Create(claimCustomerId.ToString()));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MobilePush_WithoutJwt_Returns401()
+    {
+        Guid customerId = Guid.NewGuid();
+        var json = $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": 0,
+              "changes": {}
+            }
+            """;
+
+        var (response, _) = await CorePushHttp.PostMobilePushAsync(_client, json, attachAuth: false);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

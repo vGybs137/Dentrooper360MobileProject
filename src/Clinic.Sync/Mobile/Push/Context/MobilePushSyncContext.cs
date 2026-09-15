@@ -15,5 +15,7 @@ public sealed class MobilePushSyncContext
 
     public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
 
+    public string? ProviderId { get; set; }
+
     public List<MobilePushSyncOutboxEntry> OutboxEntries { get; } = [];
 }

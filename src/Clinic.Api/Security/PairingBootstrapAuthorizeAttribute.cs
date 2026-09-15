@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace Clinic.Api.Security;
 
 /// <summary>
-/// Placeholder for Phase 3 pairing-authenticated bootstrap catalog pull.
-/// Not applied to endpoints yet; keeps the Security API surface complete.
+/// Unused stub. Pairing bootstrap catalog sync was dropped from the plan;
+/// mobile sync always uses JWT via <see cref="MobileSyncAuthorizeAttribute"/>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class PairingBootstrapAuthorizeAttribute : Attribute, IAsyncActionFilter

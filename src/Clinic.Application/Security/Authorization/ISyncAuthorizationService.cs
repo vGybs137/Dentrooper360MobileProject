@@ -4,18 +4,22 @@ namespace Clinic.Application.Security.Authorization;
 
 /// <summary>
 /// Policy hook for mobile/core sync authorization.
-/// Phase 3 replaces the anonymous first-pull bypass with bootstrap + JWT rules.
+/// Mobile sync always requires JWT + matching <c>customer_id</c> (including first post-login sync).
 /// </summary>
 public interface ISyncAuthorizationService
 {
     /// <summary>
-    /// Legacy-compatible decision used until Phase 3 ships dedicated bootstrap endpoint.
+    /// Decide whether a mobile pull/push may proceed.
+    /// <paramref name="lastPulledAt"/> is ignored for auth (kept for call-site stability).
     /// </summary>
     SyncAuthorizationDecision EvaluateMobileSync(
         ClaimsPrincipal principal,
         Guid? bodyCustomerId,
         long? lastPulledAt);
 
+    /// <summary>
+    /// Reserved; pairing bootstrap catalog sync is not used. Always false.
+    /// </summary>
     bool IsPairingBootstrapAllowed(string? apiKey, Guid customerId);
 
     bool IsCoreSyncAllowed(string? apiKey, Guid customerId);
