@@ -5,7 +5,9 @@ using Clinic.Application.Auth.Helpers;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
+using Clinic.Application.Security.Clinics;
 using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Sessions;
 using Clinic.Application.Validation;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -20,7 +22,7 @@ public sealed class AuthService(
     IProviderPasswordProtector passwordProtector,
     IJwtTokenService jwtTokens,
     IRefreshTokenService refreshTokens,
-    IAuthAuditService audit) : IAuthService
+    IAuthAuditService audit) : IAuthSessionService, IClinicMembershipService
 {
     private readonly IAuthProviderRepository _providers = providers;
     private readonly IProviderClinicMembershipRepository _memberships = memberships;

@@ -2,7 +2,6 @@ namespace Clinic.Application.Security;
 
 /// <summary>
 /// Canonical JWT claim names for the security module.
-/// Later phases add account/role/device/session without another rename.
 /// </summary>
 public static class SecurityClaimTypes
 {
@@ -17,12 +16,12 @@ public static class SecurityClaimTypes
     /// <summary>Cross-clinic account identity (multi-clinic memberships).</summary>
     public const string AccountId = "account_id";
 
-    /// <summary>Normalized role name (e.g. PROVIDER). Reserved for Phase 1+.</summary>
+    /// <summary>Normalized role name (e.g. PROVIDER).</summary>
     public const string Role = "role";
 
-    /// <summary>Paired device id. Reserved for Phase 1+.</summary>
+    /// <summary>Paired device id.</summary>
     public const string DeviceId = "device_id";
 
-    /// <summary>Server session / refresh-family id. Reserved for Phase 1+.</summary>
+    /// <summary>Server session / refresh-family id.</summary>
     public const string SessionId = "sid";
 }

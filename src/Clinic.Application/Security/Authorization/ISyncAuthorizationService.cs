@@ -4,7 +4,7 @@ namespace Clinic.Application.Security.Authorization;
 
 /// <summary>
 /// Policy hook for mobile/core sync authorization.
-/// Mobile sync always requires JWT + matching <c>customer_id</c> (including first post-login sync).
+/// Mobile sync always requires JWT + matching <c>customer_id</c>.
 /// </summary>
 public interface ISyncAuthorizationService
 {
@@ -16,11 +16,6 @@ public interface ISyncAuthorizationService
         ClaimsPrincipal principal,
         Guid? bodyCustomerId,
         long? lastPulledAt);
-
-    /// <summary>
-    /// Reserved; pairing bootstrap catalog sync is not used. Always false.
-    /// </summary>
-    bool IsPairingBootstrapAllowed(string? apiKey, Guid customerId);
 
     bool IsCoreSyncAllowed(string? apiKey, Guid customerId);
 }

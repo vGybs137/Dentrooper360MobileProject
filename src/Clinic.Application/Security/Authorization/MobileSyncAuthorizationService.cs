@@ -5,9 +5,9 @@ namespace Clinic.Application.Security.Authorization;
 
 /// <summary>
 /// Mobile Watermelon pull/push require a JWT whose <c>customer_id</c> matches the body.
-/// There is no anonymous first-pull bypass and no pairing bootstrap catalog mode.
+/// Every mobile sync (including first post-login) requires authentication.
 /// </summary>
-public sealed class LegacySyncAuthorizationService : ISyncAuthorizationService
+public sealed class MobileSyncAuthorizationService : ISyncAuthorizationService
 {
     public SyncAuthorizationDecision EvaluateMobileSync(
         ClaimsPrincipal principal,
@@ -30,8 +30,6 @@ public sealed class LegacySyncAuthorizationService : ISyncAuthorizationService
 
         return SyncAuthorizationDecision.Allow(MobileSyncAuthMode.FullClinical);
     }
-
-    public bool IsPairingBootstrapAllowed(string? apiKey, Guid customerId) => false;
 
     public bool IsCoreSyncAllowed(string? apiKey, Guid customerId) =>
         !string.IsNullOrWhiteSpace(apiKey) && customerId != Guid.Empty;

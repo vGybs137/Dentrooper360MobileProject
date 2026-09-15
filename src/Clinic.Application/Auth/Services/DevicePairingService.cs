@@ -1,6 +1,7 @@
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Security;
 using Clinic.Application.Security.Audit;
+using Clinic.Application.Security.Pairing;
 using Clinic.Application.Validation;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;

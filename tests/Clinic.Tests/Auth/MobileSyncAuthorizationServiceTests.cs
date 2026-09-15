@@ -5,9 +5,9 @@ using Xunit;
 
 namespace Clinic.Tests.Auth;
 
-public sealed class LegacySyncAuthorizationServiceTests
+public sealed class MobileSyncAuthorizationServiceTests
 {
-    private readonly LegacySyncAuthorizationService _service = new();
+    private readonly MobileSyncAuthorizationService _service = new();
 
     [Fact]
     public void EvaluateMobileSync_UnauthenticatedFirstPull_IsUnauthorized()
@@ -49,9 +49,11 @@ public sealed class LegacySyncAuthorizationServiceTests
     }
 
     [Fact]
-    public void IsPairingBootstrapAllowed_IsAlwaysFalse()
+    public void IsCoreSyncAllowed_RequiresApiKeyAndCustomer()
     {
-        Assert.False(_service.IsPairingBootstrapAllowed("any-key", Guid.NewGuid()));
+        Assert.False(_service.IsCoreSyncAllowed(null, Guid.NewGuid()));
+        Assert.False(_service.IsCoreSyncAllowed("key", Guid.Empty));
+        Assert.True(_service.IsCoreSyncAllowed("key", Guid.NewGuid()));
     }
 
     private static ClaimsPrincipal CreatePrincipal(Guid customerId)
