@@ -40,4 +40,9 @@ public interface IDevicePairingRepository
         DevicePairingRecord pairing,
         DateTimeOffset succeededAt,
         CancellationToken cancellationToken);
+
+    Task<bool> RemoveByDeviceAndCustomerAsync(
+        Guid deviceId,
+        Guid customerId,
+        CancellationToken cancellationToken);
 }

@@ -196,6 +196,24 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         return Map(entity);
     }
 
+    public async Task<bool> RemoveByDeviceAndCustomerAsync(
+        Guid deviceId,
+        Guid customerId,
+        CancellationToken cancellationToken)
+    {
+        DevicePairing? entity = await _db.DevicePairings
+            .FirstOrDefaultAsync(
+                item => item.DeviceId == deviceId && item.CustomerId == customerId,
+                cancellationToken);
+
+        if (entity is null)
+            return false;
+
+        _db.DevicePairings.Remove(entity);
+        await _db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     private DevicePairing CreateUnpaired(DevicePairingRecord pairing, DateTimeOffset now)
     {
         DevicePairing entity = new()

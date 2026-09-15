@@ -21,7 +21,8 @@ public class AuthController(
     IValidator<RefreshRequest> refreshValidator,
     IValidator<LogoutRequest> logoutValidator,
     IValidator<PairRequest> pairValidator,
-    IValidator<SwitchClinicRequest> switchClinicValidator) : ControllerBase
+    IValidator<SwitchClinicRequest> switchClinicValidator,
+    IValidator<UnpairClinicRequest> unpairClinicValidator) : ControllerBase
 {
     private readonly IAuthSessionService _sessionService = sessionService;
     private readonly IDevicePairingService _pairingService = pairingService;
@@ -31,6 +32,7 @@ public class AuthController(
     private readonly IValidator<LogoutRequest> _logoutValidator = logoutValidator;
     private readonly IValidator<PairRequest> _pairValidator = pairValidator;
     private readonly IValidator<SwitchClinicRequest> _switchClinicValidator = switchClinicValidator;
+    private readonly IValidator<UnpairClinicRequest> _unpairClinicValidator = unpairClinicValidator;
 
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
@@ -98,10 +100,12 @@ public class AuthController(
 
     [Authorize]
     [HttpGet("clinics")]
-    public async Task<ActionResult<ApiResponse<ClinicsResponse>>> Clinics(CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponse<ClinicsResponse>>> Clinics(
+        [FromQuery(Name = "device_id")] string? deviceId,
+        CancellationToken cancellationToken)
     {
         ServiceResponse<ClinicsResponse> response =
-            await _clinicMembershipService.ListClinicsAsync(User, cancellationToken);
+            await _clinicMembershipService.ListClinicsAsync(User, deviceId, cancellationToken);
         return ToActionResult(response);
     }
 
@@ -115,6 +119,19 @@ public class AuthController(
             request,
             _switchClinicValidator,
             (payload, token) => _clinicMembershipService.SwitchClinicAsync(User, payload, token),
+            cancellationToken);
+    }
+
+    [Authorize]
+    [HttpPost("unpair-clinic")]
+    public Task<ActionResult<ApiResponse<object?>>> UnpairClinic(
+        [FromBody] UnpairClinicRequest request,
+        CancellationToken cancellationToken)
+    {
+        return ExecuteAsync(
+            request,
+            _unpairClinicValidator,
+            (payload, token) => _clinicMembershipService.UnpairClinicAsync(User, payload, token),
             cancellationToken);
     }
 

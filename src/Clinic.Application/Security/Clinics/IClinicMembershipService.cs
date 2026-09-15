@@ -8,10 +8,16 @@ public interface IClinicMembershipService
 {
     Task<ServiceResponse<ClinicsResponse>> ListClinicsAsync(
         ClaimsPrincipal principal,
+        string? deviceId,
         CancellationToken cancellationToken);
 
     Task<ServiceResponse<SwitchClinicResponse>> SwitchClinicAsync(
         ClaimsPrincipal principal,
         SwitchClinicRequest request,
+        CancellationToken cancellationToken);
+
+    Task<ServiceResponse<object?>> UnpairClinicAsync(
+        ClaimsPrincipal principal,
+        UnpairClinicRequest request,
         CancellationToken cancellationToken);
 }

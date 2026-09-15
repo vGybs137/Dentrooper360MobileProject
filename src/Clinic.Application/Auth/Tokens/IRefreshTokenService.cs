@@ -20,4 +20,12 @@ public interface IRefreshTokenService
         CancellationToken cancellationToken);
 
     Task RevokeAsync(string rawToken, DateTimeOffset revokedAt, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Revokes every refresh token in the family that owns <paramref name="rawToken"/> (including revoked rows).
+    /// </summary>
+    Task RevokeFamilyByRawTokenAsync(
+        string rawToken,
+        DateTimeOffset revokedAt,
+        CancellationToken cancellationToken);
 }

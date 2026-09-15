@@ -38,12 +38,19 @@ public sealed class LegacyAuthFacadeAdapter(IAuthService legacy) :
 
     public Task<ServiceResponse<ClinicsResponse>> ListClinicsAsync(
         ClaimsPrincipal principal,
+        string? deviceId,
         CancellationToken cancellationToken) =>
-        _legacy.ListClinicsAsync(principal, cancellationToken);
+        _legacy.ListClinicsAsync(principal, deviceId, cancellationToken);
 
     public Task<ServiceResponse<SwitchClinicResponse>> SwitchClinicAsync(
         ClaimsPrincipal principal,
         SwitchClinicRequest request,
         CancellationToken cancellationToken) =>
         _legacy.SwitchClinicAsync(principal, request, cancellationToken);
+
+    public Task<ServiceResponse<object?>> UnpairClinicAsync(
+        ClaimsPrincipal principal,
+        UnpairClinicRequest request,
+        CancellationToken cancellationToken) =>
+        _legacy.UnpairClinicAsync(principal, request, cancellationToken);
 }

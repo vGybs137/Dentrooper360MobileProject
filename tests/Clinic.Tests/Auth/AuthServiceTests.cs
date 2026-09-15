@@ -3,6 +3,7 @@ using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Services;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
+using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Crypto;
 using Clinic.Application.Security.Options;
 using Clinic.Contracts.Auth;
@@ -195,7 +196,8 @@ public sealed class AuthServiceTests
             new FakeDevicePairingRepository(),
             _passwordProtector,
             new FakeJwtTokenService(),
-            new FakeRefreshTokenService(provider, rotateSuccessfully));
+            new FakeRefreshTokenService(provider, rotateSuccessfully),
+            new NoOpAuthAuditService());
 
     private sealed class FakeCustomerDefaultCurrencyRepository(string? currencySymbol)
         : ICustomerDefaultCurrencyRepository
@@ -257,6 +259,12 @@ public sealed class AuthServiceTests
             DateTimeOffset succeededAt,
             CancellationToken cancellationToken) =>
             Task.FromResult(pairing);
+
+        public Task<bool> RemoveByDeviceAndCustomerAsync(
+            Guid deviceId,
+            Guid customerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(false);
     }
 
     private sealed class FakeProviderClinicMembershipRepository(AuthProviderRecord provider)
@@ -397,6 +405,12 @@ public sealed class AuthServiceTests
                     : null);
 
         public Task RevokeAsync(
+            string rawToken,
+            DateTimeOffset revokedAt,
+            CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public Task RevokeFamilyByRawTokenAsync(
             string rawToken,
             DateTimeOffset revokedAt,
             CancellationToken cancellationToken) =>

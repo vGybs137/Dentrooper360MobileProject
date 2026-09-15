@@ -405,6 +405,20 @@ public sealed class DevicePairingServiceTests
             return Task.FromResult(updated);
         }
 
+        public Task<bool> RemoveByDeviceAndCustomerAsync(
+            Guid deviceId,
+            Guid customerId,
+            CancellationToken cancellationToken)
+        {
+            DevicePairingRecord? existing = Items.FirstOrDefault(item =>
+                item.DeviceId == deviceId && item.CustomerId == customerId);
+            if (existing is null)
+                return Task.FromResult(false);
+
+            Items.Remove(existing);
+            return Task.FromResult(true);
+        }
+
         private void Replace(DevicePairingRecord? existing, DevicePairingRecord updated)
         {
             if (existing is not null)

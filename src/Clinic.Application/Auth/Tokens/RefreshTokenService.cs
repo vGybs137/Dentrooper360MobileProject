@@ -108,4 +108,22 @@ public sealed class RefreshTokenService(
 
         await _refreshTokens.RevokeAsync(existing.Id, revokedAt, replacedByTokenId: null, cancellationToken);
     }
+
+    public async Task RevokeFamilyByRawTokenAsync(
+        string rawToken,
+        DateTimeOffset revokedAt,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(rawToken))
+            return;
+
+        RefreshTokenRecord? existing = await _refreshTokens.FindByHashAsync(
+            RefreshTokenGenerator.HashToken(rawToken),
+            cancellationToken);
+
+        if (existing is null)
+            return;
+
+        await _refreshTokens.RevokeFamilyAsync(existing.FamilyId, revokedAt, cancellationToken);
+    }
 }
