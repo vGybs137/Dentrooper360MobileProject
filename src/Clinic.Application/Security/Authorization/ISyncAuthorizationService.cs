@@ -3,8 +3,9 @@ using System.Security.Claims;
 namespace Clinic.Application.Security.Authorization;
 
 /// <summary>
-/// Policy hook for mobile/core sync authorization.
-/// Mobile sync always requires JWT + matching <c>customer_id</c>.
+/// Single authorization policy hook for sync and (later) fine-grained permissions.
+/// Call sites should depend on this interface so RBAC expansions do not require
+/// another auth rewrite.
 /// </summary>
 public interface ISyncAuthorizationService
 {
@@ -18,4 +19,10 @@ public interface ISyncAuthorizationService
         long? lastPulledAt);
 
     bool IsCoreSyncAllowed(string? apiKey, Guid customerId);
+
+    /// <summary>
+    /// Future permission checks. Phase 8 has no permission catalog — returns true
+    /// for authenticated principals so callers can adopt the hook early.
+    /// </summary>
+    bool IsPermissionAllowed(ClaimsPrincipal principal, string permissionCode);
 }

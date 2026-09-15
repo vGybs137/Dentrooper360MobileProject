@@ -53,6 +53,36 @@ public sealed class JwtTokenServiceTests
         Assert.False(string.IsNullOrWhiteSpace(jwt.Id));
     }
 
+    [Fact]
+    public void GenerateAccessToken_EmitsDefaultRoleAndAccountId()
+    {
+        JwtTokenService service = new(Options.Create(CreateOptions()));
+        AuthProviderRecord provider = new()
+        {
+            Id = "provider-1",
+            CustomerId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            PersonId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            Username = "ada",
+            Password = "hash",
+            LoginAttempts = 0,
+            IsLocked = false,
+            RoleName = null,
+            AccountId = Guid.Parse("33333333-3333-3333-3333-333333333333"),
+            SyncScope = Clinic.Domain.Enums.MobileSyncScope.ProviderPanel,
+            ScopeVersion = 3
+        };
+
+        AccessTokenResult result = service.GenerateAccessToken(provider, DateTimeOffset.UtcNow);
+        JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(result.Token);
+
+        Assert.Equal("RECEPTION", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.Role).Value);
+        Assert.Equal("provider_panel", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.SyncScope).Value);
+        Assert.Equal("3", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.ScopeVersion).Value);
+        Assert.Equal(
+            "33333333-3333-3333-3333-333333333333",
+            jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.AccountId).Value);
+    }
+
     private static JwtOptions CreateOptions() =>
         new()
         {

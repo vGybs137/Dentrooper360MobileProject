@@ -2,9 +2,10 @@ namespace Clinic.Application.Security.Authorization;
 
 /// <summary>
 /// Mobile sync authorization mode. Clinical JWT sync is the only supported mode.
+/// Fine-grained table scope comes from JWT <c>sync_scope</c> / DB membership, not from this enum.
 /// </summary>
 public enum MobileSyncAuthMode
 {
-    /// <summary>Full Watermelon pull/push after login (Bearer JWT + tenant + scope).</summary>
+    /// <summary>Authenticated Watermelon pull/push (Bearer JWT + tenant + scope claims).</summary>
     FullClinical = 2
 }

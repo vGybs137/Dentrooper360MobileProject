@@ -16,7 +16,7 @@ and are registered against Security ports (`IAuthSessionService`,
 | Pairing | `Security.Pairing` | QR registration key → rotated device API key |
 | Clinics | `Security.Clinics` | List memberships, switch/unpair clinic |
 | Audit | `Security.Audit` | Durable auth audit events (`auth_audit_logs`) |
-| Authorization | `Security.Authorization` | JWT-only mobile sync; core API-key sync |
+| Authorization | `Security.Authorization` | JWT-only mobile sync; core API-key sync; permission hook for future RBAC |
 
 ## Entrypoint
 

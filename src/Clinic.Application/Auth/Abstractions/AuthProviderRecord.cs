@@ -37,4 +37,7 @@ public sealed class AuthProviderRecord
 
     /// <summary>Normalized role token (e.g. RECEPTION). Null when unresolved.</summary>
     public string? RoleName { get; init; }
+
+    /// <summary>Cross-clinic account id from membership, when present.</summary>
+    public Guid? AccountId { get; init; }
 }

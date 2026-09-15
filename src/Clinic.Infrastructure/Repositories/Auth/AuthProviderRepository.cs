@@ -146,7 +146,8 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
             // Scope version still bumps from membership when roles change via membership tooling;
             // role-driven scope is the payload; version defaults to membership or 1.
             ScopeVersion = membership?.ScopeVersion > 0 ? membership.ScopeVersion : 1,
-            RoleName = roleName
+            RoleName = roleName,
+            AccountId = membership?.AccountId
         };
     }
 

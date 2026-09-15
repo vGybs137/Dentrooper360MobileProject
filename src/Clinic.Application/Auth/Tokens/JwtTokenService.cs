@@ -5,6 +5,7 @@ using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Helpers;
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Security;
+using Clinic.Domain.Auth;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -26,6 +27,10 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new SymmetricSecurityKey(keyBytes),
             SecurityAlgorithms.HmacSha256);
 
+        string role = string.IsNullOrWhiteSpace(provider.RoleName)
+            ? ProviderRoleNormalizedNames.Reception
+            : provider.RoleName;
+
         List<Claim> claims =
         [
             new(JwtRegisteredClaimNames.Sub, provider.Id),
@@ -33,17 +38,17 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(SecurityClaimTypes.CustomerId, provider.CustomerId.ToString()),
             new(SecurityClaimTypes.PersonId, provider.PersonId.ToString()),
             new(SecurityClaimTypes.SyncScope, MobileSyncScopeMapper.ToContract(provider.SyncScope)),
-            new(SecurityClaimTypes.ScopeVersion, provider.ScopeVersion.ToString())
+            new(SecurityClaimTypes.ScopeVersion, provider.ScopeVersion.ToString()),
+            new(SecurityClaimTypes.Role, role)
         ];
 
-        if (!string.IsNullOrWhiteSpace(provider.RoleName))
-            claims.Add(new Claim(SecurityClaimTypes.Role, provider.RoleName));
+        string? accountId = context?.AccountId
+            ?? (provider.AccountId is { } id ? id.ToString() : null);
+        if (!string.IsNullOrWhiteSpace(accountId))
+            claims.Add(new Claim(SecurityClaimTypes.AccountId, accountId));
 
         if (!string.IsNullOrWhiteSpace(context?.DeviceId))
             claims.Add(new Claim(SecurityClaimTypes.DeviceId, context.DeviceId));
-
-        if (!string.IsNullOrWhiteSpace(context?.AccountId))
-            claims.Add(new Claim(SecurityClaimTypes.AccountId, context.AccountId));
 
         if (context?.SessionId is { } sessionId)
             claims.Add(new Claim(SecurityClaimTypes.SessionId, sessionId.ToString()));

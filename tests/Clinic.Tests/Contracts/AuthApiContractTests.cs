@@ -46,6 +46,13 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.False(profile.TryGetProperty("starting_hour", out _));
         Assert.False(profile.TryGetProperty("ending_hour", out _));
         Assert.False(profile.TryGetProperty("person", out _));
+
+        string accessToken = data.GetProperty("access_token").GetString()!;
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(accessToken);
+        Assert.Equal("RECEPTION", jwt.Claims.Single(c => c.Type == "role").Value);
+        Assert.Equal("full_clinic", jwt.Claims.Single(c => c.Type == "sync_scope").Value);
+        Assert.Equal("1", jwt.Claims.Single(c => c.Type == "scope_version").Value);
+        Assert.Equal(user.CustomerId.ToString(), jwt.Claims.Single(c => c.Type == "customer_id").Value);
     }
 
     [Fact]
