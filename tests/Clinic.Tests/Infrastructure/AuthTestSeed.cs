@@ -69,6 +69,55 @@ public static class AuthTestSeed
         return new AuthTestUser(customerId, providerId, personId);
     }
 
+    /// <summary>
+    /// Seeds a provider whose password is bare core SHA-256 hex (no Argon2 wrap).
+    /// Login must reject these — server accepts Argon2id PHC only.
+    /// </summary>
+    public static AuthTestUser SeedProviderWithRawSha256Password(CorePushWebApplicationFactory factory)
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        string providerId = $"{customerId:D}@ada";
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        using IServiceScope scope = factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+
+        db.Persons.Add(new Person
+        {
+            Id = personId,
+            CustomerId = customerId,
+            FirstName = "Ada",
+            LastName = "Lovelace",
+            EmailAddress = "ada@example.com",
+            IsActive = true,
+            CreatedAt = now,
+            LastSyncedAt = now,
+            LastModifiedAt = now
+        });
+
+        db.Providers.Add(new Provider
+        {
+            Id = providerId,
+            CustomerId = customerId,
+            PersonId = personId,
+            Username = Username,
+            Password = CorePasswordSha256Hex,
+            Color = 42,
+            RoleId = ProviderRoleIds.Reception,
+            LoginAttempts = 0,
+            IsLocked = false,
+            LockedUntil = null,
+            CreatedAt = now,
+            LastSyncedAt = now,
+            LastModifiedAt = now
+        });
+
+        db.SaveChanges();
+
+        return new AuthTestUser(customerId, providerId, personId);
+    }
+
     public static DevicePairingSeed SeedDevicePairing(
         CorePushWebApplicationFactory factory,
         Guid? customerId = null,

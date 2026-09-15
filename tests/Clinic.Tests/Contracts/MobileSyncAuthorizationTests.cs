@@ -1,4 +1,6 @@
 using System.Net;
+using Clinic.Application.Security.Audit;
+using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Tests.Infrastructure;
 using Xunit;
 
@@ -6,10 +8,12 @@ namespace Clinic.Tests.Contracts;
 
 public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebApplicationFactory>
 {
+    private readonly CorePushWebApplicationFactory _factory;
     private readonly HttpClient _client;
 
     public MobileSyncAuthorizationTests(CorePushWebApplicationFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClientAndEnsureDatabase();
     }
 
@@ -134,6 +138,34 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
         var (response, _) = await CorePushHttp.PostMobilePushAsync(_client, json, attachAuth: false);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task MobilePush_WithMismatchedJwt_Returns403()
+    {
+        Guid bodyCustomerId = Guid.NewGuid();
+        Guid claimCustomerId = Guid.NewGuid();
+        var json = $$"""
+            {
+              "customer_id": "{{bodyCustomerId}}",
+              "last_pulled_at": 0,
+              "changes": {}
+            }
+            """;
+
+        var (response, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/push",
+            json,
+            bearerToken: TestJwt.Create(claimCustomerId.ToString()));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        AuthAuditLog denied = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.MobileSyncDenied,
+            succeeded: false);
+        Assert.Equal("customer_mismatch", denied.FailureReason);
     }
 
     [Fact]

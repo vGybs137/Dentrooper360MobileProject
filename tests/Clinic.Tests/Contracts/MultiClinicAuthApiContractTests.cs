@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
@@ -102,6 +103,43 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
         Assert.Equal("provider_panel", user.GetProperty("sync_scope").GetString());
         Assert.Equal("PROVIDER", user.GetProperty("role_name").GetString());
         Assert.Equal(2, user.GetProperty("scope_version").GetInt32());
+
+        AuthAuditLog audit = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.ClinicSwitchSucceeded,
+            succeeded: true);
+        Assert.Equal(clinicA.CustomerId, audit.FromCustomerId);
+        Assert.Equal(clinicB.CustomerId, audit.ToCustomerId);
+        Assert.Equal(clinicB.CustomerId, audit.CustomerId);
+    }
+
+    [Fact]
+    public async Task SwitchClinic_Failed_PersistsClinicSwitchFailedAudit()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+        DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, user.CustomerId);
+        string accessToken = await LoginAccessTokenAsync(user.CustomerId, pairing.DeviceId);
+        Guid unknownClinic = Guid.NewGuid();
+
+        var (response, body) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/switch-clinic",
+            $$"""
+            {
+              "customer_id": "{{unknownClinic}}",
+              "device_id": "{{pairing.DeviceId}}"
+            }
+            """,
+            bearerToken: accessToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.DeviceNotPaired, CorePushHttp.ErrorCodes(body));
+
+        AuthAuditLog audit = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.ClinicSwitchFailed,
+            succeeded: false);
+        Assert.Equal(AuthErrorCodes.DeviceNotPaired, audit.FailureReason);
     }
 
     [Fact]

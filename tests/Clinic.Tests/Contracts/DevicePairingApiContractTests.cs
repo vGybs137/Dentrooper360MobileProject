@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Clinic.Application.Auth;
 using Clinic.Application.Auth.Security;
+using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
@@ -53,6 +54,13 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         Assert.NotEqual(apiKey.ToString(), pairing.ApiKeyHash);
         Assert.Equal(0, pairing.FailedAttempts);
         Assert.False(pairing.IsLocked);
+
+        AuthAuditLog audit = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.PairFirstClinic,
+            succeeded: true);
+        Assert.Equal(customerId, audit.CustomerId);
+        Assert.Equal(deviceId.ToString(), audit.DeviceId);
     }
 
     [Fact]
@@ -166,6 +174,13 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         Assert.Contains(pairings, item => item.CustomerId == customerA);
         Assert.Contains(pairings, item => item.CustomerId == customerB);
         Assert.All(pairings, item => Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), item.RegistrationKeyHash));
+
+        AuthAuditLog additional = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.PairAdditionalClinic,
+            succeeded: true);
+        Assert.Equal(customerB, additional.CustomerId);
+        Assert.Equal(deviceId.ToString(), additional.DeviceId);
     }
 
     [Fact]

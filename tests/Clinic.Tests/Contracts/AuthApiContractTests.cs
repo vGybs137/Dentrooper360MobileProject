@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
+using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Tests.Infrastructure;
 using Xunit;
 
@@ -102,6 +104,24 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
 
         Assert.Equal(HttpStatusCode.Unauthorized, currentResponse.StatusCode);
         Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(currentBody));
+
+        AuthAuditLog reuse = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.RefreshReuseDetected,
+            succeeded: false);
+        Assert.Equal(user.CustomerId, reuse.CustomerId);
+        Assert.Equal(user.ProviderId, reuse.ProviderId);
+    }
+
+    [Fact]
+    public async Task Login_RawSha256StoredPassword_Returns401()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProviderWithRawSha256Password(_factory);
+
+        var (response, body) = await LoginAsync(user.CustomerId, AuthTestSeed.Username, AuthTestSeed.Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidCredentials, CorePushHttp.ErrorCodes(body));
     }
 
     [Fact]
