@@ -1,16 +1,19 @@
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Auth.Security;
+using Clinic.Application.Security.Audit;
 using Microsoft.Extensions.Options;
 
 namespace Clinic.Application.Auth.Tokens;
 
 public sealed class RefreshTokenService(
     IRefreshTokenRepository refreshTokens,
-    IOptions<JwtOptions> options) : IRefreshTokenService
+    IOptions<JwtOptions> options,
+    IAuthAuditService audit) : IRefreshTokenService
 {
     private readonly IRefreshTokenRepository _refreshTokens = refreshTokens;
     private readonly JwtOptions _options = options.Value;
+    private readonly IAuthAuditService _audit = audit;
 
     public async Task<IssuedRefreshToken> IssueAsync(
         string providerId,
@@ -72,6 +75,19 @@ public sealed class RefreshTokenService(
             {
                 // Reuse of a rotated/revoked token → compromise signal: kill the family.
                 await _refreshTokens.RevokeFamilyAsync(any.FamilyId, now, cancellationToken);
+                await _audit.RecordAsync(
+                    new AuthAuditEvent
+                    {
+                        EventType = AuthAuditEventType.RefreshReuseDetected,
+                        OccurredAt = now,
+                        ProviderId = any.ProviderId,
+                        CustomerId = any.CustomerId,
+                        DeviceId = any.DeviceId,
+                        SessionId = any.FamilyId.ToString(),
+                        Succeeded = false,
+                        FailureReason = "refresh_token_reuse"
+                    },
+                    cancellationToken);
             }
 
             return null;

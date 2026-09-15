@@ -8,6 +8,7 @@ using Clinic.Application.Security.Sessions;
 using Clinic.Application.Security.Tokens;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Clinic.Application.Security;
 
@@ -39,7 +40,9 @@ public static class DependencyInjection
             new LegacyDevicePairingAdapter(
                 sp.GetRequiredService<Clinic.Application.Auth.Services.IDevicePairingService>()));
 
-        services.AddSingleton<IAuthAuditService, NoOpAuthAuditService>();
+        // Durable writer is registered in Infrastructure (EfAuthAuditService).
+        // Keep NoOp only when Infrastructure is not loaded (unit-test helpers).
+        services.TryAddSingleton<IAuthAuditService, NoOpAuthAuditService>();
         services.AddSingleton<ISyncAuthorizationService, LegacySyncAuthorizationService>();
 
         return services;

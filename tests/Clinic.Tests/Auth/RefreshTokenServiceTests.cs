@@ -2,6 +2,7 @@ using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Audit;
 using Microsoft.Extensions.Options;
 using Xunit;
 
@@ -63,7 +64,8 @@ public sealed class RefreshTokenServiceTests
     public async Task ValidateAndRotateAsync_ReuseOfRotatedTokenRevokesEntireFamily()
     {
         FakeRefreshTokenRepository repository = new();
-        RefreshTokenService service = CreateService(repository);
+        RecordingAuthAuditService audit = new();
+        RefreshTokenService service = CreateService(repository, audit);
         DateTimeOffset issuedAt = new(2026, 8, 17, 12, 0, 0, TimeSpan.Zero);
         Guid customerId = Guid.NewGuid();
 
@@ -82,6 +84,9 @@ public sealed class RefreshTokenServiceTests
 
         Assert.Null(reuse);
         Assert.All(repository.Tokens, token => Assert.NotNull(token.RevokedAt));
+        Assert.Contains(
+            audit.Events,
+            item => item.EventType == AuthAuditEventType.RefreshReuseDetected && !item.Succeeded);
 
         IssuedRefreshToken? currentAlsoDead = await service.ValidateAndRotateAsync(
             rotated.RawToken,
@@ -104,7 +109,9 @@ public sealed class RefreshTokenServiceTests
         Assert.Null(rotated);
     }
 
-    private static RefreshTokenService CreateService(IRefreshTokenRepository repository) =>
+    private static RefreshTokenService CreateService(
+        IRefreshTokenRepository repository,
+        IAuthAuditService? audit = null) =>
         new(
             repository,
             Options.Create(new JwtOptions
@@ -114,7 +121,19 @@ public sealed class RefreshTokenServiceTests
                 Audience = "Clinic.Mobile",
                 AccessTokenLifetimeMinutes = 10,
                 RefreshTokenLifetimeDays = 7
-            }));
+            }),
+            audit ?? new NoOpAuthAuditService());
+
+    private sealed class RecordingAuthAuditService : IAuthAuditService
+    {
+        public List<AuthAuditEvent> Events { get; } = [];
+
+        public Task RecordAsync(AuthAuditEvent auditEvent, CancellationToken cancellationToken)
+        {
+            Events.Add(auditEvent);
+            return Task.CompletedTask;
+        }
+    }
 
     private sealed class FakeRefreshTokenRepository : IRefreshTokenRepository
     {

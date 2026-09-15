@@ -229,6 +229,93 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.ToTable("appointment_types", (string)null);
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.AuthAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccountId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("DeviceId")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("device_id");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("event_type");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(128)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(128)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<Guid?>("FromCustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("from_customer_id");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("ip_address");
+
+                    b.Property<string>("MetadataJson")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("metadata_json");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("ProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("provider_id");
+
+                    b.Property<string>("SessionId")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("session_id");
+
+                    b.Property<bool>("Succeeded")
+                        .HasColumnType("bit")
+                        .HasColumnName("succeeded");
+
+                    b.Property<Guid?>("ToCustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("to_customer_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "CustomerId", "OccurredAt" }, "IX_auth_audit_logs_customer_id_occurred_at");
+
+                    b.HasIndex(new[] { "DeviceId", "OccurredAt" }, "IX_auth_audit_logs_device_id_occurred_at");
+
+                    b.HasIndex(new[] { "EventType", "OccurredAt" }, "IX_auth_audit_logs_event_type_occurred_at");
+
+                    b.HasIndex(new[] { "OccurredAt" }, "IX_auth_audit_logs_occurred_at");
+
+                    b.HasIndex(new[] { "ProviderId", "OccurredAt" }, "IX_auth_audit_logs_provider_id_occurred_at");
+
+                    b.ToTable("auth_audit_logs", (string)null);
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.BloodType", b =>
                 {
                     b.Property<string>("Id")

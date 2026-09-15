@@ -17,5 +17,7 @@ public enum AuthAuditEventType
     PairFirstClinic = 13,
     PairAdditionalClinic = 14,
     ClinicRemoved = 15,
-    ClinicUnpairFailed = 16
+    ClinicUnpairFailed = 16,
+    AccountLocked = 17,
+    RefreshFailed = 18
 }
