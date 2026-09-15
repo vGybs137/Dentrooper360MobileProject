@@ -4,9 +4,12 @@ using Clinic.Application.Auth.Tokens;
 namespace Clinic.Application.Security.Tokens;
 
 /// <summary>
-/// Issues short-lived access JWTs. Phase 1 will replace the legacy HS256 helper.
+/// Issues short-lived access JWTs.
 /// </summary>
 public interface IAccessTokenIssuer
 {
-    AccessTokenResult GenerateAccessToken(AuthProviderRecord provider, DateTimeOffset issuedAt);
+    AccessTokenResult GenerateAccessToken(
+        AuthProviderRecord provider,
+        DateTimeOffset issuedAt,
+        AccessTokenContext? context = null);
 }

@@ -86,6 +86,23 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task UpdatePasswordHashAsync(
+        string providerId,
+        string passwordHash,
+        CancellationToken cancellationToken)
+    {
+        Provider? provider = await _db.Providers
+            .FirstOrDefaultAsync(item => item.Id == providerId, cancellationToken);
+
+        if (provider is null)
+            return;
+
+        provider.Password = passwordHash;
+        provider.LastModifiedAt = DateTimeOffset.UtcNow;
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     private IQueryable<Provider> QueryLiveProviders(Guid customerId) =>
         _db.Providers
             .AsNoTracking()

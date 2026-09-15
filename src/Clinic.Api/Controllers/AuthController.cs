@@ -7,6 +7,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Clinic.Api.Controllers;
 
@@ -32,6 +33,7 @@ public class AuthController(
     private readonly IValidator<SwitchClinicRequest> _switchClinicValidator = switchClinicValidator;
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public Task<ActionResult<ApiResponse<LoginResponse>>> Login(
         [FromBody] LoginRequest request,
@@ -45,6 +47,7 @@ public class AuthController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("refresh")]
     public Task<ActionResult<ApiResponse<RefreshResponse>>> Refresh(
         [FromBody] RefreshRequest request,
@@ -71,6 +74,7 @@ public class AuthController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("pair")]
     public Task<ActionResult<ApiResponse<PairResponse>>> Pair(
         [FromBody] PairRequest request,

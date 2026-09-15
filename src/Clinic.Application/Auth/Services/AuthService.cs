@@ -2,9 +2,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Helpers;
-using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
+using Clinic.Application.Security.Crypto;
 using Clinic.Application.Validation;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -15,14 +15,16 @@ public sealed class AuthService(
     IAuthProviderRepository providers,
     IProviderClinicMembershipRepository memberships,
     ICustomerDefaultCurrencyRepository customerDefaultCurrencies,
-    IPasswordHasher passwordHasher,
+    IDevicePairingRepository devicePairings,
+    IProviderPasswordProtector passwordProtector,
     IJwtTokenService jwtTokens,
     IRefreshTokenService refreshTokens) : IAuthService
 {
     private readonly IAuthProviderRepository _providers = providers;
     private readonly IProviderClinicMembershipRepository _memberships = memberships;
     private readonly ICustomerDefaultCurrencyRepository _customerDefaultCurrencies = customerDefaultCurrencies;
-    private readonly IPasswordHasher _passwordHasher = passwordHasher;
+    private readonly IDevicePairingRepository _devicePairings = devicePairings;
+    private readonly IProviderPasswordProtector _passwordProtector = passwordProtector;
     private readonly IJwtTokenService _jwtTokens = jwtTokens;
     private readonly IRefreshTokenService _refreshTokens = refreshTokens;
 
@@ -39,6 +41,16 @@ public sealed class AuthService(
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
         Guid customerId = Guid.Parse(request.CustomerId!);
+        string? deviceId = NormalizeDeviceId(request.DeviceId);
+
+        if (deviceId is not null)
+        {
+            ServiceResponse<LoginResponse>? pairingFailure =
+                await EnsureDevicePairedAsync<LoginResponse>(deviceId, customerId, now, cancellationToken);
+            if (pairingFailure is not null)
+                return pairingFailure;
+        }
+
         AuthProviderRecord? provider = await _providers.GetByUsernameAsync(
             customerId,
             request.Username,
@@ -50,7 +62,7 @@ public sealed class AuthService(
         if (IsCurrentlyLocked(provider, now))
             return AccountLocked<LoginResponse>();
 
-        if (!_passwordHasher.Verify(request.Password, provider.Password))
+        if (!_passwordProtector.VerifyPlaintext(request.Password, provider.Password))
         {
             await _providers.UpdateLoginFailureAsync(provider.Id, now, cancellationToken);
             return WillLockAfterFailure(provider, now)
@@ -59,7 +71,9 @@ public sealed class AuthService(
         }
 
         await _providers.UpdateLoginSuccessAsync(provider.Id, now, cancellationToken);
-        return ServiceResponse.Success(await CreateLoginResponseAsync(provider, now, cancellationToken), 200);
+        return ServiceResponse.Success(
+            await CreateLoginResponseAsync(provider, now, deviceId, cancellationToken),
+            200);
     }
 
     public async Task<ServiceResponse<RefreshResponse>> RefreshAsync(
@@ -78,6 +92,19 @@ public sealed class AuthService(
         if (rotated is null)
             return InvalidRefreshToken<RefreshResponse>();
 
+        string? deviceId = NormalizeDeviceId(request.DeviceId) ?? rotated.DeviceId;
+        if (deviceId is not null)
+        {
+            ServiceResponse<RefreshResponse>? pairingFailure =
+                await EnsureDevicePairedAsync<RefreshResponse>(
+                    deviceId,
+                    rotated.CustomerId,
+                    now,
+                    cancellationToken);
+            if (pairingFailure is not null)
+                return pairingFailure;
+        }
+
         AuthProviderRecord? provider = await _providers.GetByIdAsync(
             rotated.CustomerId,
             rotated.ProviderId,
@@ -86,7 +113,14 @@ public sealed class AuthService(
         if (provider is null)
             return InvalidRefreshToken<RefreshResponse>();
 
-        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(provider, now);
+        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(
+            provider,
+            now,
+            new AccessTokenContext
+            {
+                DeviceId = deviceId,
+                SessionId = rotated.FamilyId
+            });
 
         return ServiceResponse.Success(
             new RefreshResponse
@@ -200,7 +234,23 @@ public sealed class AuthService(
                 422);
         }
 
+        DateTimeOffset now = DateTimeOffset.UtcNow;
         Guid targetCustomerId = Guid.Parse(request.CustomerId!);
+        string? deviceId = NormalizeDeviceId(request.DeviceId)
+            ?? principal.FindFirst(SecurityClaimTypes.DeviceId)?.Value;
+
+        if (deviceId is not null)
+        {
+            ServiceResponse<SwitchClinicResponse>? pairingFailure =
+                await EnsureDevicePairedAsync<SwitchClinicResponse>(
+                    deviceId,
+                    targetCustomerId,
+                    now,
+                    cancellationToken);
+            if (pairingFailure is not null)
+                return pairingFailure;
+        }
+
         if (targetCustomerId == activeCustomerId)
         {
             AuthProviderRecord? sameProvider = await _providers.GetByIdAsync(
@@ -216,11 +266,11 @@ public sealed class AuthService(
                     404);
             }
 
-            DateTimeOffset sameNow = DateTimeOffset.UtcNow;
             SwitchClinicResponse sameSession = await CreateSwitchResponseAsync(
                 sameProvider,
-                sameNow,
+                now,
                 request.RefreshToken,
+                deviceId,
                 cancellationToken);
             return ServiceResponse.Success(sameSession, 200);
         }
@@ -252,7 +302,6 @@ public sealed class AuthService(
                 404);
         }
 
-        DateTimeOffset now = DateTimeOffset.UtcNow;
         if (IsCurrentlyLocked(targetProvider, now))
             return AccountLocked<SwitchClinicResponse>();
 
@@ -260,26 +309,77 @@ public sealed class AuthService(
             targetProvider,
             now,
             request.RefreshToken,
+            deviceId,
             cancellationToken);
 
         return ServiceResponse.Success(session, 200);
+    }
+
+    private async Task<ServiceResponse<T>?> EnsureDevicePairedAsync<T>(
+        string deviceId,
+        Guid customerId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(deviceId, out Guid deviceGuid))
+        {
+            return Fail<T>(
+                AuthErrorCodes.DeviceNotPaired,
+                "device_id must be a valid GUID.",
+                401);
+        }
+
+        DevicePairingRecord? pairing = await _devicePairings.GetByDeviceAndCustomerAsync(
+            deviceGuid,
+            customerId,
+            cancellationToken);
+
+        if (pairing is null || pairing.PairedAt is null)
+        {
+            return Fail<T>(
+                AuthErrorCodes.DeviceNotPaired,
+                "The device is not paired to this clinic.",
+                401);
+        }
+
+        if (pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > now))
+        {
+            return Fail<T>(
+                AuthErrorCodes.DeviceLocked,
+                "The device is locked.",
+                401);
+        }
+
+        return null;
     }
 
     private async Task<SwitchClinicResponse> CreateSwitchResponseAsync(
         AuthProviderRecord provider,
         DateTimeOffset now,
         string? previousRefreshToken,
+        string? deviceId,
         CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(previousRefreshToken))
             await _refreshTokens.RevokeAsync(previousRefreshToken, now, cancellationToken);
 
-        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(provider, now);
+        Guid sessionId = Guid.NewGuid();
+        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(
+            provider,
+            now,
+            new AccessTokenContext
+            {
+                DeviceId = deviceId,
+                SessionId = sessionId
+            });
+
         IssuedRefreshToken refreshToken = await _refreshTokens.IssueAsync(
             provider.Id,
             provider.CustomerId,
             now,
-            cancellationToken);
+            cancellationToken,
+            familyId: sessionId,
+            deviceId: deviceId);
 
         return new SwitchClinicResponse
         {
@@ -293,14 +393,26 @@ public sealed class AuthService(
     private async Task<LoginResponse> CreateLoginResponseAsync(
         AuthProviderRecord provider,
         DateTimeOffset now,
+        string? deviceId,
         CancellationToken cancellationToken)
     {
-        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(provider, now);
+        Guid sessionId = Guid.NewGuid();
+        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(
+            provider,
+            now,
+            new AccessTokenContext
+            {
+                DeviceId = deviceId,
+                SessionId = sessionId
+            });
+
         IssuedRefreshToken refreshToken = await _refreshTokens.IssueAsync(
             provider.Id,
             provider.CustomerId,
             now,
-            cancellationToken);
+            cancellationToken,
+            familyId: sessionId,
+            deviceId: deviceId);
 
         return new LoginResponse
         {
@@ -349,6 +461,9 @@ public sealed class AuthService(
                GuidValidator.BeValidNonEmptyGuid(customerIdValue) &&
                Guid.TryParse(customerIdValue, out customerId);
     }
+
+    private static string? NormalizeDeviceId(string? deviceId) =>
+        string.IsNullOrWhiteSpace(deviceId) ? null : deviceId.Trim();
 
     private static bool IsCurrentlyLocked(AuthProviderRecord provider, DateTimeOffset now) =>
         provider.IsLocked && (provider.LockedUntil is null || provider.LockedUntil > now);

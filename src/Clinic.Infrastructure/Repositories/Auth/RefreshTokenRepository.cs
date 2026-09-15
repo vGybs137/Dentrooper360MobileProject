@@ -17,6 +17,8 @@ public sealed class RefreshTokenRepository(ClinicDbContext db) : IRefreshTokenRe
             CustomerId = token.CustomerId,
             ProviderId = token.ProviderId,
             TokenHash = token.TokenHash,
+            FamilyId = token.FamilyId,
+            DeviceId = token.DeviceId,
             ExpiresAt = token.ExpiresAt,
             CreatedAt = token.CreatedAt,
             RevokedAt = token.RevokedAt,
@@ -43,6 +45,17 @@ public sealed class RefreshTokenRepository(ClinicDbContext db) : IRefreshTokenRe
         return token is null ? null : Map(token);
     }
 
+    public async Task<RefreshTokenRecord?> FindByHashAsync(
+        string tokenHash,
+        CancellationToken cancellationToken)
+    {
+        ProviderRefreshToken? token = await _db.ProviderRefreshTokens
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
+
+        return token is null ? null : Map(token);
+    }
+
     public async Task RevokeAsync(
         Guid tokenId,
         DateTimeOffset revokedAt,
@@ -59,6 +72,22 @@ public sealed class RefreshTokenRepository(ClinicDbContext db) : IRefreshTokenRe
         token.ReplacedByTokenId = replacedByTokenId;
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RevokeFamilyAsync(
+        Guid familyId,
+        DateTimeOffset revokedAt,
+        CancellationToken cancellationToken)
+    {
+        List<ProviderRefreshToken> tokens = await _db.ProviderRefreshTokens
+            .Where(item => item.FamilyId == familyId && item.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (ProviderRefreshToken token in tokens)
+            token.RevokedAt = revokedAt;
+
+        if (tokens.Count > 0)
+            await _db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task RevokeAllForProviderAsync(
@@ -84,6 +113,8 @@ public sealed class RefreshTokenRepository(ClinicDbContext db) : IRefreshTokenRe
             CustomerId = token.CustomerId,
             ProviderId = token.ProviderId,
             TokenHash = token.TokenHash,
+            FamilyId = token.FamilyId,
+            DeviceId = token.DeviceId,
             ExpiresAt = token.ExpiresAt,
             CreatedAt = token.CreatedAt,
             RevokedAt = token.RevokedAt,

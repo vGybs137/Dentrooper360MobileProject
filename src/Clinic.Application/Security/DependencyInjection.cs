@@ -8,7 +8,6 @@ using Clinic.Application.Security.Sessions;
 using Clinic.Application.Security.Tokens;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SecurityCrypto = Clinic.Application.Security.Crypto;
 
 namespace Clinic.Application.Security;
 
@@ -16,17 +15,13 @@ public static class DependencyInjection
 {
     /// <summary>
     /// Registers the greenfield Security module.
-    /// Internally boots legacy Auth services and adapts them until later phases replace them.
+    /// Password hashing and refresh tokens are owned here; Auth services adapt until later phases finish the rewrite.
     /// </summary>
     public static IServiceCollection AddApplicationSecurity(
         this IServiceCollection services,
         IConfiguration configuration)
     {
         services.AddApplicationAuthCore(configuration);
-
-        services.AddSingleton<SecurityCrypto.IPasswordHasher>(sp =>
-            new LegacyPasswordHasherAdapter(
-                sp.GetRequiredService<Clinic.Application.Auth.Security.IPasswordHasher>()));
 
         services.AddSingleton<IAccessTokenIssuer>(sp =>
             new LegacyAccessTokenIssuerAdapter(

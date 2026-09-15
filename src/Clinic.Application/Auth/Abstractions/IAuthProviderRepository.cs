@@ -15,4 +15,6 @@ public interface IAuthProviderRepository
     Task UpdateLoginSuccessAsync(string providerId, DateTimeOffset succeededAt, CancellationToken cancellationToken);
 
     Task UpdateLoginFailureAsync(string providerId, DateTimeOffset failedAt, CancellationToken cancellationToken);
+
+    Task UpdatePasswordHashAsync(string providerId, string passwordHash, CancellationToken cancellationToken);
 }

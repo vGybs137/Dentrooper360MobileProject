@@ -11,8 +11,10 @@ public sealed class LegacyRefreshTokenIssuerAdapter(IRefreshTokenService legacy)
         string providerId,
         Guid customerId,
         DateTimeOffset issuedAt,
-        CancellationToken cancellationToken) =>
-        _legacy.IssueAsync(providerId, customerId, issuedAt, cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? familyId = null,
+        string? deviceId = null) =>
+        _legacy.IssueAsync(providerId, customerId, issuedAt, cancellationToken, familyId, deviceId);
 
     public Task<IssuedRefreshToken?> ValidateAndRotateAsync(
         string rawToken,

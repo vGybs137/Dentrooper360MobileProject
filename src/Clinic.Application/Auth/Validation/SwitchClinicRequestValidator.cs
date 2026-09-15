@@ -15,5 +15,10 @@ public sealed class SwitchClinicRequestValidator : AbstractValidator<SwitchClini
             .Must(GuidValidator.BeValidNonEmptyGuid)
             .WithErrorCode("SWITCH_CUSTOMER_ID_INVALID")
             .WithMessage("customer_id must be a valid non-empty GUID.");
+
+        RuleFor(request => request.DeviceId)
+            .Must(value => value is null || GuidValidator.BeValidNonEmptyGuid(value))
+            .WithErrorCode("SWITCH_DEVICE_ID_INVALID")
+            .WithMessage("device_id must be a valid non-empty GUID when provided.");
     }
 }

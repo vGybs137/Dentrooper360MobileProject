@@ -10,7 +10,7 @@ public sealed class JwtOptions
 
     public required string Audience { get; init; }
 
-    public int AccessTokenLifetimeMinutes { get; init; } = 15;
+    public int AccessTokenLifetimeMinutes { get; init; } = 10;
 
     public int RefreshTokenLifetimeDays { get; init; } = 7;
 }

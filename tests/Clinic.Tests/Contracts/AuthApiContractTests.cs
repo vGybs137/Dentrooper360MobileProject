@@ -72,6 +72,39 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
     }
 
     [Fact]
+    public async Task Refresh_ReuseOfRotatedTokenRevokesFamily()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+        var (_, loginBody) = await LoginAsync(user.CustomerId, AuthTestSeed.Username, AuthTestSeed.Password);
+        string originalRefresh = CorePushHttp.Data(loginBody).GetProperty("refresh_token").GetString()!;
+
+        var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
+
+        Assert.Equal(HttpStatusCode.OK, refreshResponse.StatusCode);
+        string rotatedRefresh = CorePushHttp.Data(refreshBody).GetProperty("refresh_token").GetString()!;
+        Assert.NotEqual(originalRefresh, rotatedRefresh);
+
+        var (replayResponse, replayBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, replayResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(replayBody));
+
+        var (currentResponse, currentBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{rotatedRefresh}}" }""");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, currentResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(currentBody));
+    }
+
+    [Fact]
     public async Task Refresh_RotatesTokenAndRejectsOldToken()
     {
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);

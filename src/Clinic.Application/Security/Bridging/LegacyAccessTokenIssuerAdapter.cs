@@ -8,6 +8,9 @@ public sealed class LegacyAccessTokenIssuerAdapter(IJwtTokenService legacy) : IA
 {
     private readonly IJwtTokenService _legacy = legacy;
 
-    public AccessTokenResult GenerateAccessToken(AuthProviderRecord provider, DateTimeOffset issuedAt) =>
-        _legacy.GenerateAccessToken(provider, issuedAt);
+    public AccessTokenResult GenerateAccessToken(
+        AuthProviderRecord provider,
+        DateTimeOffset issuedAt,
+        AccessTokenContext? context = null) =>
+        _legacy.GenerateAccessToken(provider, issuedAt, context);
 }

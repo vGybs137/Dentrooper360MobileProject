@@ -339,7 +339,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}",
                   "username": "docone",
-                  "password": "secret",
+                  "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
                   "role_id": "provider"
                 }]
               }
@@ -362,13 +362,51 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}",
                   "username": "docone",
-                  "password": "secret",
+                  "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
                   "role_id": "provider"
                 }]
               }
             }
             """);
         Assert.Equal(1, DataInt(created.Body, "createdCount"));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            string stored = db.Providers.Single(item => item.CustomerId == customerId && item.CoreId == providerCoreId).Password;
+            Assert.StartsWith("$argon2id$", stored);
+        }
+    }
+
+    [Fact]
+    public async Task Provider_RejectsNonSha256Password()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        string providerCoreId = UniqueCoreId();
+
+        await Push(customerId, $$"""
+            {
+              "persons": {
+                "created": [{ "mobile_id": "{{personId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z", "first_name": "doc" }]
+              }
+            }
+            """);
+
+        var invalid = await Push(customerId, $$"""
+            {
+              "providers": {
+                "created": [{
+                  "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
+                  "person_id": "{{personId}}",
+                  "username": "docbad",
+                  "password": "plaintext-not-allowed",
+                  "role_id": "provider"
+                }]
+              }
+            }
+            """);
+        Assert.Contains("CORE_PUSH_PROVIDER_PASSWORD_INVALID", CorePushHttp.ErrorCodes(invalid.Body));
     }
 
     [Fact]
@@ -389,7 +427,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}",
                   "username": "apptone",
-                  "password": "secret",
+                  "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
                   "role_id": "provider"
                 }]
               }
@@ -541,7 +579,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
                   "core_id": "{{providerCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z", "deleted_at": "2026-01-02T00:00:00Z",
                   "person_id": "{{personId}}",
                   "username": "clinone",
-                  "password": "secret",
+                  "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
                   "role_id": "provider"
                 }]
               },

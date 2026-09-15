@@ -24,7 +24,7 @@ public sealed class CorePushWebApplicationFactory : WebApplicationFactory<Progra
                 ["Jwt:Secret"] = "test-jwt-secret-at-least-32-characters-long",
                 ["Jwt:Issuer"] = "Clinic.Api",
                 ["Jwt:Audience"] = "Clinic.Mobile",
-                ["Jwt:AccessTokenLifetimeMinutes"] = "15",
+                ["Jwt:AccessTokenLifetimeMinutes"] = "10",
                 ["Jwt:RefreshTokenLifetimeDays"] = "7"
             });
         });

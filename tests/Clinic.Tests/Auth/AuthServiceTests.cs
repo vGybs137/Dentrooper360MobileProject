@@ -1,11 +1,13 @@
 using System.Security.Claims;
 using Clinic.Application.Auth.Abstractions;
-using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Services;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
+using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Options;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Clinic.Tests.Auth;
@@ -13,7 +15,8 @@ namespace Clinic.Tests.Auth;
 public sealed class AuthServiceTests
 {
     private static readonly Guid CustomerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-    private readonly Sha256PasswordHasher _hasher = new();
+    private readonly IProviderPasswordProtector _passwordProtector =
+        new ProviderPasswordProtector(new Argon2idPasswordHasher(Options.Create(new SecurityOptions())));
 
     [Fact]
     public async Task LoginAsync_ReturnsSessionForValidCredentials()
@@ -169,7 +172,8 @@ public sealed class AuthServiceTests
             CustomerId = CustomerId,
             PersonId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
             Username = "ada",
-            Password = _hasher.Hash("secret"),
+            Password = _passwordProtector.ProtectCoreSha256Hex(
+                _passwordProtector.ComputeCoreSha256Hex("secret")),
             Color = 42,
             LoginAttempts = 0,
             IsLocked = isLocked,
@@ -182,12 +186,14 @@ public sealed class AuthServiceTests
     private AuthService CreateService(
         AuthProviderRecord provider,
         bool rotateSuccessfully = true,
-        string? currencySymbol = null) =>
+        string? currencySymbol = null,
+        FakeAuthProviderRepository? repository = null) =>
         new(
-            new FakeAuthProviderRepository(provider),
+            repository ?? new FakeAuthProviderRepository(provider),
             new FakeProviderClinicMembershipRepository(provider),
             new FakeCustomerDefaultCurrencyRepository(currencySymbol),
-            _hasher,
+            new FakeDevicePairingRepository(),
+            _passwordProtector,
             new FakeJwtTokenService(),
             new FakeRefreshTokenService(provider, rotateSuccessfully));
 
@@ -198,6 +204,54 @@ public sealed class AuthServiceTests
             Guid customerId,
             CancellationToken cancellationToken) =>
             Task.FromResult(currencySymbol);
+    }
+
+    private sealed class FakeDevicePairingRepository : IDevicePairingRepository
+    {
+        public Task<IReadOnlyList<DevicePairingRecord>> ListByDeviceIdAsync(
+            Guid deviceId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<DevicePairingRecord>>([]);
+
+        public Task<DevicePairingRecord?> GetByDeviceAndCustomerAsync(
+            Guid deviceId,
+            Guid customerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<DevicePairingRecord?>(null);
+
+        public Task<DevicePairingRecord?> GetByApiKeyHashAsync(
+            string apiKeyHash,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<DevicePairingRecord?>(null);
+
+        public Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
+            string apiKeyHash,
+            Guid customerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<DevicePairingRecord?>(null);
+
+        public Task<int> CountSuccessfulByCustomerAsync(
+            Guid customerId,
+            Guid? excludeDeviceId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(0);
+
+        public Task<int> CountSuccessfulCustomersByDeviceAsync(
+            Guid deviceId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(0);
+
+        public Task<DevicePairingRecord> RecordFailureAsync(
+            DevicePairingRecord pairing,
+            DateTimeOffset failedAt,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(pairing);
+
+        public Task<DevicePairingRecord> UpsertSuccessAsync(
+            DevicePairingRecord pairing,
+            DateTimeOffset succeededAt,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(pairing);
     }
 
     private sealed class FakeProviderClinicMembershipRepository(AuthProviderRecord provider)
@@ -244,6 +298,8 @@ public sealed class AuthServiceTests
 
     private sealed class FakeAuthProviderRepository(AuthProviderRecord provider) : IAuthProviderRepository
     {
+        public string? UpdatedPasswordHash { get; private set; }
+
         public Task<AuthProviderRecord?> GetByUsernameAsync(
             Guid customerId,
             string username,
@@ -274,15 +330,27 @@ public sealed class AuthServiceTests
             DateTimeOffset failedAt,
             CancellationToken cancellationToken) =>
             Task.CompletedTask;
+
+        public Task UpdatePasswordHashAsync(
+            string providerId,
+            string passwordHash,
+            CancellationToken cancellationToken)
+        {
+            UpdatedPasswordHash = passwordHash;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeJwtTokenService : IJwtTokenService
     {
-        public AccessTokenResult GenerateAccessToken(AuthProviderRecord provider, DateTimeOffset issuedAt) =>
+        public AccessTokenResult GenerateAccessToken(
+            AuthProviderRecord provider,
+            DateTimeOffset issuedAt,
+            AccessTokenContext? context = null) =>
             new()
             {
                 Token = "access-token",
-                ExpiresAt = issuedAt.AddMinutes(15)
+                ExpiresAt = issuedAt.AddMinutes(10)
             };
     }
 
@@ -292,12 +360,16 @@ public sealed class AuthServiceTests
             string providerId,
             Guid customerId,
             DateTimeOffset issuedAt,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            Guid? familyId = null,
+            string? deviceId = null) =>
             Task.FromResult(new IssuedRefreshToken
             {
                 TokenId = Guid.NewGuid(),
+                FamilyId = familyId ?? Guid.NewGuid(),
                 ProviderId = providerId,
                 CustomerId = customerId,
+                DeviceId = deviceId,
                 RawToken = "refresh-token",
                 ExpiresAt = issuedAt.AddDays(7)
             });
@@ -311,6 +383,7 @@ public sealed class AuthServiceTests
                     ? new IssuedRefreshToken
                     {
                         TokenId = Guid.NewGuid(),
+                        FamilyId = Guid.NewGuid(),
                         ProviderId = provider.Id,
                         CustomerId = provider.CustomerId,
                         RawToken = "rotated-refresh",

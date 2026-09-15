@@ -10,6 +10,12 @@ public sealed class RefreshTokenRecord
 
     public required string TokenHash { get; init; }
 
+    /// <summary>Refresh-token family for rotation reuse detection.</summary>
+    public required Guid FamilyId { get; init; }
+
+    /// <summary>Paired device that owns this refresh session, when known.</summary>
+    public string? DeviceId { get; init; }
+
     public required DateTimeOffset ExpiresAt { get; init; }
 
     public required DateTimeOffset CreatedAt { get; init; }

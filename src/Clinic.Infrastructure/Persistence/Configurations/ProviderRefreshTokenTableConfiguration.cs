@@ -27,6 +27,13 @@ public sealed class ProviderRefreshTokenTableConfiguration : IEntityTypeConfigur
             .IsUnicode(false)
             .HasColumnName("token_hash");
 
+        builder.Property(e => e.FamilyId).HasColumnName("family_id");
+
+        builder.Property(e => e.DeviceId)
+            .HasMaxLength(64)
+            .IsUnicode(false)
+            .HasColumnName("device_id");
+
         builder.Property(e => e.ExpiresAt).HasColumnName("expires_at");
 
         builder.Property(e => e.CreatedAt).HasColumnName("created_at");
@@ -37,6 +44,8 @@ public sealed class ProviderRefreshTokenTableConfiguration : IEntityTypeConfigur
 
         builder.HasIndex(e => e.TokenHash, "UX_provider_refresh_tokens_token_hash")
             .IsUnique();
+
+        builder.HasIndex(e => new { e.FamilyId, e.RevokedAt }, "IX_provider_refresh_tokens_family_id_revoked_at");
 
         builder.HasIndex(e => new { e.ProviderId, e.RevokedAt }, "IX_provider_refresh_tokens_provider_id_revoked_at");
 

@@ -3,10 +3,13 @@ using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Services;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Auth.Validation;
+using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Options;
 using Clinic.Contracts.Auth;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SecurityCrypto = Clinic.Application.Security.Crypto;
 
 namespace Clinic.Application.Auth;
 
@@ -22,7 +25,7 @@ public static class DependencyInjection
         AddApplicationAuthCore(services, configuration);
 
     /// <summary>
-    /// Registers legacy Auth implementations. Called by Security DI bridging.
+    /// Registers Auth implementations. Called by Security DI.
     /// </summary>
     public static IServiceCollection AddApplicationAuthCore(
         this IServiceCollection services,
@@ -42,9 +45,21 @@ public static class DependencyInjection
             .Validate(
                 options => !string.IsNullOrWhiteSpace(options.Audience),
                 "Jwt:Audience is required.")
+            .Validate(
+                options => options.AccessTokenLifetimeMinutes is >= 1 and <= 60,
+                "Jwt:AccessTokenLifetimeMinutes must be between 1 and 60.")
             .ValidateOnStart();
 
-        services.AddSingleton<IPasswordHasher, Sha256PasswordHasher>();
+        services.AddOptions<SecurityOptions>()
+            .Bind(configuration.GetSection(SecurityOptions.SectionName));
+
+        services.AddSingleton<Argon2idPasswordHasher>();
+        services.AddSingleton<Clinic.Application.Auth.Security.IPasswordHasher>(sp =>
+            sp.GetRequiredService<Argon2idPasswordHasher>());
+        services.AddSingleton<SecurityCrypto.IPasswordHasher>(sp =>
+            sp.GetRequiredService<Argon2idPasswordHasher>());
+        services.AddSingleton<SecurityCrypto.IProviderPasswordProtector, SecurityCrypto.ProviderPasswordProtector>();
+
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IAuthService, AuthService>();

@@ -16,10 +16,13 @@ public sealed class RefreshTokenService(
         string providerId,
         Guid customerId,
         DateTimeOffset issuedAt,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? familyId = null,
+        string? deviceId = null)
     {
         string rawToken = RefreshTokenGenerator.GenerateOpaqueToken();
         Guid tokenId = Guid.NewGuid();
+        Guid resolvedFamilyId = familyId ?? Guid.NewGuid();
         DateTimeOffset expiresAt = issuedAt.AddDays(_options.RefreshTokenLifetimeDays);
 
         await _refreshTokens.CreateAsync(
@@ -29,6 +32,8 @@ public sealed class RefreshTokenService(
                 CustomerId = customerId,
                 ProviderId = providerId,
                 TokenHash = RefreshTokenGenerator.HashToken(rawToken),
+                FamilyId = resolvedFamilyId,
+                DeviceId = deviceId,
                 ExpiresAt = expiresAt,
                 CreatedAt = issuedAt
             },
@@ -37,8 +42,10 @@ public sealed class RefreshTokenService(
         return new IssuedRefreshToken
         {
             TokenId = tokenId,
+            FamilyId = resolvedFamilyId,
             ProviderId = providerId,
             CustomerId = customerId,
+            DeviceId = deviceId,
             RawToken = rawToken,
             ExpiresAt = expiresAt
         };
@@ -52,19 +59,31 @@ public sealed class RefreshTokenService(
         if (string.IsNullOrWhiteSpace(rawToken))
             return null;
 
+        string tokenHash = RefreshTokenGenerator.HashToken(rawToken);
         RefreshTokenRecord? existing = await _refreshTokens.FindValidByHashAsync(
-            RefreshTokenGenerator.HashToken(rawToken),
+            tokenHash,
             now,
             cancellationToken);
 
         if (existing is null)
+        {
+            RefreshTokenRecord? any = await _refreshTokens.FindByHashAsync(tokenHash, cancellationToken);
+            if (any is not null)
+            {
+                // Reuse of a rotated/revoked token → compromise signal: kill the family.
+                await _refreshTokens.RevokeFamilyAsync(any.FamilyId, now, cancellationToken);
+            }
+
             return null;
+        }
 
         IssuedRefreshToken issued = await IssueAsync(
             existing.ProviderId,
             existing.CustomerId,
             now,
-            cancellationToken);
+            cancellationToken,
+            existing.FamilyId,
+            existing.DeviceId);
 
         await _refreshTokens.RevokeAsync(existing.Id, now, issued.TokenId, cancellationToken);
 

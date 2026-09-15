@@ -1,8 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
-using Clinic.Application.Security;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security;
 using Microsoft.Extensions.Options;
 using Xunit;
 
@@ -25,13 +25,21 @@ public sealed class JwtTokenServiceTests
             Username = "ada",
             Password = "hash",
             LoginAttempts = 0,
-            IsLocked = false
+            IsLocked = false,
+            RoleName = "RECEPTION"
         };
 
-        AccessTokenResult result = service.GenerateAccessToken(provider, issuedAt);
+        AccessTokenResult result = service.GenerateAccessToken(
+            provider,
+            issuedAt,
+            new AccessTokenContext
+            {
+                DeviceId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                SessionId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+            });
         JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(result.Token);
 
-        Assert.Equal(issuedAt.AddMinutes(15), result.ExpiresAt);
+        Assert.Equal(issuedAt.AddMinutes(10), result.ExpiresAt);
         Assert.Equal(options.Issuer, jwt.Issuer);
         Assert.Equal(options.Audience, jwt.Audiences.Single());
         Assert.Equal(provider.Id, jwt.Subject);
@@ -39,6 +47,9 @@ public sealed class JwtTokenServiceTests
         Assert.Equal(provider.PersonId.ToString(), jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.PersonId).Value);
         Assert.Equal("full_clinic", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.SyncScope).Value);
         Assert.Equal("1", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.ScopeVersion).Value);
+        Assert.Equal("RECEPTION", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.Role).Value);
+        Assert.Equal("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.DeviceId).Value);
+        Assert.Equal("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.SessionId).Value);
         Assert.False(string.IsNullOrWhiteSpace(jwt.Id));
     }
 
@@ -48,7 +59,7 @@ public sealed class JwtTokenServiceTests
             Secret = "test-jwt-secret-at-least-32-characters-long",
             Issuer = "Clinic.Api",
             Audience = "Clinic.Mobile",
-            AccessTokenLifetimeMinutes = 15,
+            AccessTokenLifetimeMinutes = 10,
             RefreshTokenLifetimeDays = 7
         };
 }

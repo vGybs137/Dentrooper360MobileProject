@@ -14,7 +14,10 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
 {
     private readonly JwtOptions _options = options.Value;
 
-    public AccessTokenResult GenerateAccessToken(AuthProviderRecord provider, DateTimeOffset issuedAt)
+    public AccessTokenResult GenerateAccessToken(
+        AuthProviderRecord provider,
+        DateTimeOffset issuedAt,
+        AccessTokenContext? context = null)
     {
         DateTimeOffset expiresAt = issuedAt.AddMinutes(_options.AccessTokenLifetimeMinutes);
         byte[] keyBytes = Encoding.UTF8.GetBytes(_options.Secret);
@@ -23,7 +26,7 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new SymmetricSecurityKey(keyBytes),
             SecurityAlgorithms.HmacSha256);
 
-        Claim[] claims =
+        List<Claim> claims =
         [
             new(JwtRegisteredClaimNames.Sub, provider.Id),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
@@ -32,6 +35,18 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(SecurityClaimTypes.SyncScope, MobileSyncScopeMapper.ToContract(provider.SyncScope)),
             new(SecurityClaimTypes.ScopeVersion, provider.ScopeVersion.ToString())
         ];
+
+        if (!string.IsNullOrWhiteSpace(provider.RoleName))
+            claims.Add(new Claim(SecurityClaimTypes.Role, provider.RoleName));
+
+        if (!string.IsNullOrWhiteSpace(context?.DeviceId))
+            claims.Add(new Claim(SecurityClaimTypes.DeviceId, context.DeviceId));
+
+        if (!string.IsNullOrWhiteSpace(context?.AccountId))
+            claims.Add(new Claim(SecurityClaimTypes.AccountId, context.AccountId));
+
+        if (context?.SessionId is { } sessionId)
+            claims.Add(new Claim(SecurityClaimTypes.SessionId, sessionId.ToString()));
 
         JwtSecurityToken token = new(
             issuer: _options.Issuer,

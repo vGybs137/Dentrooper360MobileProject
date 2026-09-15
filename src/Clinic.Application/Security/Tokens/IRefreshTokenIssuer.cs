@@ -1,9 +1,10 @@
 using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Tokens;
 
 namespace Clinic.Application.Security.Tokens;
 
 /// <summary>
-/// Issues and rotates opaque refresh tokens. Phase 1 adds family reuse detection.
+/// Issues and rotates opaque refresh tokens with family reuse detection.
 /// </summary>
 public interface IRefreshTokenIssuer
 {
@@ -11,7 +12,9 @@ public interface IRefreshTokenIssuer
         string providerId,
         Guid customerId,
         DateTimeOffset issuedAt,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? familyId = null,
+        string? deviceId = null);
 
     Task<IssuedRefreshToken?> ValidateAndRotateAsync(
         string rawToken,

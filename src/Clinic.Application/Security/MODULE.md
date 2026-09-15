@@ -9,7 +9,7 @@ until later phases replace hashing, tokens, pairing, audit, and sync authorizati
 | Area | Namespace | Responsibility |
 |------|-----------|----------------|
 | Claims | `Security` | JWT claim type names |
-| Crypto | `Security.Crypto` | Password hashing, API-key hashing |
+| Crypto | `Security.Crypto` | Argon2id; provider password = Argon2id(SHA-256 hex from core) |
 | Tokens | `Security.Tokens` | Access + refresh token issue/rotate/revoke |
 | Sessions | `Security.Sessions` | Login, refresh, logout, me |
 | Pairing | `Security.Pairing` | Device QR / API-key pairing |

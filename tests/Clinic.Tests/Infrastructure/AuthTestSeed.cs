@@ -1,8 +1,10 @@
-using Clinic.Application.Auth.Security;
+using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Options;
 using Clinic.Domain.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Clinic.Tests.Infrastructure;
 
@@ -10,6 +12,12 @@ public static class AuthTestSeed
 {
     public const string Username = "ada";
     public const string Password = "secret";
+
+    /// <summary>Core sync sends unsalted SHA-256 hex of the plaintext password.</summary>
+    public const string CorePasswordSha256Hex = "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b";
+
+    private static readonly IProviderPasswordProtector PasswordProtector =
+        new ProviderPasswordProtector(new Argon2idPasswordHasher(Options.Create(new SecurityOptions())));
 
     public static AuthTestUser SeedProvider(
         CorePushWebApplicationFactory factory,
@@ -44,7 +52,8 @@ public static class AuthTestSeed
             CustomerId = customerId,
             PersonId = personId,
             Username = Username,
-            Password = new Sha256PasswordHasher().Hash(Password),
+            Password = PasswordProtector.ProtectCoreSha256Hex(
+                PasswordProtector.ComputeCoreSha256Hex(Password)),
             Color = 42,
             RoleId = roleId,
             LoginAttempts = 0,
@@ -85,7 +94,7 @@ public static class AuthTestSeed
             DeviceName = "Clinic Tablet",
             Platform = "android",
             Version = "1.0.0",
-            ApiKeyHash = ApiKeyHasher.Hash(resolvedApiKey.ToString()),
+            ApiKeyHash = Clinic.Application.Auth.Security.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
             PairedAt = customerId is null ? null : now,
             UpdatedAt = now,
             FailedAttempts = failedAttempts,

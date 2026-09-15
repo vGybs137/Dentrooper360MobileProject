@@ -25,4 +25,8 @@ public static class AuthErrorCodes
     public const string ClinicMembershipNotFound = "CLINIC_MEMBERSHIP_NOT_FOUND";
 
     public const string ClinicSwitchForbidden = "CLINIC_SWITCH_FORBIDDEN";
+
+    public const string DeviceNotPaired = "DEVICE_NOT_PAIRED";
+
+    public const string RefreshTokenReuseDetected = "REFRESH_TOKEN_REUSE_DETECTED";
 }
