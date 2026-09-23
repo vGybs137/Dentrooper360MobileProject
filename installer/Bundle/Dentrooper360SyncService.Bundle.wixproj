@@ -1,0 +1,27 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputType>Bundle</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>Dentrooper360SyncServiceSetup</OutputName>
+    <ServiceProject>$(MSBuildThisFileDirectory)..\..\Dentrooper360SyncService.csproj</ServiceProject>
+    <WizardDir>$(MSBuildThisFileDirectory)..\Bootstrapper\bin\$(Configuration)\net10.0-windows\win-x64\</WizardDir>
+    <MsiPath>$(MSBuildThisFileDirectory)..\bin\$(Configuration)\Dentrooper360SyncService.msi</MsiPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Dentrooper360SyncService.Installer.wixproj" />
+    <ProjectReference Include="..\Bootstrapper\Dentrooper360SyncService.Wizard.csproj" />
+  </ItemGroup>
+
+  <Target Name="ReadProductVersion" BeforeTargets="BeforeBuild">
+    <XmlPeek XmlInputPath="$(ServiceProject)" Query="/Project/PropertyGroup/Version/text()">
+      <Output TaskParameter="Result" PropertyName="ProductVersion" />
+    </XmlPeek>
+    <Error Condition="'$(ProductVersion)' == ''" Text="Dentrooper360SyncService.csproj must define Version." />
+    <PropertyGroup>
+      <_WizardDirForWix>$(WizardDir.Replace('\', '/'))</_WizardDirForWix>
+      <_MsiPathForWix>$(MsiPath.Replace('\', '/'))</_MsiPathForWix>
+      <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);WizardDir=$(_WizardDirForWix);MsiPath=$(_MsiPathForWix)</DefineConstants>
+    </PropertyGroup>
+  </Target>
+</Project>

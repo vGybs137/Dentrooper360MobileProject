@@ -1,0 +1,21 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Bundle
+    Name="Dentrooper 360 Synchronization Service"
+    Manufacturer="Dentrooper"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="4C8E9A21-5B70-4F3D-8A16-7E2D0C9B1F53">
+    <BootstrapperApplication SourceFile="$(var.WizardDir)Dentrooper360SyncService.Wizard.exe">
+      <Payload SourceFile="$(var.WizardDir)Dentrooper360SyncService.Wizard.dll" />
+      <Payload SourceFile="$(var.WizardDir)Dentrooper360SyncService.Wizard.deps.json" />
+      <Payload SourceFile="$(var.WizardDir)Dentrooper360SyncService.Wizard.runtimeconfig.json" />
+      <Payload SourceFile="$(var.WizardDir)WixToolset.BootstrapperApplicationApi.dll" />
+      <Payload SourceFile="$(var.WizardDir)mbanative.dll" />
+    </BootstrapperApplication>
+
+    <Chain>
+      <MsiPackage Id="ServicePackage" SourceFile="$(var.MsiPath)" Vital="yes">
+        <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+</Wix>

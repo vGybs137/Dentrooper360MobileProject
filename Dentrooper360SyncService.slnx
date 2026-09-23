@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="Dentrooper360SyncService.csproj" />
   <Project Path="installer/Dentrooper360SyncService.Installer.wixproj" />
+  <Project Path="installer/Bootstrapper/Dentrooper360SyncService.Wizard.csproj" />
+  <Project Path="installer/Bundle/Dentrooper360SyncService.Bundle.wixproj" />
 </Solution>

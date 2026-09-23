@@ -6,6 +6,7 @@
     <ServiceProject>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.csproj</ServiceProject>
     <ServicePublishDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\publish\win-x64\</ServicePublishDir>
     <ServicePayloadDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\payload\</ServicePayloadDir>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Bundle\**;Bootstrapper\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
