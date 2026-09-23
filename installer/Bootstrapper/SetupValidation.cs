@@ -43,19 +43,16 @@ internal static class SetupValidation
             return false;
         }
 
-        if (request.ProvisioningAuthentication == ProvisioningAuthentication.SqlServer)
+        if (string.IsNullOrWhiteSpace(request.ProvisioningUser) || request.ProvisioningUser.Contains(';'))
         {
-            if (string.IsNullOrWhiteSpace(request.ProvisioningUser) || request.ProvisioningUser.Contains(';'))
-            {
-                error = "Enter the provisioning username.";
-                return false;
-            }
+            error = "Enter the SQL Authentication admin login.";
+            return false;
+        }
 
-            if (string.IsNullOrEmpty(request.ProvisioningPassword))
-            {
-                error = "Enter the provisioning password.";
-                return false;
-            }
+        if (string.IsNullOrEmpty(request.ProvisioningPassword))
+        {
+            error = "Enter the SQL Authentication admin password.";
+            return false;
         }
 
         error = "";

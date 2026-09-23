@@ -7,12 +7,6 @@ internal enum DeploymentMode
     Cloud,
 }
 
-internal enum ProvisioningAuthentication
-{
-    SqlServer,
-    Windows,
-}
-
 internal sealed class SetupRequest
 {
     public const string DefaultInstallFolder = @"C:\Program Files\Dentrooper360\SyncService";
@@ -25,9 +19,11 @@ internal sealed class SetupRequest
 
     public string DatabaseName { get; set; } = "";
 
-    public ProvisioningAuthentication ProvisioningAuthentication { get; set; } = ProvisioningAuthentication.SqlServer;
-
     public string ProvisioningUser { get; set; } = "";
+
+    public string RuntimeSqlLogin { get; set; } = "";
+
+    public bool SynchronizationProceduresApplied { get; set; }
 
     private string _provisioningPassword = "";
 
@@ -40,5 +36,11 @@ internal sealed class SetupRequest
     public void ClearProvisioningPassword()
     {
         _provisioningPassword = "";
+    }
+
+    public void ClearRuntimeSqlLogin()
+    {
+        RuntimeSqlLogin = "";
+        SynchronizationProceduresApplied = false;
     }
 }

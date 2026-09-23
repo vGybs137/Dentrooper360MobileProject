@@ -11,14 +11,24 @@ internal sealed class SetupApplication : BootstrapperApplication
 
     protected override void Run()
     {
+        var uiThread = new Thread(ShowWizard)
+        {
+            Name = "Setup wizard",
+        };
+        uiThread.SetApartmentState(ApartmentState.STA);
+        uiThread.Start();
+        uiThread.Join();
+        engine.Quit(_exitCode);
+    }
+
+    private void ShowWizard()
+    {
         var request = new SetupRequest();
+        ApplicationConfiguration.Initialize();
         _form = new SetupWizardForm(request);
         _form.InstallRequested += (_, _) => BeginInstall(request);
-
-        ApplicationConfiguration.Initialize();
         _form.ShowDialog();
         request.ClearProvisioningPassword();
-        engine.Quit(_exitCode);
     }
 
     private void BeginInstall(SetupRequest request)
@@ -26,7 +36,7 @@ internal sealed class SetupApplication : BootstrapperApplication
         engine.SetVariableString("InstallFolder", request.InstallFolder, false);
         engine.Log(
             LogLevel.Standard,
-            $"Deployment mode {request.DeploymentMode}. Core SQL server '{request.SqlServer}', database '{request.DatabaseName}', authentication {request.ProvisioningAuthentication}.");
+            $"Deployment mode {request.DeploymentMode}. Core SQL server '{request.SqlServer}', database '{request.DatabaseName}', SQL authentication.");
         engine.Detect();
     }
 

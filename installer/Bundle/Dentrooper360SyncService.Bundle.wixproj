@@ -18,6 +18,12 @@
       <Output TaskParameter="Result" PropertyName="ProductVersion" />
     </XmlPeek>
     <Error Condition="'$(ProductVersion)' == ''" Text="Dentrooper360SyncService.csproj must define Version." />
+    <Exec
+      Command="powershell -NoProfile -File &quot;$(MSBuildThisFileDirectory)GenerateWizardPayloads.ps1&quot;"
+      EnvironmentVariables="WIZARD_DIR=$(WizardDir);WIZARD_PAYLOAD_WXS=$(MSBuildProjectDirectory)\obj\$(Configuration)\WizardPayloads.wxs" />
+    <ItemGroup>
+      <Compile Include="$(MSBuildProjectDirectory)\obj\$(Configuration)\WizardPayloads.wxs" />
+    </ItemGroup>
     <PropertyGroup>
       <_WizardDirForWix>$(WizardDir.Replace('\', '/'))</_WizardDirForWix>
       <_MsiPathForWix>$(MsiPath.Replace('\', '/'))</_MsiPathForWix>

@@ -4,7 +4,7 @@ internal sealed class SetupWizardForm : Form
 {
     private readonly SetupRequest _request;
     private readonly Panel[] _pages;
-    private readonly Label _error = new() { AutoSize = false, ForeColor = Color.DarkRed, Height = 36 };
+    private readonly Label _error = new() { AutoSize = false, ForeColor = Color.DarkRed, Height = 64 };
     private readonly Button _back = new() { Text = "Back", Width = 90 };
     private readonly Button _next = new() { Text = "Next", Width = 90 };
     private readonly Button _cancel = new() { Text = "Cancel", Width = 90 };
@@ -16,12 +16,19 @@ internal sealed class SetupWizardForm : Form
     private readonly RadioButton _cloud = new() { Text = "Cloud", AutoSize = true };
     private readonly TextBox _server = new() { Width = 320 };
     private readonly TextBox _database = new() { Width = 320 };
-    private readonly ComboBox _auth = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 320 };
     private readonly TextBox _user = new() { Width = 320 };
     private readonly TextBox _password = new() { Width = 320, UseSystemPasswordChar = true };
-    private readonly Label _summary = new() { AutoSize = false, Width = 460, Height = 160 };
+    private readonly Label _summary = new() { AutoSize = false, Width = 460, Height = 180 };
+    private readonly Label _provisionStatus = new() { AutoSize = false, Width = 460, Height = 100 };
+    private const int PrerequisitesPageIndex = 1;
+    private const int DatabasePageIndex = 4;
+    private const int ProvisionPageIndex = 5;
+    private const int ReadyPageIndex = 6;
+    private const int InstallPageIndex = 7;
     private int _page;
     private bool _installing;
+    private bool _busy;
+    private bool _sqlReady;
 
     public event EventHandler? InstallRequested;
 
@@ -35,9 +42,6 @@ internal sealed class SetupWizardForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(560, 420);
 
-        _auth.Items.AddRange(["SQL Server authentication", "Windows authentication"]);
-        _auth.SelectedIndex = 0;
-        _auth.SelectedIndexChanged += (_, _) => UpdateAuthenticationFields();
         _folder.Text = request.InstallFolder;
 
         _pages =
@@ -47,6 +51,7 @@ internal sealed class SetupWizardForm : Form
             LocationPage(),
             ModePage(),
             DatabasePage(),
+            ProvisionPage(),
             ReadyPage(),
             ProgressPage(),
             FinishedPage(),
@@ -78,7 +83,7 @@ internal sealed class SetupWizardForm : Form
         Controls.Add(buttons);
 
         _back.Click += (_, _) => ShowPage(_page - 1);
-        _next.Click += (_, _) => Advance();
+        _next.Click += (_, _) => _ = AdvanceAsync();
         _cancel.Click += (_, _) => Close();
         FormClosing += OnFormClosing;
 
@@ -100,7 +105,7 @@ internal sealed class SetupWizardForm : Form
         ShowPage(_pages.Length - 1);
     }
 
-    private void Advance()
+    private async Task AdvanceAsync()
     {
         _error.Text = "";
         if (!TryCommitPage())
@@ -108,15 +113,78 @@ internal sealed class SetupWizardForm : Form
             return;
         }
 
-        if (_page == 5)
+        if (_page == DatabasePageIndex)
         {
+            await TestAndProvisionAsync();
+            return;
+        }
+
+        if (_page == ReadyPageIndex)
+        {
+            if (!_sqlReady)
+            {
+                _error.Text = "The Core database connection has not been provisioned.";
+                return;
+            }
+
             _installing = true;
-            ShowPage(6);
+            ShowPage(InstallPageIndex);
             InstallRequested?.Invoke(this, EventArgs.Empty);
             return;
         }
 
         ShowPage(_page + 1);
+    }
+
+    private async Task TestAndProvisionAsync()
+    {
+        SetBusy(true);
+        _error.Text = "Testing the Core database connection...";
+        _sqlReady = false;
+        var test = await Task.Run(() => CoreSql.TestProvisioningConnection(_request));
+        if (!test.Succeeded)
+        {
+            SetBusy(false);
+            _error.Text = test.Message;
+            return;
+        }
+
+        ShowPage(ProvisionPageIndex);
+        _provisionStatus.Text = "Creating the least-privilege SQL login...";
+        var provision = await Task.Run(() => CoreSql.Provision(_request));
+        SetBusy(false);
+        if (!provision.Succeeded)
+        {
+            _provisionStatus.Text = provision.Message;
+            _error.Text = provision.Message;
+            return;
+        }
+
+        _request.ClearProvisioningPassword();
+        _password.Clear();
+        _sqlReady = true;
+        var procedures = _request.SynchronizationProceduresApplied
+            ? "EXECUTE was granted on the packaged synchronization procedures."
+            : "Synchronization procedure scripts are not in this installer yet. The sync login was still created, with no procedure grants.";
+        _summary.Text = $"""
+            Folder: {_request.InstallFolder}
+            Deployment mode: {(_request.DeploymentMode == DeploymentMode.OnPremise ? "On-Premise" : "Cloud")}
+            SQL Server: {_request.SqlServer}
+            Database: {_request.DatabaseName}
+            Runtime SQL login: {_request.RuntimeSqlLogin}
+
+            {procedures}
+            The admin password was not saved. The runtime secret is stored for the service account.
+            """;
+        ShowPage(ReadyPageIndex);
+    }
+
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        _back.Enabled = !busy && _page > 0 && _page < InstallPageIndex && !_installing;
+        _next.Enabled = !busy && (_page != PrerequisitesPageIndex || PrerequisitesPassed()) && (_page != ProvisionPageIndex || _sqlReady);
+        _cancel.Enabled = !busy && !_installing;
     }
 
     private bool TryCommitPage()
@@ -144,30 +212,14 @@ internal sealed class SetupWizardForm : Form
             case 4:
                 _request.SqlServer = _server.Text.Trim();
                 _request.DatabaseName = _database.Text.Trim();
-                _request.ProvisioningAuthentication = _auth.SelectedIndex == 1
-                    ? ProvisioningAuthentication.Windows
-                    : ProvisioningAuthentication.SqlServer;
-                _request.ProvisioningUser = _request.ProvisioningAuthentication == ProvisioningAuthentication.SqlServer
-                    ? _user.Text.Trim()
-                    : "";
-                _request.ProvisioningPassword = _request.ProvisioningAuthentication == ProvisioningAuthentication.SqlServer
-                    ? _password.Text
-                    : "";
+                _request.ProvisioningUser = _user.Text.Trim();
+                _request.ProvisioningPassword = _password.Text;
                 if (!SetupValidation.TryValidateCoreDatabase(_request, out var databaseError))
                 {
                     _error.Text = databaseError;
                     return false;
                 }
 
-                _summary.Text = $"""
-                    Folder: {_request.InstallFolder}
-                    Deployment mode: {(_request.DeploymentMode == DeploymentMode.OnPremise ? "On-Premise" : "Cloud")}
-                    SQL Server: {_request.SqlServer}
-                    Database: {_request.DatabaseName}
-                    Provisioning authentication: {(_request.ProvisioningAuthentication == ProvisioningAuthentication.SqlServer ? "SQL Server" : "Windows")}
-
-                    The connection test and SQL provisioning run in the next installation step. The provisioning password is not saved with the service.
-                    """;
                 return true;
             default:
                 return true;
@@ -182,16 +234,14 @@ internal sealed class SetupWizardForm : Form
             _pages[i].Visible = i == index;
         }
 
-        _back.Enabled = index > 0 && index < 6 && !_installing;
-        _next.Visible = index < 6;
-        _next.Text = index == 5 ? "Install" : "Next";
+        _back.Enabled = index > 0 && index < InstallPageIndex && !_installing && !_busy;
+        _next.Visible = index < InstallPageIndex;
+        _next.Text = index == ReadyPageIndex ? "Install" : "Next";
         _cancel.Text = index == _pages.Length - 1 ? "Close" : "Cancel";
-        _next.Enabled = index != 1 || PrerequisitesPassed();
-        _cancel.Enabled = !_installing;
-        if (index == 1)
-        {
-            _next.Enabled = PrerequisitesPassed();
-        }
+        _next.Enabled = !_busy
+            && (index != PrerequisitesPageIndex || PrerequisitesPassed())
+            && (index != ProvisionPageIndex || _sqlReady);
+        _cancel.Enabled = !_installing && !_busy;
     }
 
     private void OnFormClosing(object? sender, FormClosingEventArgs e)
@@ -254,11 +304,12 @@ internal sealed class SetupWizardForm : Form
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         AddRow(layout, "SQL Server", _server);
         AddRow(layout, "Database", _database);
-        AddRow(layout, "Authentication", _auth);
-        AddRow(layout, "Username", _user);
-        AddRow(layout, "Password", _password);
-        return Page("Core database", "These settings are required for On-Premise and Cloud.", layout);
+        AddRow(layout, "Admin login", _user);
+        AddRow(layout, "Admin password", _password);
+        return Page("Core database", "SQL Authentication is required for On-Premise and Cloud. This admin account is used only to provision the database.", layout);
     }
+
+    private Panel ProvisionPage() => Page("SQL access", "The installer creates the service SQL login and checks its permissions.", _provisionStatus);
 
     private Panel ReadyPage() => Page("Ready to install", "Review the settings, then install the service.", _summary);
 
@@ -294,19 +345,6 @@ internal sealed class SetupWizardForm : Form
         editor.Anchor = AnchorStyles.Left | AnchorStyles.Right;
         editor.Margin = new Padding(0, 4, 0, 4);
         layout.Controls.Add(editor, 1, row);
-    }
-
-    private void UpdateAuthenticationFields()
-    {
-        var sql = _auth.SelectedIndex == 0;
-        _user.Enabled = sql;
-        _password.Enabled = sql;
-        if (!sql)
-        {
-            _user.Clear();
-            _password.Clear();
-            _request.ClearProvisioningPassword();
-        }
     }
 
     private static bool IsAdministrator()
