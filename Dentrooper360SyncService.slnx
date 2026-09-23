@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="Dentrooper360SyncService.csproj" />
+  <Project Path="installer/Dentrooper360SyncService.Installer.wixproj" />
 </Solution>

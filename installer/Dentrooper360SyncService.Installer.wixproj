@@ -1,0 +1,42 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>Dentrooper360SyncService</OutputName>
+    <ServiceProject>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.csproj</ServiceProject>
+    <ServicePublishDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\publish\win-x64\</ServicePublishDir>
+  </PropertyGroup>
+
+  <Target Name="PublishService" BeforeTargets="BeforeBuild">
+    <XmlPeek XmlInputPath="$(ServiceProject)" Query="/Project/PropertyGroup/Version/text()">
+      <Output TaskParameter="Result" PropertyName="ProductVersion" />
+    </XmlPeek>
+    <Error Condition="'$(ProductVersion)' == ''" Text="Dentrooper360SyncService.csproj must define Version." />
+
+    <RemoveDir Directories="$(ServicePublishDir)" />
+
+    <MSBuild
+      Projects="$(ServiceProject)"
+      Targets="Restore;Publish"
+      Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;DebugType=None;DebugSymbols=false;PublishDir=$(ServicePublishDir)" />
+
+    <Delete
+      Files="$(ServicePublishDir)appsettings.Development.json"
+      Condition="Exists('$(ServicePublishDir)appsettings.Development.json')" />
+
+    <Error
+      Condition="Exists('$(ServicePublishDir)appsettings.Development.json')"
+      Text="appsettings.Development.json must not be included in the installer payload." />
+    <Error
+      Condition="!Exists('$(ServicePublishDir)appsettings.json')"
+      Text="Published output is missing appsettings.json." />
+    <Error
+      Condition="!Exists('$(ServicePublishDir)Dentrooper360SyncService.exe')"
+      Text="Published output is missing Dentrooper360SyncService.exe." />
+
+    <PropertyGroup>
+      <_PublishDirForWix>$(ServicePublishDir.Replace('\', '/'))</_PublishDirForWix>
+      <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);ServicePublishDir=$(_PublishDirForWix)</DefineConstants>
+    </PropertyGroup>
+  </Target>
+</Project>

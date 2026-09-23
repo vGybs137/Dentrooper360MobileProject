@@ -1,0 +1,28 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Dentrooper 360 Synchronization Service"
+    Manufacturer="Dentrooper"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="6F1C2A84-9B37-4E5D-A1C8-3D7E9F0B2A46"
+    Scope="perMachine"
+    Language="1033">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Dentrooper 360 Synchronization Service is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="Dentrooper360Folder" Name="Dentrooper360">
+        <Directory Id="INSTALLFOLDER" Name="SyncService" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="PublishedFiles" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="PublishedFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.ServicePublishDir)**" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>
