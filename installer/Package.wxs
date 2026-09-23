@@ -1,4 +1,4 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package
     Name="Dentrooper 360 Synchronization Service"
     Manufacturer="Dentrooper"
@@ -22,7 +22,40 @@
 
   <Fragment>
     <ComponentGroup Id="PublishedFiles" Directory="INSTALLFOLDER">
-      <Files Include="$(var.ServicePublishDir)**" />
+      <Files Include="$(var.ServicePayloadDir)**" />
+      <Component Id="ServiceExecutable" Guid="8B4E1F2A-7C63-4D15-9E80-2A6F5C1D8B47">
+        <File Id="Dentrooper360SyncServiceExe" Source="$(var.ServicePublishDir)Dentrooper360SyncService.exe" KeyPath="yes" />
+        <ServiceInstall
+          Id="Dentrooper360SyncServiceInstall"
+          Name="Dentrooper360SyncService"
+          DisplayName="Dentrooper 360 Synchronization Service"
+          Description="Windows background service for the Dentrooper 360 agent."
+          Type="ownProcess"
+          Start="auto"
+          ErrorControl="normal"
+          Account="NT SERVICE\Dentrooper360SyncService"
+          Vital="yes">
+          <util:ServiceConfig
+            FirstFailureActionType="restart"
+            SecondFailureActionType="restart"
+            ThirdFailureActionType="restart"
+            RestartServiceDelayInSeconds="60"
+            ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <ServiceControl
+          Id="Dentrooper360SyncServiceControl"
+          Name="Dentrooper360SyncService"
+          Start="install"
+          Stop="both"
+          Remove="uninstall"
+          Wait="yes" />
+        <RegistryValue
+          Root="HKLM"
+          Key="SYSTEM\CurrentControlSet\Services\Dentrooper360SyncService"
+          Name="DelayedAutoStart"
+          Type="integer"
+          Value="1" />
+      </Component>
     </ComponentGroup>
   </Fragment>
 </Wix>
