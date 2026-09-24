@@ -25,6 +25,8 @@ internal sealed class SetupRequest
 
     public bool SynchronizationProceduresApplied { get; set; }
 
+    public bool RuntimeConfigWritten { get; set; }
+
     private string _provisioningPassword = "";
 
     public string ProvisioningPassword

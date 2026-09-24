@@ -5,7 +5,10 @@ namespace Dentrooper360SyncService.Wizard;
 internal sealed class SetupApplication : BootstrapperApplication
 {
     private SetupWizardForm? _form;
+    private SetupRequest? _request;
     private int _exitCode = 1602;
+    private bool _removeService;
+    private string _failureMessage = "";
 
     public int ExitCode => _exitCode;
 
@@ -24,10 +27,16 @@ internal sealed class SetupApplication : BootstrapperApplication
     private void ShowWizard()
     {
         var request = new SetupRequest();
+        _request = request;
         ApplicationConfiguration.Initialize();
         _form = new SetupWizardForm(request, log: message => engine.Log(LogLevel.Standard, message));
         _form.InstallRequested += (_, _) => BeginInstall(request);
         _form.ShowDialog();
+        if (_exitCode != 0)
+        {
+            CoreSql.RollbackGeneratedLogin(request);
+        }
+
         request.ClearProvisioningPassword();
     }
 
@@ -45,11 +54,11 @@ internal sealed class SetupApplication : BootstrapperApplication
         base.OnDetectComplete(args);
         if (args.Status < 0)
         {
-            ReportFailure(args.Status, "Detection failed.");
+            ReportFailure(args.Status, _removeService ? _failureMessage : "Detection failed.");
             return;
         }
 
-        engine.Plan(LaunchAction.Install);
+        engine.Plan(_removeService ? LaunchAction.Uninstall : LaunchAction.Install);
     }
 
     protected override void OnPlanComplete(PlanCompleteEventArgs args)
@@ -57,7 +66,7 @@ internal sealed class SetupApplication : BootstrapperApplication
         base.OnPlanComplete(args);
         if (args.Status < 0)
         {
-            ReportFailure(args.Status, "Planning failed.");
+            ReportFailure(args.Status, _removeService ? _failureMessage : "Planning failed.");
             return;
         }
 
@@ -73,14 +82,83 @@ internal sealed class SetupApplication : BootstrapperApplication
     protected override void OnApplyComplete(ApplyCompleteEventArgs args)
     {
         base.OnApplyComplete(args);
-        if (args.Status < 0)
+        if (_removeService)
         {
-            ReportFailure(args.Status, "Installation failed.");
+            var message = _failureMessage;
+            if (args.Status < 0)
+            {
+                message += " The installed files and Windows service could not be removed.";
+            }
+
+            ReportFailure(args.Status, message);
             return;
         }
 
-        _exitCode = 0;
-        Post(() => _form?.ShowFinished("Dentrooper 360 Synchronization Service is installed."));
+        var request = _request ?? new SetupRequest();
+        InstallationValidationResult validation;
+        if (args.Status < 0)
+        {
+            validation = InstallationValidationResult.Fail(InstallationCheck.ServiceFiles, "Installation failed.");
+        }
+        else
+        {
+            Post(() => _form?.SetProgressStatus("Checking the service and the runtime SQL login..."));
+            try
+            {
+                validation = InstallationValidator.Validate(request);
+            }
+            catch (Exception)
+            {
+                validation = InstallationValidationResult.Fail(InstallationCheck.RuntimeSql, InstallationText.RuntimeSqlUnverified);
+            }
+        }
+
+        var completion = FreshInstallCompletionPolicy.AfterApply(args.Status, validation);
+        if (completion.Succeeded)
+        {
+            _exitCode = 0;
+            Post(() => _form?.ShowFinished("Dentrooper 360 Synchronization Service is installed."));
+            return;
+        }
+
+        _failureMessage = completion.Message;
+        if (completion.DropGeneratedLogin)
+        {
+            var rollback = CoreSql.RollbackGeneratedLogin(request);
+            if (!rollback.LoginRemoved)
+            {
+                _failureMessage += " The generated SQL login could not be removed.";
+            }
+            else if (!rollback.LocalSecretRemoved)
+            {
+                _failureMessage += " The local runtime secret could not be deleted.";
+            }
+        }
+
+        if (args.Status >= 0 && validation.FailedCheck is { } failedCheck)
+        {
+            engine.Log(LogLevel.Standard, $"Installation check failed: {failedCheck}.");
+        }
+
+        if (completion.RemoveInstalledService)
+        {
+            _removeService = true;
+            Post(() => _form?.SetProgressStatus("Removing the service after a failed check..."));
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    engine.Detect();
+                }
+                catch (Exception)
+                {
+                    ReportFailure(1603, _failureMessage + " The installed files and Windows service could not be removed.");
+                }
+            });
+            return;
+        }
+
+        ReportFailure(args.Status, _failureMessage);
     }
 
     protected override void OnError(WixToolset.BootstrapperApplicationApi.ErrorEventArgs args)

@@ -25,6 +25,7 @@ internal readonly record struct CoreSqlResult(bool Succeeded, string Message, Co
 internal static class CoreSql
 {
     public const string ConfigDirectory = @"C:\ProgramData\Dentrooper360\SyncService";
+    public const string LogDirectory = @"C:\ProgramData\Dentrooper360\SyncService\Installer\Logs";
     internal const string WindowsServiceAccount = @"NT SERVICE\Dentrooper360SyncService";
 
     public static CoreSqlResult TestProvisioningConnection(SetupRequest request)
@@ -353,6 +354,78 @@ internal static class CoreSql
         return null;
     }
 
+    public static CoreSqlResult RevalidateInstalledRuntime(SetupRequest request)
+    {
+        if (!IsGeneratedSyncLogin(request.RuntimeSqlLogin))
+        {
+            return CoreSqlResult.Fail("The runtime SQL login was not created by this installation.");
+        }
+
+        string runtimePassword;
+        try
+        {
+            runtimePassword = RuntimeConfigStore.ReadRuntimePassword();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            return CoreSqlResult.Fail("The stored runtime SQL secret could not be read.");
+        }
+
+        var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
+        if (package.State == SqlPackageState.Invalid)
+        {
+            return CoreSqlResult.Fail(InstallationText.WithoutSecrets(package.Error, request.RuntimeSqlLogin, runtimePassword));
+        }
+
+        var procedures = package.State == SqlPackageState.Ready ? package.Procedures : [];
+        try
+        {
+            var permissionError = VerifyRuntimeAccess(request, request.RuntimeSqlLogin, procedures);
+            if (permissionError is not null)
+            {
+                return CoreSqlResult.Fail(InstallationText.WithoutSecrets(permissionError, request.RuntimeSqlLogin, runtimePassword));
+            }
+
+            ProveRuntimeConnection(request, request.RuntimeSqlLogin, runtimePassword);
+            return CoreSqlResult.Ok();
+        }
+        catch (SqlException)
+        {
+            return CoreSqlResult.Fail("The runtime SQL login could not connect or its permissions could not be checked.");
+        }
+    }
+
+    public static SqlRollbackResult RollbackGeneratedLogin(SetupRequest request)
+    {
+        var loginRemoved = true;
+        if (IsGeneratedSyncLogin(request.RuntimeSqlLogin))
+        {
+            loginRemoved = TryDropRuntimeLogin(request, request.RuntimeSqlLogin);
+            if (loginRemoved)
+            {
+                request.ClearRuntimeSqlLogin();
+            }
+        }
+
+        if (!loginRemoved)
+        {
+            return new SqlRollbackResult(false, false);
+        }
+
+        if (!request.RuntimeConfigWritten)
+        {
+            return new SqlRollbackResult(true, true);
+        }
+
+        var deleted = RuntimeConfigStore.DeleteRuntimeFiles();
+        if (deleted)
+        {
+            request.RuntimeConfigWritten = false;
+        }
+
+        return new SqlRollbackResult(true, deleted);
+    }
+
     private static void ProveRuntimeConnection(SetupRequest request, string runtimeLogin, string runtimePassword)
     {
         using var connection = new SqlConnection(RuntimeConnectionString(request, runtimeLogin, runtimePassword));
@@ -464,6 +537,8 @@ internal static class CoreSql
 
 internal readonly record struct SyncSqlIdentity(string Login, string Password);
 
+internal readonly record struct SqlRollbackResult(bool LoginRemoved, bool LocalSecretRemoved);
+
 internal enum SqlPackageState
 {
     NotSupplied,
@@ -539,6 +614,7 @@ internal static class RuntimeConfigStore
     public static void Save(SetupRequest request, string runtimePassword, int schemaVersion)
     {
         Directory.CreateDirectory(CoreSql.ConfigDirectory);
+        Directory.CreateDirectory(CoreSql.LogDirectory);
         var configPath = Path.Combine(CoreSql.ConfigDirectory, "service-config.json");
         var secretPath = Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin");
         var config = JsonSerializer.Serialize(new
@@ -552,9 +628,70 @@ internal static class RuntimeConfigStore
         File.WriteAllText(configPath, config);
         var protectedPassword = ProtectedData.Protect(Encoding.UTF8.GetBytes(runtimePassword), null, DataProtectionScope.LocalMachine);
         File.WriteAllBytes(secretPath, protectedPassword);
+        request.RuntimeConfigWritten = true;
         Protect(CoreSql.ConfigDirectory, isDirectory: true);
         Protect(configPath, isDirectory: false);
         Protect(secretPath, isDirectory: false);
+        Protect(CoreSql.LogDirectory, isDirectory: true);
+    }
+
+    public static string ReadRuntimePassword()
+    {
+        var secretPath = Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin");
+        var protectedPassword = File.ReadAllBytes(secretPath);
+        var password = ProtectedData.Unprotect(protectedPassword, null, DataProtectionScope.LocalMachine);
+        return Encoding.UTF8.GetString(password);
+    }
+
+    public static void EnsureServiceAccess()
+    {
+        try
+        {
+            if (!Directory.Exists(CoreSql.ConfigDirectory))
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(CoreSql.LogDirectory);
+            Protect(CoreSql.ConfigDirectory, isDirectory: true);
+            ProtectIfExists(Path.Combine(CoreSql.ConfigDirectory, "service-config.json"), isDirectory: false);
+            ProtectIfExists(Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin"), isDirectory: false);
+            Protect(Path.Combine(CoreSql.ConfigDirectory, "Installer"), isDirectory: true);
+            Protect(CoreSql.LogDirectory, isDirectory: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+        }
+    }
+
+    public static bool DeleteRuntimeFiles()
+    {
+        try
+        {
+            DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "service-config.json"));
+            DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin"));
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static void ProtectIfExists(string path, bool isDirectory)
+    {
+        if (isDirectory ? Directory.Exists(path) : File.Exists(path))
+        {
+            Protect(path, isDirectory);
+        }
+    }
+
+    private static void DeleteIfExists(string path)
+    {
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
     }
 
     private static void Protect(string path, bool isDirectory)

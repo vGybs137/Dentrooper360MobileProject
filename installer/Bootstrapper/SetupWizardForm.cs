@@ -107,11 +107,15 @@ internal sealed class SetupWizardForm : Form
         _progressText.Text = $"Installing... {_progress.Value}%";
     }
 
+    public void SetProgressStatus(string message)
+    {
+        _progressText.Text = message;
+    }
+
     public void ShowFinished(string message)
     {
         _installing = false;
         _finished.Text = message;
-        _request.ClearProvisioningPassword();
         _password.Clear();
         ShowPage(_pages.Length - 1);
     }
@@ -208,7 +212,6 @@ internal sealed class SetupWizardForm : Form
             return;
         }
 
-        _request.ClearProvisioningPassword();
         _password.Clear();
         _sqlReady = true;
         var procedures = _request.SynchronizationProceduresApplied
