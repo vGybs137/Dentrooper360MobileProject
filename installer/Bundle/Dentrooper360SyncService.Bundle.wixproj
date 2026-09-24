@@ -49,4 +49,8 @@
       <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);WizardDir=$(_WizardDirForWix);MsiPath=$(_MsiPathForWix);DotNetDesktopRuntimeExe=$(_DotNetDesktopRuntimeExeForWix)</DefineConstants>
     </PropertyGroup>
   </Target>
+
+  <Target Name="SignBundle" AfterTargets="Build">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)..\ci\Sign-File.ps1&quot; -Path &quot;$(MSBuildThisFileDirectory)bin\$(Configuration)\$(OutputName).exe&quot;" />
+  </Target>
 </Project>

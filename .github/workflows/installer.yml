@@ -1,0 +1,42 @@
+name: Installer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build setup bundle
+    runs-on: windows-latest
+    env:
+      AUTHENTICODE_PFX_BASE64: ${{ secrets.AUTHENTICODE_PFX_BASE64 }}
+      AUTHENTICODE_PASSWORD: ${{ secrets.AUTHENTICODE_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test the setup wizard
+        run: dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --nologo
+
+      - name: Build the setup bundle
+        run: dotnet build installer/Bundle/Dentrooper360SyncService.Bundle.wixproj -c Release --nologo
+
+      - name: Checksum the installer artifacts
+        shell: pwsh
+        run: ./installer/ci/Publish-Artifacts.ps1 -Configuration Release -Destination installer/artifacts
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dentrooper360SyncServiceSetup
+          path: installer/artifacts/*
+          if-no-files-found: error

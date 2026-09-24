@@ -55,4 +55,12 @@
       <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);ServicePublishDir=$(_PublishDirForWix);ServicePayloadDir=$(_PayloadDirForWix)</DefineConstants>
     </PropertyGroup>
   </Target>
+
+  <Target Name="SignPublishedService" AfterTargets="PublishService">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)ci\Sign-File.ps1&quot; -Path &quot;$(ServicePublishDir)Dentrooper360SyncService.exe&quot;" />
+  </Target>
+
+  <Target Name="SignMsi" AfterTargets="Build">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)ci\Sign-File.ps1&quot; -Path &quot;$(MSBuildThisFileDirectory)bin\$(Configuration)\$(OutputName).msi&quot;" />
+  </Target>
 </Project>
