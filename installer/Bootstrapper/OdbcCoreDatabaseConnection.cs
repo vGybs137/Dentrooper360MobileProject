@@ -22,6 +22,7 @@ internal enum DatabaseConnectionTestFailure
     InvalidCredentials,
     DriverUnavailable,
     Unknown,
+    CertificateNotTrusted,
 }
 
 internal readonly record struct DatabaseConnectionTestResult(
@@ -80,7 +81,7 @@ internal static class OdbcConnectionString
         builder["Database"] = configuration.Database;
         builder["UID"] = configuration.Username;
         builder["PWD"] = configuration.Password;
-        builder["Encrypt"] = "Optional";
+        SqlTransportSecurity.Apply(builder);
         builder["Connect Timeout"] = "15";
         return builder.ConnectionString;
     }
@@ -181,7 +182,10 @@ internal static class OdbcConnectionTestInterpreter
         var detail = OdbcSecret.Redact(
             $"ODBC SQLSTATE {outcome.SqlState ?? "n/a"}, native error {outcome.NativeError}. {outcome.ErrorMessage}",
             configuration.Password);
-        return DatabaseConnectionTestResult.Fail(MessageFor(failure), failure, detail);
+        var message = failure == DatabaseConnectionTestFailure.CertificateNotTrusted
+            ? SqlTransportSecurity.CertificateMessage
+            : MessageFor(failure);
+        return DatabaseConnectionTestResult.Fail(message, failure, detail);
     }
 
     private static DatabaseConnectionTestFailure Classify(OdbcProbeOutcome outcome)
@@ -191,6 +195,11 @@ internal static class OdbcConnectionTestInterpreter
             || outcome.ErrorMessage.Contains("Data source name not found", StringComparison.OrdinalIgnoreCase))
         {
             return DatabaseConnectionTestFailure.DriverUnavailable;
+        }
+
+        if (SqlTransportSecurity.IsUntrustedCertificate(outcome.ErrorMessage))
+        {
+            return DatabaseConnectionTestFailure.CertificateNotTrusted;
         }
 
         if (outcome.NativeError is 18456
@@ -226,6 +235,7 @@ internal static class OdbcConnectionTestInterpreter
         DatabaseConnectionTestFailure.InvalidCredentials => InvalidCredentialsMessage,
         DatabaseConnectionTestFailure.DatabaseUnavailable => DatabaseUnavailableMessage,
         DatabaseConnectionTestFailure.DriverUnavailable => DriverUnavailableMessage,
+        DatabaseConnectionTestFailure.CertificateNotTrusted => SqlTransportSecurity.CertificateMessage,
         _ => UnknownMessage,
     };
 }

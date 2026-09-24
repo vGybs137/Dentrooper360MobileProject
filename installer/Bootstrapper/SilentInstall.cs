@@ -197,7 +197,7 @@ internal static class ProvisioningPasswordFile
 
         if (!IsRestricted(path))
         {
-            return Fail("The provisioning password file must be readable only by Administrators and the installing user.");
+            return Fail("The provisioning password file must be readable only by the installing user, Administrators, and SYSTEM.");
         }
 
         string password;
@@ -241,22 +241,38 @@ internal static class ProvisioningPasswordFile
 
         var world = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
         var users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
+        var authenticated = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
+        var currentUser = WindowsIdentity.GetCurrent().User;
+        var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+        var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+        var permitted = new HashSet<SecurityIdentifier> { administrators, system };
+        if (currentUser is not null)
+        {
+            permitted.Add(currentUser);
+        }
+
         var allow = security.GetAccessRules(true, true, typeof(SecurityIdentifier))
             .Cast<FileSystemAccessRule>()
             .Where(rule => rule.AccessControlType == AccessControlType.Allow)
             .ToArray();
-        if (allow.Any(rule => rule.IdentityReference.Equals(world) || rule.IdentityReference.Equals(users)))
+        if (allow.Length == 0)
         {
             return false;
         }
 
-        var currentUser = WindowsIdentity.GetCurrent().User;
-        var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
-        var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-        return allow.Any(rule =>
-            rule.IdentityReference.Equals(administrators)
-            || rule.IdentityReference.Equals(system)
-            || (currentUser is not null && rule.IdentityReference.Equals(currentUser)));
+        foreach (var rule in allow)
+        {
+            if (rule.IdentityReference is not SecurityIdentifier sid
+                || sid.Equals(world)
+                || sid.Equals(users)
+                || sid.Equals(authenticated)
+                || !permitted.Contains(sid))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static PasswordReadResult Fail(string message) => new(false, "", message);

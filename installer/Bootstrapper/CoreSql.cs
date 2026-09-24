@@ -13,6 +13,7 @@ internal enum CoreSqlTestFailure
     ServerUnreachable,
     DatabaseUnavailable,
     InvalidCredentials,
+    CertificateNotTrusted,
 }
 
 internal readonly record struct CoreSqlResult(bool Succeeded, string Message, CoreSqlTestFailure Failure = CoreSqlTestFailure.None)
@@ -26,6 +27,7 @@ internal static class CoreSql
 {
     public const string ConfigDirectory = @"C:\ProgramData\Dentrooper360\SyncService";
     public const string LogDirectory = @"C:\ProgramData\Dentrooper360\SyncService\Installer\Logs";
+    public const string WindowsServiceName = "Dentrooper360SyncService";
     internal const string WindowsServiceAccount = @"NT SERVICE\Dentrooper360SyncService";
 
     public static CoreSqlResult TestProvisioningConnection(SetupRequest request)
@@ -63,9 +65,16 @@ internal static class CoreSql
         }
 
         var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
-        if (package.State == SqlPackageState.Invalid)
+        var packageReady = SqlProcedurePackageRules.RequireReady(package);
+        if (!packageReady.Succeeded)
         {
-            return CoreSqlResult.Fail(package.Error);
+            return packageReady;
+        }
+
+        var capability = ValidateProvisioningCapability(request, package.Procedures);
+        if (!capability.Succeeded)
+        {
+            return capability;
         }
 
         var previousLogin = request.RuntimeSqlLogin;
@@ -88,11 +97,9 @@ internal static class CoreSql
             CreateRuntimeLogin(request, identity.Login, identity.Password);
             createdLogin = true;
             CreateRuntimeUser(request, identity.Login);
-            if (package.State == SqlPackageState.Ready)
-            {
-                ExecuteScripts(request, package.Scripts);
-                GrantExecute(request, identity.Login, package.Procedures);
-            }
+            ExecuteScripts(request, package.Scripts);
+            RequireCreatedProcedures(request, package.Procedures);
+            GrantExecute(request, identity.Login, package.Procedures);
 
             var permissionError = VerifyRuntimeAccess(request, identity.Login, package.Procedures);
             if (permissionError is not null)
@@ -106,7 +113,7 @@ internal static class CoreSql
             request.PreviousRuntimeSqlLogin = retainExistingLogin && IsGeneratedSyncLogin(previousLogin) && previousLogin != identity.Login
                 ? previousLogin
                 : "";
-            request.SynchronizationProceduresApplied = package.State == SqlPackageState.Ready;
+            request.SynchronizationProceduresApplied = true;
             RuntimeConfigStore.Save(request, identity.Password, package.SchemaVersion);
             return CoreSqlResult.Ok();
         }
@@ -170,6 +177,9 @@ internal static class CoreSql
             -2 or -1 or 2 or 53 or 40 or 258 or 10060 or 11001 => CoreSqlResult.Fail(
                 "The SQL Server could not be reached.",
                 CoreSqlTestFailure.ServerUnreachable),
+            _ when SqlTransportSecurity.IsUntrustedCertificate(ex.Message) => CoreSqlResult.Fail(
+                SqlTransportSecurity.CertificateMessage,
+                CoreSqlTestFailure.CertificateNotTrusted),
             _ when ex.Message.Contains("network-related", StringComparison.OrdinalIgnoreCase)
                 || ex.Message.Contains("server was not found", StringComparison.OrdinalIgnoreCase) => CoreSqlResult.Fail(
                     "The SQL Server could not be reached.",
@@ -184,26 +194,27 @@ internal static class CoreSql
         {
             DataSource = request.SqlServer,
             InitialCatalog = request.DatabaseName,
-            Encrypt = SqlConnectionEncryptOption.Optional,
             ConnectTimeout = 15,
         };
 
         builder.UserID = request.ProvisioningUser;
         builder.Password = request.ProvisioningPassword;
+        SqlTransportSecurity.Apply(builder);
         return builder.ConnectionString;
     }
 
     private static string RuntimeConnectionString(SetupRequest request, string runtimeLogin, string runtimePassword)
     {
-        return new SqlConnectionStringBuilder
+        var builder = new SqlConnectionStringBuilder
         {
             DataSource = request.SqlServer,
             InitialCatalog = request.DatabaseName,
-            Encrypt = SqlConnectionEncryptOption.Optional,
             UserID = runtimeLogin,
             Password = runtimePassword,
             ConnectTimeout = 15,
-        }.ConnectionString;
+        };
+        SqlTransportSecurity.Apply(builder);
+        return builder.ConnectionString;
     }
 
     private static SyncSqlIdentity CreateSyncIdentity()
@@ -257,6 +268,99 @@ internal static class CoreSql
         }
     }
 
+    private static CoreSqlResult ValidateProvisioningCapability(SetupRequest request, IReadOnlyList<string> procedures)
+    {
+        try
+        {
+            var permissions = ReadProvisioningPermissions(request, procedures);
+            return ProvisioningCapabilityPolicy.IsSufficient(permissions)
+                ? CoreSqlResult.Ok()
+                : CoreSqlResult.Fail(ProvisioningCapabilityPolicy.InsufficientMessage);
+        }
+        catch (SqlException ex)
+        {
+            var classified = Classify(ex);
+            if (classified.Failure is CoreSqlTestFailure.InvalidCredentials
+                or CoreSqlTestFailure.ServerUnreachable
+                or CoreSqlTestFailure.DatabaseUnavailable
+                or CoreSqlTestFailure.CertificateNotTrusted)
+            {
+                return classified;
+            }
+
+            return CoreSqlResult.Fail(ProvisioningCapabilityPolicy.InsufficientMessage);
+        }
+    }
+
+    private static ProvisioningPermissions ReadProvisioningPermissions(SetupRequest request, IReadOnlyList<string> procedures)
+    {
+        using var master = OpenMaster(request);
+        using var loginPermission = master.CreateCommand();
+        loginPermission.CommandText = "SELECT CASE WHEN HAS_PERMS_BY_NAME(NULL, NULL, 'ALTER ANY LOGIN') = 1 THEN 1 ELSE 0 END";
+        var canAlterAnyLogin = (int)loginPermission.ExecuteScalar()! == 1;
+
+        using var database = new SqlConnection(ProvisioningConnectionString(request));
+        database.Open();
+        using var databasePermissions = database.CreateCommand();
+        databasePermissions.CommandText = """
+            SELECT
+                CASE WHEN HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'ALTER ANY USER') = 1 THEN 1 ELSE 0 END,
+                CASE WHEN HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'CREATE PROCEDURE') = 1 THEN 1 ELSE 0 END,
+                CASE WHEN HAS_PERMS_BY_NAME(N'dbo', 'SCHEMA', 'ALTER') = 1 THEN 1 ELSE 0 END,
+                CASE WHEN HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'CONTROL') = 1 THEN 1 ELSE 0 END
+            """;
+        using var reader = databasePermissions.ExecuteReader();
+        reader.Read();
+        var canAlterAnyUser = reader.GetInt32(0) == 1;
+        var canCreateProcedure = reader.GetInt32(1) == 1;
+        var canAlterDboSchema = reader.GetInt32(2) == 1;
+        var canControlDatabase = reader.GetInt32(3) == 1;
+        reader.Close();
+
+        var withoutGrant = new List<string>();
+        foreach (var procedure in procedures)
+        {
+            var (schema, name) = SplitProcedureName(procedure);
+            using var grant = database.CreateCommand();
+            grant.CommandText = """
+                DECLARE @object nvarchar(300) = QUOTENAME(@schema) + N'.' + QUOTENAME(@name);
+                DECLARE @id int = OBJECT_ID(@object, N'P');
+                SELECT CASE
+                    WHEN @id IS NULL THEN 1
+                    WHEN HAS_PERMS_BY_NAME(@object, 'OBJECT', 'CONTROL') = 1 THEN 1
+                    WHEN HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'CONTROL') = 1 THEN 1
+                    ELSE 0
+                END
+                """;
+            grant.Parameters.AddWithValue("@schema", schema);
+            grant.Parameters.AddWithValue("@name", name);
+            if ((int)grant.ExecuteScalar()! == 0)
+            {
+                withoutGrant.Add(procedure);
+            }
+        }
+
+        return new ProvisioningPermissions(true, canAlterAnyLogin, canAlterAnyUser, canCreateProcedure, canAlterDboSchema, canControlDatabase, withoutGrant);
+    }
+
+    private static void RequireCreatedProcedures(SetupRequest request, IReadOnlyList<string> procedures)
+    {
+        using var connection = new SqlConnection(ProvisioningConnectionString(request));
+        connection.Open();
+        foreach (var procedure in procedures)
+        {
+            var (schema, name) = SplitProcedureName(procedure);
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT CASE WHEN OBJECT_ID(QUOTENAME(@schema) + N'.' + QUOTENAME(@name), N'P') IS NULL THEN 0 ELSE 1 END";
+            command.Parameters.AddWithValue("@schema", schema);
+            command.Parameters.AddWithValue("@name", name);
+            if ((int)command.ExecuteScalar()! == 0)
+            {
+                throw new InvalidOperationException($"{SqlProcedurePackageRules.NotCreatedMessage} Missing {schema}.{name}.");
+            }
+        }
+    }
+
     private static void GrantExecute(SetupRequest request, string runtimeLogin, IReadOnlyList<string> procedures)
     {
         using var connection = new SqlConnection(ProvisioningConnectionString(request));
@@ -302,6 +406,28 @@ internal static class CoreSql
             }
         }
 
+        using (var masterPermissions = OpenMaster(request))
+        using (var command = masterPermissions.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT permission.permission_name
+                FROM sys.server_permissions permission
+                JOIN sys.server_principals grantee ON permission.grantee_principal_id = grantee.principal_id
+                WHERE grantee.name = @login
+                  AND permission.state IN ('G', 'W')
+                """;
+            command.Parameters.AddWithValue("@login", runtimeLogin);
+            using var permissionReader = command.ExecuteReader();
+            while (permissionReader.Read())
+            {
+                var problem = RuntimePrivilegePolicy.UnintendedServerPermission(permissionReader.GetString(0));
+                if (problem is not null)
+                {
+                    return problem;
+                }
+            }
+        }
+
         using var connection = new SqlConnection(ProvisioningConnectionString(request));
         connection.Open();
         using (var command = connection.CreateCommand())
@@ -321,18 +447,6 @@ internal static class CoreSql
                         FROM sys.database_role_members membership
                         JOIN sys.database_principals memberPrincipal ON membership.member_principal_id = memberPrincipal.principal_id
                         WHERE memberPrincipal.name = @login
-                    ),
-                    (
-                        SELECT COUNT(*)
-                        FROM sys.database_permissions permission
-                        JOIN sys.database_principals grantee ON permission.grantee_principal_id = grantee.principal_id
-                        LEFT JOIN sys.objects targetObject ON permission.major_id = targetObject.object_id
-                            AND permission.class_desc = N'OBJECT_OR_COLUMN'
-                        WHERE grantee.name = @login
-                          AND permission.state IN ('G', 'W')
-                          AND permission.permission_name IN (
-                              N'SELECT', N'INSERT', N'UPDATE', N'DELETE', N'ALTER', N'CONTROL', N'TAKE OWNERSHIP')
-                          AND (permission.class_desc = N'DATABASE' OR targetObject.type = 'U')
                     )
                 """;
             command.Parameters.AddWithValue("@login", runtimeLogin);
@@ -347,10 +461,40 @@ internal static class CoreSql
             {
                 return "The generated database user is a member of a database role.";
             }
+        }
 
-            if (reader.GetInt32(2) > 0)
+        using (var grants = connection.CreateCommand())
+        {
+            grants.CommandText = """
+                SELECT
+                    permission.class_desc,
+                    permission.permission_name,
+                    ISNULL(schemaName.name, N''),
+                    ISNULL(targetObject.name, N''),
+                    ISNULL(targetObject.type, N'')
+                FROM sys.database_permissions permission
+                JOIN sys.database_principals grantee ON permission.grantee_principal_id = grantee.principal_id
+                LEFT JOIN sys.objects targetObject ON permission.major_id = targetObject.object_id
+                    AND permission.class_desc = N'OBJECT_OR_COLUMN'
+                LEFT JOIN sys.schemas schemaName ON targetObject.schema_id = schemaName.schema_id
+                WHERE grantee.name = @login
+                  AND permission.state IN ('G', 'W')
+                """;
+            grants.Parameters.AddWithValue("@login", runtimeLogin);
+            using var grantReader = grants.ExecuteReader();
+            while (grantReader.Read())
             {
-                return "The generated database user has direct table or database data permissions.";
+                var grant = new DatabaseGrant(
+                    grantReader.GetString(0),
+                    grantReader.GetString(1),
+                    grantReader.GetString(2),
+                    grantReader.GetString(3),
+                    grantReader.GetString(4));
+                var problem = RuntimePrivilegePolicy.UnintendedDatabaseGrant(grant, procedures);
+                if (problem is not null)
+                {
+                    return problem;
+                }
             }
         }
 
@@ -402,12 +546,13 @@ internal static class CoreSql
         }
 
         var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
-        if (package.State == SqlPackageState.Invalid)
+        var packageReady = SqlProcedurePackageRules.RequireReady(package);
+        if (!packageReady.Succeeded)
         {
-            return CoreSqlResult.Fail(InstallationText.WithoutSecrets(package.Error, request.RuntimeSqlLogin, runtimePassword));
+            return CoreSqlResult.Fail(InstallationText.WithoutSecrets(packageReady.Message, request.RuntimeSqlLogin, runtimePassword));
         }
 
-        var procedures = package.State == SqlPackageState.Ready ? package.Procedures : [];
+        var procedures = package.Procedures;
         try
         {
             var permissionError = VerifyRuntimeAccess(request, request.RuntimeSqlLogin, procedures);
@@ -666,7 +811,7 @@ internal sealed class SqlProcedurePackage
         var proceduresExist = File.Exists(proceduresPath);
         if (!versionExists && !proceduresExist)
         {
-            return new SqlProcedurePackage(SqlPackageState.NotSupplied, "", 0, [], []);
+            return new SqlProcedurePackage(SqlPackageState.NotSupplied, SqlProcedurePackageRules.MissingMessage, 0, [], []);
         }
 
         if (!versionExists || !proceduresExist)
@@ -693,9 +838,19 @@ internal sealed class SqlProcedurePackage
             return new SqlProcedurePackage(SqlPackageState.Invalid, "The SQL procedure package does not list any procedures.", 0, [], []);
         }
 
+        if (procedures.Any(procedure => !SqlProcedureName.IsValid(procedure)))
+        {
+            return new SqlProcedurePackage(SqlPackageState.Invalid, SqlProcedurePackageRules.InvalidNameMessage, 0, [], []);
+        }
+
         var scripts = Directory.Exists(directory)
             ? Directory.GetFiles(directory, "*.sql").Order(StringComparer.OrdinalIgnoreCase).ToArray()
             : [];
+        if (scripts.Length == 0)
+        {
+            return new SqlProcedurePackage(SqlPackageState.Invalid, SqlProcedurePackageRules.ScriptsMissingMessage, 0, [], []);
+        }
+
         return new SqlProcedurePackage(SqlPackageState.Ready, "", version, procedures, scripts);
     }
 }
@@ -827,6 +982,8 @@ internal static class RuntimeConfigStore
         File.WriteAllBytes(path, content);
     }
 
+    internal static void ApplyAccess(string path, bool isDirectory) => Protect(path, isDirectory);
+
     private static void ProtectIfExists(string path, bool isDirectory)
     {
         if (isDirectory ? Directory.Exists(path) : File.Exists(path))
@@ -857,14 +1014,7 @@ internal static class RuntimeConfigStore
 
         Allow(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl);
         Allow(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl);
-        try
-        {
-            var serviceSid = (SecurityIdentifier)new NTAccount(CoreSql.WindowsServiceAccount).Translate(typeof(SecurityIdentifier));
-            Allow(serviceSid, FileSystemRights.ReadAndExecute);
-        }
-        catch (IdentityNotMappedException)
-        {
-        }
+        Allow(ServiceAccountSid.ForServiceName(CoreSql.WindowsServiceName), FileSystemRights.ReadAndExecute);
 
         if (isDirectory)
         {

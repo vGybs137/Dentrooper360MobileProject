@@ -131,9 +131,29 @@ public class OdbcConnectionTests
         var connectionString = OdbcConnectionString.Build(Configuration());
 
         Assert.Contains("ODBC Driver 18 for SQL Server", connectionString, StringComparison.Ordinal);
-        Assert.Contains("Encrypt=Optional", connectionString, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Encrypt=Mandatory", connectionString, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("TrustServerCertificate=no", connectionString, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Encrypt=Optional", connectionString, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("TrustServerCertificate=yes", connectionString, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Trusted_Connection", connectionString, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Integrated Security", connectionString, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Untrusted_server_certificate_stays_a_validation_failure()
+    {
+        var outcome = OdbcProbeOutcome.Failed(
+            "08001",
+            -2146893019,
+            "SSL Provider: The certificate chain was issued by an authority that is not trusted.");
+
+        var result = OdbcConnectionTestInterpreter.Interpret(Configuration(), outcome);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(DatabaseConnectionTestFailure.CertificateNotTrusted, result.Failure);
+        Assert.Equal(SqlTransportSecurity.CertificateMessage, result.Message);
+        Assert.DoesNotContain(Password, result.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("TrustServerCertificate=yes", result.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     private static OdbcCoreDatabaseConnectionTester Tester(OdbcProbeOutcome outcome) =>

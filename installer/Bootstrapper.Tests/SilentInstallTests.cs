@@ -147,6 +147,60 @@ public class SilentInstallTests
         }
     }
 
+    [Theory]
+    [InlineData(WellKnownSidType.AuthenticatedUserSid)]
+    [InlineData(WellKnownSidType.BuiltinUsersSid)]
+    [InlineData(WellKnownSidType.BuiltinGuestsSid)]
+    public void Password_file_with_a_broad_or_extra_reader_is_rejected(WellKnownSidType extraReader)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "d360-sql-" + Guid.NewGuid().ToString("N") + ".txt");
+        File.WriteAllText(path, Password);
+        RestrictToCurrentUser(path);
+        var security = new FileInfo(path).GetAccessControl();
+        security.AddAccessRule(new FileSystemAccessRule(
+            new SecurityIdentifier(extraReader, null),
+            FileSystemRights.Read,
+            AccessControlType.Allow));
+        new FileInfo(path).SetAccessControl(security);
+        try
+        {
+            var result = ProvisioningPasswordFile.ReadAndDelete(path);
+
+            Assert.False(result.Succeeded);
+            Assert.Equal("", result.Password);
+            Assert.DoesNotContain(Password, result.Message, StringComparison.Ordinal);
+            Assert.True(File.Exists(path));
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public void Password_file_limited_to_the_installing_user_administrators_and_system_is_accepted()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "d360-sql-" + Guid.NewGuid().ToString("N") + ".txt");
+        File.WriteAllText(path, Password + "\n");
+        var user = WindowsIdentity.GetCurrent().User ?? throw new InvalidOperationException("The current user has no SID.");
+        var security = new FileSecurity();
+        security.SetAccessRuleProtection(true, false);
+        security.AddAccessRule(new FileSystemAccessRule(user, FileSystemRights.Read, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl, AccessControlType.Allow));
+        new FileInfo(path).SetAccessControl(security);
+
+        var result = ProvisioningPasswordFile.ReadAndDelete(path);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(Password, result.Password);
+        Assert.False(File.Exists(path));
+        Assert.DoesNotContain(Password, result.Message, StringComparison.Ordinal);
+    }
+
     private static SilentArguments Fresh(string mode) => new()
     {
         DeploymentMode = mode,

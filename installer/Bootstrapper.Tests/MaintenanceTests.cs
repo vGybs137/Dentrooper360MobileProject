@@ -51,7 +51,7 @@ public class MaintenanceTests
     [Fact]
     public void Unchanged_schema_retests_the_stored_login()
     {
-        var path = UpgradeSqlPolicy.Decide(true, 0, SqlPackageState.NotSupplied, 0);
+        var path = UpgradeSqlPolicy.Decide(true, 2, SqlPackageState.Ready, 2);
 
         Assert.Equal(UpgradeSqlPath.RetestStoredLogin, path);
     }
@@ -62,6 +62,13 @@ public class MaintenanceTests
         var path = UpgradeSqlPolicy.Decide(true, 1, SqlPackageState.Ready, 2);
 
         Assert.Equal(UpgradeSqlPath.Reprovision, path);
+    }
+
+    [Fact]
+    public void Missing_or_invalid_procedure_package_blocks_upgrade()
+    {
+        Assert.Equal(UpgradeSqlPath.PackageInvalid, UpgradeSqlPolicy.Decide(true, 1, SqlPackageState.NotSupplied, 0));
+        Assert.Equal(UpgradeSqlPath.PackageInvalid, UpgradeSqlPolicy.Decide(true, 1, SqlPackageState.Invalid, 0));
     }
 
     [Fact]

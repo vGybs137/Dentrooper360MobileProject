@@ -89,7 +89,7 @@ internal static class UpgradeSqlPolicy
             return UpgradeSqlPath.ConfigMissing;
         }
 
-        if (packageState == SqlPackageState.Invalid)
+        if (packageState is SqlPackageState.Invalid or SqlPackageState.NotSupplied)
         {
             return UpgradeSqlPath.PackageInvalid;
         }

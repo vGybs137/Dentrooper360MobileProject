@@ -238,7 +238,7 @@ internal sealed class SetupWizardForm : Form
         _sqlReady = true;
         var procedures = _request.SynchronizationProceduresApplied
             ? "EXECUTE was granted on the packaged synchronization procedures."
-            : "Synchronization procedure scripts are not in this installer yet. The sync login was still created, with no procedure grants.";
+            : "The runtime SQL login was not provisioned.";
         _summary.Text = $"""
             Folder: {_request.InstallFolder}
             Deployment mode: {(_request.DeploymentMode == DeploymentMode.OnPremise ? "On-Premise" : "Cloud")}

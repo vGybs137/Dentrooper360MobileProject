@@ -267,16 +267,8 @@ internal static class ConfigAcl
 
     internal static bool TryGetServiceSid(out SecurityIdentifier serviceSid)
     {
-        try
-        {
-            serviceSid = (SecurityIdentifier)new NTAccount(CoreSql.WindowsServiceAccount).Translate(typeof(SecurityIdentifier));
-            return true;
-        }
-        catch (IdentityNotMappedException)
-        {
-            serviceSid = null!;
-            return false;
-        }
+        serviceSid = ServiceAccountSid.ForServiceName(CoreSql.WindowsServiceName);
+        return true;
     }
 
     private static bool HasRights(IEnumerable<FileSystemAccessRule> rules, SecurityIdentifier sid, FileSystemRights rights) =>
