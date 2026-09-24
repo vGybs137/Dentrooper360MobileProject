@@ -19,6 +19,12 @@ internal sealed class SetupApplication : BootstrapperApplication
     private RelatedOperation _relatedMsiOperation = RelatedOperation.None;
     private Version? _relatedBundleVersion;
     private Version _currentVersion = new(1, 0, 0, 0);
+    private bool _quiet;
+    private bool _applyStarted;
+    private bool _silentRemoveSqlLogin;
+    private bool _silentRemoveLogs;
+    private RuntimeConfigBackup? _configBackup;
+    private readonly ManualResetEvent _finished = new(false);
 
     public int ExitCode => _exitCode;
 
@@ -31,10 +37,18 @@ internal sealed class SetupApplication : BootstrapperApplication
         }
 
         _currentVersion = typeof(SetupApplication).Assembly.GetName().Version ?? new Version(1, 0, 0, 0);
+        _quiet = args.Command.Display is Display.None or Display.Passive or Display.Embedded;
     }
 
     protected override void Run()
     {
+        if (_quiet)
+        {
+            RunSilent();
+            engine.Quit(_exitCode);
+            return;
+        }
+
         var uiThread = new Thread(ShowWizard)
         {
             Name = "Setup wizard",
@@ -112,7 +126,288 @@ internal sealed class SetupApplication : BootstrapperApplication
         _operation = operation;
         _plannedAction = action;
         _startupDetect = false;
+        _applyStarted = true;
         engine.Plan(action);
+    }
+
+    private void RunSilent()
+    {
+        _request = new SetupRequest();
+        try
+        {
+            engine.Detect();
+            if (!_finished.WaitOne(0))
+            {
+                ExecuteSilent();
+            }
+
+            if (!_applyStarted)
+            {
+                _finished.Set();
+            }
+
+            _finished.WaitOne();
+        }
+        finally
+        {
+            if (_exitCode != 0)
+            {
+                CoreSql.RollbackGeneratedLogin(_request);
+            }
+
+            _request.ClearProvisioningPassword();
+        }
+    }
+
+    private void ExecuteSilent()
+    {
+        var request = _request ?? new SetupRequest();
+        _request = request;
+        var installedFolder = ServiceRegistration.InstalledFolder();
+        if (!string.IsNullOrWhiteSpace(installedFolder))
+        {
+            request.InstallFolder = installedFolder;
+        }
+
+        var entry = SetupEntryPolicy.Decide(_launchAction, _servicePackagePresent, _relatedMsiOperation, _relatedBundleVersion, _currentVersion);
+        if (Flag("RECONFIGURE") && entry is SetupEntry.Maintenance or SetupEntry.Upgrade)
+        {
+            entry = SetupEntry.Reconfigure;
+        }
+
+        var arguments = ReadSilentArguments();
+        _silentRemoveSqlLogin = arguments.RemoveSqlLogin;
+        _silentRemoveLogs = Flag("REMOVEINSTALLERLOGS");
+        var config = StoredServiceConfig.Read();
+        var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
+        var upgradePath = UpgradeSqlPolicy.Decide(config.IsValid, config.SchemaVersion, package.State, package.SchemaVersion);
+        var runtimeConnects = false;
+        if (entry == SetupEntry.Upgrade && upgradePath == UpgradeSqlPath.RetestStoredLogin && config.IsValid)
+        {
+            config.ApplyTo(request);
+            runtimeConnects = CoreSql.ProveStoredRuntimeConnection(request).Succeeded;
+        }
+
+        if (entry == SetupEntry.Upgrade && upgradePath == UpgradeSqlPath.PackageInvalid)
+        {
+            ReportFailure(1603, package.Error);
+            return;
+        }
+
+        var decision = SilentInstallPolicy.Decide(entry, arguments, upgradePath, runtimeConnects);
+        if (!decision.Succeeded)
+        {
+            var status = entry == SetupEntry.BlockedDowngrade ? 1638 : 1603;
+            ReportFailure(status, decision.Message);
+            return;
+        }
+
+        if (decision.Step == SilentStep.None)
+        {
+            _exitCode = 0;
+            engine.Log(LogLevel.Standard, "Dentrooper 360 Synchronization Service is not installed.");
+            return;
+        }
+
+        if (config.IsValid && decision.Step != SilentStep.FreshInstall)
+        {
+            config.ApplyTo(request);
+        }
+
+        if (!ApplySilentArguments(request, arguments, config, decision.PasswordFileRequired))
+        {
+            return;
+        }
+
+        switch (decision.Step)
+        {
+            case SilentStep.FreshInstall:
+                if (!ProvisionSilent(request, retainExistingLogin: false))
+                {
+                    return;
+                }
+
+                PlanOperation(SetupEntry.FreshInstall, LaunchAction.Install);
+                break;
+            case SilentStep.UpgradeRetest:
+                config.ApplyTo(request);
+                engine.Log(LogLevel.Standard, "Upgrade will retest the stored runtime SQL login.");
+                PlanOperation(SetupEntry.Upgrade, LaunchAction.Install);
+                break;
+            case SilentStep.UpgradeReprovision:
+                config.ApplyTo(request);
+                ApplyCommandSql(request, arguments);
+                if (!ProvisionSilent(request, retainExistingLogin: true))
+                {
+                    return;
+                }
+
+                engine.Log(LogLevel.Standard, "Upgrade requires provisioning because the stored runtime SQL login must be replaced.");
+                PlanOperation(SetupEntry.Upgrade, LaunchAction.Install);
+                break;
+            case SilentStep.Repair:
+                PlanOperation(SetupEntry.Repair, LaunchAction.Repair);
+                break;
+            case SilentStep.Reconfigure:
+                if (config.IsValid)
+                {
+                    config.ApplyTo(request);
+                }
+
+                ApplyCommandSql(request, arguments);
+                if (!ProvisionSilent(request, retainExistingLogin: config.IsValid))
+                {
+                    return;
+                }
+
+                PlanOperation(SetupEntry.Reconfigure, LaunchAction.Repair);
+                break;
+            case SilentStep.Uninstall:
+                if (arguments.RemoveSqlLogin)
+                {
+                    if (!config.IsValid)
+                    {
+                        ReportFailure(1603, "The stored runtime SQL login could not be verified. The database was not changed.");
+                        return;
+                    }
+
+                    config.ApplyTo(request);
+                    request.ProvisioningUser = arguments.ProvisioningUser;
+                }
+
+                PlanOperation(SetupEntry.Uninstall, LaunchAction.Uninstall);
+                break;
+        }
+    }
+
+    private bool ApplySilentArguments(SetupRequest request, SilentArguments arguments, StoredServiceConfig config, bool passwordFileRequired)
+    {
+        ApplyCommandSql(request, arguments);
+        if (!string.IsNullOrWhiteSpace(arguments.InstallDirectory))
+        {
+            if (!SetupValidation.TryValidateInstallFolder(arguments.InstallDirectory, out var folderError))
+            {
+                ReportFailure(1603, folderError);
+                return false;
+            }
+
+            request.InstallFolder = Path.GetFullPath(arguments.InstallDirectory.Trim());
+        }
+
+        if (SilentInstallPolicy.TryParseMode(arguments.DeploymentMode, out var mode))
+        {
+            request.DeploymentMode = mode;
+        }
+        else if (config.IsValid && request.DeploymentMode == DeploymentMode.Unspecified)
+        {
+            request.DeploymentMode = config.DeploymentMode;
+        }
+
+        if (passwordFileRequired)
+        {
+            var password = ProvisioningPasswordFile.ReadAndDelete(arguments.PasswordFile);
+            if (!password.Succeeded)
+            {
+                ReportFailure(1603, password.Message);
+                return false;
+            }
+
+            request.ProvisioningPassword = password.Password;
+            request.ProvisioningUser = arguments.ProvisioningUser;
+        }
+
+        engine.SetVariableString("InstallFolder", request.InstallFolder, false);
+        if (request.DeploymentMode != DeploymentMode.Unspecified)
+        {
+            engine.Log(
+                LogLevel.Standard,
+                $"Deployment mode {request.DeploymentMode}. Core SQL server '{request.SqlServer}', database '{request.DatabaseName}', SQL authentication.");
+        }
+
+        return true;
+    }
+
+    private static void ApplyCommandSql(SetupRequest request, SilentArguments arguments)
+    {
+        if (!string.IsNullOrWhiteSpace(arguments.SqlServer))
+        {
+            request.SqlServer = arguments.SqlServer;
+        }
+
+        if (!string.IsNullOrWhiteSpace(arguments.SqlDatabase))
+        {
+            request.DatabaseName = arguments.SqlDatabase;
+        }
+
+        if (!string.IsNullOrWhiteSpace(arguments.ProvisioningUser))
+        {
+            request.ProvisioningUser = arguments.ProvisioningUser;
+        }
+    }
+
+    private bool ProvisionSilent(SetupRequest request, bool retainExistingLogin)
+    {
+        if (string.IsNullOrWhiteSpace(request.SqlServer))
+        {
+            ReportFailure(1603, SilentInstallPolicy.SqlArgumentsRequiredMessage);
+            return false;
+        }
+
+        engine.Log(
+            LogLevel.Standard,
+            $"Deployment mode {request.DeploymentMode}. Core SQL server '{request.SqlServer}', database '{request.DatabaseName}', SQL authentication.");
+        if (retainExistingLogin)
+        {
+            _configBackup = RuntimeConfigStore.Capture();
+        }
+
+        var provision = CoreSql.Provision(request, retainExistingLogin);
+        if (!provision.Succeeded)
+        {
+            ReportFailure(1603, provision.Message);
+            return false;
+        }
+
+        return true;
+    }
+
+    private SilentArguments ReadSilentArguments() => new()
+    {
+        InstallDirectory = Variable("INSTALLDIR"),
+        DeploymentMode = Variable("DEPLOYMENT_MODE"),
+        SqlServer = Variable("SQL_SERVER"),
+        SqlDatabase = Variable("SQL_DATABASE"),
+        ProvisioningAuth = Variable("SQL_PROVISIONING_AUTH"),
+        ProvisioningUser = Variable("SQL_PROVISIONING_USER"),
+        PasswordFile = Variable("SQL_PROVISIONING_PASSWORD_FILE"),
+        PasswordOnCommandLine = HasVariable("SQL_PROVISIONING_PASSWORD"),
+        Reconfigure = Flag("RECONFIGURE"),
+        RemoveSqlLogin = Flag("REMOVE_SQL_LOGIN"),
+    };
+
+    private string Variable(string name)
+    {
+        try
+        {
+            return engine.GetVariableString(name) ?? "";
+        }
+        catch (Exception)
+        {
+            return "";
+        }
+    }
+
+    private bool HasVariable(string name)
+    {
+        try
+        {
+            var value = engine.GetVariableString(name);
+            return !string.IsNullOrEmpty(value);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     protected override void OnDetectRelatedBundle(DetectRelatedBundleEventArgs args)
@@ -157,7 +452,11 @@ internal sealed class SetupApplication : BootstrapperApplication
                 return;
             }
 
-            Post(ShowDetectedEntry);
+            if (!_quiet)
+            {
+                Post(ShowDetectedEntry);
+            }
+
             return;
         }
 
@@ -208,6 +507,7 @@ internal sealed class SetupApplication : BootstrapperApplication
                 break;
             case SetupEntry.NotInstalled:
                 _exitCode = 0;
+                _finished.Set();
                 _form.ShowFinished("Dentrooper 360 Synchronization Service is not installed.");
                 break;
         }
@@ -322,6 +622,7 @@ internal sealed class SetupApplication : BootstrapperApplication
         if (completion.Succeeded)
         {
             _exitCode = 0;
+            _finished.Set();
             Post(() => _form?.ShowFinished("Dentrooper 360 Synchronization Service is installed."));
             return;
         }
@@ -456,7 +757,7 @@ internal sealed class SetupApplication : BootstrapperApplication
 
     private void CompleteUninstall(SetupRequest request, int status)
     {
-        var dropRequested = _form?.RemoveSqlLogin == true;
+        var dropRequested = _form?.RemoveSqlLogin == true || _silentRemoveSqlLogin;
         var dropped = true;
         if (status >= 0 && dropRequested)
         {
@@ -471,7 +772,7 @@ internal sealed class SetupApplication : BootstrapperApplication
         if (status >= 0 && completion.DeleteRuntimeFiles)
         {
             RuntimeConfigStore.DeleteRuntimeFiles();
-            if (_form?.RemoveInstallerLogs == true)
+            if (_form?.RemoveInstallerLogs == true || _silentRemoveLogs)
             {
                 RuntimeConfigStore.DeleteInstallerLogs();
             }
@@ -482,9 +783,10 @@ internal sealed class SetupApplication : BootstrapperApplication
 
     private void Finish(MaintenanceCompletion completion, SetupRequest request)
     {
-        if (completion.RestorePreviousConfig && _form?.ConfigBackup is { } backup)
+        var backup = _form?.ConfigBackup ?? _configBackup;
+        if (completion.RestorePreviousConfig && backup is { } captured)
         {
-            RuntimeConfigStore.Restore(backup);
+            RuntimeConfigStore.Restore(captured);
         }
 
         if (completion.DropLoginCreatedThisRun)
@@ -499,6 +801,7 @@ internal sealed class SetupApplication : BootstrapperApplication
         if (completion.Succeeded)
         {
             _exitCode = 0;
+            _finished.Set();
             Post(() => _form?.ShowFinished(completion.Message));
             return;
         }
@@ -531,6 +834,7 @@ internal sealed class SetupApplication : BootstrapperApplication
     {
         _exitCode = status == 0 ? 1603 : status;
         Post(() => _form?.ShowFinished($"{message} ({_exitCode})"));
+        _finished.Set();
     }
 
     private void Post(Action action)

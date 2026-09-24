@@ -9,6 +9,14 @@
     UpgradeCode="4C8E9A21-5B70-4F3D-8A16-7E2D0C9B1F53">
     <Variable Name="REMOVE_SQL_LOGIN" Type="numeric" Value="0" bal:Overridable="yes" />
     <Variable Name="REMOVEINSTALLERLOGS" Type="numeric" Value="0" bal:Overridable="yes" />
+    <Variable Name="RECONFIGURE" Type="numeric" Value="0" bal:Overridable="yes" />
+    <Variable Name="INSTALLDIR" Type="string" Value="" bal:Overridable="yes" />
+    <Variable Name="DEPLOYMENT_MODE" Type="string" Value="" bal:Overridable="yes" />
+    <Variable Name="SQL_SERVER" Type="string" Value="" bal:Overridable="yes" />
+    <Variable Name="SQL_DATABASE" Type="string" Value="" bal:Overridable="yes" />
+    <Variable Name="SQL_PROVISIONING_AUTH" Type="string" Value="" bal:Overridable="yes" />
+    <Variable Name="SQL_PROVISIONING_USER" Type="string" Value="" bal:Overridable="yes" />
+    <Variable Name="SQL_PROVISIONING_PASSWORD_FILE" Type="string" Value="" bal:Overridable="yes" />
     <BootstrapperApplication SourceFile="$(var.WizardDir)Dentrooper360SyncService.Wizard.exe">
       <PayloadGroupRef Id="WizardPayloads" />
     </BootstrapperApplication>
