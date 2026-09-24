@@ -29,27 +29,30 @@ internal static class SetupValidation
         return true;
     }
 
-    public static bool TryValidateCoreDatabase(SetupRequest request, out string error)
+    public static bool TryValidateCoreDatabase(SetupRequest request, out string error) =>
+        TryValidateCoreDatabase(new CoreDatabaseConfiguration(request.SqlServer, request.DatabaseName, request.ProvisioningUser, request.ProvisioningPassword), out error);
+
+    public static bool TryValidateCoreDatabase(CoreDatabaseConfiguration configuration, out string error)
     {
-        if (string.IsNullOrWhiteSpace(request.SqlServer) || request.SqlServer.Contains(';'))
+        if (string.IsNullOrWhiteSpace(configuration.Server) || configuration.Server.Contains(';'))
         {
             error = "Enter the SQL Server name or instance.";
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(request.DatabaseName) || request.DatabaseName.Contains(';'))
+        if (string.IsNullOrWhiteSpace(configuration.Database) || configuration.Database.Contains(';'))
         {
             error = "Enter the Core database name.";
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(request.ProvisioningUser) || request.ProvisioningUser.Contains(';'))
+        if (string.IsNullOrWhiteSpace(configuration.Username) || configuration.Username.Contains(';'))
         {
             error = "Enter the SQL Authentication admin login.";
             return false;
         }
 
-        if (string.IsNullOrEmpty(request.ProvisioningPassword))
+        if (string.IsNullOrEmpty(configuration.Password))
         {
             error = "Enter the SQL Authentication admin password.";
             return false;

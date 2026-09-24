@@ -14,10 +14,17 @@ internal sealed class SetupWizardForm : Form
     private readonly TextBox _folder = new() { Width = 460 };
     private readonly RadioButton _onPremise = new() { Text = "On-Premise", AutoSize = true };
     private readonly RadioButton _cloud = new() { Text = "Cloud", AutoSize = true };
-    private readonly TextBox _server = new() { Width = 320 };
-    private readonly TextBox _database = new() { Width = 320 };
+    private readonly TextBox _server = new() { Width = 220 };
+    private readonly TextBox _database = new() { Width = 220 };
+    private readonly Button _browseServers = new() { Text = "Browse...", Width = 90 };
+    private readonly Button _browseDatabases = new() { Text = "Browse...", Width = 90 };
     private readonly TextBox _user = new() { Width = 320 };
     private readonly TextBox _password = new() { Width = 320, UseSystemPasswordChar = true };
+    private readonly Button _testConnection = new() { Text = "Test Connection", AutoSize = true };
+    private readonly Label _connectionStatus = new() { AutoSize = true, Text = "Connection status: Not tested" };
+    private readonly CoreDatabaseConfigurationSession _session;
+    private readonly ICoreSqlBrowser _browser;
+    private readonly Action<string>? _log;
     private readonly Label _summary = new() { AutoSize = false, Width = 460, Height = 180 };
     private readonly Label _provisionStatus = new() { AutoSize = false, Width = 460, Height = 100 };
     private const int PrerequisitesPageIndex = 1;
@@ -28,19 +35,23 @@ internal sealed class SetupWizardForm : Form
     private int _page;
     private bool _installing;
     private bool _busy;
+    private bool _browsing;
     private bool _sqlReady;
 
     public event EventHandler? InstallRequested;
 
-    public SetupWizardForm(SetupRequest request)
+    public SetupWizardForm(SetupRequest request, ICoreDatabaseConnectionTester? connectionTester = null, Action<string>? log = null, ICoreSqlBrowser? browser = null)
     {
         _request = request;
+        _log = log;
+        _browser = browser ?? new OdbcCoreSqlBrowser();
+        _session = new CoreDatabaseConfigurationSession(connectionTester ?? new OdbcCoreDatabaseConnectionTester(new SqlServerOdbcProbe()), log);
         Text = "Dentrooper 360 Synchronization Service";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(560, 420);
+        ClientSize = new Size(560, 500);
 
         _folder.Text = request.InstallFolder;
 
@@ -115,7 +126,13 @@ internal sealed class SetupWizardForm : Form
 
         if (_page == DatabasePageIndex)
         {
-            await TestAndProvisionAsync();
+            if (!_session.CanContinue(CurrentDatabaseConfiguration()))
+            {
+                _error.Text = "Test the Core database connection before continuing.";
+                return;
+            }
+
+            await ProvisionAsync();
             return;
         }
 
@@ -136,19 +153,50 @@ internal sealed class SetupWizardForm : Form
         ShowPage(_page + 1);
     }
 
-    private async Task TestAndProvisionAsync()
+    private async Task TestConnectionAsync()
+    {
+        _error.Text = "";
+        ApplyDatabaseFields();
+        var test = _session.TestAsync(CurrentDatabaseConfiguration());
+        ShowConnectionStatus();
+        RefreshNavigation();
+        await test;
+        ShowConnectionStatus();
+        RefreshNavigation();
+    }
+
+    private void OnDatabaseFieldChanged(object? sender, EventArgs e)
+    {
+        _session.OnFieldsChanged(CurrentDatabaseConfiguration());
+        ShowConnectionStatus();
+        RefreshNavigation();
+    }
+
+    private void ShowConnectionStatus()
+    {
+        _connectionStatus.Text = $"Connection status: {_session.StatusText}";
+        if (_session.Status == CoreDatabaseConnectionTestStatus.Failed && _session.FailureMessage is not null)
+        {
+            _error.Text = _session.FailureMessage;
+        }
+    }
+
+    private CoreDatabaseConfiguration CurrentDatabaseConfiguration() =>
+        new(_server.Text.Trim(), _database.Text.Trim(), _user.Text.Trim(), _password.Text);
+
+    private void ApplyDatabaseFields()
+    {
+        var configuration = CurrentDatabaseConfiguration();
+        _request.SqlServer = configuration.Server;
+        _request.DatabaseName = configuration.Database;
+        _request.ProvisioningUser = configuration.Username;
+        _request.ProvisioningPassword = configuration.Password;
+    }
+
+    private async Task ProvisionAsync()
     {
         SetBusy(true);
-        _error.Text = "Testing the Core database connection...";
         _sqlReady = false;
-        var test = await Task.Run(() => CoreSql.TestProvisioningConnection(_request));
-        if (!test.Succeeded)
-        {
-            SetBusy(false);
-            _error.Text = test.Message;
-            return;
-        }
-
         ShowPage(ProvisionPageIndex);
         _provisionStatus.Text = "Creating the least-privilege SQL login...";
         var provision = await Task.Run(() => CoreSql.Provision(_request));
@@ -182,9 +230,7 @@ internal sealed class SetupWizardForm : Form
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        _back.Enabled = !busy && _page > 0 && _page < InstallPageIndex && !_installing;
-        _next.Enabled = !busy && (_page != PrerequisitesPageIndex || PrerequisitesPassed()) && (_page != ProvisionPageIndex || _sqlReady);
-        _cancel.Enabled = !busy && !_installing;
+        RefreshNavigation();
     }
 
     private bool TryCommitPage()
@@ -210,10 +256,7 @@ internal sealed class SetupWizardForm : Form
                 _request.DeploymentMode = _onPremise.Checked ? DeploymentMode.OnPremise : DeploymentMode.Cloud;
                 return true;
             case 4:
-                _request.SqlServer = _server.Text.Trim();
-                _request.DatabaseName = _database.Text.Trim();
-                _request.ProvisioningUser = _user.Text.Trim();
-                _request.ProvisioningPassword = _password.Text;
+                ApplyDatabaseFields();
                 if (!SetupValidation.TryValidateCoreDatabase(_request, out var databaseError))
                 {
                     _error.Text = databaseError;
@@ -234,13 +277,25 @@ internal sealed class SetupWizardForm : Form
             _pages[i].Visible = i == index;
         }
 
-        _back.Enabled = index > 0 && index < InstallPageIndex && !_installing && !_busy;
-        _next.Visible = index < InstallPageIndex;
-        _next.Text = index == ReadyPageIndex ? "Install" : "Next";
-        _cancel.Text = index == _pages.Length - 1 ? "Close" : "Cancel";
+        RefreshNavigation();
+    }
+
+    private void RefreshNavigation()
+    {
+        _back.Enabled = _page > 0 && _page < InstallPageIndex && !_installing && !_busy;
+        _next.Visible = _page < InstallPageIndex;
+        _next.Text = _page == ReadyPageIndex ? "Install" : "Next";
+        _cancel.Text = _page == _pages.Length - 1 ? "Close" : "Cancel";
+        var databaseReady = _page != DatabasePageIndex || _session.CanContinue(CurrentDatabaseConfiguration());
         _next.Enabled = !_busy
-            && (index != PrerequisitesPageIndex || PrerequisitesPassed())
-            && (index != ProvisionPageIndex || _sqlReady);
+            && _session.CanTest
+            && databaseReady
+            && (_page != PrerequisitesPageIndex || PrerequisitesPassed())
+            && (_page != ProvisionPageIndex || _sqlReady);
+        var idle = _session.CanTest && !_busy && !_installing && !_browsing;
+        _testConnection.Enabled = idle;
+        _browseServers.Enabled = idle;
+        _browseDatabases.Enabled = idle;
         _cancel.Enabled = !_installing && !_busy;
     }
 
@@ -257,19 +312,22 @@ internal sealed class SetupWizardForm : Form
         var admin = IsAdministrator();
         var x64 = Environment.Is64BitOperatingSystem;
         var runtime = FindDotNet10Runtime();
+        var odbcDriver = OdbcDriver18.IsInstalled();
         var body = new Label
         {
             AutoSize = false,
             Width = 460,
-            Height = 140,
+            Height = 180,
             Text = $"""
                 Administrator: {(admin ? "Yes" : "No")}
                 64-bit Windows: {(x64 ? "Yes" : "No")}
                 .NET 10 runtime: {(runtime ?? "Not found")}
+                {OdbcDriver18.Name}: {(odbcDriver ? "Installed" : "Not installed")}
+                {(odbcDriver ? "" : OdbcConnectionTestInterpreter.DriverUnavailableMessage + " Install it, then run setup again.")}
                 """,
         };
         var page = Page("Prerequisites", "The installer checks the machine before copying files.", body);
-        page.Tag = admin && x64 && runtime is not null;
+        page.Tag = admin && x64 && runtime is not null && odbcDriver;
         return page;
     }
 
@@ -302,11 +360,22 @@ internal sealed class SetupWizardForm : Form
         var layout = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Width = 480 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        AddRow(layout, "SQL Server", _server);
-        AddRow(layout, "Database", _database);
-        AddRow(layout, "Admin login", _user);
-        AddRow(layout, "Admin password", _password);
-        return Page("Core database", "SQL Authentication is required for On-Premise and Cloud. This admin account is used only to provision the database.", layout);
+        AddRow(layout, "SQL Server", FieldWithBrowse(_server, _browseServers));
+        AddRow(layout, "Database", FieldWithBrowse(_database, _browseDatabases));
+        AddRow(layout, "Username", _user);
+        AddRow(layout, "Password", _password);
+        var stack = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
+        stack.Controls.Add(layout);
+        stack.Controls.Add(_testConnection);
+        stack.Controls.Add(_connectionStatus);
+        _testConnection.Click += (_, _) => _ = TestConnectionAsync();
+        _browseServers.Click += (_, _) => _ = BrowseServersAsync();
+        _browseDatabases.Click += (_, _) => _ = BrowseDatabasesAsync();
+        _server.TextChanged += OnDatabaseFieldChanged;
+        _database.TextChanged += OnDatabaseFieldChanged;
+        _user.TextChanged += OnDatabaseFieldChanged;
+        _password.TextChanged += OnDatabaseFieldChanged;
+        return Page("Core Database Configuration", "SQL Authentication is required for On-Premise and Cloud. This account provisions the database and is not saved as the service password.", stack);
     }
 
     private Panel ProvisionPage() => Page("SQL access", "The installer creates the service SQL login and checks its permissions.", _provisionStatus);
@@ -336,6 +405,131 @@ internal sealed class SetupWizardForm : Form
         return page;
     }
 
+    private async Task BrowseServersAsync()
+    {
+        _browsing = true;
+        _error.Text = "";
+        RefreshNavigation();
+        try
+        {
+            var result = await _browser.ListServersAsync(CancellationToken.None);
+            ShowBrowseResult(result, "SQL Server", selected => _server.Text = selected);
+        }
+        finally
+        {
+            _browsing = false;
+            RefreshNavigation();
+        }
+    }
+
+    private async Task BrowseDatabasesAsync()
+    {
+        ApplyDatabaseFields();
+        if (string.IsNullOrWhiteSpace(_request.SqlServer) || _request.SqlServer.Contains(';')
+            || string.IsNullOrWhiteSpace(_request.ProvisioningUser) || _request.ProvisioningUser.Contains(';')
+            || string.IsNullOrEmpty(_request.ProvisioningPassword))
+        {
+            _error.Text = "Enter the SQL Server, username, and password before browsing databases.";
+            return;
+        }
+
+        _browsing = true;
+        _error.Text = "";
+        RefreshNavigation();
+        try
+        {
+            var result = await _browser.ListDatabasesAsync(CurrentDatabaseConfiguration(), CancellationToken.None);
+            ShowBrowseResult(result, "Database", selected => _database.Text = selected);
+        }
+        finally
+        {
+            _browsing = false;
+            RefreshNavigation();
+        }
+    }
+
+    private void ShowBrowseResult(SqlBrowseListResult result, string title, Action<string> apply)
+    {
+        if (!string.IsNullOrWhiteSpace(result.SafeDetail))
+        {
+            _log?.Invoke(result.SafeDetail);
+        }
+
+        if (!result.Succeeded)
+        {
+            _error.Text = result.Message;
+            return;
+        }
+
+        var selected = PickName(this, title, result.Names);
+        if (selected is not null)
+        {
+            apply(selected);
+        }
+    }
+
+    private static string? PickName(IWin32Window owner, string title, IReadOnlyList<string> names)
+    {
+        using var dialog = new Form
+        {
+            Text = title,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent,
+            MinimizeBox = false,
+            MaximizeBox = false,
+            ClientSize = new Size(360, 300),
+        };
+        var list = new ListBox { Dock = DockStyle.Fill };
+        foreach (var name in names)
+        {
+            list.Items.Add(name);
+        }
+
+        if (list.Items.Count > 0)
+        {
+            list.SelectedIndex = 0;
+        }
+
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Bottom,
+            FlowDirection = FlowDirection.RightToLeft,
+            Height = 40,
+            Padding = new Padding(8),
+        };
+        var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Width = 80 };
+        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Width = 80 };
+        buttons.Controls.Add(cancel);
+        buttons.Controls.Add(ok);
+        dialog.Controls.Add(list);
+        dialog.Controls.Add(buttons);
+        dialog.AcceptButton = ok;
+        dialog.CancelButton = cancel;
+        list.DoubleClick += (_, _) =>
+        {
+            if (list.SelectedItem is not null)
+            {
+                dialog.DialogResult = DialogResult.OK;
+                dialog.Close();
+            }
+        };
+        return dialog.ShowDialog(owner) == DialogResult.OK ? list.SelectedItem as string : null;
+    }
+
+    private static Control FieldWithBrowse(TextBox field, Button browse)
+    {
+        var host = new TableLayoutPanel { ColumnCount = 2, Width = 320, Height = 28, Margin = new Padding(0) };
+        host.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        host.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
+        field.Dock = DockStyle.Fill;
+        field.Margin = new Padding(0, 2, 6, 2);
+        browse.Dock = DockStyle.Fill;
+        browse.Margin = new Padding(0, 2, 0, 2);
+        host.Controls.Add(field, 0, 0);
+        host.Controls.Add(browse, 1, 0);
+        return host;
+    }
+
     private static void AddRow(TableLayoutPanel layout, string label, Control editor)
     {
         var row = layout.RowCount;
@@ -353,6 +547,26 @@ internal sealed class SetupWizardForm : Form
         var principal = new System.Security.Principal.WindowsPrincipal(identity);
         return principal.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
     }
+
+    internal void ShowCoreDatabasePageForTests() => ShowPage(DatabasePageIndex);
+
+    internal void SetCoreDatabaseFieldsForTests(string server, string database, string username, string password)
+    {
+        _server.Text = server;
+        _database.Text = database;
+        _user.Text = username;
+        _password.Text = password;
+    }
+
+    internal bool IsTestConnectionEnabledForTests => _testConnection.Enabled;
+
+    internal bool IsNextEnabledForTests => _next.Enabled;
+
+    internal string ConnectionStatusTextForTests => _connectionStatus.Text;
+
+    internal string ErrorTextForTests => _error.Text;
+
+    internal Task TestConnectionForTests() => TestConnectionAsync();
 
     private static string? FindDotNet10Runtime()
     {

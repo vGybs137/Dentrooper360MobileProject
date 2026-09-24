@@ -25,7 +25,7 @@ internal sealed class SetupApplication : BootstrapperApplication
     {
         var request = new SetupRequest();
         ApplicationConfiguration.Initialize();
-        _form = new SetupWizardForm(request);
+        _form = new SetupWizardForm(request, log: message => engine.Log(LogLevel.Standard, message));
         _form.InstallRequested += (_, _) => BeginInstall(request);
         _form.ShowDialog();
         request.ClearProvisioningPassword();

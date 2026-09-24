@@ -53,6 +53,12 @@ internal static class CoreSql
 
     public static CoreSqlResult Provision(SetupRequest request)
     {
+        var connection = TestProvisioningConnection(request);
+        if (!connection.Succeeded)
+        {
+            return connection;
+        }
+
         var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
         if (package.State == SqlPackageState.Invalid)
         {
