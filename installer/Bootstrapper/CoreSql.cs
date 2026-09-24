@@ -52,7 +52,9 @@ internal static class CoreSql
         }
     }
 
-    public static CoreSqlResult Provision(SetupRequest request)
+    public static CoreSqlResult Provision(SetupRequest request) => Provision(request, retainExistingLogin: false);
+
+    public static CoreSqlResult Provision(SetupRequest request, bool retainExistingLogin)
     {
         var connection = TestProvisioningConnection(request);
         if (!connection.Succeeded)
@@ -66,18 +68,21 @@ internal static class CoreSql
             return CoreSqlResult.Fail(package.Error);
         }
 
-        if (IsGeneratedSyncLogin(request.RuntimeSqlLogin))
+        var previousLogin = request.RuntimeSqlLogin;
+        if (!retainExistingLogin && IsGeneratedSyncLogin(previousLogin))
         {
-            if (!TryDropRuntimeLogin(request, request.RuntimeSqlLogin))
+            if (!TryDropRuntimeLogin(request, previousLogin))
             {
                 return CoreSqlResult.Fail("The previous generated SQL login for this setup could not be removed.");
             }
 
             request.ClearRuntimeSqlLogin();
+            previousLogin = "";
         }
 
         var identity = CreateSyncIdentity();
         var createdLogin = false;
+        var backup = retainExistingLogin ? RuntimeConfigStore.Capture() : (RuntimeConfigBackup?)null;
         try
         {
             CreateRuntimeLogin(request, identity.Login, identity.Password);
@@ -97,28 +102,53 @@ internal static class CoreSql
 
             ProveRuntimeConnection(request, identity.Login, identity.Password);
             request.RuntimeSqlLogin = identity.Login;
+            request.LoginCreatedThisRun = true;
+            request.PreviousRuntimeSqlLogin = retainExistingLogin && IsGeneratedSyncLogin(previousLogin) && previousLogin != identity.Login
+                ? previousLogin
+                : "";
             request.SynchronizationProceduresApplied = package.State == SqlPackageState.Ready;
             RuntimeConfigStore.Save(request, identity.Password, package.SchemaVersion);
             return CoreSqlResult.Ok();
         }
         catch (SqlException ex)
         {
-            return FailProvision(request, identity.Login, identity.Password, createdLogin, $"SQL provisioning failed ({ex.Number}). {SafeSqlMessage(ex, identity)}");
+            var result = FailProvision(request, identity.Login, identity.Password, createdLogin, $"SQL provisioning failed ({ex.Number}). {SafeSqlMessage(ex, identity)}", retainExistingLogin ? previousLogin : null);
+            if (backup is not null)
+            {
+                RuntimeConfigStore.Restore(backup.Value);
+            }
+
+            return result;
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            return FailProvision(request, identity.Login, identity.Password, createdLogin, ex.Message);
+            var result = FailProvision(request, identity.Login, identity.Password, createdLogin, ex.Message, retainExistingLogin ? previousLogin : null);
+            if (backup is not null)
+            {
+                RuntimeConfigStore.Restore(backup.Value);
+            }
+
+            return result;
         }
     }
 
-    private static CoreSqlResult FailProvision(SetupRequest request, string runtimeLogin, string runtimePassword, bool createdLogin, string message)
+    private static CoreSqlResult FailProvision(SetupRequest request, string runtimeLogin, string runtimePassword, bool createdLogin, string message, string? restoreLogin = null)
     {
         if (createdLogin && !TryDropRuntimeLogin(request, runtimeLogin))
         {
             message += " The generated SQL login could not be removed.";
         }
 
-        request.ClearRuntimeSqlLogin();
+        request.LoginCreatedThisRun = false;
+        if (restoreLogin is null)
+        {
+            request.ClearRuntimeSqlLogin();
+        }
+        else
+        {
+            request.RuntimeSqlLogin = restoreLogin;
+        }
+
         if (message.Contains(runtimePassword, StringComparison.Ordinal) || message.Contains(runtimeLogin, StringComparison.Ordinal))
         {
             message = "SQL provisioning failed. The error text was omitted because it may contain a secret.";
@@ -397,14 +427,15 @@ internal static class CoreSql
 
     public static SqlRollbackResult RollbackGeneratedLogin(SetupRequest request)
     {
+        if (!request.LoginCreatedThisRun)
+        {
+            return new SqlRollbackResult(true, true);
+        }
+
         var loginRemoved = true;
         if (IsGeneratedSyncLogin(request.RuntimeSqlLogin))
         {
             loginRemoved = TryDropRuntimeLogin(request, request.RuntimeSqlLogin);
-            if (loginRemoved)
-            {
-                request.ClearRuntimeSqlLogin();
-            }
         }
 
         if (!loginRemoved)
@@ -412,7 +443,11 @@ internal static class CoreSql
             return new SqlRollbackResult(false, false);
         }
 
-        if (!request.RuntimeConfigWritten)
+        request.LoginCreatedThisRun = false;
+        var keepStoredConfig = IsGeneratedSyncLogin(request.PreviousRuntimeSqlLogin);
+        request.RuntimeSqlLogin = request.PreviousRuntimeSqlLogin;
+        request.PreviousRuntimeSqlLogin = "";
+        if (keepStoredConfig || !request.RuntimeConfigWritten)
         {
             return new SqlRollbackResult(true, true);
         }
@@ -424,6 +459,60 @@ internal static class CoreSql
         }
 
         return new SqlRollbackResult(true, deleted);
+    }
+
+    public static bool DropPreviousGeneratedLogin(SetupRequest request)
+    {
+        if (!IsGeneratedSyncLogin(request.PreviousRuntimeSqlLogin))
+        {
+            return true;
+        }
+
+        var dropped = TryDropRuntimeLogin(request, request.PreviousRuntimeSqlLogin);
+        if (dropped)
+        {
+            request.PreviousRuntimeSqlLogin = "";
+        }
+
+        return dropped;
+    }
+
+    public static bool DropStoredGeneratedLogin(SetupRequest request)
+    {
+        if (!IsGeneratedSyncLogin(request.RuntimeSqlLogin))
+        {
+            return false;
+        }
+
+        return TryDropRuntimeLogin(request, request.RuntimeSqlLogin);
+    }
+
+    public static CoreSqlResult ProveStoredRuntimeConnection(SetupRequest request)
+    {
+        if (!IsGeneratedSyncLogin(request.RuntimeSqlLogin))
+        {
+            return CoreSqlResult.Fail("The stored runtime SQL login could not be verified. Reconfigure the Core database.");
+        }
+
+        try
+        {
+            var runtimePassword = RuntimeConfigStore.ReadRuntimePassword();
+            using var connection = new SqlConnection(RuntimeConnectionString(request, request.RuntimeSqlLogin, runtimePassword));
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT DB_NAME()";
+            var name = command.ExecuteScalar() as string;
+            if (!string.Equals(name, request.DatabaseName, StringComparison.OrdinalIgnoreCase))
+            {
+                return CoreSqlResult.Fail("The stored runtime SQL login could not open the configured database. Reconfigure the Core database.");
+            }
+
+            return CoreSqlResult.Ok();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or SqlException)
+        {
+            return CoreSqlResult.Fail("The stored runtime SQL login could not connect. Reconfigure the Core database. The existing runtime secret was left in place.");
+        }
     }
 
     private static void ProveRuntimeConnection(SetupRequest request, string runtimeLogin, string runtimePassword)
@@ -538,6 +627,8 @@ internal static class CoreSql
 internal readonly record struct SyncSqlIdentity(string Login, string Password);
 
 internal readonly record struct SqlRollbackResult(bool LoginRemoved, bool LocalSecretRemoved);
+
+internal readonly record struct RuntimeConfigBackup(byte[]? Config, byte[]? Secret);
 
 internal enum SqlPackageState
 {
@@ -676,6 +767,64 @@ internal static class RuntimeConfigStore
         {
             return false;
         }
+    }
+
+    public static RuntimeConfigBackup Capture()
+    {
+        return new RuntimeConfigBackup(ReadIfExists(ConfigPath()), ReadIfExists(SecretPath()));
+    }
+
+    public static void Restore(RuntimeConfigBackup backup)
+    {
+        Directory.CreateDirectory(CoreSql.ConfigDirectory);
+        WriteOrDelete(ConfigPath(), backup.Config);
+        WriteOrDelete(SecretPath(), backup.Secret);
+        EnsureServiceAccess();
+    }
+
+    public static bool DeleteInstallerLogs()
+    {
+        try
+        {
+            if (!Directory.Exists(CoreSql.LogDirectory))
+            {
+                return true;
+            }
+
+            foreach (var file in Directory.GetFiles(CoreSql.LogDirectory))
+            {
+                try
+                {
+                    File.Delete(file);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                }
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static string ConfigPath() => Path.Combine(CoreSql.ConfigDirectory, "service-config.json");
+
+    private static string SecretPath() => Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin");
+
+    private static byte[]? ReadIfExists(string path) => File.Exists(path) ? File.ReadAllBytes(path) : null;
+
+    private static void WriteOrDelete(string path, byte[]? content)
+    {
+        if (content is null)
+        {
+            DeleteIfExists(path);
+            return;
+        }
+
+        File.WriteAllBytes(path, content);
     }
 
     private static void ProtectIfExists(string path, bool isDirectory)

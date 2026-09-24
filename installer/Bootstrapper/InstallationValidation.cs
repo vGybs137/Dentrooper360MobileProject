@@ -223,9 +223,11 @@ internal static class FreshInstallCompletionPolicy
 
 internal static class InstallationValidator
 {
-    public static InstallationValidationResult Validate(SetupRequest request, IInstallationInspection? inspection = null)
+    public static InstallationValidationResult Validate(SetupRequest request, IInstallationInspection? inspection = null, bool verifyRuntimeSql = true)
     {
-        var facts = (inspection ?? new WindowsInstallationInspection()).Inspect(request);
+        var facts = inspection is null
+            ? new WindowsInstallationInspection(verifyRuntimeSql).Inspect(request)
+            : inspection.Inspect(request);
         return InstallationRules.Evaluate(facts);
     }
 }

@@ -27,6 +27,10 @@ internal sealed class SetupRequest
 
     public bool RuntimeConfigWritten { get; set; }
 
+    public bool LoginCreatedThisRun { get; set; }
+
+    public string PreviousRuntimeSqlLogin { get; set; } = "";
+
     private string _provisioningPassword = "";
 
     public string ProvisioningPassword

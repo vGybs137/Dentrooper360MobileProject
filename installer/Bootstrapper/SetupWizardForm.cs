@@ -37,8 +37,22 @@ internal sealed class SetupWizardForm : Form
     private bool _busy;
     private bool _browsing;
     private bool _sqlReady;
+    private bool _detectionComplete = true;
+    private bool _retainExistingLogin;
+    private bool _overlay;
+    private string _readyVerb = "Install";
+    private readonly Panel _overlayHost = new() { Dock = DockStyle.Fill, Visible = false };
 
     public event EventHandler? InstallRequested;
+    public event EventHandler? RepairRequested;
+    public event EventHandler? UpgradeRequested;
+    public event EventHandler? UninstallRequested;
+
+    public RuntimeConfigBackup? ConfigBackup { get; private set; }
+
+    public bool RemoveSqlLogin { get; private set; }
+
+    public bool RemoveInstallerLogs { get; private set; }
 
     public SetupWizardForm(SetupRequest request, ICoreDatabaseConnectionTester? connectionTester = null, Action<string>? log = null, ICoreSqlBrowser? browser = null)
     {
@@ -75,6 +89,9 @@ internal sealed class SetupWizardForm : Form
             page.Visible = false;
             content.Controls.Add(page);
         }
+
+        _overlayHost.Visible = false;
+        content.Controls.Add(_overlayHost);
 
         var buttons = new FlowLayoutPanel
         {
@@ -203,7 +220,12 @@ internal sealed class SetupWizardForm : Form
         _sqlReady = false;
         ShowPage(ProvisionPageIndex);
         _provisionStatus.Text = "Creating the least-privilege SQL login...";
-        var provision = await Task.Run(() => CoreSql.Provision(_request));
+        if (_retainExistingLogin)
+        {
+            ConfigBackup = RuntimeConfigStore.Capture();
+        }
+
+        var provision = await Task.Run(() => CoreSql.Provision(_request, _retainExistingLogin));
         SetBusy(false);
         if (!provision.Succeeded)
         {
@@ -275,6 +297,8 @@ internal sealed class SetupWizardForm : Form
     private void ShowPage(int index)
     {
         _page = index;
+        _overlay = false;
+        _overlayHost.Visible = false;
         for (var i = 0; i < _pages.Length; i++)
         {
             _pages[i].Visible = i == index;
@@ -285,12 +309,13 @@ internal sealed class SetupWizardForm : Form
 
     private void RefreshNavigation()
     {
-        _back.Enabled = _page > 0 && _page < InstallPageIndex && !_installing && !_busy;
-        _next.Visible = _page < InstallPageIndex;
-        _next.Text = _page == ReadyPageIndex ? "Install" : "Next";
+        _back.Enabled = !_overlay && _page > 0 && _page < InstallPageIndex && !_installing && !_busy;
+        _next.Visible = !_overlay && _page < InstallPageIndex;
+        _next.Text = _page == ReadyPageIndex ? _readyVerb : "Next";
         _cancel.Text = _page == _pages.Length - 1 ? "Close" : "Cancel";
         var databaseReady = _page != DatabasePageIndex || _session.CanContinue(CurrentDatabaseConfiguration());
-        _next.Enabled = !_busy
+        _next.Enabled = _detectionComplete
+            && !_busy
             && _session.CanTest
             && databaseReady
             && (_page != PrerequisitesPageIndex || PrerequisitesPassed())
@@ -320,16 +345,17 @@ internal sealed class SetupWizardForm : Form
         {
             AutoSize = false,
             Width = 460,
-            Height = 180,
+            Height = 220,
             Text = $"""
                 Administrator: {(admin ? "Yes" : "No")}
                 64-bit Windows: {(x64 ? "Yes" : "No")}
                 .NET 10 runtime: {(runtime ?? "Not found")}
                 {OdbcDriver18.Name}: {(odbcDriver ? "Installed" : "Not installed")}
+                {(runtime is null ? "The .NET 10 runtime is not installed. Run Dentrooper360SyncServiceSetup.exe again so setup can install the .NET 10 desktop runtime." : "")}
                 {(odbcDriver ? "" : OdbcConnectionTestInterpreter.DriverUnavailableMessage + " Install it, then run setup again.")}
                 """,
         };
-        var page = Page("Prerequisites", "The installer checks the machine before copying files.", body);
+        var page = Page("Prerequisites", "Setup installs the .NET 10 desktop runtime when it is missing, then checks the machine before copying files.", body);
         page.Tag = admin && x64 && runtime is not null && odbcDriver;
         return page;
     }
@@ -550,6 +576,205 @@ internal sealed class SetupWizardForm : Form
         var principal = new System.Security.Principal.WindowsPrincipal(identity);
         return principal.IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
     }
+
+    internal void ShowProgress(string message)
+    {
+        _installing = true;
+        SetProgressStatus(message);
+        ShowPage(InstallPageIndex);
+    }
+
+    internal WizardApply ApplyKind => _readyVerb switch
+    {
+        "Upgrade" => WizardApply.Upgrade,
+        "Apply" => WizardApply.Reconfigure,
+        _ => WizardApply.Fresh,
+    };
+
+    internal void HoldForDetection()
+    {
+        _detectionComplete = false;
+        RefreshNavigation();
+    }
+
+    internal void DetectionComplete()
+    {
+        _detectionComplete = true;
+        RefreshNavigation();
+    }
+
+    internal void ShowMaintenance(string summary, bool removeSqlLogin = false, bool removeInstallerLogs = false)
+    {
+        RemoveSqlLogin = removeSqlLogin;
+        RemoveInstallerLogs = removeInstallerLogs;
+        _readyVerb = "Install";
+        ShowOverlay(MaintenanceChoices(summary));
+    }
+
+    internal void ShowUpgrade(StoredServiceConfig config, string summary, bool needsProvisioning)
+    {
+        _readyVerb = "Upgrade";
+        var layout = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Dock = DockStyle.Fill };
+        layout.Controls.Add(Note(summary));
+        var action = new Button
+        {
+            Text = needsProvisioning ? "Continue" : "Upgrade",
+            AutoSize = true,
+            Margin = new Padding(0, 16, 0, 0),
+        };
+        action.Click += (_, _) =>
+        {
+            if (needsProvisioning)
+            {
+                StartUpgradeProvisioning(config);
+                return;
+            }
+
+            config.ApplyTo(_request);
+            _installing = true;
+            ShowPage(InstallPageIndex);
+            UpgradeRequested?.Invoke(this, EventArgs.Empty);
+        };
+        layout.Controls.Add(action);
+        ShowOverlay(layout);
+    }
+
+    internal void ShowUninstall(StoredServiceConfig config, bool removeSqlLogin, bool removeLogs)
+    {
+        RemoveSqlLogin = removeSqlLogin;
+        RemoveInstallerLogs = removeLogs;
+        var removeLogin = new CheckBox { Text = "Remove the generated SQL login", AutoSize = true, Checked = removeSqlLogin };
+        var removeLogFiles = new CheckBox { Text = "Remove installer logs", AutoSize = true, Checked = removeLogs };
+        var credentials = new Panel { AutoSize = true, Visible = removeSqlLogin };
+        var user = new TextBox { Width = 280 };
+        var password = new TextBox { Width = 280, UseSystemPasswordChar = true };
+        var fields = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false };
+        fields.Controls.Add(new Label { Text = $"SQL Server: {config.Server}", AutoSize = true });
+        fields.Controls.Add(new Label { Text = $"Database: {config.Database}", AutoSize = true, Margin = new Padding(0, 8, 0, 0) });
+        fields.Controls.Add(new Label { Text = "Provisioning username", AutoSize = true, Margin = new Padding(0, 12, 0, 0) });
+        fields.Controls.Add(user);
+        fields.Controls.Add(new Label { Text = "Provisioning password", AutoSize = true, Margin = new Padding(0, 8, 0, 0) });
+        fields.Controls.Add(password);
+        credentials.Controls.Add(fields);
+        removeLogin.CheckedChanged += (_, _) =>
+        {
+            credentials.Visible = removeLogin.Checked;
+            RemoveSqlLogin = removeLogin.Checked;
+        };
+        removeLogFiles.CheckedChanged += (_, _) => RemoveInstallerLogs = removeLogFiles.Checked;
+        var uninstall = new Button { Text = "Uninstall", AutoSize = true, Margin = new Padding(0, 16, 0, 0) };
+        uninstall.Click += (_, _) =>
+        {
+            _error.Text = "";
+            if (removeLogin.Checked && (string.IsNullOrWhiteSpace(user.Text) || password.Text.Length == 0))
+            {
+                _error.Text = "Enter the SQL account that can remove the generated login. The database will not be dropped.";
+                return;
+            }
+
+            config.ApplyTo(_request);
+            _request.ProvisioningUser = user.Text.Trim();
+            _request.ProvisioningPassword = password.Text;
+            password.Clear();
+            _installing = true;
+            ShowPage(InstallPageIndex);
+            UninstallRequested?.Invoke(this, EventArgs.Empty);
+        };
+        var layout = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Dock = DockStyle.Fill };
+        layout.Controls.Add(Note("Uninstall removes the Windows service and local runtime secret. The Core database and its data stay in place unless you also remove the generated SQL login."));
+        layout.Controls.Add(removeLogin);
+        layout.Controls.Add(removeLogFiles);
+        layout.Controls.Add(credentials);
+        layout.Controls.Add(uninstall);
+        ShowOverlay(layout);
+    }
+
+    internal void StartReconfigure(StoredServiceConfig config)
+    {
+        config.ApplyTo(_request);
+        _retainExistingLogin = true;
+        _readyVerb = "Apply";
+        if (config.DeploymentMode == DeploymentMode.Cloud)
+        {
+            _cloud.Checked = true;
+        }
+        else
+        {
+            _onPremise.Checked = true;
+        }
+
+        _server.Text = config.Server;
+        _database.Text = config.Database;
+        _connectionStatus.Text = "Connection status: Not tested";
+        ShowPage(3);
+    }
+
+    internal void StartUpgradeProvisioning(StoredServiceConfig config)
+    {
+        config.ApplyTo(_request);
+        _retainExistingLogin = true;
+        _readyVerb = "Upgrade";
+        _server.Text = config.Server;
+        _database.Text = config.Database;
+        _connectionStatus.Text = $"Current runtime SQL login: {config.RuntimeSqlLogin}. Enter the provisioning account.";
+        ShowPage(DatabasePageIndex);
+    }
+
+    private void ShowOverlay(Control body)
+    {
+        _overlay = true;
+        foreach (var page in _pages)
+        {
+            page.Visible = false;
+        }
+
+        _overlayHost.Controls.Clear();
+        body.Dock = DockStyle.Fill;
+        _overlayHost.Controls.Add(body);
+        _overlayHost.Visible = true;
+        _overlayHost.BringToFront();
+        RefreshNavigation();
+    }
+
+    private Control MaintenanceChoices(string summary)
+    {
+        var repair = new Button { Text = "Repair", Width = 160 };
+        var reconfigure = new Button { Text = "Reconfigure", Width = 160, Margin = new Padding(0, 8, 0, 0) };
+        var uninstall = new Button { Text = "Uninstall", Width = 160, Margin = new Padding(0, 8, 0, 0) };
+        repair.Click += (_, _) =>
+        {
+            _installing = true;
+            ShowPage(InstallPageIndex);
+            RepairRequested?.Invoke(this, EventArgs.Empty);
+        };
+        reconfigure.Click += (_, _) => BeginReconfigure();
+        uninstall.Click += (_, _) => ShowUninstall(StoredServiceConfig.Read(), RemoveSqlLogin, RemoveInstallerLogs);
+        var layout = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Dock = DockStyle.Fill };
+        layout.Controls.Add(Note(summary));
+        layout.Controls.Add(repair);
+        layout.Controls.Add(reconfigure);
+        layout.Controls.Add(uninstall);
+        return layout;
+    }
+
+    private void BeginReconfigure()
+    {
+        var config = StoredServiceConfig.Read();
+        if (!config.IsValid)
+        {
+            _error.Text = "The stored service configuration is missing or corrupt.";
+            return;
+        }
+
+        StartReconfigure(config);
+    }
+
+    private static Label Note(string text) => new()
+    {
+        AutoSize = true,
+        MaximumSize = new Size(460, 0),
+        Text = text,
+    };
 
     internal void ShowCoreDatabasePageForTests() => ShowPage(DatabasePageIndex);
 

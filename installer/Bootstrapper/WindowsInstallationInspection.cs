@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace Dentrooper360SyncService.Wizard;
 
-internal sealed class WindowsInstallationInspection : IInstallationInspection
+internal sealed class WindowsInstallationInspection(bool verifyRuntimeSql = true) : IInstallationInspection
 {
     public static readonly TimeSpan ServiceRunningTimeout = TimeSpan.FromSeconds(30);
 
@@ -15,7 +15,7 @@ internal sealed class WindowsInstallationInspection : IInstallationInspection
         var registration = ServiceRegistration.Read();
         var running = registration is not null && ServiceRegistration.WaitForRunning(ServiceRunningTimeout);
         var processImage = running ? ServiceRegistration.QueryProcessImagePath() : null;
-        var runtimeSql = CoreSql.RevalidateInstalledRuntime(request);
+        var runtimeSql = verifyRuntimeSql ? CoreSql.RevalidateInstalledRuntime(request) : CoreSqlResult.Ok();
         return new InstallationFacts
         {
             ExecutableExists = File.Exists(Path.Combine(installFolder, "Dentrooper360SyncService.exe")),
@@ -93,6 +93,12 @@ internal static class ServiceRegistration
         var automatic = key.GetValue("Start") is int start && start == 2;
         var delayed = key.GetValue("DelayedAutoStart") is int delayedAutoStart && delayedAutoStart == 1;
         return new ServiceRegistrationSnapshot(imagePath, account, automatic, delayed);
+    }
+
+    public static string? InstalledFolder()
+    {
+        var executable = Read() is { } registration ? ServiceImagePath.ExtractExecutable(registration.ImagePath) : null;
+        return string.IsNullOrWhiteSpace(executable) ? null : Path.GetDirectoryName(executable);
     }
 
     public static bool WaitForRunning(TimeSpan timeout)
