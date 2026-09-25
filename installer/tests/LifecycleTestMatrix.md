@@ -1,0 +1,54 @@
+# Installer lifecycle test matrix
+
+Automated tests live in `installer/Bootstrapper.Tests`.
+
+- Unit tests decide install, upgrade, repair, reconfigure, uninstall, and silent behavior without Windows setup or SQL Server.
+- Integration tests call the installer classes against this computer: DPAPI, file ACLs, and a SQL connection attempt. They do not install the Windows service.
+- Manual tests need an elevated clean virtual machine, a SQL Server certificate trusted by that machine, and the real procedure package in `installer/sql` (`version.txt`, `procedures.txt`, and the procedure scripts).
+
+Run the automated groups with:
+
+```text
+dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter Category=Unit
+dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter Category=Integration
+dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release
+```
+
+Tests written before this matrix have no category. `Category!=Integration` runs those tests together with the unit lifecycle tests.
+
+The product runtime login remains `sync_{guid}` with that GUID as its password. Do not print that login name in logs. The provisioning password is a different credential and must not be stored.
+
+## Prerequisites for every manual scenario
+
+- Windows x64, elevated `Dentrooper360SyncServiceSetup.exe`.
+- ODBC Driver 18 for SQL Server installed.
+- SQL Server reachable with encryption and a certificate this computer trusts. The installer does not set `TrustServerCertificate`.
+- A disposable database. The installer does not create or drop databases.
+- A SQL login that can access `master`, create and drop logins, create a database user, create or alter the packaged procedures, and grant `EXECUTE`.
+- `installer/sql` contains the real procedure package. A missing package is a failed install.
+- No previous `Dentrooper360SyncService` registration, and no existing `C:\ProgramData\Dentrooper360\SyncService` config, unless the scenario says otherwise.
+
+## Manual scenarios
+
+| Scenario | Steps | Expected result |
+| --- | --- | --- |
+| Fresh install, On-Premise and Cloud | Run the bundle elevated. Use the same SQL server, database, and SQL Authentication provisioning account for each mode. | Exit 0. Service `Dentrooper360SyncService` is Automatic, delayed auto-start, account `NT SERVICE\Dentrooper360SyncService`. One `sync_{guid}` login and mapped user exist. Each packaged procedure exists and that user has `EXECUTE` only. `service-config.json` has no provisioning password. `runtime-sql-secret.bin` is DPAPI LocalMachine and readable by Administrators, SYSTEM, and the service SID. |
+| Service startup | Start the service after a successful fresh install. | The service reaches Running. The installer log has no DPAPI, ACL, or configuration error. The service process image is under the install folder. |
+| Upgrade, same procedure package version | Install the older build, then the newer build. Do not supply a provisioning password. | Server, database, and the same runtime login remain. The service returns to Running. No second `sync_{guid}` login is created. |
+| Upgrade, higher package version | Increase `version.txt` and supply the provisioning password file. | A new `sync_{guid}` login is created and granted. The previous generated login is removed only after the new login is verified. The database is not dropped. |
+| Upgrade, missing package | Upgrade when `installer/sql` is missing or invalid. | Setup exits non-zero and names the package error. The previous secret and login stay. |
+| Repair, secret present | Delete the installed exe, then run repair. Do not supply SQL credentials. | The exe is restored. The runtime secret is unchanged. No new SQL login is created. The service runs. |
+| Repair, secret missing | Delete `runtime-sql-secret.bin`, then repair. | Files may be restored. Setup exits non-zero and says reconfigure is required. It does not write an empty secret. |
+| Reconfigure success | From maintenance, change the database and supply provisioning credentials. | The new login works. The previous generated login is removed after success. The new secret replaces the old one only after validation. |
+| Reconfigure failure | Start reconfigure with a provisioning account that can connect but cannot create a procedure, or cancel after the new login is created. | The new login created by that attempt is dropped. The previous secret is restored. The installed service remains. |
+| Invalid SQL credentials | Fresh install with a wrong provisioning password. | The connection test fails with a credential error. No `sync_{guid}` login, no service, and no ProgramData secret. |
+| Insufficient provisioning rights | Use a SQL login that can open the database but cannot create logins or grant `EXECUTE`. | Setup says the login can connect but cannot provision. No runtime login is left behind. |
+| Missing or invalid procedure package | Remove `version.txt`, `procedures.txt`, or the `.sql` scripts. | Setup fails before creating a login. |
+| Procedure script failure | Use a package whose script does not create every listed procedure. | Setup fails. A login created during that attempt is dropped. ProgramData does not keep the new secret. |
+| Service installation failure | Use an install folder that cannot be written, or stop the MSI after provisioning and before the service starts. | Setup exits non-zero. A login created by that run is dropped when the provisioning password is still in memory. An existing install's secret is not deleted. |
+| Configuration write failure | Make `C:\ProgramData\Dentrooper360\SyncService` impossible to replace after a login is created. | Setup fails. The login created by that run is dropped. |
+| Uninstall, keep the SQL login | Uninstall without `REMOVE_SQL_LOGIN`. | Service, program files, `service-config.json`, and `runtime-sql-secret.bin` are removed. The database and the `sync_{guid}` login remain. Installer logs remain unless `REMOVEINSTALLERLOGS=1`. |
+| Uninstall, remove the SQL login | Uninstall with `REMOVE_SQL_LOGIN=1`, the provisioning user, and the password file. | Only that `sync_{guid}` login and its database user are dropped. The database remains. A missing or wrong password does not drop the login or the database. |
+| Silent fresh install | `Dentrooper360SyncServiceSetup.exe /install /quiet /norestart` with `DEPLOYMENT_MODE`, `SQL_SERVER`, `SQL_DATABASE`, `SQL_PROVISIONING_USER`, and `SQL_PROVISIONING_PASSWORD_FILE`. Repeat for Cloud. | Same SQL result as the wizard. The password file is absolute, not readable by Everyone, Users, or Authenticated Users, and is deleted after it is read. The log contains the server and database and does not contain the password or `PWD=`. |
+| Silent password on the command line | Pass a provisioning password as a command-line property. | Setup fails. The password is not accepted as `SQL_PROVISIONING_PASSWORD`. |
+| Security boundary | As the runtime login, attempt `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on a user table, and query server and database role membership. Repeat `EXECUTE` on a packaged procedure and on a procedure that was not granted. | Table changes and role membership fail. `EXECUTE` succeeds only for packaged procedures. An unelevated unrelated user cannot read `runtime-sql-secret.bin`. The service identity can. |
