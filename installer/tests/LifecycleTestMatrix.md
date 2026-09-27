@@ -22,7 +22,7 @@ The product runtime login remains `sync_{guid}` with that GUID as its password. 
 
 - Windows x64, elevated `Dentrooper360SyncServiceSetup.exe`.
 - ODBC Driver 18 for SQL Server installed.
-- SQL Server reachable with encryption and a certificate this computer trusts. The installer does not set `TrustServerCertificate`.
+- SQL Server reachable with encryption. Connections set `TrustServerCertificate`.
 - A disposable database. The installer does not create or drop databases.
 - A SQL login that can access `master`, create and drop logins, create a database user, create or alter the packaged procedures, and grant `EXECUTE`.
 - `installer/sql` contains the real procedure package. A missing package is a failed install.

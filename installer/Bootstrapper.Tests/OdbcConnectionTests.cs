@@ -132,9 +132,9 @@ public class OdbcConnectionTests
 
         Assert.Contains("ODBC Driver 18 for SQL Server", connectionString, StringComparison.Ordinal);
         Assert.Contains("Encrypt=Mandatory", connectionString, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("TrustServerCertificate=no", connectionString, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("TrustServerCertificate=yes", connectionString, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Encrypt=Optional", connectionString, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("TrustServerCertificate=yes", connectionString, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("TrustServerCertificate=no", connectionString, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Trusted_Connection", connectionString, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Integrated Security", connectionString, StringComparison.OrdinalIgnoreCase);
     }

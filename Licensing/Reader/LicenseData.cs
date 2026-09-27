@@ -1,0 +1,9 @@
+namespace Dentrooper360SyncService.Licensing.Reader;
+
+public sealed record LicenseData(
+    object Column1,
+    object Column2,
+    object? Column3,
+    object? Column4,
+    object? Column5,
+    object? Column6);

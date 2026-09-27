@@ -15,13 +15,13 @@ internal static class SqlTransportSecurity
     public static void Apply(SqlConnectionStringBuilder builder)
     {
         builder.Encrypt = SqlConnectionEncryptOption.Mandatory;
-        builder.TrustServerCertificate = false;
+        builder.TrustServerCertificate = true;
     }
 
     public static void Apply(OdbcConnectionStringBuilder builder)
     {
         builder["Encrypt"] = "Mandatory";
-        builder["TrustServerCertificate"] = "no";
+        builder["TrustServerCertificate"] = "yes";
     }
 
     public static bool IsUntrustedCertificate(string? message)
@@ -133,7 +133,7 @@ internal static class RuntimePrivilegePolicy
 
         if (grant.ClassName.Equals("OBJECT_OR_COLUMN", StringComparison.OrdinalIgnoreCase)
             && grant.PermissionName.Equals("EXECUTE", StringComparison.OrdinalIgnoreCase)
-            && grant.ObjectType.Equals("P", StringComparison.OrdinalIgnoreCase)
+            && grant.ObjectType.Trim().Equals("P", StringComparison.OrdinalIgnoreCase)
             && procedures.Any(procedure => Matches(procedure, grant)))
         {
             return null;

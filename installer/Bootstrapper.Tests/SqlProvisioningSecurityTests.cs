@@ -93,7 +93,7 @@ public class SqlProvisioningSecurityTests
     public void Runtime_login_may_only_execute_the_packaged_procedures()
     {
         var procedures = new[] { "dbo.SyncClinic" };
-        var execute = new DatabaseGrant("OBJECT_OR_COLUMN", "EXECUTE", "dbo", "SyncClinic", "P");
+        var execute = new DatabaseGrant("OBJECT_OR_COLUMN", "EXECUTE", "dbo", "SyncClinic", "P ");
         var otherProcedure = new DatabaseGrant("OBJECT_OR_COLUMN", "EXECUTE", "dbo", "Other", "P");
         var select = new DatabaseGrant("OBJECT_OR_COLUMN", "SELECT", "dbo", "Patient", "U");
         var connect = new DatabaseGrant("DATABASE", "CONNECT", "", "", "");
@@ -115,13 +115,13 @@ public class SqlProvisioningSecurityTests
         SqlTransportSecurity.Apply(odbc);
 
         Assert.Equal(SqlConnectionEncryptOption.Mandatory, sql.Encrypt);
-        Assert.False(sql.TrustServerCertificate);
+        Assert.True(sql.TrustServerCertificate);
         Assert.DoesNotContain("Optional", sql.ConnectionString, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Trust Server Certificate=False", sql.ConnectionString, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Trust Server Certificate=True", sql.ConnectionString, StringComparison.OrdinalIgnoreCase);
         Assert.True(
             sql.ConnectionString.Contains("Encrypt=True", StringComparison.OrdinalIgnoreCase)
             || sql.ConnectionString.Contains("Encrypt=Mandatory", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains("TrustServerCertificate=no", odbc.ConnectionString, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("TrustServerCertificate=yes", odbc.ConnectionString, StringComparison.OrdinalIgnoreCase);
         Assert.True(SqlTransportSecurity.IsUntrustedCertificate("The certificate chain was issued by an authority that is not trusted."));
     }
 
