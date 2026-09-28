@@ -13,56 +13,67 @@ public sealed class Worker(
     {
         logger.LogInformation("Dentrooper360SyncService started in {DeploymentMode} mode.", deployment.Mode);
 
+        if (deployment.Mode == ServiceDeploymentMode.Cloud)
+        {
+            logger.LogInformation("A cloud user's license is validated once when that user becomes active.");
+            await WaitUntilStopped(stoppingToken);
+            return;
+        }
+
+        await RunOnPremiseAsync(stoppingToken);
+    }
+
+    private async Task RunOnPremiseAsync(CancellationToken stoppingToken)
+    {
+        LicenseValidationResult result;
+        try
+        {
+            result = await licenseValidator.ValidateAsync(stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "License validation failed. Stopping the on-premise service.");
+            lifetime.StopApplication();
+            return;
+        }
+
+        if (result.Status == LicenseValidationStatus.Invalid)
+        {
+            logger.LogError("License is not valid. Stopping the on-premise service.");
+            lifetime.StopApplication();
+            return;
+        }
+
+        if (result.Status == LicenseValidationStatus.Unavailable)
+        {
+            logger.LogWarning("License validation is unavailable. Synchronization will not start, and the license will not be checked again until the service restarts.");
+            await WaitUntilStopped(stoppingToken);
+            return;
+        }
+
+        logger.LogInformation("License validated for customer {CustomerKey}.", result.CustomerKey);
+
         while (!stoppingToken.IsCancellationRequested)
         {
-            try
-            {
-                var result = await licenseValidator.ValidateAsync(stoppingToken);
-                if (result.Status == LicenseValidationStatus.Valid)
-                {
-                    logger.LogInformation("License validated for customer {CustomerKey}.", result.CustomerKey);
-                    // Sync cycle placeholder — core clinic sync logic will run here.
-                }
-                else if (result.Status == LicenseValidationStatus.Unavailable)
-                {
-                    logger.LogWarning("License validation is unavailable. Synchronization skipped until the next cycle.");
-                }
-                else if (StopForInvalidLicense(result.CustomerKey))
-                {
-                    return;
-                }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(exception, "License validation failed.");
-                if (StopForInvalidLicense(null))
-                {
-                    return;
-                }
-            }
-
+            // Sync cycle placeholder — core clinic sync logic will run here.
             await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
         }
 
         logger.LogInformation("Dentrooper360SyncService stopping.");
     }
 
-    private bool StopForInvalidLicense(string? customerKey)
+    private static async Task WaitUntilStopped(CancellationToken stoppingToken)
     {
-        if (deployment.Mode == ServiceDeploymentMode.Cloud)
+        try
         {
-            logger.LogWarning(
-                "License is not valid for customer {CustomerKey}. Synchronization for this user has stopped. The service remains running.",
-                customerKey ?? "unknown");
-            return true;
+            await Task.Delay(Timeout.Infinite, stoppingToken);
         }
-
-        logger.LogError("License is not valid. Stopping the on-premise service.");
-        lifetime.StopApplication();
-        return true;
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
     }
 }
