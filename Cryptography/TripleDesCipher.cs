@@ -12,22 +12,18 @@ public sealed class TripleDesCipher : ITripleDesCipher
     {
         try
         {
-            using TripleDES tripleDES = TripleDES.Create();
-            ICryptoTransform decryptor = tripleDES.CreateDecryptor(_key, _iv);
+            using var tripleDes = TripleDES.Create();
+            using var decryptor = tripleDes.CreateDecryptor(_key, _iv);
+            using var memoryStream = new MemoryStream();
+            using (var cryptoStream = new CryptoStream(memoryStream, decryptor, CryptoStreamMode.Write, leaveOpen: true))
+            {
+                cryptoStream.Write(encryptedData, 0, encryptedData.Length);
+                cryptoStream.FlushFinalBlock();
+            }
 
-            MemoryStream memoryStream = new();
-            CryptoStream cryptoStream = new(memoryStream, decryptor, CryptoStreamMode.Write);
-
-            cryptoStream.Write(encryptedData, 0, encryptedData.Length);
-            cryptoStream.FlushFinalBlock();
-            memoryStream.Position = 0;
-
-            var result = new byte[memoryStream.Length];
-            memoryStream.Read(result, 0, (int)memoryStream.Length);
-            cryptoStream.Close();
-            return Encoding.UTF8.GetString(result);
+            return Encoding.UTF8.GetString(memoryStream.ToArray());
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             throw new Exception("Failed to decrypt data", ex);
         }
@@ -38,25 +34,20 @@ public sealed class TripleDesCipher : ITripleDesCipher
         try
         {
             var plainTextBytes = Encoding.UTF8.GetBytes(plainText);
-            using TripleDES tripleDES = TripleDES.Create();
-            ICryptoTransform encryptor = tripleDES.CreateEncryptor(_key, _iv);
+            using var tripleDes = TripleDES.Create();
+            using var encryptor = tripleDes.CreateEncryptor(_key, _iv);
+            using var memoryStream = new MemoryStream();
+            using (var cryptoStream = new CryptoStream(memoryStream, encryptor, CryptoStreamMode.Write, leaveOpen: true))
+            {
+                cryptoStream.Write(plainTextBytes, 0, plainTextBytes.Length);
+                cryptoStream.FlushFinalBlock();
+            }
 
-            MemoryStream memoryStream = new();
-            CryptoStream cryptoStream = new(memoryStream, encryptor, CryptoStreamMode.Write);
-
-            cryptoStream.Write(plainTextBytes, 0, plainTextBytes.Length);
-            cryptoStream.FlushFinalBlock();
-            memoryStream.Position = 0;
-
-            var result = new byte[memoryStream.Length];
-            memoryStream.Read(result, 0, (int)memoryStream.Length);
-            cryptoStream.Close();
-            return result;
+            return memoryStream.ToArray();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             throw new Exception("Failed to encrypt data", ex);
         }
     }
-
 }

@@ -1,4 +1,4 @@
-using Dentrooper360SyncService.Data;
+using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Licensing.Validator;
 
 namespace Dentrooper360SyncService;
@@ -55,12 +55,19 @@ public sealed class Worker(
             return;
         }
 
-        logger.LogInformation("License validated for customer {CustomerKey}.", result.CustomerKey);
+        logger.LogInformation("License validated for customer {CustomerKey}.", result.CustomerId);
 
         while (!stoppingToken.IsCancellationRequested)
         {
             // Sync cycle placeholder — core clinic sync logic will run here.
-            await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
         }
 
         logger.LogInformation("Dentrooper360SyncService stopping.");

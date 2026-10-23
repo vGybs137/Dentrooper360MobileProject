@@ -1,0 +1,95 @@
+using System.Runtime.Versioning;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+[assembly: SupportedOSPlatform("windows")]
+
+namespace Dentrooper360SyncService.Configuration;
+
+public sealed record InstalledServiceSettings(
+    ServiceDeploymentMode Mode,
+    string Server,
+    string Database,
+    string RuntimeSqlLogin)
+{
+    public const string DefaultDirectory = @"C:\ProgramData\Dentrooper360\SyncService";
+    public const string ConfigFileName = "service-config.json";
+    public const string SecretFileName = "runtime-sql-secret.bin";
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+    };
+
+    public static string ConfigPath(string directory) => Path.Combine(directory, ConfigFileName);
+
+    public static InstalledServiceSettings? Read(string directory)
+    {
+        var path = ConfigPath(directory);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        InstalledServiceConfigDto? dto;
+        try
+        {
+            dto = JsonSerializer.Deserialize<InstalledServiceConfigDto>(File.ReadAllText(path), JsonOptions);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            throw new InvalidOperationException("The installed service configuration could not be read.", ex);
+        }
+
+        if (dto is null || !TryParseMode(dto.DeploymentMode, out var mode))
+        {
+            throw new InvalidOperationException(
+                "The installed service configuration does not contain a deployment mode of OnPremise or Cloud.");
+        }
+
+        return new InstalledServiceSettings(
+            mode,
+            dto.Server ?? "",
+            dto.Database ?? "",
+            dto.RuntimeSqlLogin ?? "");
+    }
+
+    public static string ReadRuntimePassword(string directory)
+    {
+        var path = Path.Combine(directory, SecretFileName);
+        if (!File.Exists(path))
+        {
+            throw new InvalidOperationException("The runtime SQL secret is missing.");
+        }
+
+        try
+        {
+            var protectedPassword = File.ReadAllBytes(path);
+            var password = ProtectedData.Unprotect(protectedPassword, null, DataProtectionScope.LocalMachine);
+            return Encoding.UTF8.GetString(password);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            throw new InvalidOperationException("The runtime SQL secret could not be read.", ex);
+        }
+    }
+
+    public static bool TryParseMode(string? value, out ServiceDeploymentMode mode)
+    {
+        if (value?.Equals("Cloud", StringComparison.OrdinalIgnoreCase) is true)
+        {
+            mode = ServiceDeploymentMode.Cloud;
+            return true;
+        }
+
+        if (value?.Equals("OnPremise", StringComparison.OrdinalIgnoreCase) is true)
+        {
+            mode = ServiceDeploymentMode.OnPremise;
+            return true;
+        }
+
+        mode = ServiceDeploymentMode.OnPremise;
+        return false;
+    }
+}

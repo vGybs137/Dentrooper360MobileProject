@@ -6,14 +6,21 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dotnet-Dentrooper360SyncService-1182fc62-064e-4533-b4b3-7b4e88a893ef</UserSecretsId>
     <Version>1.0.0</Version>
-    <DefaultItemExcludes>$(DefaultItemExcludes);installer\**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);installer\**;tests\**</DefaultItemExcludes>
     <RootNamespace>Dentrooper360SyncService</RootNamespace>
     <AssemblyName>Dentrooper360SyncService</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.7" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>Dentrooper360SyncService.Tests</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

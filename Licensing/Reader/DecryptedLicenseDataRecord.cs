@@ -1,6 +1,6 @@
 namespace Dentrooper360SyncService.Licensing.Reader;
 
-public sealed record DecryptedLicenseData(
+public sealed record DecryptedLicenseDataRecord(
     string Column1,
     string Column2,
     string? Column3,

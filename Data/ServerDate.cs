@@ -2,7 +2,7 @@ using Microsoft.Data.SqlClient;
 
 namespace Dentrooper360SyncService.Data;
 
-public sealed class ServerDate(CoreDatabase database)
+public sealed class ServerDate(CoreDatabase database) : IServerDate
 {
     public Task<DateTime> GetAsync(CancellationToken cancellationToken) =>
         database.ExecuteAsync(GetAsync, cancellationToken);
