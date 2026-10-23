@@ -1,6 +1,6 @@
 using WixToolset.BootstrapperApplicationApi;
 
-namespace Dentrooper360SyncService.Wizard;
+namespace Dentrooper360SyncService.Wizard.Application;
 
 internal sealed class SetupApplication : BootstrapperApplication
 {
@@ -391,8 +391,9 @@ internal sealed class SetupApplication : BootstrapperApplication
         {
             return engine.GetVariableString(name) ?? "";
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            engine.Log(LogLevel.Verbose, $"Burn variable {name} was not read. {exception.Message}");
             return "";
         }
     }
@@ -404,8 +405,9 @@ internal sealed class SetupApplication : BootstrapperApplication
             var value = engine.GetVariableString(name);
             return !string.IsNullOrEmpty(value);
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            engine.Log(LogLevel.Verbose, $"Burn variable {name} was not read. {exception.Message}");
             return false;
         }
     }
@@ -824,8 +826,9 @@ internal sealed class SetupApplication : BootstrapperApplication
         {
             return engine.GetVariableNumeric(name) != 0;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            engine.Log(LogLevel.Verbose, $"Burn variable {name} was not read. {exception.Message}");
             return false;
         }
     }

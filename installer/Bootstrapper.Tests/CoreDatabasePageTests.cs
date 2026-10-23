@@ -86,7 +86,7 @@ public class CoreDatabasePageTests
                 throw new TimeoutException("The wizard did not reach the expected state.");
             }
 
-            Application.DoEvents();
+            System.Windows.Forms.Application.DoEvents();
             Thread.Sleep(10);
         }
     }

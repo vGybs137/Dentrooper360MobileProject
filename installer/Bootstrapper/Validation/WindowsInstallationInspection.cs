@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using Microsoft.Win32;
 
-namespace Dentrooper360SyncService.Wizard;
+namespace Dentrooper360SyncService.Wizard.Validation;
 
 internal sealed class WindowsInstallationInspection(bool verifyRuntimeSql = true) : IInstallationInspection
 {

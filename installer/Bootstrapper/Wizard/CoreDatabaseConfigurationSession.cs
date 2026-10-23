@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard;
+namespace Dentrooper360SyncService.Wizard.Wizard;
 
 internal sealed class CoreDatabaseConfigurationSession
 {

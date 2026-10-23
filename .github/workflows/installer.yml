@@ -24,6 +24,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Test the synchronization service
+        run: dotnet test tests/Dentrooper360SyncService.Tests/Dentrooper360SyncService.Tests.csproj -c Release --nologo
+
       - name: Test the setup wizard
         run: dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --nologo
 
