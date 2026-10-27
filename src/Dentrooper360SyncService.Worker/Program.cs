@@ -4,6 +4,10 @@ using Dentrooper360SyncService.Cryptography;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Licensing.Reader;
 using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Sync.Concurrency;
+using Dentrooper360SyncService.Sync.Engine;
+using Dentrooper360SyncService.Sync.Orchestration;
+using Dentrooper360SyncService.Sync.Scheduling;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -21,6 +25,10 @@ builder.Services.AddSingleton<ServiceDeployment>();
 builder.Services.AddSingleton<IServerDate, ServerDate>();
 builder.Services.AddSingleton<ILicenseDataReader, LicenseDataReader>();
 builder.Services.AddSingleton<IClientLicenseValidator, ClientLicenseValidator>();
+builder.Services.AddSingleton<ISyncEngine, NoOpSyncEngine>();
+builder.Services.AddSingleton<TenantExecutionLock>();
+builder.Services.AddSingleton<TenantSyncCoordinator>();
+builder.Services.AddSingleton<SyncScheduler>();
 
 var host = builder.Build();
 host.Run();

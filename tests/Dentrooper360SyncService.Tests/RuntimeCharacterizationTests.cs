@@ -8,6 +8,10 @@ using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Licensing.Maintenance;
 using Dentrooper360SyncService.Licensing.Reader;
 using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Sync.Concurrency;
+using Dentrooper360SyncService.Sync.Engine;
+using Dentrooper360SyncService.Sync.Orchestration;
+using Dentrooper360SyncService.Sync.Scheduling;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -271,7 +275,13 @@ public class WorkerShutdownCharacterizationTests
             new LoggerAdapter<Worker>(logger),
             new ValidLicense(),
             deployment,
-            new FakeLifetime());
+            new FakeLifetime(),
+            new SyncScheduler(
+                new TenantSyncCoordinator(
+                    new NoOpSyncEngine(NullLogger<NoOpSyncEngine>.Instance),
+                    new TenantExecutionLock(),
+                    NullLogger<TenantSyncCoordinator>.Instance),
+                NullLogger<SyncScheduler>.Instance));
 
         await worker.StartAsync(CancellationToken.None);
         Assert.True(SpinWait.SpinUntil(

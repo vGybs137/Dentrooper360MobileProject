@@ -1,5 +1,7 @@
 using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Sync.Scheduling;
+using Dentrooper360SyncService.Sync.Tenant;
 
 namespace Dentrooper360SyncService;
 
@@ -7,7 +9,8 @@ public sealed class Worker(
     ILogger<Worker> logger,
     IClientLicenseValidator licenseValidator,
     ServiceDeployment deployment,
-    IHostApplicationLifetime lifetime) : BackgroundService
+    IHostApplicationLifetime lifetime,
+    SyncScheduler scheduler) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -57,18 +60,8 @@ public sealed class Worker(
 
         logger.LogInformation("License validated for customer {CustomerKey}.", result.CustomerId);
 
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            // Sync cycle placeholder — core clinic sync logic will run here.
-            try
-            {
-                await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
-        }
+        var tenant = TenantSyncContext.ForTenant(result.CustomerId!, result.ProductId);
+        await scheduler.RunAsync(tenant, stoppingToken);
 
         logger.LogInformation("Dentrooper360SyncService stopping.");
     }
