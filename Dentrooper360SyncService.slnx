@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Dentrooper360SyncService.Tests/Dentrooper360SyncService.Tests.csproj" />
+    <Project Path="tests/Dentrooper360SyncService.Sync.Tests/Dentrooper360SyncService.Sync.Tests.csproj" />
     <Project Path="tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj" />
   </Folder>
 </Solution>

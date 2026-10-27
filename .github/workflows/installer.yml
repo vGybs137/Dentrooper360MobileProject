@@ -27,6 +27,9 @@ jobs:
       - name: Test the synchronization service
         run: dotnet test tests/Dentrooper360SyncService.Tests/Dentrooper360SyncService.Tests.csproj -c Release --nologo
 
+      - name: Test the synchronization orchestrator
+        run: dotnet test tests/Dentrooper360SyncService.Sync.Tests/Dentrooper360SyncService.Sync.Tests.csproj -c Release --nologo
+
       - name: Test the setup wizard
         run: dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --nologo
 
