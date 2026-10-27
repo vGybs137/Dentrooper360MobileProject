@@ -28,18 +28,18 @@ jobs:
         run: dotnet test tests/Dentrooper360SyncService.Tests/Dentrooper360SyncService.Tests.csproj -c Release --nologo
 
       - name: Test the setup wizard
-        run: dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --nologo
+        run: dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --nologo
 
       - name: Build the setup bundle
-        run: dotnet build installer/Bundle/Dentrooper360SyncService.Bundle.wixproj -c Release --nologo
+        run: dotnet build src/Dentrooper360SyncService.Bundle/Dentrooper360SyncService.Bundle.wixproj -c Release --nologo
 
       - name: Checksum the installer artifacts
         shell: pwsh
-        run: ./installer/ci/Publish-Artifacts.ps1 -Configuration Release -Destination installer/artifacts
+        run: ./src/Dentrooper360SyncService.Installer/ci/Publish-Artifacts.ps1 -Configuration Release -Destination src/Dentrooper360SyncService.Installer/artifacts
 
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
         with:
           name: Dentrooper360SyncServiceSetup
-          path: installer/artifacts/*
+          path: src/Dentrooper360SyncService.Installer/artifacts/*
           if-no-files-found: error

@@ -16,6 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Bootstrapper\Dentrooper360SyncService.Wizard.csproj" />
+    <ProjectReference Include="..\..\src\Dentrooper360SyncService.Wizard\Dentrooper360SyncService.Wizard.csproj" />
   </ItemGroup>
 </Project>

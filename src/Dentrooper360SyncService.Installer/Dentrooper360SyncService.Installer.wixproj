@@ -3,10 +3,9 @@
     <OutputType>Package</OutputType>
     <InstallerPlatform>x64</InstallerPlatform>
     <OutputName>Dentrooper360SyncService</OutputName>
-    <ServiceProject>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.csproj</ServiceProject>
+    <ServiceProject>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.Worker\Dentrooper360SyncService.Worker.csproj</ServiceProject>
     <ServicePublishDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\publish\win-x64\</ServicePublishDir>
     <ServicePayloadDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\payload\</ServicePayloadDir>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Bundle\**;Bootstrapper\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,7 +16,7 @@
     <XmlPeek XmlInputPath="$(ServiceProject)" Query="/Project/PropertyGroup/Version/text()">
       <Output TaskParameter="Result" PropertyName="ProductVersion" />
     </XmlPeek>
-    <Error Condition="'$(ProductVersion)' == ''" Text="Dentrooper360SyncService.csproj must define Version." />
+    <Error Condition="'$(ProductVersion)' == ''" Text="Dentrooper360SyncService.Worker.csproj must define Version." />
 
     <RemoveDir Directories="$(ServicePublishDir);$(ServicePayloadDir)" />
 

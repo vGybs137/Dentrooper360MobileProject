@@ -6,7 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dotnet-Dentrooper360SyncService-1182fc62-064e-4533-b4b3-7b4e88a893ef</UserSecretsId>
     <Version>1.0.0</Version>
-    <DefaultItemExcludes>$(DefaultItemExcludes);installer\**;tests\**</DefaultItemExcludes>
     <RootNamespace>Dentrooper360SyncService</RootNamespace>
     <AssemblyName>Dentrooper360SyncService</AssemblyName>
   </PropertyGroup>

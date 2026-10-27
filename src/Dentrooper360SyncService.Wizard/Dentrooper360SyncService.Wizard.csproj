@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\sql\**\*" CopyToOutputDirectory="PreserveNewest" Link="sql\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Include="sql\**\*" CopyToOutputDirectory="PreserveNewest" />
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>Dentrooper360SyncService.Wizard.Tests</_Parameter1>
     </AssemblyAttribute>

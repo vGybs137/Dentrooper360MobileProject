@@ -1,17 +1,17 @@
 # Installer lifecycle test matrix
 
-Automated tests live in `installer/Bootstrapper.Tests`.
+Automated tests live in `tests/Dentrooper360SyncService.Wizard.Tests`.
 
 - Unit tests decide install, upgrade, repair, reconfigure, uninstall, and silent behavior without Windows setup or SQL Server.
 - Integration tests call the installer classes against this computer: DPAPI, file ACLs, and a SQL connection attempt. They do not install the Windows service.
-- Manual tests need an elevated clean virtual machine, a SQL Server certificate trusted by that machine, and the real procedure package in `installer/sql` (`version.txt`, `procedures.txt`, and the procedure scripts).
+- Manual tests need an elevated clean virtual machine, a SQL Server certificate trusted by that machine, and the real procedure package in `src/Dentrooper360SyncService.Wizard/sql` (`version.txt`, `procedures.txt`, and the procedure scripts).
 
 Run the automated groups with:
 
 ```text
-dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter Category=Unit
-dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter Category=Integration
-dotnet test installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release
+dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter Category=Unit
+dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter Category=Integration
+dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release
 ```
 
 Tests written before this matrix have no category. `Category!=Integration` runs those tests together with the unit lifecycle tests.
@@ -25,7 +25,7 @@ The product runtime login remains `sync_{guid}` with that GUID as its password. 
 - SQL Server reachable with encryption. Connections set `TrustServerCertificate`.
 - A disposable database. The installer does not create or drop databases.
 - A SQL login that can access `master`, create and drop logins, create a database user, create or alter the packaged procedures, and grant `EXECUTE`.
-- `installer/sql` contains the real procedure package. A missing package is a failed install.
+- `src/Dentrooper360SyncService.Wizard/sql` contains the real procedure package. A missing package is a failed install.
 - No previous `Dentrooper360SyncService` registration, and no existing `C:\ProgramData\Dentrooper360\SyncService` config, unless the scenario says otherwise.
 
 ## Manual scenarios
@@ -36,7 +36,7 @@ The product runtime login remains `sync_{guid}` with that GUID as its password. 
 | Service startup | Start the service after a successful fresh install. | The service reaches Running. The installer log has no DPAPI, ACL, or configuration error. The service process image is under the install folder. |
 | Upgrade, same procedure package version | Install the older build, then the newer build. Do not supply a provisioning password. | Server, database, and the same runtime login remain. The service returns to Running. No second `sync_{guid}` login is created. |
 | Upgrade, higher package version | Increase `version.txt` and supply the provisioning password file. | A new `sync_{guid}` login is created and granted. The previous generated login is removed only after the new login is verified. The database is not dropped. |
-| Upgrade, missing package | Upgrade when `installer/sql` is missing or invalid. | Setup exits non-zero and names the package error. The previous secret and login stay. |
+| Upgrade, missing package | Upgrade when `src/Dentrooper360SyncService.Wizard/sql` is missing or invalid. | Setup exits non-zero and names the package error. The previous secret and login stay. |
 | Repair, secret present | Delete the installed exe, then run repair. Do not supply SQL credentials. | The exe is restored. The runtime secret is unchanged. No new SQL login is created. The service runs. |
 | Repair, secret missing | Delete `runtime-sql-secret.bin`, then repair. | Files may be restored. Setup exits non-zero and says reconfigure is required. It does not write an empty secret. |
 | Reconfigure success | From maintenance, change the database and supply provisioning credentials. | The new login works. The previous generated login is removed after success. The new secret replaces the old one only after validation. |

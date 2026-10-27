@@ -6,17 +6,16 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$serviceRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
-$installerRoot = Join-Path $serviceRoot 'installer'
-$versionNode = Select-Xml -Path (Join-Path $serviceRoot 'Dentrooper360SyncService.csproj') -XPath '/Project/PropertyGroup/Version'
+$srcRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
+$versionNode = Select-Xml -Path (Join-Path $srcRoot 'Dentrooper360SyncService.Worker\Dentrooper360SyncService.Worker.csproj') -XPath '/Project/PropertyGroup/Version'
 $version = $versionNode.Node.InnerText.Trim()
 if ([string]::IsNullOrWhiteSpace($version)) {
-    Write-Host 'Dentrooper360SyncService.csproj must define Version.'
+    Write-Host 'Dentrooper360SyncService.Worker.csproj must define Version.'
     exit 1
 }
 
-$setupSource = Join-Path $installerRoot "Bundle\bin\$Configuration\Dentrooper360SyncServiceSetup.exe"
-$msiSource = Join-Path $installerRoot "bin\$Configuration\Dentrooper360SyncService.msi"
+$setupSource = Join-Path $srcRoot "Dentrooper360SyncService.Bundle\bin\$Configuration\Dentrooper360SyncServiceSetup.exe"
+$msiSource = Join-Path $srcRoot "Dentrooper360SyncService.Installer\bin\$Configuration\Dentrooper360SyncService.msi"
 foreach ($source in @($setupSource, $msiSource)) {
     if (-not (Test-Path -LiteralPath $source)) {
         Write-Host "Installer output was not found: $source"
@@ -30,7 +29,7 @@ $msiName = "Dentrooper360SyncService-$version.msi"
 Copy-Item -LiteralPath $setupSource -Destination (Join-Path $Destination $setupName) -Force
 Copy-Item -LiteralPath $msiSource -Destination (Join-Path $Destination $msiName) -Force
 
-$statusPath = Join-Path $installerRoot 'obj\signing-status.txt'
+$statusPath = Join-Path $srcRoot 'Dentrooper360SyncService.Installer\obj\signing-status.txt'
 $status = 'unsigned'
 if (Test-Path -LiteralPath $statusPath) {
     $status = [System.IO.File]::ReadAllText($statusPath).Trim()

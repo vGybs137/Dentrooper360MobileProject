@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Dentrooper360SyncService.csproj" />
+    <ProjectReference Include="..\..\src\Dentrooper360SyncService.Worker\Dentrooper360SyncService.Worker.csproj" />
   </ItemGroup>
 
   <ItemGroup>
