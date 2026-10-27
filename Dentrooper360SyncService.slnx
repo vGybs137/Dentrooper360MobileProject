@@ -1,7 +1,12 @@
 <Solution>
-  <Project Path="Dentrooper360SyncService.csproj" />
-  <Project Path="installer/Dentrooper360SyncService.Installer.wixproj" />
-  <Project Path="installer/Bootstrapper/Dentrooper360SyncService.Wizard.csproj" />
-  <Project Path="installer/Bootstrapper.Tests/Dentrooper360SyncService.Wizard.Tests.csproj" />
-  <Project Path="installer/Bundle/Dentrooper360SyncService.Bundle.wixproj" />
+  <Folder Name="/src/">
+    <Project Path="src/Dentrooper360SyncService.Worker/Dentrooper360SyncService.Worker.csproj" />
+    <Project Path="src/Dentrooper360SyncService.Wizard/Dentrooper360SyncService.Wizard.csproj" />
+    <Project Path="src/Dentrooper360SyncService.Installer/Dentrooper360SyncService.Installer.wixproj" />
+    <Project Path="src/Dentrooper360SyncService.Bundle/Dentrooper360SyncService.Bundle.wixproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Dentrooper360SyncService.Tests/Dentrooper360SyncService.Tests.csproj" />
+    <Project Path="tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj" />
+  </Folder>
 </Solution>

@@ -1,0 +1,14 @@
+namespace Dentrooper360SyncService.Configuration;
+
+public sealed class InstalledServiceConfigDto
+{
+    public string? DeploymentMode { get; set; }
+
+    public string? Server { get; set; }
+
+    public string? Database { get; set; }
+
+    public string? RuntimeSqlLogin { get; set; }
+
+    public int ProvisioningSchemaVersion { get; set; }
+}
