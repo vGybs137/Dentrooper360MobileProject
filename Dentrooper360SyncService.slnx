@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Dentrooper360SyncService.Worker/Dentrooper360SyncService.Worker.csproj" />
+    <Project Path="src/Dentrooper360SyncService.Sync/Dentrooper360SyncService.Sync.csproj" />
     <Project Path="src/Dentrooper360SyncService.Wizard/Dentrooper360SyncService.Wizard.csproj" />
     <Project Path="src/Dentrooper360SyncService.Installer/Dentrooper360SyncService.Installer.wixproj" />
     <Project Path="src/Dentrooper360SyncService.Bundle/Dentrooper360SyncService.Bundle.wixproj" />
