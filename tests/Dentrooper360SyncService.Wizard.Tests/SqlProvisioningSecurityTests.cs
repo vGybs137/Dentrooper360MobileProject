@@ -133,6 +133,34 @@ public class SqlProvisioningSecurityTests
         Assert.Equal("S-1-5-80-3145364669-1444948611-822816678-141117249-2133339373", sid.Value);
     }
 
+    [Fact]
+    public void Shipped_procedure_package_includes_license_and_apply_sync()
+    {
+        var package = SqlProcedurePackage.Load(ShippedSqlDirectory());
+
+        Assert.Equal(SqlPackageState.Ready, package.State);
+        Assert.Equal(2, package.SchemaVersion);
+        Assert.Equal(["SP_GetLicenseData", "SP_ApplySyncChange"], package.Procedures);
+        Assert.Equal(2, package.Scripts.Count);
+    }
+
+    private static string ShippedSqlDirectory()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var sql = Path.Combine(directory.FullName, "src", "Dentrooper360SyncService.Wizard", "sql");
+            if (File.Exists(Path.Combine(sql, "procedures.txt")))
+            {
+                return sql;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new DirectoryNotFoundException("The shipped SQL procedure package was not found.");
+    }
+
     private sealed class PackageDirectory : IDisposable
     {
         public PackageDirectory()
