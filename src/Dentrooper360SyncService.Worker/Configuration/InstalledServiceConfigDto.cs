@@ -11,4 +11,8 @@ public sealed class InstalledServiceConfigDto
     public string? RuntimeSqlLogin { get; set; }
 
     public int ProvisioningSchemaVersion { get; set; }
+
+    public string? ClinicApiUrl { get; set; }
+
+    public string? ClinicCustomerId { get; set; }
 }

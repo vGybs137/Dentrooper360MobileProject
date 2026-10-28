@@ -1,4 +1,5 @@
 using Dentrooper360SyncService;
+using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Cryptography;
 using Dentrooper360SyncService.Data;
@@ -22,6 +23,7 @@ builder.Services.AddHostedService<Worker>();
 builder.Services.AddSingleton<ITripleDesCipher, TripleDesCipher>();
 builder.Services.AddSingleton<CoreDatabase>();
 builder.Services.AddSingleton<ServiceDeployment>();
+builder.Services.AddSingleton<ClinicSettings>();
 builder.Services.AddSingleton<IServerDate, ServerDate>();
 builder.Services.AddSingleton<ILicenseDataReader, LicenseDataReader>();
 builder.Services.AddSingleton<IClientLicenseValidator, ClientLicenseValidator>();
