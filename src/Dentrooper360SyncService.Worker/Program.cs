@@ -5,6 +5,7 @@ using Dentrooper360SyncService.Cryptography;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Licensing.Reader;
 using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Sync;
 using Dentrooper360SyncService.Sync.Concurrency;
 using Dentrooper360SyncService.Sync.Engine;
 using Dentrooper360SyncService.Sync.Orchestration;
@@ -27,7 +28,22 @@ builder.Services.AddSingleton<ClinicSettings>();
 builder.Services.AddSingleton<IServerDate, ServerDate>();
 builder.Services.AddSingleton<ILicenseDataReader, LicenseDataReader>();
 builder.Services.AddSingleton<IClientLicenseValidator, ClientLicenseValidator>();
-builder.Services.AddSingleton<ISyncEngine, NoOpSyncEngine>();
+builder.Services.AddHttpClient(ClinicApiClient.HttpClientName, (services, client) =>
+{
+    var clinic = services.GetRequiredService<ClinicSettings>();
+    if (!string.IsNullOrWhiteSpace(clinic.BaseUrl) && Uri.TryCreate(clinic.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute, out var uri))
+    {
+        client.BaseAddress = uri;
+    }
+
+    if (!string.IsNullOrWhiteSpace(clinic.ApiKey))
+    {
+        client.DefaultRequestHeaders.TryAddWithoutValidation("X-Api-Key", clinic.ApiKey);
+    }
+});
+builder.Services.AddSingleton<IClinicApiClient, ClinicApiClient>();
+builder.Services.AddSingleton<ISyncChangeApplicator, SqlSyncChangeApplicator>();
+builder.Services.AddSingleton<ISyncEngine, ClinicPullSyncEngine>();
 builder.Services.AddSingleton<TenantExecutionLock>();
 builder.Services.AddSingleton<TenantSyncCoordinator>();
 builder.Services.AddSingleton<SyncScheduler>();

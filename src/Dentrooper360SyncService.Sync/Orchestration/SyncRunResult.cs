@@ -7,4 +7,8 @@ public sealed record SyncRunResult(
     Guid SyncRunId,
     DateTimeOffset StartedAt,
     DateTimeOffset CompletedAt,
-    string? ErrorMessage);
+    string? ErrorMessage,
+    int CreatedCount = 0,
+    int UpdatedCount = 0,
+    int DeletedCount = 0,
+    int FailedCount = 0);
