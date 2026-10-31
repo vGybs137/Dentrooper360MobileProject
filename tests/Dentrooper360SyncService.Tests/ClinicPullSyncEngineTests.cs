@@ -121,6 +121,37 @@ public class ClinicPullSyncEngineTests
         Assert.Equal("CORE_REJECT", ackError.Code);
         var ackCreated = Assert.Single(api.LastAck.Created!);
         Assert.Equal("core-mobile-2", ackCreated.CoreId);
+        Assert.Empty(api.LastAck.Conflicts ?? []);
+    }
+
+    [Fact]
+    public async Task Apply_conflict_is_acked_separately_from_errors()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(BatchId, created: [Patient("mobile-1")]),
+        };
+        var applicator = new RecordingApplicator
+        {
+            ResultFor = _ => new ApplySyncChangeResult(false, "15", "CONFLICT", "mobile id already bound"),
+        };
+        var engine = CreateEngine(Configured(directory.Path), api, applicator);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("mobile id already bound", result.ErrorMessage);
+        Assert.Equal(0, result.CreatedCount);
+        Assert.Equal(1, result.FailedCount);
+        Assert.Empty(api.LastAck!.Created ?? []);
+        Assert.Empty(api.LastAck.Errors ?? []);
+        var conflict = Assert.Single(api.LastAck.Conflicts!);
+        Assert.Equal("mobile-1", conflict.MobileId);
+        Assert.Equal("15", conflict.CoreId);
+        Assert.Equal("CONFLICT", conflict.Code);
     }
 
     [Fact]
@@ -259,11 +290,11 @@ public class ClinicPullSyncEngineTests
             return PullResult;
         }
 
-        public Task<ClinicHttpResult<object>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken)
+        public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken)
         {
             AckCount++;
             LastAck = request;
-            return Task.FromResult(new ClinicHttpResult<object>(true, 200, new object(), null));
+            return Task.FromResult(new ClinicHttpResult<CoreAckResponse>(true, 200, new CoreAckResponse(), null));
         }
     }
 

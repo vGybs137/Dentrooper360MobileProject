@@ -12,6 +12,8 @@ public sealed class CorePullSyncContext
 
     public List<CoreAckIssue> Errors { get; } = [];
 
+    public List<CoreAckIssue> Conflicts { get; } = [];
+
     public int CreatedCount { get; set; }
 
     public int UpdatedCount { get; set; }

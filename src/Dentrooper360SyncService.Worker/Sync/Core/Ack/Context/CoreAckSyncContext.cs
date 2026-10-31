@@ -11,4 +11,6 @@ public sealed class CoreAckSyncContext
     public required IReadOnlyList<CoreAckCreatedIdentity> Created { get; init; }
 
     public required IReadOnlyList<CoreAckIssue> Errors { get; init; }
+
+    public required IReadOnlyList<CoreAckIssue> Conflicts { get; init; }
 }

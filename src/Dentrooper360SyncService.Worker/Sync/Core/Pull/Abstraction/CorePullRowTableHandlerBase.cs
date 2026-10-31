@@ -88,14 +88,22 @@ public abstract class CorePullRowTableHandlerBase(
 
             if (!result.Succeeded)
             {
-                context.Errors.Add(new CoreAckIssue
+                var issue = new CoreAckIssue
                 {
                     Table = TableName,
                     MobileId = mobileId,
                     CoreId = result.CoreId ?? coreId,
                     Code = result.ErrorCode ?? "APPLY_FAILED",
                     Message = result.ErrorMessage ?? "SP_ApplySyncChange failed.",
-                });
+                };
+                if (string.Equals(result.ErrorCode, "CONFLICT", StringComparison.Ordinal))
+                {
+                    context.Conflicts.Add(issue);
+                }
+                else
+                {
+                    context.Errors.Add(issue);
+                }
 
                 continue;
             }

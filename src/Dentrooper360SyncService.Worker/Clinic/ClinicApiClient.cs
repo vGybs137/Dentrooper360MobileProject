@@ -17,8 +17,8 @@ public sealed class ClinicApiClient(IHttpClientFactory httpClientFactory) : ICli
     public Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken) =>
         PostAsync<CorePullRequest, CorePullResponse>("api/sync/core/pull", request, cancellationToken);
 
-    public Task<ClinicHttpResult<object>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
-        PostAsync<CoreAckRequest, object>("api/sync/core/ack", request, cancellationToken);
+    public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
+        PostAsync<CoreAckRequest, CoreAckResponse>("api/sync/core/ack", request, cancellationToken);
 
     private async Task<ClinicHttpResult<TResponse>> PostAsync<TRequest, TResponse>(
         string path,

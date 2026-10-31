@@ -54,7 +54,7 @@ public sealed class ClinicPullSyncEngine(
         }
 
         var pullContext = pull.Context;
-        var failedCount = pullContext.Errors.Count;
+        var failedCount = pullContext.Errors.Count + pullContext.Conflicts.Count;
         var ack = await ackOrchestrator.HandleAsync(
             new CoreAckSyncContext
             {
@@ -62,6 +62,7 @@ public sealed class ClinicPullSyncEngine(
                 BatchId = pullContext.Batch.BatchId,
                 Created = pullContext.Created,
                 Errors = pullContext.Errors,
+                Conflicts = pullContext.Conflicts,
             },
             cancellationToken);
 
@@ -84,7 +85,11 @@ public sealed class ClinicPullSyncEngine(
         }
 
         var status = failedCount > 0 ? SyncRunStatus.Failed : SyncRunStatus.Succeeded;
-        var errorMessage = failedCount > 0 ? pullContext.Errors[0].Message : null;
+        var errorMessage = failedCount == 0
+            ? null
+            : pullContext.Errors.Count > 0
+                ? pullContext.Errors[0].Message
+                : pullContext.Conflicts[0].Message;
 
         logger.LogInformation(
             "Clinic pull for sync run {SyncRunId} finished with status {Status}. Created={CreatedCount}, Updated={UpdatedCount}, Deleted={DeletedCount}, Failed={FailedCount}.",

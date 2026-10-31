@@ -18,6 +18,7 @@ public sealed class CoreAckSyncOrchestrator(
                 BatchId = context.BatchId.ToString(),
                 Created = context.Created,
                 Errors = context.Errors,
+                Conflicts = context.Conflicts,
             },
             cancellationToken);
 
