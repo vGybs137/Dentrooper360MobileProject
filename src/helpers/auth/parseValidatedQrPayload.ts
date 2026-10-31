@@ -11,29 +11,17 @@ export function parseValidatedQrPayload(data: string): ValidatedQrPayload | null
     return null;
   }
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(data);
-  } catch {
+  const parts = data.split("|");
+  if (parts.length !== 2) {
     return null;
   }
 
-  if (!parsed || typeof parsed !== "object") {
+  const [productId, customerId] = parts;
+  if (!productId || !customerId) {
     return null;
   }
 
-  const record = parsed as Record<string, unknown>;
-  const registrationKey = record.registration_key;
-  if (typeof registrationKey !== "string") {
-    return null;
-  }
-
-  const [customerId, productId] = registrationKey.split("|");
-  if (!customerId || !productId) {
-    return null;
-  }
-
-  if (!GUID_RE.test(customerId) || !GUID_RE.test(productId)) {
+  if (!GUID_RE.test(productId) || !GUID_RE.test(customerId)) {
     return null;
   }
 

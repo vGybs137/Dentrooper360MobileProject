@@ -5,34 +5,24 @@ import { parseValidatedQrPayload } from "./parseValidatedQrPayload";
 const customerId = "11111111-1111-1111-1111-111111111111";
 const productId = "22222222-2222-2222-2222-222222222222";
 
-assert.deepEqual(
-  parseValidatedQrPayload(
-    JSON.stringify({
-      registration_key: `${customerId}|${productId}`,
-    }),
-  ),
-  { customerId, productId },
-);
-
-assert.deepEqual(
-  parseValidatedQrPayload(
-    JSON.stringify({
-      registration_key: `${customerId}|${productId}`,
-      x_api_key: "33333333-3333-3333-3333-333333333333",
-    }),
-  ),
-  { customerId, productId },
-);
+assert.deepEqual(parseValidatedQrPayload(`${productId}|${customerId}`), {
+  customerId,
+  productId,
+});
 
 assert.equal(parseValidatedQrPayload(""), null);
-assert.equal(parseValidatedQrPayload("not-json"), null);
+assert.equal(parseValidatedQrPayload("not-a-payload"), null);
+assert.equal(parseValidatedQrPayload(productId), null);
+assert.equal(parseValidatedQrPayload(`${productId}|not-a-guid`), null);
 assert.equal(
-  parseValidatedQrPayload(JSON.stringify({ registration_key: customerId })),
+  parseValidatedQrPayload(`${productId}|${customerId}|extra`),
   null,
 );
 assert.equal(
   parseValidatedQrPayload(
-    JSON.stringify({ registration_key: `${customerId}|not-a-guid` }),
+    JSON.stringify({
+      registration_key: `${productId}|${customerId}`,
+    }),
   ),
   null,
 );
