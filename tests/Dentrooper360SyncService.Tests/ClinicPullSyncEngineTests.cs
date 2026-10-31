@@ -1,6 +1,12 @@
 using System.Text.Json;
 using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Sync;
+using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
+using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Tenant;
 using Microsoft.Extensions.Configuration;
@@ -177,8 +183,20 @@ public class ClinicPullSyncEngineTests
     private static ClinicPullSyncEngine CreateEngine(
         ClinicSettings settings,
         IClinicApiClient api,
-        ISyncChangeApplicator applicator) =>
-        new(settings, api, applicator, NullLogger<ClinicPullSyncEngine>.Instance);
+        ISyncChangeApplicator applicator)
+    {
+        ICorePullTableHandler[] handlers =
+        [
+            new CorePullPersonTableHandler(applicator, NullLogger<CorePullPersonTableHandler>.Instance),
+            new CorePullPatientTableHandler(applicator, NullLogger<CorePullPatientTableHandler>.Instance),
+            new CorePullAppointmentTableHandler(applicator, NullLogger<CorePullAppointmentTableHandler>.Instance),
+        ];
+        return new ClinicPullSyncEngine(
+            settings,
+            new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
+            new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
+            NullLogger<ClinicPullSyncEngine>.Instance);
+    }
 
     private static ClinicSettings Configured(string directory, string? clinicCustomerId = null)
     {
