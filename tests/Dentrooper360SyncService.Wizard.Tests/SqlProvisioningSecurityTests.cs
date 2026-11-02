@@ -169,15 +169,17 @@ public class SqlProvisioningSecurityTests
     }
 
     [Fact]
-    public void Shipped_procedure_package_includes_license_apply_sync_and_person_sync()
+    public void Shipped_procedure_package_includes_license_and_entity_sync()
     {
         var package = SqlProcedurePackage.Load(ShippedSqlDirectory());
 
         Assert.Equal(SqlPackageState.Ready, package.State);
-        Assert.Equal(3, package.SchemaVersion);
-        Assert.Equal(["SP_GetLicenseData", "SP_ApplySyncChange", "SP_ApplyPersonSync"], package.Procedures);
-        Assert.Equal(["PersonSyncRow"], package.Types);
-        Assert.Equal(4, package.Scripts.Count);
+        Assert.Equal(4, package.SchemaVersion);
+        Assert.Equal(
+            ["SP_GetLicenseData", "SP_ApplyPersonSync", "SP_ApplyPatientSync", "SP_ApplyAppointmentSync"],
+            package.Procedures);
+        Assert.Equal(["PersonSyncRow", "PatientSyncRow", "AppointmentSyncRow"], package.Types);
+        Assert.Equal(7, package.Scripts.Count);
     }
 
     private static string ShippedSqlDirectory()

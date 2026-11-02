@@ -1,12 +1,122 @@
+using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Sync.Common.Tables;
 using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
+using Dentrooper360SyncService.Sync.Core.Pull.Context;
 
 namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 
 public sealed class CorePullPatientTableHandler(
-    ISyncChangeApplicator applicator,
-    ILogger<CorePullPatientTableHandler> logger)
-    : CorePullRowTableHandlerBase(applicator, logger)
+    ICorePullPatientApplicator applicator,
+    ILogger<CorePullPatientTableHandler> logger) : ICorePullTableHandler
 {
-    public override string TableName => SyncTableNames.Patients;
+    public string TableName => SyncTableNames.Patients;
+
+    public async Task ProcessAsync(CorePullSyncContext context, CancellationToken cancellationToken)
+    {
+        if (!context.Batch.Changes.TryGetValue(TableName, out var changes))
+        {
+            return;
+        }
+
+        var preparation = CorePullPatientBatch.Prepare(changes);
+
+        foreach (var rejection in preparation.Rejections)
+        {
+            context.Errors.Add(new CoreAckIssue
+            {
+                Table = TableName,
+                MobileId = rejection.MobileId,
+                CoreId = rejection.CoreId,
+                Code = rejection.Code,
+                Message = rejection.Message,
+            });
+        }
+
+        foreach (var row in preparation.Rows)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            CorePullPatientApplyResult result;
+
+            try
+            {
+                result = await applicator.ApplyAsync(row, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(
+                    exception,
+                    "SP_ApplyPatientSync failed for patient {MobileId}.",
+                    row.MobileId);
+
+                context.Errors.Add(Issue(
+                    row.MobileId,
+                    row.CoreId,
+                    "APPLY_FAILED",
+                    exception.Message));
+
+                continue;
+            }
+
+            Record(context, row, result);
+        }
+    }
+
+    private static void Record(
+        CorePullSyncContext context,
+        CorePullPatientRow row,
+        CorePullPatientApplyResult result)
+    {
+        if (!result.Succeeded)
+        {
+            var issue = Issue(
+                result.MobileId,
+                result.CoreId ?? row.CoreId,
+                result.ErrorCode ?? "APPLY_FAILED",
+                result.ErrorMessage ?? "SP_ApplyPatientSync failed.");
+
+            if (string.Equals(result.ErrorCode, "CONFLICT", StringComparison.Ordinal))
+            {
+                context.Conflicts.Add(issue);
+            }
+            else
+            {
+                context.Errors.Add(issue);
+            }
+
+            return;
+        }
+
+        switch (row.Operation)
+        {
+            case CorePullPatientBatch.Create:
+                context.CreatedCount++;
+                context.Created.Add(new CoreAckCreatedIdentity
+                {
+                    Table = SyncTableNames.Patients,
+                    MobileId = result.MobileId,
+                    CoreId = result.CoreId ?? row.CoreId ?? result.MobileId,
+                });
+                break;
+            case CorePullPatientBatch.Update:
+                context.UpdatedCount++;
+                break;
+            case CorePullPatientBatch.Delete:
+                context.DeletedCount++;
+                break;
+        }
+    }
+
+    private static CoreAckIssue Issue(string? mobileId, string? coreId, string code, string message) =>
+        new()
+        {
+            Table = SyncTableNames.Patients,
+            MobileId = mobileId,
+            CoreId = coreId,
+            Code = code,
+            Message = message,
+        };
 }

@@ -1,3 +1,4 @@
 SP_GetLicenseData
-SP_ApplySyncChange
 SP_ApplyPersonSync
+SP_ApplyPatientSync
+SP_ApplyAppointmentSync

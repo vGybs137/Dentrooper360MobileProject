@@ -1,1 +1,3 @@
 PersonSyncRow
+PatientSyncRow
+AppointmentSyncRow
