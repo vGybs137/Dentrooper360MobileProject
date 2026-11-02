@@ -77,11 +77,36 @@ public sealed class MobileSyncAuthorizationServiceTests
     }
 
     [Fact]
-    public void IsCoreSyncAllowed_RequiresApiKeyAndCustomer()
+    public void EvaluateCoreSync_MatchingCoreJwt_Allows()
     {
-        Assert.False(_service.IsCoreSyncAllowed(null, Guid.NewGuid()));
-        Assert.False(_service.IsCoreSyncAllowed("key", Guid.Empty));
-        Assert.True(_service.IsCoreSyncAllowed("key", Guid.NewGuid()));
+        Guid customerId = Guid.NewGuid();
+        ClaimsPrincipal principal = CreateCorePrincipal(customerId);
+
+        SyncAuthorizationDecision decision = _service.EvaluateCoreSync(principal, customerId);
+
+        Assert.Equal(SyncAuthorizationStatus.Allowed, decision.Status);
+        Assert.Equal(MobileSyncAuthMode.Core, decision.Mode);
+    }
+
+    [Fact]
+    public void EvaluateCoreSync_MobileJwt_IsUnauthorized()
+    {
+        Guid customerId = Guid.NewGuid();
+        ClaimsPrincipal principal = CreatePrincipal(customerId);
+
+        SyncAuthorizationDecision decision = _service.EvaluateCoreSync(principal, customerId);
+
+        Assert.Equal(SyncAuthorizationStatus.Unauthorized, decision.Status);
+    }
+
+    [Fact]
+    public void EvaluateCoreSync_MismatchedCustomer_IsForbidden()
+    {
+        ClaimsPrincipal principal = CreateCorePrincipal(Guid.NewGuid());
+
+        SyncAuthorizationDecision decision = _service.EvaluateCoreSync(principal, Guid.NewGuid());
+
+        Assert.Equal(SyncAuthorizationStatus.Forbidden, decision.Status);
     }
 
     [Fact]
@@ -109,6 +134,20 @@ public sealed class MobileSyncAuthorizationServiceTests
                 new Claim(SecurityClaimTypes.Role, role),
                 new Claim(SecurityClaimTypes.SyncScope, syncScope),
                 new Claim(SecurityClaimTypes.ScopeVersion, scopeVersion.ToString())
+            ],
+            authenticationType: "Bearer");
+
+        return new ClaimsPrincipal(identity);
+    }
+
+    private static ClaimsPrincipal CreateCorePrincipal(Guid customerId, string productId = "dentrooper360")
+    {
+        ClaimsIdentity identity = new(
+            [
+                new Claim("sub", customerId.ToString()),
+                new Claim(SecurityClaimTypes.CustomerId, customerId.ToString()),
+                new Claim(SecurityClaimTypes.ProductId, productId),
+                new Claim(SecurityClaimTypes.TokenKind, AuthTokenKinds.Core)
             ],
             authenticationType: "Bearer");
 

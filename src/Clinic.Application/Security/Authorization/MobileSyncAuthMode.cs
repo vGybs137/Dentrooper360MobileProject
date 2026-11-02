@@ -7,5 +7,8 @@ namespace Clinic.Application.Security.Authorization;
 public enum MobileSyncAuthMode
 {
     /// <summary>Authenticated Watermelon pull/push (Bearer JWT + tenant + scope claims).</summary>
-    FullClinical = 2
+    FullClinical = 2,
+
+    /// <summary>Desktop/core Watermelon sync (Bearer JWT bound to customer + product).</summary>
+    Core = 3
 }

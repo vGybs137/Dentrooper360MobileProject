@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Clinic.Application.Auth.Security;
 using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 using Microsoft.IdentityModel.Tokens;
@@ -31,6 +32,35 @@ public static class TestJwt
             new(SecurityClaimTypes.SyncScope, syncScope),
             new(SecurityClaimTypes.ScopeVersion, scopeVersion.ToString()),
             new(SecurityClaimTypes.Role, role)
+        ];
+
+        JwtSecurityToken token = new(
+            issuer: Issuer,
+            audience: Audience,
+            claims: claims,
+            notBefore: DateTime.UtcNow.AddMinutes(-1),
+            expires: DateTime.UtcNow.AddMinutes(15),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    public static string CreateCore(
+        string customerId,
+        string productId = "dentrooper360",
+        string tokenKind = AuthTokenKinds.Core)
+    {
+        SigningCredentials credentials = new(
+            CoreJwtKeyDeriver.CreateSecurityKey(Secret, customerId, productId),
+            SecurityAlgorithms.HmacSha256);
+
+        Claim[] claims =
+        [
+            new(JwtRegisteredClaimNames.Sub, customerId),
+            new(SecurityClaimTypes.CustomerId, customerId),
+            new(SecurityClaimTypes.ProductId, productId),
+            new(SecurityClaimTypes.TokenKind, tokenKind),
+            new(SecurityClaimTypes.SessionId, Guid.NewGuid().ToString())
         ];
 
         JwtSecurityToken token = new(

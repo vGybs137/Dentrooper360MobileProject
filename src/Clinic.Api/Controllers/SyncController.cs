@@ -37,7 +37,7 @@ public class SyncController(
         return Ok();
     }
 
-    [CoreApiKeyAuthorize]
+    [CoreSyncAuthorize]
     [HttpPost("core/push")]
     public async Task<ActionResult<ApiResponse<CorePushResponsePayload>>> CorePush(
         [FromBody] CorePushRequestPayload request,
@@ -50,7 +50,7 @@ public class SyncController(
             cancellationToken);
     }
 
-    [CoreApiKeyAuthorize]
+    [CoreSyncAuthorize]
     [HttpPost("core/pull")]
     public async Task<ActionResult<ApiResponse<CorePullResponsePayload>>> CorePull(
         [FromBody] CorePullRequestPayload request,
@@ -63,7 +63,7 @@ public class SyncController(
             cancellationToken);
     }
 
-    [CoreApiKeyAuthorize]
+    [CoreSyncAuthorize]
     [HttpPost("core/ack")]
     public async Task<ActionResult<ApiResponse<CoreAckResponsePayload>>> CoreAck(
         [FromBody] CoreAckRequestPayload request,

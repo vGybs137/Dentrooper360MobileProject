@@ -169,20 +169,20 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
     }
 
     [Fact]
-    public async Task CorePush_WithoutApiKey_Returns401()
+    public async Task CorePush_WithoutJwt_Returns401()
     {
         var json = CorePushHttp.PushRequest(
             Guid.NewGuid(),
             Guid.NewGuid(),
             """{ "titles": { "created": [] } }""");
 
-        var (response, _) = await CorePushHttp.PostPushAsync(_client, json, attachCoreApiKey: false);
+        var (response, _) = await CorePushHttp.PostPushAsync(_client, json, attachCoreAuth: false);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task CorePush_WithApiKey_DoesNotRequireJwt_Returns200()
+    public async Task CorePush_WithCoreJwt_Returns200()
     {
         var json = CorePushHttp.PushRequest(
             Guid.NewGuid(),
@@ -192,5 +192,23 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
         var (response, _) = await CorePushHttp.PostPushAsync(_client, json);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CorePush_WithMobileJwt_Returns401()
+    {
+        Guid customerId = Guid.NewGuid();
+        var json = CorePushHttp.PushRequest(
+            customerId,
+            Guid.NewGuid(),
+            """{ "titles": { "created": [] } }""");
+
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            json,
+            attachCoreAuth: false,
+            bearerToken: TestJwt.Create(customerId.ToString()));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 }

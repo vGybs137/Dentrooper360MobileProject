@@ -1,5 +1,8 @@
 using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Crm;
+using Clinic.Application.Auth.Options;
 using Clinic.Application.Security.Audit;
+using Clinic.Infrastructure.Crm;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Repositories.Auth;
 using Clinic.Infrastructure.Repositories.Sync.Core.Ack;
@@ -21,6 +24,7 @@ using Clinic.Sync.Mobile.Push.Records;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Clinic.Infrastructure;
 
@@ -37,6 +41,18 @@ public static class DependencyInjection
                 connectionString,
                 sqlOptions => sqlOptions.EnableRetryOnFailure()
             );
+        });
+
+        services.AddSingleton<ICrmCustomerValidationClient>(sp =>
+        {
+            IOptions<CrmOptions> crmOptions = sp.GetRequiredService<IOptions<CrmOptions>>();
+            HttpClient httpClient = new()
+            {
+                BaseAddress = new Uri(crmOptions.Value.BaseUrl.TrimEnd('/') + "/", UriKind.Absolute),
+                Timeout = TimeSpan.FromSeconds(15)
+            };
+
+            return new CrmCustomerValidationClient(httpClient, crmOptions);
         });
 
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();

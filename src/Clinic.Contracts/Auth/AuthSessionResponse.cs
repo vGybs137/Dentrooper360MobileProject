@@ -14,5 +14,6 @@ public class AuthSessionResponse
     public required DateTimeOffset ExpiresAt { get; init; }
 
     [JsonPropertyName("user")]
-    public required AuthUserResponse User { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AuthUserResponse? User { get; init; }
 }

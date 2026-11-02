@@ -31,4 +31,6 @@ public static class AuthErrorCodes
     public const string RefreshTokenReuseDetected = "REFRESH_TOKEN_REUSE_DETECTED";
 
     public const string ClinicNotPairedOnDevice = "CLINIC_NOT_PAIRED_ON_DEVICE";
+
+    public const string CustomerInvalid = "CUSTOMER_INVALID";
 }

@@ -38,7 +38,7 @@ public sealed class AuthServiceTests
         Assert.Equal(200, response.StatusCode);
         Assert.Equal("access-token", response.Data!.AccessToken);
         Assert.Equal("refresh-token", response.Data.RefreshToken);
-        Assert.Equal("Ada Lovelace", response.Data.User.FullName);
+        Assert.Equal("Ada Lovelace", response.Data.User!.FullName);
         Assert.Equal("ada@example.com", response.Data.User.Email);
         Assert.Null(response.Data.User.CurrencySymbol);
     }
@@ -59,7 +59,7 @@ public sealed class AuthServiceTests
             CancellationToken.None);
 
         Assert.True(response.Success);
-        Assert.Equal("USD", response.Data!.User.CurrencySymbol);
+        Assert.Equal("USD", response.Data!.User!.CurrencySymbol);
     }
 
     [Fact]
@@ -365,6 +365,23 @@ public sealed class AuthServiceTests
                 Token = "access-token",
                 ExpiresAt = issuedAt.AddMinutes(10)
             };
+
+        public CoreSessionTokens GenerateCoreSession(
+            Guid customerId,
+            string productId,
+            DateTimeOffset issuedAt,
+            Guid? sessionId = null) =>
+            new()
+            {
+                AccessToken = "core-access-token",
+                RefreshToken = "core-refresh-token",
+                ExpiresAt = issuedAt.AddMinutes(10),
+                CustomerId = customerId.ToString("D"),
+                ProductId = productId,
+                SessionId = sessionId ?? Guid.NewGuid()
+            };
+
+        public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now) => null;
     }
 
     private sealed class FakeRefreshTokenService(AuthProviderRecord provider, bool rotateSuccessfully) : IRefreshTokenService

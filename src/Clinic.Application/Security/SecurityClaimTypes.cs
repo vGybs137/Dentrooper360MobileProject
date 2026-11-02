@@ -7,6 +7,10 @@ public static class SecurityClaimTypes
 {
     public const string CustomerId = "customer_id";
 
+    public const string ProductId = "product_id";
+
+    public const string TokenKind = "token_kind";
+
     public const string PersonId = "person_id";
 
     public const string SyncScope = "sync_scope";

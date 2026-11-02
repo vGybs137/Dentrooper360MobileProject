@@ -246,41 +246,22 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     }
 
     [Fact]
-    public async Task CorePush_WithoutApiKey_Returns401()
+    public async Task CorePush_WithoutJwt_Returns401()
     {
         var json = CorePushHttp.PushRequest(
             Guid.NewGuid(),
             Guid.NewGuid(),
             """{ "titles": { "created": [] } }""");
 
-        var (response, _) = await CorePushHttp.PostPushAsync(_client, json, attachCoreApiKey: false);
+        var (response, _) = await CorePushHttp.PostPushAsync(_client, json, attachCoreAuth: false);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
-    public async Task CorePush_UnpairedDeviceApiKey_Returns401()
-    {
-        DevicePairingSeed unpaired = AuthTestSeed.SeedDevicePairing(_factory);
-        var json = CorePushHttp.PushRequest(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            """{ "titles": { "created": [] } }""");
-
-        var (response, _) = await CorePushHttp.PostPushAsync(
-            _client,
-            json,
-            attachCoreApiKey: false,
-            apiKey: unpaired.ApiKey);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CorePush_ValidApiKeyAndMatchingCustomer_Returns200()
+    public async Task CorePush_ValidCoreJwtAndMatchingCustomer_Returns200()
     {
         Guid customerId = Guid.NewGuid();
-        DevicePairingSeed paired = AuthTestSeed.SeedDevicePairing(_factory, customerId);
         var json = CorePushHttp.PushRequest(
             customerId,
             Guid.NewGuid(),
@@ -289,17 +270,16 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             json,
-            attachCoreApiKey: false,
-            apiKey: paired.ApiKey);
+            attachCoreAuth: false,
+            bearerToken: TestJwt.CreateCore(customerId.ToString("D")));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
-    public async Task CorePush_ValidApiKeyAndMismatchedCustomer_Returns403()
+    public async Task CorePush_ValidCoreJwtAndMismatchedCustomer_Returns403()
     {
-        Guid pairedCustomerId = Guid.NewGuid();
-        DevicePairingSeed paired = AuthTestSeed.SeedDevicePairing(_factory, pairedCustomerId);
+        Guid claimCustomerId = Guid.NewGuid();
         var json = CorePushHttp.PushRequest(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -308,44 +288,10 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             json,
-            attachCoreApiKey: false,
-            apiKey: paired.ApiKey);
+            attachCoreAuth: false,
+            bearerToken: TestJwt.CreateCore(claimCustomerId.ToString("D")));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CorePush_SecondPairedCustomerOnSameDevice_Returns200()
-    {
-        Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
-        Guid customerA = Guid.NewGuid();
-        Guid customerB = Guid.NewGuid();
-
-        var (_, pairA) = await CorePushHttp.PostPairAsync(_client, CorePushHttp.PairRequest(deviceId, apiKey, customerA));
-        var (_, pairB) = await CorePushHttp.PostPairAsync(_client, CorePushHttp.PairRequest(deviceId, apiKey, customerB));
-
-        Guid deviceApiKeyB = CorePushHttp.Data(pairB).GetProperty("device_api_key").GetGuid();
-        Assert.NotEqual(apiKey, deviceApiKeyB);
-        Assert.NotEqual(
-            CorePushHttp.Data(pairA).GetProperty("device_api_key").GetGuid(),
-            deviceApiKeyB);
-
-        var (response, _) = await CorePushHttp.PostPushAsync(
-            _client,
-            CorePushHttp.PushRequest(customerB, Guid.NewGuid(), """{ "titles": { "created": [] } }"""),
-            attachCoreApiKey: false,
-            apiKey: deviceApiKeyB);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
-        var (rejected, _) = await CorePushHttp.PostPushAsync(
-            _client,
-            CorePushHttp.PushRequest(customerB, Guid.NewGuid(), """{ "titles": { "created": [] } }"""),
-            attachCoreApiKey: false,
-            apiKey: apiKey);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode);
     }
 
     private DevicePairing GetPairing(Guid deviceId)

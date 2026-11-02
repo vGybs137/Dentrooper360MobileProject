@@ -3,6 +3,7 @@ using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
+using Clinic.Contracts.Auth;
 using Microsoft.Extensions.Options;
 using Xunit;
 
@@ -83,6 +84,35 @@ public sealed class JwtTokenServiceTests
             jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.AccountId).Value);
     }
 
+    [Fact]
+    public void GenerateCoreSession_BindsCustomerAndProductAndRoundTripsRefresh()
+    {
+        JwtOptions options = CreateOptions();
+        JwtTokenService service = new(Options.Create(options));
+        DateTimeOffset issuedAt = DateTimeOffset.UtcNow;
+        Guid customerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        const string productId = "dentrooper360";
+
+        CoreSessionTokens session = service.GenerateCoreSession(customerId, productId, issuedAt);
+        JwtSecurityToken access = new JwtSecurityTokenHandler().ReadJwtToken(session.AccessToken);
+        JwtSecurityToken refresh = new JwtSecurityTokenHandler().ReadJwtToken(session.RefreshToken);
+
+        Assert.Equal(issuedAt.AddHours(6), session.ExpiresAt);
+        Assert.Equal(customerId.ToString("D"), session.CustomerId);
+        Assert.Equal(productId, session.ProductId);
+        Assert.Equal(AuthTokenKinds.Core, access.Claims.Single(claim => claim.Type == SecurityClaimTypes.TokenKind).Value);
+        Assert.Equal(AuthTokenKinds.CoreRefresh, refresh.Claims.Single(claim => claim.Type == SecurityClaimTypes.TokenKind).Value);
+        Assert.Equal(customerId.ToString("D"), access.Claims.Single(claim => claim.Type == SecurityClaimTypes.CustomerId).Value);
+        Assert.Equal(productId, access.Claims.Single(claim => claim.Type == SecurityClaimTypes.ProductId).Value);
+
+        CoreSessionTokens? rotated = service.TryRefreshCoreSession(session.RefreshToken, issuedAt.AddMinutes(1));
+        Assert.NotNull(rotated);
+        Assert.NotEqual(session.AccessToken, rotated.AccessToken);
+        Assert.NotEqual(session.RefreshToken, rotated.RefreshToken);
+        Assert.Equal(session.SessionId, rotated.SessionId);
+        Assert.Null(service.TryRefreshCoreSession(session.AccessToken, issuedAt.AddMinutes(1)));
+    }
+
     private static JwtOptions CreateOptions() =>
         new()
         {
@@ -90,6 +120,7 @@ public sealed class JwtTokenServiceTests
             Issuer = "Clinic.Api",
             Audience = "Clinic.Mobile",
             AccessTokenLifetimeMinutes = 10,
+            CoreAccessTokenLifetimeHours = 6,
             RefreshTokenLifetimeDays = 7
         };
 }

@@ -56,8 +56,32 @@ public sealed class MobileSyncAuthorizationService : ISyncAuthorizationService
             scopeVersion);
     }
 
-    public bool IsCoreSyncAllowed(string? apiKey, Guid customerId) =>
-        !string.IsNullOrWhiteSpace(apiKey) && customerId != Guid.Empty;
+    public SyncAuthorizationDecision EvaluateCoreSync(
+        ClaimsPrincipal principal,
+        Guid? bodyCustomerId)
+    {
+        if (principal.Identity?.IsAuthenticated != true)
+            return SyncAuthorizationDecision.Unauthorized();
+
+        string? tokenKind = principal.FindFirst(SecurityClaimTypes.TokenKind)?.Value;
+        if (tokenKind is not AuthTokenKinds.Core)
+            return SyncAuthorizationDecision.Unauthorized();
+
+        string? claimCustomerId = principal.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
+        string? productId = principal.FindFirst(SecurityClaimTypes.ProductId)?.Value;
+        if (string.IsNullOrWhiteSpace(claimCustomerId) ||
+            string.IsNullOrWhiteSpace(productId) ||
+            !Guid.TryParse(claimCustomerId, out Guid claimId) ||
+            claimId == Guid.Empty)
+        {
+            return SyncAuthorizationDecision.Unauthorized();
+        }
+
+        if (bodyCustomerId is null || claimId != bodyCustomerId.Value)
+            return SyncAuthorizationDecision.Forbidden();
+
+        return SyncAuthorizationDecision.Allow(MobileSyncAuthMode.Core);
+    }
 
     public bool IsPermissionAllowed(ClaimsPrincipal principal, string permissionCode)
     {

@@ -1,8 +1,7 @@
-using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Clinic.Api.Security;
+using Clinic.Application.Auth.Options;
 
 namespace Clinic.Tests.Infrastructure;
 
@@ -13,55 +12,52 @@ public static class CorePushHttp
         PropertyNameCaseInsensitive = true
     };
 
-    private static readonly ConcurrentDictionary<Guid, (Guid DeviceId, Guid RegistrationKey, Guid DeviceApiKey)> CoreCredentials = new();
-    private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> CoreCredentialLocks = new();
-
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPushAsync(
         HttpClient client,
         string json,
         CancellationToken cancellationToken = default,
-        bool attachCoreApiKey = true,
-        Guid? apiKey = null)
+        bool attachCoreAuth = true,
+        string? bearerToken = null)
     {
         return await PostAsync(
             client,
             "/api/sync/core/push",
             json,
             cancellationToken,
-            attachCoreApiKey: attachCoreApiKey,
-            apiKey: apiKey);
+            attachCoreAuth: attachCoreAuth,
+            bearerToken: bearerToken);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPullAsync(
         HttpClient client,
         string json,
         CancellationToken cancellationToken = default,
-        bool attachCoreApiKey = true,
-        Guid? apiKey = null)
+        bool attachCoreAuth = true,
+        string? bearerToken = null)
     {
         return await PostAsync(
             client,
             "/api/sync/core/pull",
             json,
             cancellationToken,
-            attachCoreApiKey: attachCoreApiKey,
-            apiKey: apiKey);
+            attachCoreAuth: attachCoreAuth,
+            bearerToken: bearerToken);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAckAsync(
         HttpClient client,
         string json,
         CancellationToken cancellationToken = default,
-        bool attachCoreApiKey = true,
-        Guid? apiKey = null)
+        bool attachCoreAuth = true,
+        string? bearerToken = null)
     {
         return await PostAsync(
             client,
             "/api/sync/core/ack",
             json,
             cancellationToken,
-            attachCoreApiKey: attachCoreApiKey,
-            apiKey: apiKey);
+            attachCoreAuth: attachCoreAuth,
+            bearerToken: bearerToken);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPairAsync(
@@ -75,7 +71,7 @@ public static class CorePushHttp
             json,
             cancellationToken,
             attachMobileAuth: false,
-            attachCoreApiKey: false);
+            attachCoreAuth: false);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePullAsync(
@@ -110,18 +106,24 @@ public static class CorePushHttp
             cancellationToken,
             attachMobileAuth: false,
             bearerToken: bearerToken,
-            attachCoreApiKey: false);
+            attachCoreAuth: false);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> GetJsonAsync(
         HttpClient client,
         string url,
         string? bearerToken = null,
+        string? apiKey = null,
         CancellationToken cancellationToken = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         if (!string.IsNullOrWhiteSpace(bearerToken))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            request.Headers.TryAddWithoutValidation(CrmOptions.ApiKeyHeaderName, apiKey);
+            request.Headers.TryAddWithoutValidation(CrmOptions.AlternateApiKeyHeaderName, apiKey);
+        }
 
         HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
         string raw = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -136,8 +138,7 @@ public static class CorePushHttp
         CancellationToken cancellationToken = default,
         bool attachMobileAuth = true,
         string? bearerToken = null,
-        bool attachCoreApiKey = true,
-        Guid? apiKey = null)
+        bool attachCoreAuth = true)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
@@ -148,11 +149,8 @@ public static class CorePushHttp
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
         else if (attachMobileAuth && TryCreateMobileBearerToken(url, json, out string? token))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        if (apiKey is { } explicitKey)
-            request.Headers.TryAddWithoutValidation(CoreApiKeyAuthorizeAttribute.HeaderName, explicitKey.ToString());
-        else if (attachCoreApiKey)
-            await AttachCoreApiKeyAsync(client, request, url, json, cancellationToken);
+        else if (attachCoreAuth && TryCreateCoreBearerToken(url, json, out string? coreToken))
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", coreToken);
 
         HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
         string raw = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -160,65 +158,24 @@ public static class CorePushHttp
         return (response, body);
     }
 
-    private static async Task AttachCoreApiKeyAsync(
-        HttpClient client,
-        HttpRequestMessage request,
-        string url,
-        string json,
-        CancellationToken cancellationToken)
+    private static bool TryCreateCoreBearerToken(string url, string json, out string? token)
     {
-        if (!url.Contains("/api/sync/core/", StringComparison.OrdinalIgnoreCase) ||
-            !TryGetCustomerId(json, out Guid customerId))
-        {
-            return;
-        }
+        token = null;
+        if (!url.Contains("/api/sync/core/", StringComparison.OrdinalIgnoreCase))
+            return false;
 
-        SemaphoreSlim gate = CoreCredentialLocks.GetOrAdd(customerId, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(cancellationToken);
-        try
-        {
-            (Guid deviceId, Guid registrationKey, Guid deviceApiKey) = CoreCredentials.GetOrAdd(
-                customerId,
-                _ => (Guid.NewGuid(), Guid.NewGuid(), Guid.Empty));
-
-            if (deviceApiKey == Guid.Empty)
-            {
-                var (_, pairBody) = await PostPairAsync(
-                    client,
-                    PairRequest(deviceId, registrationKey, customerId, deviceName: "test-device", platform: "test", version: "1.0.0"),
-                    cancellationToken);
-
-                if (!pairBody.RootElement.TryGetProperty("data", out JsonElement data) ||
-                    !data.TryGetProperty("device_api_key", out JsonElement deviceApiKeyElement) ||
-                    !Guid.TryParse(deviceApiKeyElement.GetString(), out deviceApiKey))
-                {
-                    throw new InvalidOperationException(
-                        $"Core test pairing failed for customer '{customerId}': {pairBody.RootElement}");
-                }
-
-                CoreCredentials[customerId] = (deviceId, registrationKey, deviceApiKey);
-            }
-
-            request.Headers.TryAddWithoutValidation(
-                CoreApiKeyAuthorizeAttribute.HeaderName,
-                deviceApiKey.ToString());
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    private static bool TryGetCustomerId(string json, out Guid customerId)
-    {
-        customerId = default;
         try
         {
             using JsonDocument document = JsonDocument.Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json);
             if (!document.RootElement.TryGetProperty("customer_id", out JsonElement customerIdElement))
                 return false;
 
-            return Guid.TryParse(customerIdElement.GetString(), out customerId) && customerId != Guid.Empty;
+            string? customerId = customerIdElement.GetString();
+            if (string.IsNullOrWhiteSpace(customerId) || !Guid.TryParse(customerId, out Guid parsed) || parsed == Guid.Empty)
+                return false;
+
+            token = TestJwt.CreateCore(parsed.ToString("D"));
+            return true;
         }
         catch (JsonException)
         {

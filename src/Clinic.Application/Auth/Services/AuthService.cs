@@ -142,6 +142,35 @@ public sealed class AuthService(
             return InvalidRefreshToken<RefreshResponse>();
         }
 
+        CoreSessionTokens? coreSession = _jwtTokens.TryRefreshCoreSession(request.RefreshToken, now);
+        if (coreSession is not null)
+        {
+            await _audit.RecordAsync(
+                new AuthAuditEvent
+                {
+                    EventType = AuthAuditEventType.RefreshSucceeded,
+                    OccurredAt = now,
+                    CustomerId = Guid.Parse(coreSession.CustomerId),
+                    SessionId = coreSession.SessionId.ToString(),
+                    Succeeded = true,
+                    Metadata = new Dictionary<string, string>
+                    {
+                        ["product_id"] = coreSession.ProductId,
+                        ["token_kind"] = AuthTokenKinds.Core
+                    }
+                },
+                cancellationToken);
+
+            return ServiceResponse.Success(
+                new RefreshResponse
+                {
+                    AccessToken = coreSession.AccessToken,
+                    RefreshToken = coreSession.RefreshToken,
+                    ExpiresAt = coreSession.ExpiresAt
+                },
+                200);
+        }
+
         IssuedRefreshToken? rotated = await _refreshTokens.ValidateAndRotateAsync(
             request.RefreshToken,
             now,

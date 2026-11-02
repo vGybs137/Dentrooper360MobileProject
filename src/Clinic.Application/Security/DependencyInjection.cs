@@ -47,6 +47,20 @@ public static class DependencyInjection
             .Validate(
                 options => options.AccessTokenLifetimeMinutes is >= 1 and <= 60,
                 "Jwt:AccessTokenLifetimeMinutes must be between 1 and 60.")
+            .Validate(
+                options => options.CoreAccessTokenLifetimeHours is >= 1 and <= 24,
+                "Jwt:CoreAccessTokenLifetimeHours must be between 1 and 24.")
+            .ValidateOnStart();
+
+        services.AddOptions<CrmOptions>()
+            .Bind(configuration.GetSection(CrmOptions.SectionName))
+            .Validate(
+                options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out Uri? uri) &&
+                           (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp),
+                "Crm:BaseUrl must be an absolute HTTP(S) URL.")
+            .Validate(
+                options => !string.IsNullOrWhiteSpace(options.ApiKey) && options.ApiKey.Length >= 16,
+                "Crm:ApiKey is required and must be at least 16 characters. Store it in user secrets or environment variables.")
             .ValidateOnStart();
 
         services.AddOptions<SecurityOptions>()
@@ -67,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<IClinicMembershipService>(sp => sp.GetRequiredService<AuthService>());
 
         services.AddScoped<IDevicePairingService, AuthDevicePairingService>();
+        services.AddScoped<ICoreCustomerAuthService, CoreCustomerAuthService>();
 
         services.AddScoped<IValidator<LoginRequest>, LoginRequestValidator>();
         services.AddScoped<IValidator<RefreshRequest>, RefreshRequestValidator>();
@@ -74,6 +89,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<PairRequest>, PairRequestValidator>();
         services.AddScoped<IValidator<SwitchClinicRequest>, SwitchClinicRequestValidator>();
         services.AddScoped<IValidator<UnpairClinicRequest>, UnpairClinicRequestValidator>();
+        services.AddScoped<IValidator<VerifyCustomerRequest>, VerifyCustomerRequestValidator>();
 
         // Durable writer is registered in Infrastructure; NoOp is for isolated unit tests only.
         services.TryAddSingleton<IAuthAuditService, NoOpAuthAuditService>();

@@ -18,7 +18,13 @@ public interface ISyncAuthorizationService
         Guid? bodyCustomerId,
         long? lastPulledAt);
 
-    bool IsCoreSyncAllowed(string? apiKey, Guid customerId);
+    /// <summary>
+    /// Decide whether a core (desktop) pull/push/ack may proceed.
+    /// Requires a core JWT whose <c>customer_id</c> matches the body.
+    /// </summary>
+    SyncAuthorizationDecision EvaluateCoreSync(
+        ClaimsPrincipal principal,
+        Guid? bodyCustomerId);
 
     /// <summary>
     /// Future permission checks. Phase 8 has no permission catalog — returns true

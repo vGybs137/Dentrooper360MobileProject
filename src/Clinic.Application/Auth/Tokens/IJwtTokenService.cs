@@ -1,5 +1,4 @@
 using Clinic.Application.Auth.Abstractions;
-using Clinic.Application.Auth.Tokens;
 
 namespace Clinic.Application.Auth.Tokens;
 
@@ -9,4 +8,12 @@ public interface IJwtTokenService
         AuthProviderRecord provider,
         DateTimeOffset issuedAt,
         AccessTokenContext? context = null);
+
+    CoreSessionTokens GenerateCoreSession(
+        Guid customerId,
+        string productId,
+        DateTimeOffset issuedAt,
+        Guid? sessionId = null);
+
+    CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now);
 }

@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Clinic.Application.Auth.Options;
+using Clinic.Application.Auth.Security;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Api.Security;
@@ -45,6 +46,8 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             ValidIssuer = jwtOptions.Issuer,
             ValidAudience = jwtOptions.Audience,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Secret)),
+            IssuerSigningKeyResolver = (token, securityToken, _, _) =>
+                CoreJwtKeyDeriver.ResolveIssuerSigningKeys(token, securityToken, jwtOptions.Secret),
             ClockSkew = TimeSpan.Zero
         };
     });

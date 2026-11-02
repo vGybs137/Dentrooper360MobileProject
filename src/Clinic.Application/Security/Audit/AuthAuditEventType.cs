@@ -16,5 +16,8 @@ public enum AuthAuditEventType
     ClinicRemoved = 15,
     ClinicUnpairFailed = 16,
     AccountLocked = 17,
-    RefreshFailed = 18
+    RefreshFailed = 18,
+    CustomerVerifySucceeded = 19,
+    CustomerVerifyFailed = 20,
+    CoreSyncDenied = 21
 }

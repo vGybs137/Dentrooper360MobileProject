@@ -1,6 +1,7 @@
 using Clinic.Application.Security.Clinics;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Sessions;
+using Clinic.Api.Security;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using FluentValidation;
@@ -17,22 +18,48 @@ public class AuthController(
     IAuthSessionService sessionService,
     IDevicePairingService pairingService,
     IClinicMembershipService clinicMembershipService,
+    ICoreCustomerAuthService coreCustomerAuthService,
     IValidator<LoginRequest> loginValidator,
     IValidator<RefreshRequest> refreshValidator,
     IValidator<LogoutRequest> logoutValidator,
     IValidator<PairRequest> pairValidator,
     IValidator<SwitchClinicRequest> switchClinicValidator,
-    IValidator<UnpairClinicRequest> unpairClinicValidator) : ControllerBase
+    IValidator<UnpairClinicRequest> unpairClinicValidator,
+    IValidator<VerifyCustomerRequest> verifyCustomerValidator) : ControllerBase
 {
     private readonly IAuthSessionService _sessionService = sessionService;
     private readonly IDevicePairingService _pairingService = pairingService;
     private readonly IClinicMembershipService _clinicMembershipService = clinicMembershipService;
+    private readonly ICoreCustomerAuthService _coreCustomerAuthService = coreCustomerAuthService;
     private readonly IValidator<LoginRequest> _loginValidator = loginValidator;
     private readonly IValidator<RefreshRequest> _refreshValidator = refreshValidator;
     private readonly IValidator<LogoutRequest> _logoutValidator = logoutValidator;
     private readonly IValidator<PairRequest> _pairValidator = pairValidator;
     private readonly IValidator<SwitchClinicRequest> _switchClinicValidator = switchClinicValidator;
     private readonly IValidator<UnpairClinicRequest> _unpairClinicValidator = unpairClinicValidator;
+    private readonly IValidator<VerifyCustomerRequest> _verifyCustomerValidator = verifyCustomerValidator;
+
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    [CrmApiKeyAuthorize]
+    [HttpGet("verify-customer")]
+    public Task<ActionResult<ApiResponse<VerifyCustomerResponse>>> VerifyCustomer(
+        [FromQuery] string? customerId,
+        [FromQuery] string? productId,
+        CancellationToken cancellationToken)
+    {
+        VerifyCustomerRequest request = new()
+        {
+            CustomerId = customerId,
+            ProductId = productId
+        };
+
+        return ExecuteAsync(
+            request,
+            _verifyCustomerValidator,
+            (payload, token) => _coreCustomerAuthService.VerifyAsync(payload, token),
+            cancellationToken);
+    }
 
     [AllowAnonymous]
     [EnableRateLimiting("auth")]

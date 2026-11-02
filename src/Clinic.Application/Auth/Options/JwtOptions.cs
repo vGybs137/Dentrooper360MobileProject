@@ -12,5 +12,7 @@ public sealed class JwtOptions
 
     public int AccessTokenLifetimeMinutes { get; init; } = 10;
 
+    public int CoreAccessTokenLifetimeHours { get; init; } = 6;
+
     public int RefreshTokenLifetimeDays { get; init; } = 7;
 }
