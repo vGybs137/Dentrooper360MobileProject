@@ -1,3 +1,0 @@
-PersonSyncRow
-PatientSyncRow
-AppointmentSyncRow
