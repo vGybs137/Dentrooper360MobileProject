@@ -49,6 +49,7 @@ builder.Services.AddHttpClient(ClinicApiClient.HttpClientName, (services, client
 });
 builder.Services.AddSingleton<IClinicApiClient, ClinicApiClient>();
 builder.Services.AddSingleton<ISyncChangeApplicator, SqlSyncChangeApplicator>();
+builder.Services.AddSingleton<ICorePullPersonApplicator, SqlCorePullPersonApplicator>();
 builder.Services.AddSingleton<ICorePullTableHandler, CorePullPersonTableHandler>();
 builder.Services.AddSingleton<ICorePullTableHandler, CorePullPatientTableHandler>();
 builder.Services.AddSingleton<ICorePullTableHandler, CorePullAppointmentTableHandler>();

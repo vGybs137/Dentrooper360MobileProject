@@ -214,11 +214,14 @@ public class ClinicPullSyncEngineTests
     private static ClinicPullSyncEngine CreateEngine(
         ClinicSettings settings,
         IClinicApiClient api,
-        ISyncChangeApplicator applicator)
+        ISyncChangeApplicator applicator,
+        ICorePullPersonApplicator? persons = null)
     {
         ICorePullTableHandler[] handlers =
         [
-            new CorePullPersonTableHandler(applicator, NullLogger<CorePullPersonTableHandler>.Instance),
+            new CorePullPersonTableHandler(
+                persons ?? new RecordingPersonApplicator(),
+                NullLogger<CorePullPersonTableHandler>.Instance),
             new CorePullPatientTableHandler(applicator, NullLogger<CorePullPatientTableHandler>.Instance),
             new CorePullAppointmentTableHandler(applicator, NullLogger<CorePullAppointmentTableHandler>.Instance),
         ];
@@ -317,6 +320,27 @@ public class ClinicPullSyncEngineTests
             var result = ResultFor?.Invoke(mobileId)
                 ?? new ApplySyncChangeResult(true, mobileId is null ? null : "core-" + mobileId, null, null);
             return Task.FromResult(result);
+        }
+    }
+
+    private sealed class RecordingPersonApplicator : ICorePullPersonApplicator
+    {
+        public List<CorePullPersonRow> Calls { get; } = [];
+
+        public Func<CorePullPersonRow, CorePullPersonApplyResult>? ResultFor { get; init; }
+
+        public Task<CorePullPersonApplyResult> ApplyAsync(CorePullPersonRow row, CancellationToken cancellationToken)
+        {
+            Calls.Add(row);
+            return Task.FromResult(
+                ResultFor?.Invoke(row)
+                ?? new CorePullPersonApplyResult(
+                    row.MobileId,
+                    row.CoreId ?? "core-" + row.MobileId,
+                    row.Operation,
+                    true,
+                    null,
+                    null));
         }
     }
 }
