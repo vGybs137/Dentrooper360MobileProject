@@ -14,7 +14,6 @@ internal static class SqlProcedurePackageRules
     public const string InvalidNameMessage = "The SQL procedure package lists a procedure name that is not a SQL identifier.";
     public const string InvalidTypeNameMessage = "The SQL procedure package lists a type name that is not a SQL identifier.";
     public const string NotCreatedMessage = "The SQL procedure package did not create every required stored procedure.";
-    public const string TypeNotCreatedMessage = "The SQL procedure package did not create every required table type.";
 
     public static CoreSqlResult RequireReady(SqlProcedurePackage package) =>
         package.State == SqlPackageState.Ready

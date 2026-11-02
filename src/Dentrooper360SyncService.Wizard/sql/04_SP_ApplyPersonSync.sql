@@ -113,6 +113,7 @@ BEGIN
         WHERE rows.Operation = 2
             AND rows.CoreId IS NOT NULL;
 
+        -- Insert results for created records
         INSERT INTO @Results
         (
             MobileId,

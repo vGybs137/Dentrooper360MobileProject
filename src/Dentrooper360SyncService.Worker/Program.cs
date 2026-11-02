@@ -7,12 +7,6 @@ using Dentrooper360SyncService.Licensing.Reader;
 using Dentrooper360SyncService.Licensing.Validator;
 using Dentrooper360SyncService.Sync;
 using Dentrooper360SyncService.Sync.Concurrency;
-using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
-using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
-using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
 using Dentrooper360SyncService.Sync.Engine;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Scheduling;
@@ -48,14 +42,7 @@ builder.Services.AddHttpClient(ClinicApiClient.HttpClientName, (services, client
     }
 });
 builder.Services.AddSingleton<IClinicApiClient, ClinicApiClient>();
-builder.Services.AddSingleton<ICorePullPersonApplicator, SqlCorePullPersonApplicator>();
-builder.Services.AddSingleton<ICorePullPatientApplicator, SqlCorePullPatientApplicator>();
-builder.Services.AddSingleton<ICorePullAppointmentApplicator, SqlCorePullAppointmentApplicator>();
-builder.Services.AddSingleton<ICorePullTableHandler, CorePullPersonTableHandler>();
-builder.Services.AddSingleton<ICorePullTableHandler, CorePullPatientTableHandler>();
-builder.Services.AddSingleton<ICorePullTableHandler, CorePullAppointmentTableHandler>();
-builder.Services.AddSingleton<ICorePullSyncOrchestrator, CorePullSyncOrchestrator>();
-builder.Services.AddSingleton<ICoreAckSyncOrchestrator, CoreAckSyncOrchestrator>();
+builder.Services.AddSingleton<ISyncChangeApplicator, SqlSyncChangeApplicator>();
 builder.Services.AddSingleton<ISyncEngine, ClinicPullSyncEngine>();
 builder.Services.AddSingleton<TenantExecutionLock>();
 builder.Services.AddSingleton<TenantSyncCoordinator>();

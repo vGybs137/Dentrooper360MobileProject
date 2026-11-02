@@ -72,30 +72,6 @@ public sealed class CoreAckRequest
 
     [JsonPropertyName("errors")]
     public IReadOnlyList<CoreAckIssue>? Errors { get; init; }
-
-    [JsonPropertyName("conflicts")]
-    public IReadOnlyList<CoreAckIssue>? Conflicts { get; init; }
-}
-
-public sealed class CoreAckResponse
-{
-    public Guid CustomerId { get; init; }
-
-    public Guid BatchId { get; init; }
-
-    public DateTimeOffset SyncTimestamp { get; init; }
-
-    public int AckedCount { get; init; }
-
-    public int CreatedCount { get; init; }
-
-    public int ErrorCount { get; init; }
-
-    public int ConflictCount { get; init; }
-
-    public IReadOnlyList<ClinicApiError>? Errors { get; init; }
-
-    public IReadOnlyList<ClinicApiError>? Warnings { get; init; }
 }
 
 public sealed class CoreAckCreatedIdentity
@@ -126,9 +102,6 @@ public sealed class CoreAckIssue
 
     [JsonPropertyName("message")]
     public string? Message { get; init; }
-
-    [JsonPropertyName("core_payload")]
-    public JsonElement? CorePayload { get; init; }
 }
 
 public sealed record ClinicHttpResult<T>(bool Succeeded, int StatusCode, T? Data, string? ErrorMessage);

@@ -1,6 +1,6 @@
-namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+namespace Dentrooper360SyncService.Sync;
 
-public sealed record CorePullPersonApplyResult(
+public sealed record PersonSyncApplyResult(
     string MobileId,
     string? CoreId,
     byte Operation,

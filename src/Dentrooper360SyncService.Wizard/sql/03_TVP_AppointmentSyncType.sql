@@ -5,6 +5,9 @@ IF TYPE_ID(N'dbo.AppointmentSyncRow') IS NULL
             Operation tinyint NOT NULL,
             MobileId nvarchar(64) NOT NULL,
             CoreId nvarchar(64) NULL,
+            CreatedAt datetimeoffset NULL,
+            UpdatedAt datetimeoffset NULL,
+            DeletedAt datetimeoffset NULL,
             ProviderId nvarchar(64) NULL,
             PatientId nvarchar(64) NULL,
             TypeId nvarchar(64) NULL,
@@ -12,7 +15,7 @@ IF TYPE_ID(N'dbo.AppointmentSyncRow') IS NULL
             Subject nvarchar(256) NULL,
             Status nvarchar(64) NULL,
             Description nvarchar(max) NULL,
-            StartTime datetime NULL,
-            EndTime datetime NULL
+            StartTime datetimeoffset NULL,
+            EndTime datetimeoffset NULL
         );
-    ');
+    ')

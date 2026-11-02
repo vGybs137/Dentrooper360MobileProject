@@ -83,11 +83,9 @@ internal static class CoreSql
             CreateRuntimeUser(request, identity.Login);
             ExecuteScripts(request, package.Scripts);
             RequireCreatedProcedures(request, package.Procedures);
-            RequireCreatedTypes(request, package.Types);
             GrantExecute(request, identity.Login, package.Procedures);
-            GrantExecuteOnTypes(request, identity.Login, package.Types);
 
-            var permissionError = VerifyRuntimeAccess(request, identity.Login, package.Procedures, package.Types);
+            var permissionError = VerifyRuntimeAccess(request, identity.Login, package.Procedures);
             if (permissionError is not null)
             {
                 throw new InvalidOperationException(permissionError);
@@ -347,24 +345,6 @@ internal static class CoreSql
         }
     }
 
-    private static void RequireCreatedTypes(SetupRequest request, IReadOnlyList<string> types)
-    {
-        using var connection = new SqlConnection(ProvisioningConnectionString(request));
-        connection.Open();
-        foreach (var type in types)
-        {
-            var (schema, name) = SplitProcedureName(type);
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT CASE WHEN TYPE_ID(QUOTENAME(@schema) + N'.' + QUOTENAME(@name)) IS NULL THEN 0 ELSE 1 END";
-            command.Parameters.AddWithValue("@schema", schema);
-            command.Parameters.AddWithValue("@name", name);
-            if ((int)command.ExecuteScalar()! == 0)
-            {
-                throw new InvalidOperationException($"{SqlProcedurePackageRules.TypeNotCreatedMessage} Missing {schema}.{name}.");
-            }
-        }
-    }
-
     private static void GrantExecute(SetupRequest request, string runtimeLogin, IReadOnlyList<string> procedures)
     {
         using var connection = new SqlConnection(ProvisioningConnectionString(request));
@@ -378,24 +358,7 @@ internal static class CoreSql
         }
     }
 
-    private static void GrantExecuteOnTypes(SetupRequest request, string runtimeLogin, IReadOnlyList<string> types)
-    {
-        using var connection = new SqlConnection(ProvisioningConnectionString(request));
-        connection.Open();
-        foreach (var type in types)
-        {
-            var (schema, name) = SplitProcedureName(type);
-            using var command = connection.CreateCommand();
-            command.CommandText = $"GRANT EXECUTE ON TYPE::{Bracket(schema)}.{Bracket(name)} TO {Bracket(runtimeLogin)}";
-            command.ExecuteNonQuery();
-        }
-    }
-
-    private static string? VerifyRuntimeAccess(
-        SetupRequest request,
-        string runtimeLogin,
-        IReadOnlyList<string> procedures,
-        IReadOnlyList<string> types)
+    private static string? VerifyRuntimeAccess(SetupRequest request, string runtimeLogin, IReadOnlyList<string> procedures)
     {
         using (var master = OpenMaster(request))
         using (var command = master.CreateCommand())
@@ -490,26 +453,14 @@ internal static class CoreSql
                 SELECT
                     permission.class_desc,
                     permission.permission_name,
-                    CASE
-                        WHEN permission.class_desc = N'TYPE_OR_ASSEMBLY' THEN ISNULL(typeSchema.name, N'')
-                        ELSE ISNULL(schemaName.name, N'')
-                    END,
-                    CASE
-                        WHEN permission.class_desc = N'TYPE_OR_ASSEMBLY' THEN ISNULL(typeObject.name, N'')
-                        ELSE ISNULL(targetObject.name, N'')
-                    END,
-                    CASE
-                        WHEN permission.class_desc = N'TYPE_OR_ASSEMBLY' THEN N'TT'
-                        ELSE ISNULL(targetObject.type, N'')
-                    END
+                    ISNULL(schemaName.name, N''),
+                    ISNULL(targetObject.name, N''),
+                    ISNULL(targetObject.type, N'')
                 FROM sys.database_permissions permission
                 JOIN sys.database_principals grantee ON permission.grantee_principal_id = grantee.principal_id
                 LEFT JOIN sys.objects targetObject ON permission.major_id = targetObject.object_id
                     AND permission.class_desc = N'OBJECT_OR_COLUMN'
                 LEFT JOIN sys.schemas schemaName ON targetObject.schema_id = schemaName.schema_id
-                LEFT JOIN sys.types typeObject ON permission.major_id = typeObject.user_type_id
-                    AND permission.class_desc = N'TYPE_OR_ASSEMBLY'
-                LEFT JOIN sys.schemas typeSchema ON typeObject.schema_id = typeSchema.schema_id
                 WHERE grantee.name = @login
                   AND permission.state IN ('G', 'W')
                 """;
@@ -523,7 +474,7 @@ internal static class CoreSql
                     grantReader.GetString(2),
                     grantReader.GetString(3),
                     grantReader.GetString(4));
-                var problem = RuntimePrivilegePolicy.UnintendedDatabaseGrant(grant, procedures, types);
+                var problem = RuntimePrivilegePolicy.UnintendedDatabaseGrant(grant, procedures);
                 if (problem is not null)
                 {
                     return problem;
@@ -558,33 +509,6 @@ internal static class CoreSql
             }
         }
 
-        foreach (var type in types)
-        {
-            var (schema, name) = SplitProcedureName(type);
-            using var grantCheck = connection.CreateCommand();
-            grantCheck.CommandText = """
-                SELECT COUNT(*)
-                FROM sys.database_permissions permission
-                JOIN sys.database_principals grantee ON permission.grantee_principal_id = grantee.principal_id
-                JOIN sys.types typeObject ON permission.major_id = typeObject.user_type_id
-                JOIN sys.schemas schemaName ON typeObject.schema_id = schemaName.schema_id
-                WHERE grantee.name = @login
-                  AND permission.class_desc = N'TYPE_OR_ASSEMBLY'
-                  AND schemaName.name = @schema
-                  AND typeObject.name = @name
-                  AND permission.permission_name = N'EXECUTE'
-                  AND permission.state IN ('G', 'W')
-                """;
-            grantCheck.Parameters.AddWithValue("@login", runtimeLogin);
-            grantCheck.Parameters.AddWithValue("@schema", schema);
-            grantCheck.Parameters.AddWithValue("@name", name);
-            var count = (int)grantCheck.ExecuteScalar()!;
-            if (count == 0)
-            {
-                return $"The generated SQL login is missing EXECUTE on type {schema}.{name}.";
-            }
-        }
-
         return null;
     }
 
@@ -615,7 +539,7 @@ internal static class CoreSql
         var procedures = package.Procedures;
         try
         {
-            var permissionError = VerifyRuntimeAccess(request, request.RuntimeSqlLogin, procedures, package.Types);
+            var permissionError = VerifyRuntimeAccess(request, request.RuntimeSqlLogin, procedures);
             if (permissionError is not null)
             {
                 return CoreSqlResult.Fail(InstallationText.WithoutSecrets(permissionError, request.RuntimeSqlLogin, runtimePassword));

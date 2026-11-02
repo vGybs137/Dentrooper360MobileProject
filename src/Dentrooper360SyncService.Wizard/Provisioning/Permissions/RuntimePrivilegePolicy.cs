@@ -15,10 +15,7 @@ internal static class RuntimePrivilegePolicy
     public static string? UnintendedServerPermission(string permissionName) =>
         permissionName.Equals("CONNECT SQL", StringComparison.OrdinalIgnoreCase) ? null : ServerPermissionMessage;
 
-    public static string? UnintendedDatabaseGrant(
-        DatabaseGrant grant,
-        IReadOnlyList<string> procedures,
-        IReadOnlyList<string>? types = null)
+    public static string? UnintendedDatabaseGrant(DatabaseGrant grant, IReadOnlyList<string> procedures)
     {
         if (grant.ClassName.Equals("DATABASE", StringComparison.OrdinalIgnoreCase)
             && grant.PermissionName.Equals("CONNECT", StringComparison.OrdinalIgnoreCase))
@@ -30,14 +27,6 @@ internal static class RuntimePrivilegePolicy
             && grant.PermissionName.Equals("EXECUTE", StringComparison.OrdinalIgnoreCase)
             && grant.ObjectType.Trim().Equals("P", StringComparison.OrdinalIgnoreCase)
             && procedures.Any(procedure => Matches(procedure, grant)))
-        {
-            return null;
-        }
-
-        if (grant.ClassName.Equals("TYPE_OR_ASSEMBLY", StringComparison.OrdinalIgnoreCase)
-            && grant.PermissionName.Equals("EXECUTE", StringComparison.OrdinalIgnoreCase)
-            && types is not null
-            && types.Any(type => Matches(type, grant)))
         {
             return null;
         }

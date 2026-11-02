@@ -66,13 +66,13 @@ public class SqlProvisioningSecurityTests
         using var packageDirectory = new PackageDirectory();
         packageDirectory.Write("version.txt", "3");
         packageDirectory.Write("procedures.txt", "dbo.SyncClinic");
-        packageDirectory.Write("types.txt", "PersonSyncRow\n# comment\n");
+        packageDirectory.Write("types.txt", "PersonSyncRow\n# comment\nPatientSyncRow\n");
         packageDirectory.Write("001-sync.sql", "CREATE OR ALTER PROCEDURE dbo.SyncClinic AS RETURN;");
 
         var package = SqlProcedurePackage.Load(packageDirectory.Path);
 
         Assert.Equal(SqlPackageState.Ready, package.State);
-        Assert.Equal(["PersonSyncRow"], package.Types);
+        Assert.Equal(["PersonSyncRow", "PatientSyncRow"], package.Types);
     }
 
     [Fact]
@@ -131,14 +131,10 @@ public class SqlProvisioningSecurityTests
 
         Assert.Null(RuntimePrivilegePolicy.UnintendedServerPermission("CONNECT SQL"));
         Assert.Equal(RuntimePrivilegePolicy.ServerPermissionMessage, RuntimePrivilegePolicy.UnintendedServerPermission("ALTER ANY LOGIN"));
-        var typeExecute = new DatabaseGrant("TYPE_OR_ASSEMBLY", "EXECUTE", "dbo", "PersonSyncRow", "TT");
-
         Assert.Null(RuntimePrivilegePolicy.UnintendedDatabaseGrant(execute, procedures));
         Assert.Null(RuntimePrivilegePolicy.UnintendedDatabaseGrant(connect, procedures));
-        Assert.Null(RuntimePrivilegePolicy.UnintendedDatabaseGrant(typeExecute, procedures, ["PersonSyncRow"]));
         Assert.Equal(RuntimePrivilegePolicy.DatabasePermissionMessage, RuntimePrivilegePolicy.UnintendedDatabaseGrant(otherProcedure, procedures));
         Assert.Equal(RuntimePrivilegePolicy.DatabasePermissionMessage, RuntimePrivilegePolicy.UnintendedDatabaseGrant(select, procedures));
-        Assert.Equal(RuntimePrivilegePolicy.DatabasePermissionMessage, RuntimePrivilegePolicy.UnintendedDatabaseGrant(typeExecute, procedures));
     }
 
     [Fact]
@@ -174,12 +170,12 @@ public class SqlProvisioningSecurityTests
         var package = SqlProcedurePackage.Load(ShippedSqlDirectory());
 
         Assert.Equal(SqlPackageState.Ready, package.State);
-        Assert.Equal(4, package.SchemaVersion);
+        Assert.Equal(3, package.SchemaVersion);
         Assert.Equal(
             ["SP_GetLicenseData", "SP_ApplyPersonSync", "SP_ApplyPatientSync", "SP_ApplyAppointmentSync"],
             package.Procedures);
         Assert.Equal(["PersonSyncRow", "PatientSyncRow", "AppointmentSyncRow"], package.Types);
-        Assert.Equal(7, package.Scripts.Count);
+        Assert.Equal(8, package.Scripts.Count);
     }
 
     private static string ShippedSqlDirectory()
