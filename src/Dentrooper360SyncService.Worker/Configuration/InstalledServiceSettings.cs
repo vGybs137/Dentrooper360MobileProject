@@ -11,11 +11,14 @@ public sealed record InstalledServiceSettings(
     ServiceDeploymentMode Mode,
     string Server,
     string Database,
-    string RuntimeSqlLogin)
+    string RuntimeSqlLogin,
+    string? ClinicApiUrl = null,
+    Guid? ClinicCustomerId = null)
 {
     public const string DefaultDirectory = @"C:\ProgramData\Dentrooper360\SyncService";
     public const string ConfigFileName = "service-config.json";
     public const string SecretFileName = "runtime-sql-secret.bin";
+    public const string ClinicApiSecretFileName = "clinic-api-secret.bin";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -52,7 +55,9 @@ public sealed record InstalledServiceSettings(
             mode,
             dto.Server ?? "",
             dto.Database ?? "",
-            dto.RuntimeSqlLogin ?? "");
+            dto.RuntimeSqlLogin ?? "",
+            NullIfWhiteSpace(dto.ClinicApiUrl),
+            TryParseGuid(dto.ClinicCustomerId));
     }
 
     public static string ReadRuntimePassword(string directory)
@@ -75,6 +80,27 @@ public sealed record InstalledServiceSettings(
         }
     }
 
+    public static string? ReadClinicApiKey(string directory)
+    {
+        var path = Path.Combine(directory, ClinicApiSecretFileName);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var protectedKey = File.ReadAllBytes(path);
+            var apiKey = ProtectedData.Unprotect(protectedKey, null, DataProtectionScope.LocalMachine);
+            var value = Encoding.UTF8.GetString(apiKey);
+            return NullIfWhiteSpace(value);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            throw new InvalidOperationException("The clinic API secret could not be read.", ex);
+        }
+    }
+
     public static bool TryParseMode(string? value, out ServiceDeploymentMode mode)
     {
         if (value?.Equals("Cloud", StringComparison.OrdinalIgnoreCase) is true)
@@ -91,5 +117,18 @@ public sealed record InstalledServiceSettings(
 
         mode = ServiceDeploymentMode.OnPremise;
         return false;
+    }
+
+    internal static string? NullIfWhiteSpace(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    internal static Guid? TryParseGuid(string? value)
+    {
+        if (!Guid.TryParse(value, out var parsed) || parsed == Guid.Empty)
+        {
+            return null;
+        }
+
+        return parsed;
     }
 }

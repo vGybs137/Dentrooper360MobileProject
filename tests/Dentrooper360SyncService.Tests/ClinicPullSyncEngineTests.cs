@@ -1,0 +1,361 @@
+using System.Text.Json;
+using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Sync;
+using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
+using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Sync.Orchestration;
+using Dentrooper360SyncService.Sync.Tenant;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace Dentrooper360SyncService.Tests;
+
+public class ClinicPullSyncEngineTests
+{
+    private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
+    private static readonly Guid BatchId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+
+    [Fact]
+    public async Task Pull_with_one_created_patient_applies_and_acks_core_id()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(BatchId, created: [Patient("mobile-1")]),
+        };
+        var patients = new RecordingPatientApplicator();
+        var engine = CreateEngine(Configured(directory.Path), api, patients);
+        var tenant = TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun();
+
+        var result = await engine.RunAsync(tenant, CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
+        Assert.Equal(1, result.CreatedCount);
+        Assert.Equal(0, result.FailedCount);
+        var apply = Assert.Single(patients.Calls);
+        Assert.Equal(CorePullPatientBatch.Create, apply.Operation);
+        Assert.Equal("mobile-1", apply.MobileId);
+        Assert.NotNull(api.LastAck);
+        var ackCreated = Assert.Single(api.LastAck!.Created!);
+        Assert.Equal("patients", ackCreated.Table);
+        Assert.Equal("mobile-1", ackCreated.MobileId);
+        Assert.Equal("core-mobile-1", ackCreated.CoreId);
+    }
+
+    [Fact]
+    public async Task Pull_http_failure_does_not_apply_or_ack()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = new ClinicHttpResult<CorePullResponse>(false, 401, null, "Clinic API returned 401."),
+        };
+        var patients = new RecordingPatientApplicator();
+        var engine = CreateEngine(Configured(directory.Path), api, patients);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Contains("401", result.ErrorMessage, StringComparison.Ordinal);
+        Assert.Empty(patients.Calls);
+        Assert.Equal(0, api.AckCount);
+    }
+
+    [Fact]
+    public async Task Empty_batch_succeeds_without_ack()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(Guid.Empty),
+        };
+        var patients = new RecordingPatientApplicator();
+        var engine = CreateEngine(Configured(directory.Path), api, patients);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
+        Assert.Equal(0, result.CreatedCount);
+        Assert.Empty(patients.Calls);
+        Assert.Equal(0, api.AckCount);
+    }
+
+    [Fact]
+    public async Task Apply_row_failure_continues_and_acks_errors()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(BatchId, created: [Patient("mobile-1"), Patient("mobile-2")]),
+        };
+        var patients = new RecordingPatientApplicator
+        {
+            ResultFor = row => row.MobileId == "mobile-1"
+                ? new CorePullPatientApplyResult(row.MobileId, null, row.Operation, false, "CORE_REJECT", "row rejected")
+                : new CorePullPatientApplyResult(row.MobileId, "core-mobile-2", row.Operation, true, null, null),
+        };
+        var engine = CreateEngine(Configured(directory.Path), api, patients);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("row rejected", result.ErrorMessage);
+        Assert.Equal(1, result.CreatedCount);
+        Assert.Equal(1, result.FailedCount);
+        Assert.Equal(2, patients.Calls.Count);
+        Assert.Equal(1, api.AckCount);
+        var ackError = Assert.Single(api.LastAck!.Errors!);
+        Assert.Equal("mobile-1", ackError.MobileId);
+        Assert.Equal("CORE_REJECT", ackError.Code);
+        var ackCreated = Assert.Single(api.LastAck.Created!);
+        Assert.Equal("core-mobile-2", ackCreated.CoreId);
+        Assert.Empty(api.LastAck.Conflicts ?? []);
+    }
+
+    [Fact]
+    public async Task Apply_conflict_is_acked_separately_from_errors()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(BatchId, created: [Patient("mobile-1")]),
+        };
+        var patients = new RecordingPatientApplicator
+        {
+            ResultFor = row => new CorePullPatientApplyResult(row.MobileId, "15", row.Operation, false, "CONFLICT", "mobile id already bound"),
+        };
+        var engine = CreateEngine(Configured(directory.Path), api, patients);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("mobile id already bound", result.ErrorMessage);
+        Assert.Equal(0, result.CreatedCount);
+        Assert.Equal(1, result.FailedCount);
+        Assert.Empty(api.LastAck!.Created ?? []);
+        Assert.Empty(api.LastAck.Errors ?? []);
+        var conflict = Assert.Single(api.LastAck.Conflicts!);
+        Assert.Equal("mobile-1", conflict.MobileId);
+        Assert.Equal("15", conflict.CoreId);
+        Assert.Equal("CONFLICT", conflict.Code);
+    }
+
+    [Fact]
+    public async Task Missing_clinic_config_does_not_call_http()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi();
+        var patients = new RecordingPatientApplicator();
+        var engine = CreateEngine(new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path), api, patients);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("Clinic API is not configured.", result.ErrorMessage);
+        Assert.Equal(0, api.PullCount);
+        Assert.Equal(0, api.AckCount);
+        Assert.Empty(patients.Calls);
+    }
+
+    [Fact]
+    public async Task Non_guid_customer_does_not_call_http()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi();
+        var patients = new RecordingPatientApplicator();
+        var engine = CreateEngine(Configured(directory.Path, clinicCustomerId: ""), api, patients);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant("CUST", "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("Clinic customer id is not a valid GUID.", result.ErrorMessage);
+        Assert.Equal(0, api.PullCount);
+        Assert.Empty(patients.Calls);
+    }
+
+    [Fact]
+    public async Task Cancellation_during_pull_is_not_a_tenant_failure()
+    {
+        using var directory = new TempConfigDirectory();
+        using var cancellation = new CancellationTokenSource();
+        var api = new FakeClinicApi { BlockPullUntilCancelled = true };
+        var patients = new RecordingPatientApplicator();
+        var engine = CreateEngine(Configured(directory.Path), api, patients);
+
+        var run = engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            cancellation.Token);
+        await api.PullStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await cancellation.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(TimeSpan.FromSeconds(2)));
+        Assert.Empty(patients.Calls);
+        Assert.Equal(0, api.AckCount);
+    }
+
+    private static ClinicPullSyncEngine CreateEngine(
+        ClinicSettings settings,
+        IClinicApiClient api,
+        ICorePullPatientApplicator? patients = null,
+        ICorePullPersonApplicator? persons = null,
+        ICorePullAppointmentApplicator? appointments = null)
+    {
+        ICorePullTableHandler[] handlers =
+        [
+            new CorePullPersonTableHandler(
+                persons ?? new RecordingPersonApplicator(),
+                NullLogger<CorePullPersonTableHandler>.Instance),
+            new CorePullPatientTableHandler(
+                patients ?? new RecordingPatientApplicator(),
+                NullLogger<CorePullPatientTableHandler>.Instance),
+            new CorePullAppointmentTableHandler(
+                appointments ?? new RecordingAppointmentApplicator(),
+                NullLogger<CorePullAppointmentTableHandler>.Instance),
+        ];
+        return new ClinicPullSyncEngine(
+            settings,
+            new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
+            new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
+            NullLogger<ClinicPullSyncEngine>.Instance);
+    }
+
+    private static ClinicSettings Configured(string directory, string? clinicCustomerId = null)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Clinic:BaseUrl"] = "https://clinic.example",
+                ["Clinic:ApiKey"] = "test-key",
+                ["Clinic:CustomerId"] = clinicCustomerId ?? CustomerId.ToString(),
+            })
+            .Build();
+        return new ClinicSettings(configuration, directory);
+    }
+
+    private static ClinicHttpResult<CorePullResponse> Pull(Guid batchId, IReadOnlyList<JsonElement>? created = null) =>
+        new(
+            true,
+            200,
+            new CorePullResponse
+            {
+                CustomerId = CustomerId,
+                BatchId = batchId,
+                Changes =
+                {
+                    ["patients"] = new SyncTableChanges { Created = [.. created ?? []] },
+                },
+            },
+            null);
+
+    private static JsonElement Patient(string mobileId)
+    {
+        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"}""");
+        return document.RootElement.Clone();
+    }
+
+    private sealed class FakeClinicApi : IClinicApiClient
+    {
+        public ClinicHttpResult<CorePullResponse> PullResult { get; init; } =
+            new(true, 200, new CorePullResponse(), null);
+
+        public bool BlockPullUntilCancelled { get; init; }
+
+        public TaskCompletionSource PullStarted { get; } = new();
+
+        public CoreAckRequest? LastAck { get; private set; }
+
+        public int PullCount { get; private set; }
+
+        public int AckCount { get; private set; }
+
+        public async Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken)
+        {
+            PullCount++;
+            PullStarted.TrySetResult();
+            if (BlockPullUntilCancelled)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            return PullResult;
+        }
+
+        public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken)
+        {
+            AckCount++;
+            LastAck = request;
+            return Task.FromResult(new ClinicHttpResult<CoreAckResponse>(true, 200, new CoreAckResponse(), null));
+        }
+    }
+
+    private sealed class RecordingPatientApplicator : ICorePullPatientApplicator
+    {
+        public List<CorePullPatientRow> Calls { get; } = [];
+
+        public Func<CorePullPatientRow, CorePullPatientApplyResult>? ResultFor { get; init; }
+
+        public Task<CorePullPatientApplyResult> ApplyAsync(CorePullPatientRow row, CancellationToken cancellationToken)
+        {
+            Calls.Add(row);
+            return Task.FromResult(
+                ResultFor?.Invoke(row)
+                ?? new CorePullPatientApplyResult(
+                    row.MobileId,
+                    row.CoreId ?? "core-" + row.MobileId,
+                    row.Operation,
+                    true,
+                    null,
+                    null));
+        }
+    }
+
+    private sealed class RecordingAppointmentApplicator : ICorePullAppointmentApplicator
+    {
+        public Task<CorePullAppointmentApplyResult> ApplyAsync(CorePullAppointmentRow row, CancellationToken cancellationToken) =>
+            Task.FromResult(new CorePullAppointmentApplyResult(
+                row.MobileId,
+                row.CoreId ?? "core-" + row.MobileId,
+                row.Operation,
+                true,
+                null,
+                null));
+    }
+
+    private sealed class RecordingPersonApplicator : ICorePullPersonApplicator
+    {
+        public List<CorePullPersonRow> Calls { get; } = [];
+
+        public Func<CorePullPersonRow, CorePullPersonApplyResult>? ResultFor { get; init; }
+
+        public Task<CorePullPersonApplyResult> ApplyAsync(CorePullPersonRow row, CancellationToken cancellationToken)
+        {
+            Calls.Add(row);
+            return Task.FromResult(
+                ResultFor?.Invoke(row)
+                ?? new CorePullPersonApplyResult(
+                    row.MobileId,
+                    row.CoreId ?? "core-" + row.MobileId,
+                    row.Operation,
+                    true,
+                    null,
+                    null));
+        }
+    }
+}

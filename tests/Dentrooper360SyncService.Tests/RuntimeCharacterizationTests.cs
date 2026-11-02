@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Cryptography;
 using Microsoft.Data.SqlClient;
@@ -8,6 +9,10 @@ using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Licensing.Maintenance;
 using Dentrooper360SyncService.Licensing.Reader;
 using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Sync.Concurrency;
+using Dentrooper360SyncService.Sync.Engine;
+using Dentrooper360SyncService.Sync.Orchestration;
+using Dentrooper360SyncService.Sync.Scheduling;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -259,6 +264,153 @@ public class ServiceDeploymentCharacterizationTests
     private static IConfiguration EmptyConfiguration() => new ConfigurationBuilder().Build();
 }
 
+public class ClinicSettingsCharacterizationTests
+{
+    private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
+
+    [Fact]
+    public void Missing_clinic_settings_are_unconfigured()
+    {
+        using var directory = new TempConfigDirectory();
+
+        var settings = new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path);
+
+        Assert.False(settings.IsConfigured);
+        Assert.Null(settings.BaseUrl);
+        Assert.Null(settings.ApiKey);
+        Assert.Null(settings.CustomerId);
+    }
+
+    [Fact]
+    public void Appsettings_supply_url_key_and_customer_id()
+    {
+        using var directory = new TempConfigDirectory();
+        var configuration = ClinicConfiguration(
+            "https://clinic.example",
+            "app-key",
+            CustomerId.ToString());
+
+        var settings = new ClinicSettings(configuration, directory.Path);
+
+        Assert.True(settings.IsConfigured);
+        Assert.Equal("https://clinic.example", settings.BaseUrl);
+        Assert.Equal("app-key", settings.ApiKey);
+        Assert.Equal(CustomerId, settings.CustomerId);
+    }
+
+    [Fact]
+    public void Installed_clinic_settings_are_used()
+    {
+        using var directory = new TempConfigDirectory();
+        directory.Write($$"""
+            {
+              "deploymentMode": "OnPremise",
+              "clinicApiUrl": "https://installed.example",
+              "clinicCustomerId": "{{CustomerId}}"
+            }
+            """);
+        WriteClinicApiKey(directory.Path, "installed-key");
+
+        var settings = new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path);
+
+        Assert.True(settings.IsConfigured);
+        Assert.Equal("https://installed.example", settings.BaseUrl);
+        Assert.Equal("installed-key", settings.ApiKey);
+        Assert.Equal(CustomerId, settings.CustomerId);
+    }
+
+    [Fact]
+    public void Installed_clinic_settings_override_appsettings()
+    {
+        using var directory = new TempConfigDirectory();
+        directory.Write($$"""
+            {
+              "deploymentMode": "OnPremise",
+              "clinicApiUrl": "https://installed.example",
+              "clinicCustomerId": "{{CustomerId}}"
+            }
+            """);
+        WriteClinicApiKey(directory.Path, "installed-key");
+        var configuration = ClinicConfiguration(
+            "https://appsettings.example",
+            "app-key",
+            Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee").ToString());
+
+        var settings = new ClinicSettings(configuration, directory.Path);
+
+        Assert.Equal("https://installed.example", settings.BaseUrl);
+        Assert.Equal("installed-key", settings.ApiKey);
+        Assert.Equal(CustomerId, settings.CustomerId);
+    }
+
+    [Fact]
+    public void Missing_installed_secret_falls_back_to_appsettings_key()
+    {
+        using var directory = new TempConfigDirectory();
+        directory.Write("""
+            {
+              "deploymentMode": "OnPremise",
+              "clinicApiUrl": "https://installed.example"
+            }
+            """);
+        var configuration = ClinicConfiguration("https://appsettings.example", "app-key", null);
+
+        var settings = new ClinicSettings(configuration, directory.Path);
+
+        Assert.Equal("https://installed.example", settings.BaseUrl);
+        Assert.Equal("app-key", settings.ApiKey);
+    }
+
+    [Fact]
+    public void Unreadable_clinic_api_secret_is_a_configuration_error()
+    {
+        using var directory = new TempConfigDirectory();
+        directory.Write("""{"deploymentMode":"OnPremise"}""");
+        File.WriteAllBytes(Path.Combine(directory.Path, InstalledServiceSettings.ClinicApiSecretFileName), [1, 2, 3]);
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path));
+
+        Assert.Contains("clinic API secret", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Invalid_or_empty_customer_id_is_ignored()
+    {
+        using var directory = new TempConfigDirectory();
+        directory.Write("""
+            {
+              "deploymentMode": "OnPremise",
+              "clinicCustomerId": "not-a-guid"
+            }
+            """);
+        var configuration = ClinicConfiguration(null, null, Guid.Empty.ToString());
+
+        var settings = new ClinicSettings(configuration, directory.Path);
+
+        Assert.Null(settings.CustomerId);
+    }
+
+    private static IConfiguration ClinicConfiguration(string? baseUrl, string? apiKey, string? customerId) =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Clinic:BaseUrl"] = baseUrl,
+                ["Clinic:ApiKey"] = apiKey,
+                ["Clinic:CustomerId"] = customerId,
+            })
+            .Build();
+
+    private static void WriteClinicApiKey(string directory, string apiKey)
+    {
+        var protectedKey = ProtectedData.Protect(
+            Encoding.UTF8.GetBytes(apiKey),
+            null,
+            DataProtectionScope.LocalMachine);
+        File.WriteAllBytes(Path.Combine(directory, InstalledServiceSettings.ClinicApiSecretFileName), protectedKey);
+    }
+}
+
 public class WorkerShutdownCharacterizationTests
 {
     [Fact]
@@ -271,7 +423,13 @@ public class WorkerShutdownCharacterizationTests
             new LoggerAdapter<Worker>(logger),
             new ValidLicense(),
             deployment,
-            new FakeLifetime());
+            new FakeLifetime(),
+            new SyncScheduler(
+                new TenantSyncCoordinator(
+                    new NoOpSyncEngine(NullLogger<NoOpSyncEngine>.Instance),
+                    new TenantExecutionLock(),
+                    NullLogger<TenantSyncCoordinator>.Instance),
+                NullLogger<SyncScheduler>.Instance));
 
         await worker.StartAsync(CancellationToken.None);
         Assert.True(SpinWait.SpinUntil(

@@ -56,7 +56,38 @@ public class SqlProvisioningSecurityTests
         Assert.Equal(SqlPackageState.Ready, package.State);
         Assert.True(SqlProcedurePackageRules.RequireReady(package).Succeeded);
         Assert.Equal(["dbo.SyncClinic"], package.Procedures);
+        Assert.Empty(package.Types);
         Assert.Single(package.Scripts);
+    }
+
+    [Fact]
+    public void Ready_package_names_types_when_types_file_is_present()
+    {
+        using var packageDirectory = new PackageDirectory();
+        packageDirectory.Write("version.txt", "3");
+        packageDirectory.Write("procedures.txt", "dbo.SyncClinic");
+        packageDirectory.Write("types.txt", "PersonSyncRow\n# comment\n");
+        packageDirectory.Write("001-sync.sql", "CREATE OR ALTER PROCEDURE dbo.SyncClinic AS RETURN;");
+
+        var package = SqlProcedurePackage.Load(packageDirectory.Path);
+
+        Assert.Equal(SqlPackageState.Ready, package.State);
+        Assert.Equal(["PersonSyncRow"], package.Types);
+    }
+
+    [Fact]
+    public void Unsafe_type_name_is_invalid()
+    {
+        using var packageDirectory = new PackageDirectory();
+        packageDirectory.Write("version.txt", "1");
+        packageDirectory.Write("procedures.txt", "dbo.SyncClinic");
+        packageDirectory.Write("types.txt", "PersonSyncRow;DROP");
+        packageDirectory.Write("001-sync.sql", "SELECT 1;");
+
+        var package = SqlProcedurePackage.Load(packageDirectory.Path);
+
+        Assert.Equal(SqlPackageState.Invalid, package.State);
+        Assert.Equal(SqlProcedurePackageRules.InvalidTypeNameMessage, package.Error);
     }
 
     [Fact]
@@ -100,10 +131,14 @@ public class SqlProvisioningSecurityTests
 
         Assert.Null(RuntimePrivilegePolicy.UnintendedServerPermission("CONNECT SQL"));
         Assert.Equal(RuntimePrivilegePolicy.ServerPermissionMessage, RuntimePrivilegePolicy.UnintendedServerPermission("ALTER ANY LOGIN"));
+        var typeExecute = new DatabaseGrant("TYPE_OR_ASSEMBLY", "EXECUTE", "dbo", "PersonSyncRow", "TT");
+
         Assert.Null(RuntimePrivilegePolicy.UnintendedDatabaseGrant(execute, procedures));
         Assert.Null(RuntimePrivilegePolicy.UnintendedDatabaseGrant(connect, procedures));
+        Assert.Null(RuntimePrivilegePolicy.UnintendedDatabaseGrant(typeExecute, procedures, ["PersonSyncRow"]));
         Assert.Equal(RuntimePrivilegePolicy.DatabasePermissionMessage, RuntimePrivilegePolicy.UnintendedDatabaseGrant(otherProcedure, procedures));
         Assert.Equal(RuntimePrivilegePolicy.DatabasePermissionMessage, RuntimePrivilegePolicy.UnintendedDatabaseGrant(select, procedures));
+        Assert.Equal(RuntimePrivilegePolicy.DatabasePermissionMessage, RuntimePrivilegePolicy.UnintendedDatabaseGrant(typeExecute, procedures));
     }
 
     [Fact]
@@ -131,6 +166,37 @@ public class SqlProvisioningSecurityTests
         var sid = ServiceAccountSid.ForServiceName(CoreSql.WindowsServiceName);
 
         Assert.Equal("S-1-5-80-3145364669-1444948611-822816678-141117249-2133339373", sid.Value);
+    }
+
+    [Fact]
+    public void Shipped_procedure_package_includes_license_and_entity_sync()
+    {
+        var package = SqlProcedurePackage.Load(ShippedSqlDirectory());
+
+        Assert.Equal(SqlPackageState.Ready, package.State);
+        Assert.Equal(4, package.SchemaVersion);
+        Assert.Equal(
+            ["SP_GetLicenseData", "SP_ApplyPersonSync", "SP_ApplyPatientSync", "SP_ApplyAppointmentSync"],
+            package.Procedures);
+        Assert.Equal(["PersonSyncRow", "PatientSyncRow", "AppointmentSyncRow"], package.Types);
+        Assert.Equal(7, package.Scripts.Count);
+    }
+
+    private static string ShippedSqlDirectory()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            var sql = Path.Combine(directory.FullName, "src", "Dentrooper360SyncService.Wizard", "sql");
+            if (File.Exists(Path.Combine(sql, "procedures.txt")))
+            {
+                return sql;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new DirectoryNotFoundException("The shipped SQL procedure package was not found.");
     }
 
     private sealed class PackageDirectory : IDisposable
