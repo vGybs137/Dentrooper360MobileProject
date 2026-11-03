@@ -1,3 +1,5 @@
+using Dentrooper360SyncService.Configuration;
+
 namespace Dentrooper360SyncService.Clinic.Auth;
 
 public sealed class CoreAuthSessionService : ICoreAuthSessionService
@@ -9,6 +11,7 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
     private readonly ICoreAuthRefreshTokenStore _refreshTokenStore;
     private readonly ILogger<CoreAuthSessionService> _logger;
     private readonly TimeProvider _time;
+    private readonly string? _clinicApiKey;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     private Guid? _customerId;
@@ -22,7 +25,7 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
         IClinicApiClient clinicApi,
         ICoreAuthRefreshTokenStore refreshTokenStore,
         ILogger<CoreAuthSessionService> logger)
-        : this(clinicApi, refreshTokenStore, logger, TimeProvider.System)
+        : this(clinicApi, refreshTokenStore, logger, TimeProvider.System, clinicApiKey: null)
     {
     }
 
@@ -31,11 +34,22 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
         ICoreAuthRefreshTokenStore refreshTokenStore,
         ILogger<CoreAuthSessionService> logger,
         TimeProvider timeProvider)
+        : this(clinicApi, refreshTokenStore, logger, timeProvider, clinicApiKey: null)
+    {
+    }
+
+    public CoreAuthSessionService(
+        IClinicApiClient clinicApi,
+        ICoreAuthRefreshTokenStore refreshTokenStore,
+        ILogger<CoreAuthSessionService> logger,
+        TimeProvider timeProvider,
+        string? clinicApiKey)
     {
         _clinicApi = clinicApi;
         _refreshTokenStore = refreshTokenStore;
         _logger = logger;
         _time = timeProvider;
+        _clinicApiKey = InstalledServiceSettings.NullIfWhiteSpace(clinicApiKey);
     }
 
     public bool HasSession =>
@@ -203,7 +217,7 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
         string productId,
         CancellationToken cancellationToken)
     {
-        var result = await _clinicApi.VerifyCustomerAsync(customerId, productId, cancellationToken);
+        var result = await _clinicApi.VerifyCustomerAsync(customerId, productId, cancellationToken, _clinicApiKey);
         if (!result.Succeeded || result.Data is null)
         {
             return CoreAuthSessionResult.Failure(result.ErrorMessage ?? "Clinic verify-customer failed.");

@@ -38,7 +38,8 @@ public sealed class ClinicApiClient(
     public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
         Guid customerId,
         string productId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? apiKey = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(productId);
 
@@ -50,7 +51,7 @@ public sealed class ClinicApiClient(
             HttpMethod.Get,
             path,
             content: null,
-            apiKey: settings.ApiKey,
+            apiKey: apiKey ?? settings.ApiKey,
             bearerToken: null,
             cancellationToken);
     }

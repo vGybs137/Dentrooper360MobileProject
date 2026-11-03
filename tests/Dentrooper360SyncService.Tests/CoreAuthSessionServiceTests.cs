@@ -204,12 +204,16 @@ public class CoreAuthSessionServiceTests
         public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public string? LastVerifyApiKey { get; private set; }
+
         public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
             Guid customerId,
             string productId,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            string? apiKey = null)
         {
             VerifyCount++;
+            LastVerifyApiKey = apiKey;
             return Task.FromResult(new ClinicHttpResult<VerifyCustomerResponse>(
                 true,
                 200,
@@ -217,7 +221,7 @@ public class CoreAuthSessionServiceTests
                 {
                     AccessToken = "access-1",
                     RefreshToken = "refresh-1",
-                    ExpiresAt = DateTimeOffset.Parse("2026-11-03T18:00:00Z"),
+                    ExpiresAt = DateTimeOffset.Parse("2099-01-01T00:00:00Z"),
                     CustomerId = customerId.ToString(),
                     ProductId = productId,
                 },
@@ -249,7 +253,7 @@ public class CoreAuthSessionServiceTests
                 {
                     AccessToken = $"access-{_refreshSequence + 1}",
                     RefreshToken = $"refresh-{_refreshSequence + 1}",
-                    ExpiresAt = DateTimeOffset.Parse("2026-11-04T00:00:00Z"),
+                    ExpiresAt = DateTimeOffset.Parse("2099-01-01T00:00:00Z"),
                 },
                 null);
         }

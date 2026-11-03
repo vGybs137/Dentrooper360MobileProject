@@ -11,7 +11,8 @@ public interface IClinicApiClient
     Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
         Guid customerId,
         string productId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? apiKey = null);
 
     Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
 }

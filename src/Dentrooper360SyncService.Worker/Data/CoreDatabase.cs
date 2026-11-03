@@ -17,6 +17,17 @@ public sealed class CoreDatabase
         _connectionString = CreateConnectionString(configuration, configDirectory);
     }
 
+    internal CoreDatabase(string connectionString)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        _connectionString = ApplyTransportSecurity(connectionString);
+    }
+
+    /// <summary>
+    /// Creates a database accessor from an already-assembled connection string (per-tenant factory path).
+    /// </summary>
+    public static CoreDatabase FromConnectionString(string connectionString) => new(connectionString);
+
     internal string ConnectionString => _connectionString;
 
     public async Task<T> ExecuteAsync<T>(Func<SqlConnection, CancellationToken, Task<T>> command, CancellationToken cancellationToken)

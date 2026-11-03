@@ -308,7 +308,8 @@ public class ClinicPullSyncEngineTests
         public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
             Guid customerId,
             string productId,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            string? apiKey = null) =>
             Task.FromResult(new ClinicHttpResult<VerifyCustomerResponse>(
                 false,
                 501,
