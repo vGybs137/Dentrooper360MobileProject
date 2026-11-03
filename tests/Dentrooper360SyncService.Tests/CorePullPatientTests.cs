@@ -11,24 +11,23 @@ namespace Dentrooper360SyncService.Tests;
 public class CorePullPatientTests
 {
     [Fact]
-    public void One_row_tvp_carries_a_single_patient()
+    public void Scalar_parameters_match_patient_sync_procedure()
     {
-        var fileDate = new DateTime(2026, 3, 1);
+        var fileDate = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
+        var customerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
         var row = new CorePullPatientRow(0, "m1", null, "p1", "USD", true, fileDate, "walk-in", 25);
 
-        using var table = SqlCorePullPatientApplicator.CreatePatientTable(row);
-        var parameter = SqlCorePullPatientApplicator.CreateRowsParameter(row);
+        using var command = new Microsoft.Data.SqlClient.SqlCommand();
+        SqlCorePullPatientApplicator.AddParameters(command, customerId, row);
 
-        Assert.Equal("@Rows", parameter.ParameterName);
-        Assert.Equal("dbo.PatientSyncRow", parameter.TypeName);
-        Assert.Equal(1, table.Rows.Count);
-        Assert.Equal((byte)0, table.Rows[0]["Operation"]);
-        Assert.Equal("m1", table.Rows[0]["MobileId"]);
-        Assert.Equal(DBNull.Value, table.Rows[0]["CoreId"]);
-        Assert.Equal("p1", table.Rows[0]["PersonId"]);
-        Assert.Equal(true, table.Rows[0]["IsVip"]);
-        Assert.Equal(fileDate, table.Rows[0]["FileDate"]);
-        Assert.Equal(25, table.Rows[0]["Balance"]);
+        Assert.Equal(customerId, command.Parameters["@CustomerId"].Value);
+        Assert.Equal("m1", command.Parameters["@MobileId"].Value);
+        Assert.Equal((byte)0, command.Parameters["@Operation"].Value);
+        Assert.Equal("p1", command.Parameters["@PersonMobileId"].Value);
+        Assert.Equal(DBNull.Value, command.Parameters["@CoreId"].Value);
+        Assert.Equal(true, command.Parameters["@IsVip"].Value);
+        Assert.Equal(fileDate, command.Parameters["@FileDate"].Value);
+        Assert.Equal(25, command.Parameters["@Balance"].Value);
     }
 
     [Fact]
@@ -41,12 +40,13 @@ public class CorePullPatientTests
         await handler.ProcessAsync(context, CancellationToken.None);
 
         Assert.Equal(2, applicator.Calls.Count);
-        Assert.Equal(["m1", "m2"], applicator.Calls.Select(row => row.MobileId).ToArray());
+        Assert.All(applicator.Calls, call => Assert.Equal(context.CustomerId, call.CustomerId));
+        Assert.Equal(["m1", "m2"], applicator.Calls.Select(call => call.Row.MobileId).ToArray());
         Assert.Collection(
             applicator.Calls,
-            row => Assert.Equal("p1", row.PersonId),
-            row => Assert.Equal("p2", row.PersonId));
-        Assert.All(applicator.Calls, row => Assert.Equal(CorePullPatientBatch.Create, row.Operation));
+            call => Assert.Equal("p1", call.Row.PersonId),
+            call => Assert.Equal("p2", call.Row.PersonId));
+        Assert.All(applicator.Calls, call => Assert.Equal(CorePullPatientBatch.Create, call.Row.Operation));
         Assert.Equal(2, context.CreatedCount);
         Assert.Empty(context.Errors);
         Assert.Empty(context.Conflicts);
@@ -198,13 +198,16 @@ public class CorePullPatientTests
 
     private sealed class RecordingPatientApplicator : ICorePullPatientApplicator
     {
-        public List<CorePullPatientRow> Calls { get; } = [];
+        public List<(Guid CustomerId, CorePullPatientRow Row)> Calls { get; } = [];
 
         public Func<CorePullPatientRow, CorePullPatientApplyResult>? ResultFor { get; init; }
 
-        public Task<CorePullPatientApplyResult> ApplyAsync(CorePullPatientRow row, CancellationToken cancellationToken)
+        public Task<CorePullPatientApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullPatientRow row,
+            CancellationToken cancellationToken)
         {
-            Calls.Add(row);
+            Calls.Add((customerId, row));
             return Task.FromResult(
                 ResultFor?.Invoke(row)
                 ?? new CorePullPatientApplyResult(

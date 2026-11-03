@@ -8,16 +8,21 @@ namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 
 public sealed class SqlCorePullPatientApplicator(CoreDatabase database) : ICorePullPatientApplicator
 {
-    public Task<CorePullPatientApplyResult> ApplyAsync(CorePullPatientRow row, CancellationToken cancellationToken)
+    public Task<CorePullPatientApplyResult> ApplyAsync(
+        Guid customerId,
+        CorePullPatientRow row,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(row);
+
         return database.ExecuteAsync(
-            (connection, token) => ApplyAsync(connection, row, token),
+            (connection, token) => ApplyAsync(connection, customerId, row, token),
             cancellationToken);
     }
 
     internal static async Task<CorePullPatientApplyResult> ApplyAsync(
         SqlConnection connection,
+        Guid customerId,
         CorePullPatientRow row,
         CancellationToken cancellationToken)
     {
@@ -26,7 +31,7 @@ public sealed class SqlCorePullPatientApplicator(CoreDatabase database) : ICoreP
             CommandType = CommandType.StoredProcedure,
         };
 
-        command.Parameters.Add(CreateRowsParameter(row));
+        AddParameters(command, customerId, row);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var results = await ReadResultsAsync(reader, cancellationToken);
 
@@ -41,37 +46,24 @@ public sealed class SqlCorePullPatientApplicator(CoreDatabase database) : ICoreP
             : results[0];
     }
 
-    internal static SqlParameter CreateRowsParameter(CorePullPatientRow row) =>
-        new("@Rows", SqlDbType.Structured)
-        {
-            TypeName = "dbo.PatientSyncRow",
-            Value = CreatePatientTable(row),
-        };
-
-    internal static DataTable CreatePatientTable(CorePullPatientRow row)
+    internal static void AddParameters(SqlCommand command, Guid customerId, CorePullPatientRow row)
     {
-        var table = new DataTable();
-
-        table.Columns.Add("Operation", typeof(byte));
-        table.Columns.Add("MobileId", typeof(string));
-        table.Columns.Add("CoreId", typeof(string));
-        table.Columns.Add("PersonId", typeof(string));
-        table.Columns.Add("CurrencyId", typeof(string));
-        table.Columns.Add("IsVip", typeof(bool));
-        table.Columns.Add("FileDate", typeof(DateTime));
-        table.Columns.Add("ReferralSource", typeof(string));
-        table.Columns.Add("Balance", typeof(int));
-        table.Rows.Add(
-            row.Operation,
-            row.MobileId,
-            ValueOrNull(row.CoreId),
-            ValueOrNull(row.PersonId),
-            ValueOrNull(row.CurrencyId),
-            row.IsVip.HasValue ? row.IsVip.Value : DBNull.Value,
-            row.FileDate.HasValue ? row.FileDate.Value : DBNull.Value,
-            ValueOrNull(row.ReferralSource),
-            row.Balance.HasValue ? row.Balance.Value : DBNull.Value);
-        return table;
+        command.Parameters.Add("@CustomerId", SqlDbType.UniqueIdentifier).Value = customerId;
+        command.Parameters.Add("@MobileId", SqlDbType.NVarChar, 64).Value = row.MobileId;
+        command.Parameters.Add("@Operation", SqlDbType.TinyInt).Value = row.Operation;
+        command.Parameters.Add("@PersonMobileId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.PersonId);
+        command.Parameters.Add("@CoreId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.CoreId);
+        command.Parameters.Add("@CreatedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
+        command.Parameters.Add("@UpdatedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
+        command.Parameters.Add("@DeletedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
+        command.Parameters.Add("@CurrencyId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.CurrencyId);
+        command.Parameters.Add("@IsVip", SqlDbType.Bit).Value =
+            row.IsVip.HasValue ? row.IsVip.Value : DBNull.Value;
+        command.Parameters.Add("@FileDate", SqlDbType.DateTimeOffset).Value =
+            row.FileDate.HasValue ? row.FileDate.Value : DBNull.Value;
+        command.Parameters.Add("@ReferralSource", SqlDbType.NVarChar, -1).Value = ValueOrNull(row.ReferralSource);
+        command.Parameters.Add("@Balance", SqlDbType.Int).Value =
+            row.Balance.HasValue ? row.Balance.Value : DBNull.Value;
     }
 
     internal static async Task<IReadOnlyList<CorePullPatientApplyResult>> ReadResultsAsync(

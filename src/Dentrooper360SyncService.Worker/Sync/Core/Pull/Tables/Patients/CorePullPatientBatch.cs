@@ -90,7 +90,7 @@ internal static class CorePullPatientBatch
                 NullIfBlank(patient.PersonId),
                 NullIfBlank(patient.CurrencyId),
                 patient.IsVip,
-                patient.FileDate?.DateTime,
+                patient.FileDate,
                 NullIfBlank(patient.ReferralSource),
                 patient.Balance));
         }

@@ -7,6 +7,6 @@ public sealed record CorePullPatientRow(
     string? PersonId,
     string? CurrencyId,
     bool? IsVip,
-    DateTime? FileDate,
+    DateTimeOffset? FileDate,
     string? ReferralSource,
     int? Balance);
