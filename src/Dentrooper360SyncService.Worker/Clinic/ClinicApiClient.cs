@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -8,7 +9,8 @@ namespace Dentrooper360SyncService.Clinic;
 
 public sealed class ClinicApiClient(
     IHttpClientFactory httpClientFactory,
-    ClinicSettings settings) : IClinicApiClient
+    ClinicSettings settings,
+    Lazy<ICoreAuthSessionService> authSession) : IClinicApiClient
 {
     public const string HttpClientName = "ClinicApi";
     public const string ApiKeyHeaderName = "X-Api-Key";
@@ -20,21 +22,17 @@ public sealed class ClinicApiClient(
     };
 
     public Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken) =>
-        SendJsonAsync<CorePullRequest, CorePullResponse>(
+        SendAuthenticatedJsonAsync<CorePullRequest, CorePullResponse>(
             HttpMethod.Post,
             "api/sync/core/pull",
             request,
-            apiKey: null,
-            bearerToken: null,
             cancellationToken);
 
     public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
-        SendJsonAsync<CoreAckRequest, CoreAckResponse>(
+        SendAuthenticatedJsonAsync<CoreAckRequest, CoreAckResponse>(
             HttpMethod.Post,
             "api/sync/core/ack",
             request,
-            apiKey: null,
-            bearerToken: null,
             cancellationToken);
 
     public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
@@ -69,6 +67,64 @@ public sealed class ClinicApiClient(
             new RefreshRequest { RefreshToken = refreshToken },
             apiKey: null,
             bearerToken: null,
+            cancellationToken);
+    }
+
+    private async Task<ClinicHttpResult<TResponse>> SendAuthenticatedJsonAsync<TRequest, TResponse>(
+        HttpMethod method,
+        string path,
+        TRequest body,
+        CancellationToken cancellationToken)
+    {
+        var tokenResult = await authSession.Value.GetAccessTokenAsync(cancellationToken);
+        if (!tokenResult.Succeeded || string.IsNullOrWhiteSpace(tokenResult.AccessToken))
+        {
+            return new ClinicHttpResult<TResponse>(
+                false,
+                0,
+                default,
+                tokenResult.ErrorMessage ?? "Clinic access token is unavailable.");
+        }
+
+        var first = await SendJsonAsync<TRequest, TResponse>(
+            method,
+            path,
+            body,
+            apiKey: null,
+            bearerToken: tokenResult.AccessToken,
+            cancellationToken);
+
+        if (first.StatusCode != (int)HttpStatusCode.Unauthorized)
+        {
+            return first;
+        }
+
+        var reauthenticated = await authSession.Value.ForceReauthenticateAsync(cancellationToken);
+        if (!reauthenticated.Succeeded)
+        {
+            return new ClinicHttpResult<TResponse>(
+                false,
+                first.StatusCode,
+                first.Data,
+                reauthenticated.ErrorMessage ?? first.ErrorMessage ?? "Clinic authentication failed.");
+        }
+
+        tokenResult = await authSession.Value.GetAccessTokenAsync(cancellationToken);
+        if (!tokenResult.Succeeded || string.IsNullOrWhiteSpace(tokenResult.AccessToken))
+        {
+            return new ClinicHttpResult<TResponse>(
+                false,
+                first.StatusCode,
+                first.Data,
+                tokenResult.ErrorMessage ?? "Clinic access token is unavailable.");
+        }
+
+        return await SendJsonAsync<TRequest, TResponse>(
+            method,
+            path,
+            body,
+            apiKey: null,
+            bearerToken: tokenResult.AccessToken,
             cancellationToken);
     }
 

@@ -46,6 +46,8 @@ builder.Services.AddHttpClient(ClinicApiClient.HttpClientName, (services, client
 builder.Services.AddSingleton<IClinicApiClient, ClinicApiClient>();
 builder.Services.AddSingleton<ICoreAuthRefreshTokenStore, DpapiCoreAuthRefreshTokenStore>();
 builder.Services.AddSingleton<ICoreAuthSessionService, CoreAuthSessionService>();
+builder.Services.AddSingleton(services =>
+    new Lazy<ICoreAuthSessionService>(services.GetRequiredService<ICoreAuthSessionService>));
 builder.Services.AddSingleton<ICorePullPersonApplicator, SqlCorePullPersonApplicator>();
 builder.Services.AddSingleton<ICorePullPatientApplicator, SqlCorePullPatientApplicator>();
 builder.Services.AddSingleton<ICorePullAppointmentApplicator, SqlCorePullAppointmentApplicator>();
