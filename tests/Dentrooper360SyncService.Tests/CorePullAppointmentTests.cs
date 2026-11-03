@@ -11,10 +11,11 @@ namespace Dentrooper360SyncService.Tests;
 public class CorePullAppointmentTests
 {
     [Fact]
-    public void One_row_tvp_carries_a_single_appointment()
+    public void Scalar_parameters_match_appointment_sync_procedure()
     {
-        var start = new DateTime(2026, 4, 2, 9, 0, 0);
-        var end = new DateTime(2026, 4, 2, 9, 30, 0);
+        var start = new DateTimeOffset(2026, 4, 2, 9, 0, 0, TimeSpan.FromHours(3));
+        var end = new DateTimeOffset(2026, 4, 2, 9, 30, 0, TimeSpan.FromHours(3));
+        var customerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
         var row = new CorePullAppointmentRow(
             0,
             "m1",
@@ -29,19 +30,18 @@ public class CorePullAppointmentTests
             start,
             end);
 
-        using var table = SqlCorePullAppointmentApplicator.CreateAppointmentTable(row);
-        var parameter = SqlCorePullAppointmentApplicator.CreateRowsParameter(row);
+        using var command = new Microsoft.Data.SqlClient.SqlCommand();
+        SqlCorePullAppointmentApplicator.AddParameters(command, customerId, row);
 
-        Assert.Equal("@Rows", parameter.ParameterName);
-        Assert.Equal("dbo.AppointmentSyncRow", parameter.TypeName);
-        Assert.Equal(1, table.Rows.Count);
-        Assert.Equal("m1", table.Rows[0]["MobileId"]);
-        Assert.Equal(DBNull.Value, table.Rows[0]["CoreId"]);
-        Assert.Equal("prov-1", table.Rows[0]["ProviderId"]);
-        Assert.Equal("pat-1", table.Rows[0]["PatientId"]);
-        Assert.Equal("Cleaning", table.Rows[0]["Subject"]);
-        Assert.Equal(start, table.Rows[0]["StartTime"]);
-        Assert.Equal(end, table.Rows[0]["EndTime"]);
+        Assert.Equal(customerId, command.Parameters["@CustomerId"].Value);
+        Assert.Equal("m1", command.Parameters["@MobileId"].Value);
+        Assert.Equal((byte)0, command.Parameters["@Operation"].Value);
+        Assert.Equal("pat-1", command.Parameters["@PatientMobileId"].Value);
+        Assert.Equal(DBNull.Value, command.Parameters["@CoreId"].Value);
+        Assert.Equal("prov-1", command.Parameters["@ProviderId"].Value);
+        Assert.Equal("Cleaning", command.Parameters["@Subject"].Value);
+        Assert.Equal(start, command.Parameters["@StartTime"].Value);
+        Assert.Equal(end, command.Parameters["@EndTime"].Value);
     }
 
     [Fact]
@@ -54,8 +54,9 @@ public class CorePullAppointmentTests
         await handler.ProcessAsync(context, CancellationToken.None);
 
         Assert.Equal(2, applicator.Calls.Count);
-        Assert.Equal(["m1", "m2"], applicator.Calls.Select(row => row.MobileId).ToArray());
-        Assert.All(applicator.Calls, row => Assert.Equal(CorePullAppointmentBatch.Create, row.Operation));
+        Assert.All(applicator.Calls, call => Assert.Equal(context.CustomerId, call.CustomerId));
+        Assert.Equal(["m1", "m2"], applicator.Calls.Select(call => call.Row.MobileId).ToArray());
+        Assert.All(applicator.Calls, call => Assert.Equal(CorePullAppointmentBatch.Create, call.Row.Operation));
         Assert.Equal(2, context.CreatedCount);
         Assert.Empty(context.Errors);
         Assert.Empty(context.Conflicts);
@@ -196,13 +197,16 @@ public class CorePullAppointmentTests
 
     private sealed class RecordingAppointmentApplicator : ICorePullAppointmentApplicator
     {
-        public List<CorePullAppointmentRow> Calls { get; } = [];
+        public List<(Guid CustomerId, CorePullAppointmentRow Row)> Calls { get; } = [];
 
         public Func<CorePullAppointmentRow, CorePullAppointmentApplyResult>? ResultFor { get; init; }
 
-        public Task<CorePullAppointmentApplyResult> ApplyAsync(CorePullAppointmentRow row, CancellationToken cancellationToken)
+        public Task<CorePullAppointmentApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullAppointmentRow row,
+            CancellationToken cancellationToken)
         {
-            Calls.Add(row);
+            Calls.Add((customerId, row));
             return Task.FromResult(
                 ResultFor?.Invoke(row)
                 ?? new CorePullAppointmentApplyResult(

@@ -11,5 +11,5 @@ public sealed record CorePullAppointmentRow(
     string? Subject,
     string? Status,
     string? Description,
-    DateTime? StartTime,
-    DateTime? EndTime);
+    DateTimeOffset? StartTime,
+    DateTimeOffset? EndTime);

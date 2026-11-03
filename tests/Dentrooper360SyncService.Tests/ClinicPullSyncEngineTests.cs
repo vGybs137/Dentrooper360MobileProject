@@ -311,7 +311,10 @@ public class ClinicPullSyncEngineTests
 
         public Func<CorePullPatientRow, CorePullPatientApplyResult>? ResultFor { get; init; }
 
-        public Task<CorePullPatientApplyResult> ApplyAsync(CorePullPatientRow row, CancellationToken cancellationToken)
+        public Task<CorePullPatientApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullPatientRow row,
+            CancellationToken cancellationToken)
         {
             Calls.Add(row);
             return Task.FromResult(
@@ -328,7 +331,10 @@ public class ClinicPullSyncEngineTests
 
     private sealed class RecordingAppointmentApplicator : ICorePullAppointmentApplicator
     {
-        public Task<CorePullAppointmentApplyResult> ApplyAsync(CorePullAppointmentRow row, CancellationToken cancellationToken) =>
+        public Task<CorePullAppointmentApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullAppointmentRow row,
+            CancellationToken cancellationToken) =>
             Task.FromResult(new CorePullAppointmentApplyResult(
                 row.MobileId,
                 row.CoreId ?? "core-" + row.MobileId,
@@ -344,7 +350,10 @@ public class ClinicPullSyncEngineTests
 
         public Func<CorePullPersonRow, CorePullPersonApplyResult>? ResultFor { get; init; }
 
-        public Task<CorePullPersonApplyResult> ApplyAsync(CorePullPersonRow row, CancellationToken cancellationToken)
+        public Task<CorePullPersonApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullPersonRow row,
+            CancellationToken cancellationToken)
         {
             Calls.Add(row);
             return Task.FromResult(

@@ -8,16 +8,21 @@ namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 
 public sealed class SqlCorePullAppointmentApplicator(CoreDatabase database) : ICorePullAppointmentApplicator
 {
-    public Task<CorePullAppointmentApplyResult> ApplyAsync(CorePullAppointmentRow row, CancellationToken cancellationToken)
+    public Task<CorePullAppointmentApplyResult> ApplyAsync(
+        Guid customerId,
+        CorePullAppointmentRow row,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(row);
+
         return database.ExecuteAsync(
-            (connection, token) => ApplyAsync(connection, row, token),
+            (connection, token) => ApplyAsync(connection, customerId, row, token),
             cancellationToken);
     }
 
     internal static async Task<CorePullAppointmentApplyResult> ApplyAsync(
         SqlConnection connection,
+        Guid customerId,
         CorePullAppointmentRow row,
         CancellationToken cancellationToken)
     {
@@ -26,7 +31,7 @@ public sealed class SqlCorePullAppointmentApplicator(CoreDatabase database) : IC
             CommandType = CommandType.StoredProcedure,
         };
 
-        command.Parameters.Add(CreateRowsParameter(row));
+        AddParameters(command, customerId, row);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var results = await ReadResultsAsync(reader, cancellationToken);
 
@@ -41,42 +46,26 @@ public sealed class SqlCorePullAppointmentApplicator(CoreDatabase database) : IC
             : results[0];
     }
 
-    internal static SqlParameter CreateRowsParameter(CorePullAppointmentRow row) =>
-        new("@Rows", SqlDbType.Structured)
-        {
-            TypeName = "dbo.AppointmentSyncRow",
-            Value = CreateAppointmentTable(row),
-        };
-
-    internal static DataTable CreateAppointmentTable(CorePullAppointmentRow row)
+    internal static void AddParameters(SqlCommand command, Guid customerId, CorePullAppointmentRow row)
     {
-        var table = new DataTable();
-        table.Columns.Add("Operation", typeof(byte));
-        table.Columns.Add("MobileId", typeof(string));
-        table.Columns.Add("CoreId", typeof(string));
-        table.Columns.Add("ProviderId", typeof(string));
-        table.Columns.Add("PatientId", typeof(string));
-        table.Columns.Add("TypeId", typeof(string));
-        table.Columns.Add("LocationId", typeof(string));
-        table.Columns.Add("Subject", typeof(string));
-        table.Columns.Add("Status", typeof(string));
-        table.Columns.Add("Description", typeof(string));
-        table.Columns.Add("StartTime", typeof(DateTime));
-        table.Columns.Add("EndTime", typeof(DateTime));
-        table.Rows.Add(
-            row.Operation,
-            row.MobileId,
-            ValueOrNull(row.CoreId),
-            ValueOrNull(row.ProviderId),
-            ValueOrNull(row.PatientId),
-            ValueOrNull(row.TypeId),
-            ValueOrNull(row.LocationId),
-            ValueOrNull(row.Subject),
-            ValueOrNull(row.Status),
-            ValueOrNull(row.Description),
-            row.StartTime.HasValue ? row.StartTime.Value : DBNull.Value,
-            row.EndTime.HasValue ? row.EndTime.Value : DBNull.Value);
-        return table;
+        command.Parameters.Add("@CustomerId", SqlDbType.UniqueIdentifier).Value = customerId;
+        command.Parameters.Add("@MobileId", SqlDbType.NVarChar, 64).Value = row.MobileId;
+        command.Parameters.Add("@Operation", SqlDbType.TinyInt).Value = row.Operation;
+        command.Parameters.Add("@PatientMobileId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.PatientId);
+        command.Parameters.Add("@CoreId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.CoreId);
+        command.Parameters.Add("@ProviderId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.ProviderId);
+        command.Parameters.Add("@TypeId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.TypeId);
+        command.Parameters.Add("@LocationId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.LocationId);
+        command.Parameters.Add("@Subject", SqlDbType.NVarChar, -1).Value = ValueOrNull(row.Subject);
+        command.Parameters.Add("@Status", SqlDbType.NVarChar, 100).Value = ValueOrNull(row.Status);
+        command.Parameters.Add("@Description", SqlDbType.NVarChar, -1).Value = ValueOrNull(row.Description);
+        command.Parameters.Add("@StartTime", SqlDbType.DateTimeOffset).Value =
+            row.StartTime.HasValue ? row.StartTime.Value : DBNull.Value;
+        command.Parameters.Add("@EndTime", SqlDbType.DateTimeOffset).Value =
+            row.EndTime.HasValue ? row.EndTime.Value : DBNull.Value;
+        command.Parameters.Add("@CreatedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
+        command.Parameters.Add("@UpdatedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
+        command.Parameters.Add("@DeletedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
     }
 
     internal static async Task<IReadOnlyList<CorePullAppointmentApplyResult>> ReadResultsAsync(

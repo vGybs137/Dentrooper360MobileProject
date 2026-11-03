@@ -8,17 +8,21 @@ namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
 
 public sealed class SqlCorePullPersonApplicator(CoreDatabase database) : ICorePullPersonApplicator
 {
-    public Task<CorePullPersonApplyResult> ApplyAsync(CorePullPersonRow row, CancellationToken cancellationToken)
+    public Task<CorePullPersonApplyResult> ApplyAsync(
+        Guid customerId,
+        CorePullPersonRow row,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(row);
 
         return database.ExecuteAsync(
-            (connection, token) => ApplyAsync(connection, row, token),
+            (connection, token) => ApplyAsync(connection, customerId, row, token),
             cancellationToken);
     }
 
     internal static async Task<CorePullPersonApplyResult> ApplyAsync(
         SqlConnection connection,
+        Guid customerId,
         CorePullPersonRow row,
         CancellationToken cancellationToken)
     {
@@ -27,7 +31,7 @@ public sealed class SqlCorePullPersonApplicator(CoreDatabase database) : ICorePu
             CommandType = CommandType.StoredProcedure,
         };
 
-        command.Parameters.Add(CreateRowsParameter(row));
+        AddParameters(command, customerId, row);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var results = await ReadResultsAsync(reader, cancellationToken);
 
@@ -42,53 +46,32 @@ public sealed class SqlCorePullPersonApplicator(CoreDatabase database) : ICorePu
             : results[0];
     }
 
-    internal static SqlParameter CreateRowsParameter(CorePullPersonRow row) =>
-        new("@Rows", SqlDbType.Structured)
-        {
-            TypeName = "dbo.PersonSyncRow",
-            Value = CreatePersonTable(row),
-        };
-
-    internal static DataTable CreatePersonTable(CorePullPersonRow row)
+    internal static void AddParameters(SqlCommand command, Guid customerId, CorePullPersonRow row)
     {
-        var table = new DataTable();
-
-        table.Columns.Add("Operation", typeof(byte));
-        table.Columns.Add("MobileId", typeof(string));
-        table.Columns.Add("CoreId", typeof(string));
-        table.Columns.Add("GenderId", typeof(string));
-        table.Columns.Add("BloodTypeId", typeof(string));
-        table.Columns.Add("TitleId", typeof(string));
-        table.Columns.Add("FirstName", typeof(string));
-        table.Columns.Add("FatherName", typeof(string));
-        table.Columns.Add("LastName", typeof(string));
-        table.Columns.Add("BirthDate", typeof(DateTime));
-        table.Columns.Add("Address", typeof(string));
-        table.Columns.Add("CountryCode", typeof(string));
-        table.Columns.Add("PhoneNumber", typeof(string));
-        table.Columns.Add("EmailAddress", typeof(string));
-        table.Columns.Add("IsActive", typeof(bool));
-        table.Columns.Add("ProfilePhoto", typeof(string));
-
-        table.Rows.Add(
-            row.Operation,
-            row.MobileId,
-            ValueOrNull(row.CoreId),
-            ValueOrNull(row.GenderId),
-            ValueOrNull(row.BloodTypeId),
-            ValueOrNull(row.TitleId),
-            ValueOrNull(row.FirstName),
-            ValueOrNull(row.FatherName),
-            ValueOrNull(row.LastName),
-            row.BirthDate.HasValue ? row.BirthDate.Value : DBNull.Value,
-            ValueOrNull(row.Address),
-            ValueOrNull(row.CountryCode),
-            ValueOrNull(row.PhoneNumber),
-            ValueOrNull(row.EmailAddress),
-            row.IsActive.HasValue ? row.IsActive.Value : DBNull.Value,
-            ValueOrNull(row.ProfilePhoto));
-
-        return table;
+        command.Parameters.Add("@CustomerId", SqlDbType.UniqueIdentifier).Value = customerId;
+        command.Parameters.Add("@MobileId", SqlDbType.NVarChar, 64).Value = row.MobileId;
+        command.Parameters.Add("@Operation", SqlDbType.TinyInt).Value = row.Operation;
+        command.Parameters.Add("@CoreId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.CoreId);
+        command.Parameters.Add("@CreatedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
+        command.Parameters.Add("@UpdatedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
+        command.Parameters.Add("@DeletedAt", SqlDbType.DateTimeOffset).Value = DBNull.Value;
+        command.Parameters.Add("@GenderId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.GenderId);
+        command.Parameters.Add("@BloodTypeId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.BloodTypeId);
+        command.Parameters.Add("@TitleId", SqlDbType.NVarChar, 64).Value = ValueOrNull(row.TitleId);
+        command.Parameters.Add("@FirstName", SqlDbType.NVarChar, 75).Value = ValueOrNull(row.FirstName);
+        command.Parameters.Add("@FatherName", SqlDbType.NVarChar, 75).Value = ValueOrNull(row.FatherName);
+        command.Parameters.Add("@LastName", SqlDbType.NVarChar, 75).Value = ValueOrNull(row.LastName);
+        command.Parameters.Add("@BirthDate", SqlDbType.Date).Value =
+            row.BirthDate.HasValue ? row.BirthDate.Value.Date : DBNull.Value;
+        command.Parameters.Add("@Address", SqlDbType.NVarChar, 250).Value = ValueOrNull(row.Address);
+        command.Parameters.Add("@CountryCode", SqlDbType.NVarChar, 50).Value = ValueOrNull(row.CountryCode);
+        command.Parameters.Add("@PhoneNumber", SqlDbType.NVarChar, 50).Value = ValueOrNull(row.PhoneNumber);
+        command.Parameters.Add("@EmailAddress", SqlDbType.NVarChar, 150).Value = ValueOrNull(row.EmailAddress);
+        command.Parameters.Add("@IsActive", SqlDbType.Bit).Value =
+            row.IsActive.HasValue ? row.IsActive.Value : DBNull.Value;
+        command.Parameters.Add("@ProfilePhoto", SqlDbType.NVarChar, -1).Value = ValueOrNull(row.ProfilePhoto);
+        // License-driven Iraq full-name flag is not yet exposed to pull apply; SP default is 0.
+        command.Parameters.Add("@UseIraqFullName", SqlDbType.Bit).Value = false;
     }
 
     internal static async Task<IReadOnlyList<CorePullPersonApplyResult>> ReadResultsAsync(

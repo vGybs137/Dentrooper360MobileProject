@@ -39,7 +39,7 @@ public sealed class CorePullPatientTableHandler(
 
             try
             {
-                result = await applicator.ApplyAsync(row, cancellationToken);
+                result = await applicator.ApplyAsync(context.CustomerId, row, cancellationToken);
             }
             catch (OperationCanceledException)
             {

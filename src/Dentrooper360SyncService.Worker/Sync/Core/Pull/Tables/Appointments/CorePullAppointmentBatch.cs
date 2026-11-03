@@ -95,8 +95,8 @@ internal static class CorePullAppointmentBatch
                 NullIfBlank(appointment.Subject),
                 NullIfBlank(appointment.Status),
                 NullIfBlank(appointment.Description),
-                appointment.StartTime?.DateTime,
-                appointment.EndTime?.DateTime));
+                appointment.StartTime,
+                appointment.EndTime));
         }
 
         return new CorePullAppointmentPreparation(accepted, rejections);

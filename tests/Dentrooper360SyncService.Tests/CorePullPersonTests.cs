@@ -11,9 +11,10 @@ namespace Dentrooper360SyncService.Tests;
 public class CorePullPersonTests
 {
     [Fact]
-    public void One_row_tvp_carries_a_single_person()
+    public void Scalar_parameters_match_person_sync_procedure()
     {
         var birth = new DateTime(1990, 4, 2);
+        var customerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
         var row = new CorePullPersonRow(
             0,
             "m1",
@@ -32,20 +33,17 @@ public class CorePullPersonTests
             null,
             null);
 
-        using var table = SqlCorePullPersonApplicator.CreatePersonTable(row);
-        var parameter = SqlCorePullPersonApplicator.CreateRowsParameter(row);
+        using var command = new Microsoft.Data.SqlClient.SqlCommand();
+        SqlCorePullPersonApplicator.AddParameters(command, customerId, row);
 
-        Assert.Equal("@Rows", parameter.ParameterName);
-        Assert.Equal("dbo.PersonSyncRow", parameter.TypeName);
-        var parameterTable = Assert.IsType<DataTable>(parameter.Value);
-        Assert.Equal(1, parameterTable.Rows.Count);
-        Assert.Equal(1, table.Rows.Count);
-        Assert.Equal((byte)0, table.Rows[0]["Operation"]);
-        Assert.Equal("m1", table.Rows[0]["MobileId"]);
-        Assert.Equal(DBNull.Value, table.Rows[0]["CoreId"]);
-        Assert.Equal("Ada", table.Rows[0]["FirstName"]);
-        Assert.Equal(birth, table.Rows[0]["BirthDate"]);
-        Assert.Equal(DBNull.Value, table.Rows[0]["IsActive"]);
+        Assert.Equal(customerId, command.Parameters["@CustomerId"].Value);
+        Assert.Equal("m1", command.Parameters["@MobileId"].Value);
+        Assert.Equal((byte)0, command.Parameters["@Operation"].Value);
+        Assert.Equal(DBNull.Value, command.Parameters["@CoreId"].Value);
+        Assert.Equal("Ada", command.Parameters["@FirstName"].Value);
+        Assert.Equal(birth.Date, command.Parameters["@BirthDate"].Value);
+        Assert.Equal(DBNull.Value, command.Parameters["@IsActive"].Value);
+        Assert.Equal(false, command.Parameters["@UseIraqFullName"].Value);
     }
 
     [Fact]
@@ -71,8 +69,9 @@ public class CorePullPersonTests
         await handler.ProcessAsync(context, CancellationToken.None);
 
         Assert.Equal(2, applicator.Calls.Count);
-        Assert.Equal(["m1", "m2"], applicator.Calls.Select(row => row.MobileId).ToArray());
-        Assert.All(applicator.Calls, row => Assert.Equal(CorePullPersonBatch.Create, row.Operation));
+        Assert.All(applicator.Calls, call => Assert.Equal(context.CustomerId, call.CustomerId));
+        Assert.Equal(["m1", "m2"], applicator.Calls.Select(call => call.Row.MobileId).ToArray());
+        Assert.All(applicator.Calls, call => Assert.Equal(CorePullPersonBatch.Create, call.Row.Operation));
         Assert.Equal(2, context.CreatedCount);
         Assert.Collection(
             context.Created,
@@ -241,13 +240,16 @@ public class CorePullPersonTests
 
     private sealed class RecordingPersonApplicator : ICorePullPersonApplicator
     {
-        public List<CorePullPersonRow> Calls { get; } = [];
+        public List<(Guid CustomerId, CorePullPersonRow Row)> Calls { get; } = [];
 
         public Func<CorePullPersonRow, CorePullPersonApplyResult>? ResultFor { get; init; }
 
-        public Task<CorePullPersonApplyResult> ApplyAsync(CorePullPersonRow row, CancellationToken cancellationToken)
+        public Task<CorePullPersonApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullPersonRow row,
+            CancellationToken cancellationToken)
         {
-            Calls.Add(row);
+            Calls.Add((customerId, row));
             return Task.FromResult(
                 ResultFor?.Invoke(row)
                 ?? new CorePullPersonApplyResult(
