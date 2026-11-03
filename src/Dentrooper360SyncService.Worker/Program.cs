@@ -1,5 +1,6 @@
 using Dentrooper360SyncService;
 using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Clinic.Auth;
 using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Cryptography;
 using Dentrooper360SyncService.Data;
@@ -43,6 +44,8 @@ builder.Services.AddHttpClient(ClinicApiClient.HttpClientName, (services, client
     }
 });
 builder.Services.AddSingleton<IClinicApiClient, ClinicApiClient>();
+builder.Services.AddSingleton<ICoreAuthRefreshTokenStore, DpapiCoreAuthRefreshTokenStore>();
+builder.Services.AddSingleton<ICoreAuthSessionService, CoreAuthSessionService>();
 builder.Services.AddSingleton<ICorePullPersonApplicator, SqlCorePullPersonApplicator>();
 builder.Services.AddSingleton<ICorePullPatientApplicator, SqlCorePullPatientApplicator>();
 builder.Services.AddSingleton<ICorePullAppointmentApplicator, SqlCorePullAppointmentApplicator>();
