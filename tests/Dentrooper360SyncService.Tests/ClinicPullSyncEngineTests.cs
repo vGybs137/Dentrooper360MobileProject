@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Clinic.Auth;
 using Dentrooper360SyncService.Sync;
 using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
@@ -303,6 +304,25 @@ public class ClinicPullSyncEngineTests
             LastAck = request;
             return Task.FromResult(new ClinicHttpResult<CoreAckResponse>(true, 200, new CoreAckResponse(), null));
         }
+
+        public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
+            Guid customerId,
+            string productId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new ClinicHttpResult<VerifyCustomerResponse>(
+                false,
+                501,
+                null,
+                "VerifyCustomer is not used by ClinicPullSyncEngine tests."));
+
+        public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(
+            string refreshToken,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new ClinicHttpResult<RefreshResponse>(
+                false,
+                501,
+                null,
+                "Refresh is not used by ClinicPullSyncEngine tests."));
     }
 
     private sealed class RecordingPatientApplicator : ICorePullPatientApplicator

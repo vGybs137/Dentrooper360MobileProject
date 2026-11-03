@@ -41,11 +41,6 @@ builder.Services.AddHttpClient(ClinicApiClient.HttpClientName, (services, client
     {
         client.BaseAddress = uri;
     }
-
-    if (!string.IsNullOrWhiteSpace(clinic.ApiKey))
-    {
-        client.DefaultRequestHeaders.TryAddWithoutValidation("X-Api-Key", clinic.ApiKey);
-    }
 });
 builder.Services.AddSingleton<IClinicApiClient, ClinicApiClient>();
 builder.Services.AddSingleton<ICorePullPersonApplicator, SqlCorePullPersonApplicator>();
