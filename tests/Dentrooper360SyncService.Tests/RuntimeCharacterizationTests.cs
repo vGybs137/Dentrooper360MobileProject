@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Clinic.Auth;
 using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Cryptography;
 using Microsoft.Data.SqlClient;
@@ -413,37 +414,175 @@ public class ClinicSettingsCharacterizationTests
 
 public class WorkerShutdownCharacterizationTests
 {
+    private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
+
     [Fact]
     public async Task Cancellation_during_the_sync_delay_reaches_the_stop_log()
     {
         var logger = new ListLogger();
         using var directory = new TempConfigDirectory();
         var deployment = directory.Read(new ConfigurationBuilder().Build());
-        var worker = new Worker(
-            new LoggerAdapter<Worker>(logger),
-            new ValidLicense(),
+        var auth = new FakeAuthSession();
+        var worker = CreateWorker(
+            logger,
             deployment,
+            CreateClinicSettings(directory.Path),
+            auth,
+            new ValidLicense());
+
+        await worker.StartAsync(CancellationToken.None);
+        Assert.True(SpinWait.SpinUntil(
+            () => logger.Messages.Exists(message => message.Contains("started in OnPremise", StringComparison.Ordinal)),
+            TimeSpan.FromSeconds(2)));
+        Assert.True(SpinWait.SpinUntil(() => auth.EstablishCount > 0, TimeSpan.FromSeconds(2)));
+        await worker.StopAsync(CancellationToken.None);
+
+        Assert.Contains(logger.Messages, message => message.Contains("Dentrooper360SyncService stopping.", StringComparison.Ordinal));
+        Assert.Equal(1, auth.EstablishCount);
+    }
+
+    [Fact]
+    public async Task Missing_clinic_configuration_does_not_start_sync_or_auth()
+    {
+        var logger = new ListLogger();
+        using var directory = new TempConfigDirectory();
+        var deployment = directory.Read(new ConfigurationBuilder().Build());
+        var auth = new FakeAuthSession();
+        var worker = CreateWorker(
+            logger,
+            deployment,
+            new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path),
+            auth,
+            new ValidLicense());
+
+        await worker.StartAsync(CancellationToken.None);
+        Assert.True(SpinWait.SpinUntil(
+            () => logger.Messages.Exists(message =>
+                message.Contains("Clinic API is not configured", StringComparison.Ordinal)),
+            TimeSpan.FromSeconds(2)));
+        await worker.StopAsync(CancellationToken.None);
+
+        Assert.Equal(0, auth.EstablishCount);
+        Assert.DoesNotContain(
+            logger.Messages,
+            message => message.Contains("Dentrooper360SyncService stopping.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Auth_establish_failure_retries_before_starting_sync()
+    {
+        var logger = new ListLogger();
+        using var directory = new TempConfigDirectory();
+        var deployment = directory.Read(new ConfigurationBuilder().Build());
+        var auth = new FakeAuthSession
+        {
+            EstablishResults =
+            [
+                CoreAuthSessionResult.Failure("API unavailable"),
+                CoreAuthSessionResult.Success(),
+            ],
+        };
+        var worker = CreateWorker(
+            logger,
+            deployment,
+            CreateClinicSettings(directory.Path),
+            auth,
+            new ValidLicense(),
+            authEstablishRetryInterval: TimeSpan.FromMilliseconds(20),
+            proactiveTokenRefreshInterval: Timeout.InfiniteTimeSpan);
+
+        await worker.StartAsync(CancellationToken.None);
+        Assert.True(SpinWait.SpinUntil(() => auth.EstablishCount >= 2, TimeSpan.FromSeconds(2)));
+        Assert.True(SpinWait.SpinUntil(
+            () => logger.Messages.Exists(message =>
+                message.Contains("Clinic authentication established", StringComparison.Ordinal)),
+            TimeSpan.FromSeconds(2)));
+        await worker.StopAsync(CancellationToken.None);
+
+        Assert.True(auth.EstablishCount >= 2);
+    }
+
+    private static Worker CreateWorker(
+        ListLogger logger,
+        ServiceDeployment deployment,
+        ClinicSettings clinicSettings,
+        ICoreAuthSessionService authSession,
+        IClientLicenseValidator license,
+        TimeSpan? authEstablishRetryInterval = null,
+        TimeSpan? proactiveTokenRefreshInterval = null) =>
+        new(
+            new LoggerAdapter<Worker>(logger),
+            license,
+            deployment,
+            clinicSettings,
+            authSession,
             new FakeLifetime(),
             new SyncScheduler(
                 new TenantSyncCoordinator(
                     new NoOpSyncEngine(NullLogger<NoOpSyncEngine>.Instance),
                     new TenantExecutionLock(),
                     NullLogger<TenantSyncCoordinator>.Instance),
-                NullLogger<SyncScheduler>.Instance));
+                NullLogger<SyncScheduler>.Instance))
+        {
+            AuthEstablishRetryInterval = authEstablishRetryInterval ?? TimeSpan.FromMinutes(5),
+            ProactiveTokenRefreshInterval = proactiveTokenRefreshInterval ?? TimeSpan.FromHours(4),
+        };
 
-        await worker.StartAsync(CancellationToken.None);
-        Assert.True(SpinWait.SpinUntil(
-            () => logger.Messages.Exists(message => message.Contains("started in OnPremise", StringComparison.Ordinal)),
-            TimeSpan.FromSeconds(2)));
-        await worker.StopAsync(CancellationToken.None);
-
-        Assert.Contains(logger.Messages, message => message.Contains("Dentrooper360SyncService stopping.", StringComparison.Ordinal));
-    }
+    private static ClinicSettings CreateClinicSettings(string directory) =>
+        new(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Clinic:BaseUrl"] = "https://clinic.example/",
+                    ["Clinic:ApiKey"] = "crm-secret",
+                    ["Clinic:CustomerId"] = CustomerId.ToString(),
+                })
+                .Build(),
+            directory);
 
     private sealed class ValidLicense : IClientLicenseValidator
     {
         public Task<LicenseValidationResult> ValidateAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(new LicenseValidationResult(LicenseValidationStatus.Valid, "CUST", null));
+            Task.FromResult(new LicenseValidationResult(
+                LicenseValidationStatus.Valid,
+                CustomerId.ToString(),
+                "dentrooper360"));
+    }
+
+    private sealed class FakeAuthSession : ICoreAuthSessionService
+    {
+        private int _establishIndex;
+
+        public List<CoreAuthSessionResult> EstablishResults { get; init; } = [CoreAuthSessionResult.Success()];
+
+        public int EstablishCount { get; private set; }
+
+        public int ForceReauthenticateCount { get; private set; }
+
+        public bool HasSession { get; private set; }
+
+        public Task<CoreAuthSessionResult> EstablishAsync(
+            Guid customerId,
+            string productId,
+            CancellationToken cancellationToken)
+        {
+            EstablishCount++;
+            var result = EstablishResults[Math.Min(_establishIndex, EstablishResults.Count - 1)];
+            _establishIndex++;
+            HasSession = result.Succeeded;
+            return Task.FromResult(result);
+        }
+
+        public Task<CoreAuthTokenResult> GetAccessTokenAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(CoreAuthTokenResult.Success("access-token"));
+
+        public Task<CoreAuthSessionResult> ForceReauthenticateAsync(CancellationToken cancellationToken)
+        {
+            ForceReauthenticateCount++;
+            return Task.FromResult(CoreAuthSessionResult.Success());
+        }
+
+        public void Invalidate() => HasSession = false;
     }
 
     private sealed class FakeLifetime : IHostApplicationLifetime

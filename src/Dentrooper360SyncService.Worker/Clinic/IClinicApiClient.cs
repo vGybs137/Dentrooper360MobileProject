@@ -1,3 +1,5 @@
+using Dentrooper360SyncService.Clinic.Auth;
+
 namespace Dentrooper360SyncService.Clinic;
 
 public interface IClinicApiClient
@@ -5,4 +7,11 @@ public interface IClinicApiClient
     Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken);
 
     Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken);
+
+    Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
+        Guid customerId,
+        string productId,
+        CancellationToken cancellationToken);
+
+    Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
 }
