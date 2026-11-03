@@ -15,4 +15,9 @@ public sealed class InstalledServiceConfigDto
     public string? ClinicApiUrl { get; set; }
 
     public string? ClinicCustomerId { get; set; }
+
+    /// <summary>
+    /// Maximum number of tenants that may synchronize concurrently in Cloud mode.
+    /// </summary>
+    public int? MaxConcurrentTenants { get; set; }
 }
