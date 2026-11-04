@@ -75,6 +75,8 @@ Each tenant has an independent synchronization context, database connection, syn
 
 **A tenant must never be able to access another tenant's configuration, database connection, synchronization state, or data.**
 
+Tenant registration for Cloud is file-based under ProgramData (`tenants.json` + `tenants\{id}\`). See [Tenant-Registry.md](Tenant-Registry.md) for the on-disk contract used by the Worker and the future management GUI.
+
 ---
 
 ## 4. Installation & Provisioning

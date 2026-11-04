@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Configuration.Tenant;
+using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

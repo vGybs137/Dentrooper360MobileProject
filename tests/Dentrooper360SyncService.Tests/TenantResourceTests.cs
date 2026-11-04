@@ -3,7 +3,6 @@ using System.Text;
 using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Clinic.Auth;
 using Dentrooper360SyncService.Configuration;
-using Dentrooper360SyncService.Configuration.Tenant;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;

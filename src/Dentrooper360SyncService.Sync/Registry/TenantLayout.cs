@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Configuration.Tenant;
+namespace Dentrooper360SyncService.Sync.Registry;
 
 /// <summary>
 /// On-disk layout for host and per-tenant configuration under ProgramData.
@@ -9,6 +9,9 @@ public static class TenantLayout
     public const string TenantsDirectoryName = "tenants";
     public const string TenantsIndexFileName = "tenants.json";
     public const string TenantConfigFileName = "tenant-config.json";
+    public const string RuntimeSqlSecretFileName = "runtime-sql-secret.bin";
+    public const string ClinicApiSecretFileName = "clinic-api-secret.bin";
+    public const string ClinicRefreshTokenFileName = "clinic-core-refresh.bin";
 
     public static string TenantsDirectory(string rootDirectory) =>
         Path.Combine(rootDirectory, TenantsDirectoryName);

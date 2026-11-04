@@ -1,5 +1,6 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
+using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Wizard;
 using Xunit;
 using Xunit.Abstractions;
@@ -107,6 +108,12 @@ public class LifecycleIntegrationTests(ITestOutputHelper output)
             Assert.Equal(runtimePassword, RuntimeConfigStore.ReadRuntimePassword());
             request.ClearProvisioningPassword();
             Assert.Equal("", request.ProvisioningPassword);
+
+            var tenantsDirectory = TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory);
+            var tenantsIndexPath = TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory);
+            Assert.True(Directory.Exists(tenantsDirectory));
+            Assert.True(File.Exists(tenantsIndexPath));
+            Assert.Contains("\"tenants\":[]", File.ReadAllText(tenantsIndexPath).Replace(" ", ""), StringComparison.Ordinal);
         }
         finally
         {
@@ -127,7 +134,21 @@ public class LifecycleIntegrationTests(ITestOutputHelper output)
                     GrantCurrentUser(secretPath, isDirectory: false);
                 }
 
+                var tenantsDirectory = TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory);
+                var tenantsIndexPath = TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory);
+                if (Directory.Exists(tenantsDirectory))
+                {
+                    GrantCurrentUser(tenantsDirectory, isDirectory: true);
+                }
+
+                if (File.Exists(tenantsIndexPath))
+                {
+                    GrantCurrentUser(tenantsIndexPath, isDirectory: false);
+                }
+
                 RuntimeConfigStore.DeleteRuntimeFiles();
+                Assert.False(File.Exists(tenantsIndexPath));
+                Assert.False(Directory.Exists(tenantsDirectory));
             }
 
             if (!rootExisted && Directory.Exists(ProgramDataRoot))
