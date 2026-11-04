@@ -3,7 +3,7 @@ using Microsoft.Data.SqlClient;
 
 namespace Dentrooper360SyncService.Data;
 
-public sealed class CoreDatabase
+public sealed class CoreDatabase : ICoreDatabase
 {
     private readonly string _connectionString;
 

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Clinic.Auth;
+using Dentrooper360SyncService.Tenant;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
@@ -217,7 +218,11 @@ public class ClinicApiClientAuthTests
 
         var factory = new StubHttpClientFactory(handler);
         var session = authSession ?? new FakeAuthSession();
-        return new ClinicApiClient(factory, settings, new Lazy<ICoreAuthSessionService>(() => session));
+        return new ClinicApiClient(
+            factory,
+            settings,
+            new Lazy<ICoreAuthSessionService>(() => session),
+            new TenantRuntimeAccessor());
     }
 
     private static HttpResponseMessage JsonResponse(HttpStatusCode statusCode, string json) =>

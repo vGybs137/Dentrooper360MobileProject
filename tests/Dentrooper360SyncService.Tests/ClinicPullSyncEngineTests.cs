@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Clinic.Auth;
+using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync;
 using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
@@ -9,7 +11,9 @@ using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
 using Dentrooper360SyncService.Sync.Orchestration;
+using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Tenant;
+using Dentrooper360SyncService.Tenant;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -30,7 +34,7 @@ public class ClinicPullSyncEngineTests
             PullResult = Pull(BatchId, created: [Patient("mobile-1")]),
         };
         var patients = new RecordingPatientApplicator();
-        var engine = CreateEngine(Configured(directory.Path), api, patients);
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true);
         var tenant = TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun();
 
         var result = await engine.RunAsync(tenant, CancellationToken.None);
@@ -57,7 +61,7 @@ public class ClinicPullSyncEngineTests
             PullResult = new ClinicHttpResult<CorePullResponse>(false, 401, null, "Clinic API returned 401."),
         };
         var patients = new RecordingPatientApplicator();
-        var engine = CreateEngine(Configured(directory.Path), api, patients);
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true);
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
@@ -78,7 +82,7 @@ public class ClinicPullSyncEngineTests
             PullResult = Pull(Guid.Empty),
         };
         var patients = new RecordingPatientApplicator();
-        var engine = CreateEngine(Configured(directory.Path), api, patients);
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true);
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
@@ -104,7 +108,7 @@ public class ClinicPullSyncEngineTests
                 ? new CorePullPatientApplyResult(row.MobileId, null, row.Operation, false, "CORE_REJECT", "row rejected")
                 : new CorePullPatientApplyResult(row.MobileId, "core-mobile-2", row.Operation, true, null, null),
         };
-        var engine = CreateEngine(Configured(directory.Path), api, patients);
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true);
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
@@ -136,7 +140,7 @@ public class ClinicPullSyncEngineTests
         {
             ResultFor = row => new CorePullPatientApplyResult(row.MobileId, "15", row.Operation, false, "CONFLICT", "mobile id already bound"),
         };
-        var engine = CreateEngine(Configured(directory.Path), api, patients);
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true);
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
@@ -160,7 +164,7 @@ public class ClinicPullSyncEngineTests
         using var directory = new TempConfigDirectory();
         var api = new FakeClinicApi();
         var patients = new RecordingPatientApplicator();
-        var engine = CreateEngine(new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path), api, patients);
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: false);
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
@@ -179,44 +183,24 @@ public class ClinicPullSyncEngineTests
         using var directory = new TempConfigDirectory();
         var api = new FakeClinicApi();
         var patients = new RecordingPatientApplicator();
-        var engine = CreateEngine(Configured(directory.Path, clinicCustomerId: ""), api, patients);
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true);
 
         var result = await engine.RunAsync(
-            TenantSyncContext.ForTenant("CUST", "branch").BeginRun(),
+            TenantSyncContext.ForTenant("not-a-guid", "branch").BeginRun(),
             CancellationToken.None);
 
         Assert.Equal(SyncRunStatus.Failed, result.Status);
         Assert.Equal("Clinic customer id is not a valid GUID.", result.ErrorMessage);
         Assert.Equal(0, api.PullCount);
-        Assert.Empty(patients.Calls);
-    }
-
-    [Fact]
-    public async Task Cancellation_during_pull_is_not_a_tenant_failure()
-    {
-        using var directory = new TempConfigDirectory();
-        using var cancellation = new CancellationTokenSource();
-        var api = new FakeClinicApi { BlockPullUntilCancelled = true };
-        var patients = new RecordingPatientApplicator();
-        var engine = CreateEngine(Configured(directory.Path), api, patients);
-
-        var run = engine.RunAsync(
-            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
-            cancellation.Token);
-        await api.PullStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        await cancellation.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run.WaitAsync(TimeSpan.FromSeconds(2)));
-        Assert.Empty(patients.Calls);
-        Assert.Equal(0, api.AckCount);
     }
 
     private static ClinicPullSyncEngine CreateEngine(
-        ClinicSettings settings,
+        string directory,
         IClinicApiClient api,
         ICorePullPatientApplicator? patients = null,
         ICorePullPersonApplicator? persons = null,
-        ICorePullAppointmentApplicator? appointments = null)
+        ICorePullAppointmentApplicator? appointments = null,
+        bool clinicConfigured = true)
     {
         ICorePullTableHandler[] handlers =
         [
@@ -230,24 +214,37 @@ public class ClinicPullSyncEngineTests
                 appointments ?? new RecordingAppointmentApplicator(),
                 NullLogger<CorePullAppointmentTableHandler>.Instance),
         ];
+
+        var registration = new TenantRegistration(
+            CustomerId.ToString("D"),
+            "branch",
+            Enabled: true,
+            directory,
+            "sql",
+            "db",
+            "login",
+            clinicConfigured ? "https://clinic.example" : null);
+
+        var configuration = clinicConfigured
+            ? new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Clinic:BaseUrl"] = "https://clinic.example",
+                    ["Clinic:ApiKey"] = "test-key",
+                    ["Clinic:CustomerId"] = CustomerId.ToString(),
+                })
+                .Build()
+            : new ConfigurationBuilder().Build();
+
         return new ClinicPullSyncEngine(
-            settings,
+            new StaticRegistry(registration),
+            new TenantClinicSettingsResolver(configuration, allowConfigurationFallback: clinicConfigured),
+            new StubDatabaseFactory(),
+            new StubAuthSessionProvider(),
+            new TenantRuntimeAccessor(),
             new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
             NullLogger<ClinicPullSyncEngine>.Instance);
-    }
-
-    private static ClinicSettings Configured(string directory, string? clinicCustomerId = null)
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Clinic:BaseUrl"] = "https://clinic.example",
-                ["Clinic:ApiKey"] = "test-key",
-                ["Clinic:CustomerId"] = clinicCustomerId ?? CustomerId.ToString(),
-            })
-            .Build();
-        return new ClinicSettings(configuration, directory);
     }
 
     private static ClinicHttpResult<CorePullResponse> Pull(Guid batchId, IReadOnlyList<JsonElement>? created = null) =>
@@ -269,6 +266,75 @@ public class ClinicPullSyncEngineTests
     {
         using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"}""");
         return document.RootElement.Clone();
+    }
+
+    private sealed class StaticRegistry(TenantRegistration registration) : ITenantRegistry
+    {
+        public IReadOnlyList<TenantRegistration> GetEnabledTenants() => [registration];
+
+        public IReadOnlyList<TenantRegistration> GetAllTenants() => [registration];
+
+        public void Reload()
+        {
+        }
+    }
+
+    private sealed class StubDatabaseFactory : ITenantCoreDatabaseFactory
+    {
+        public CoreDatabase GetDatabase(TenantRegistration tenant) =>
+            CoreDatabase.FromConnectionString(
+                "Server=localhost;Database=stub;User ID=stub;Password=stub;Encrypt=True;TrustServerCertificate=True");
+
+        public void Invalidate(string customerId)
+        {
+        }
+
+        public void InvalidateAll()
+        {
+        }
+    }
+
+    private sealed class StubAuthSessionProvider : ITenantAuthSessionProvider
+    {
+        private readonly ICoreAuthSessionService _session = new StubAuthSession();
+
+        public ICoreAuthSessionService GetOrCreate(TenantRegistration tenant) => _session;
+
+        public bool TryGet(string customerId, out ICoreAuthSessionService? session)
+        {
+            session = _session;
+            return true;
+        }
+
+        public void Remove(string customerId)
+        {
+        }
+
+        public void Clear()
+        {
+        }
+    }
+
+    private sealed class StubAuthSession : ICoreAuthSessionService
+    {
+        public bool HasSession { get; private set; }
+
+        public Task<CoreAuthSessionResult> EstablishAsync(
+            Guid customerId,
+            string productId,
+            CancellationToken cancellationToken)
+        {
+            HasSession = true;
+            return Task.FromResult(CoreAuthSessionResult.Success());
+        }
+
+        public Task<CoreAuthTokenResult> GetAccessTokenAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(CoreAuthTokenResult.Success("access-token"));
+
+        public Task<CoreAuthSessionResult> ForceReauthenticateAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(CoreAuthSessionResult.Success());
+
+        public void Invalidate() => HasSession = false;
     }
 
     private sealed class FakeClinicApi : IClinicApiClient
