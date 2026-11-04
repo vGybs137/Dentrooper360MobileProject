@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;
 
 namespace Dentrooper360SyncService.Wizard.Provisioning;
@@ -28,10 +29,17 @@ internal static class RuntimeConfigStore
         var protectedPassword = ProtectedData.Protect(Encoding.UTF8.GetBytes(runtimePassword), null, DataProtectionScope.LocalMachine);
         File.WriteAllBytes(secretPath, protectedPassword);
         request.RuntimeConfigWritten = true;
+
+        if (request.DeploymentMode == DeploymentMode.Cloud)
+        {
+            TenantLayout.EnsureCloudLayout(CoreSql.ConfigDirectory);
+        }
+
         Protect(CoreSql.ConfigDirectory, isDirectory: true);
         Protect(configPath, isDirectory: false);
         Protect(secretPath, isDirectory: false);
         Protect(CoreSql.LogDirectory, isDirectory: true);
+        ProtectCloudTenantLayoutIfPresent();
     }
 
     public static string ReadRuntimePassword()
@@ -57,6 +65,7 @@ internal static class RuntimeConfigStore
             ProtectIfExists(Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin"), isDirectory: false);
             Protect(Path.Combine(CoreSql.ConfigDirectory, "Installer"), isDirectory: true);
             Protect(CoreSql.LogDirectory, isDirectory: true);
+            ProtectCloudTenantLayoutIfPresent();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
@@ -70,11 +79,27 @@ internal static class RuntimeConfigStore
         {
             DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "service-config.json"));
             DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin"));
+            DeleteIfExists(TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory));
+            DeleteDirectoryIfExists(TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return false;
+        }
+    }
+
+    private static void ProtectCloudTenantLayoutIfPresent()
+    {
+        ProtectIfExists(TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory), isDirectory: true);
+        ProtectIfExists(TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory), isDirectory: false);
+    }
+
+    private static void DeleteDirectoryIfExists(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            Directory.Delete(path, recursive: true);
         }
     }
 

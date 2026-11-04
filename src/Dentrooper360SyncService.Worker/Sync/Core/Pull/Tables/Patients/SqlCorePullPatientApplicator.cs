@@ -6,7 +6,7 @@ using Microsoft.Data.SqlClient;
 
 namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 
-public sealed class SqlCorePullPatientApplicator(CoreDatabase database) : ICorePullPatientApplicator
+public sealed class SqlCorePullPatientApplicator(ICoreDatabase database) : ICorePullPatientApplicator
 {
     public Task<CorePullPatientApplyResult> ApplyAsync(
         Guid customerId,

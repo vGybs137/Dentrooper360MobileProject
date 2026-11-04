@@ -6,7 +6,7 @@ using Microsoft.Data.SqlClient;
 
 namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 
-public sealed class SqlCorePullAppointmentApplicator(CoreDatabase database) : ICorePullAppointmentApplicator
+public sealed class SqlCorePullAppointmentApplicator(ICoreDatabase database) : ICorePullAppointmentApplicator
 {
     public Task<CorePullAppointmentApplyResult> ApplyAsync(
         Guid customerId,

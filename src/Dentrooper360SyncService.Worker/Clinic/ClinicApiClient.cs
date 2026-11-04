@@ -4,13 +4,15 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dentrooper360SyncService.Clinic.Auth;
+using Dentrooper360SyncService.Tenant;
 
 namespace Dentrooper360SyncService.Clinic;
 
 public sealed class ClinicApiClient(
     IHttpClientFactory httpClientFactory,
     ClinicSettings settings,
-    Lazy<ICoreAuthSessionService> authSession) : IClinicApiClient
+    Lazy<ICoreAuthSessionService> authSession,
+    ITenantRuntimeAccessor runtimeAccessor) : IClinicApiClient
 {
     public const string HttpClientName = "ClinicApi";
     public const string ApiKeyHeaderName = "X-Api-Key";
@@ -38,7 +40,8 @@ public sealed class ClinicApiClient(
     public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
         Guid customerId,
         string productId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? apiKey = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(productId);
 
@@ -50,7 +53,7 @@ public sealed class ClinicApiClient(
             HttpMethod.Get,
             path,
             content: null,
-            apiKey: settings.ApiKey,
+            apiKey: apiKey ?? ResolveApiKey(),
             bearerToken: null,
             cancellationToken);
     }
@@ -76,7 +79,8 @@ public sealed class ClinicApiClient(
         TRequest body,
         CancellationToken cancellationToken)
     {
-        var tokenResult = await authSession.Value.GetAccessTokenAsync(cancellationToken);
+        var session = ResolveAuthSession();
+        var tokenResult = await session.GetAccessTokenAsync(cancellationToken);
         if (!tokenResult.Succeeded || string.IsNullOrWhiteSpace(tokenResult.AccessToken))
         {
             return new ClinicHttpResult<TResponse>(
@@ -99,7 +103,7 @@ public sealed class ClinicApiClient(
             return first;
         }
 
-        var reauthenticated = await authSession.Value.ForceReauthenticateAsync(cancellationToken);
+        var reauthenticated = await session.ForceReauthenticateAsync(cancellationToken);
         if (!reauthenticated.Succeeded)
         {
             return new ClinicHttpResult<TResponse>(
@@ -109,7 +113,7 @@ public sealed class ClinicApiClient(
                 reauthenticated.ErrorMessage ?? first.ErrorMessage ?? "Clinic authentication failed.");
         }
 
-        tokenResult = await authSession.Value.GetAccessTokenAsync(cancellationToken);
+        tokenResult = await session.GetAccessTokenAsync(cancellationToken);
         if (!tokenResult.Succeeded || string.IsNullOrWhiteSpace(tokenResult.AccessToken))
         {
             return new ClinicHttpResult<TResponse>(
@@ -148,8 +152,13 @@ public sealed class ClinicApiClient(
         string? bearerToken,
         CancellationToken cancellationToken)
     {
+        if (!TryCreateRequestUri(path, out var requestUri, out var uriError))
+        {
+            return new ClinicHttpResult<TResponse>(false, 0, default, uriError);
+        }
+
         var client = httpClientFactory.CreateClient(HttpClientName);
-        using var request = new HttpRequestMessage(method, path) { Content = content };
+        using var request = new HttpRequestMessage(method, requestUri) { Content = content };
 
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
@@ -175,6 +184,37 @@ public sealed class ClinicApiClient(
         {
             return await ReadEnvelopeAsync<TResponse>(response, cancellationToken);
         }
+    }
+
+    private ICoreAuthSessionService ResolveAuthSession() =>
+        runtimeAccessor.Current?.AuthSession ?? authSession.Value;
+
+    private string? ResolveApiKey() =>
+        runtimeAccessor.Current?.Clinic.ApiKey ?? settings.ApiKey;
+
+    private string? ResolveBaseUrl() =>
+        runtimeAccessor.Current?.Clinic.BaseUrl ?? settings.BaseUrl;
+
+    private bool TryCreateRequestUri(string path, out Uri? requestUri, out string? error)
+    {
+        requestUri = null;
+        error = null;
+
+        var baseUrl = ResolveBaseUrl();
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            error = "Clinic API base URL is not configured.";
+            return false;
+        }
+
+        if (!Uri.TryCreate(baseUrl.TrimEnd('/') + "/", UriKind.Absolute, out var baseUri))
+        {
+            error = "Clinic API base URL is invalid.";
+            return false;
+        }
+
+        requestUri = new Uri(baseUri, path);
+        return true;
     }
 
     internal static async Task<ClinicHttpResult<TResponse>> ReadEnvelopeAsync<TResponse>(
