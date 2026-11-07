@@ -1,4 +1,4 @@
-using Dentrooper360SyncService.Management.Configuration;
+using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Sync.Registry;
 using Xunit;
 

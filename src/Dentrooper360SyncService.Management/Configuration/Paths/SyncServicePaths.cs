@@ -1,6 +1,6 @@
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Management.Configuration;
+namespace Dentrooper360SyncService.Management.Configuration.Paths;
 
 /// <summary>
 /// Well-known ProgramData paths for the Sync Service host and tenant registry.
@@ -11,9 +11,16 @@ public static class SyncServicePaths
     public const string DefaultRootDirectory = @"C:\ProgramData\Dentrooper360\SyncService";
     public const string ServiceConfigFileName = "service-config.json";
     public const string WindowsServiceName = "Dentrooper360SyncService";
+    public const string WindowsServiceAccount = @"NT SERVICE\Dentrooper360SyncService";
 
     public static string ServiceConfigPath(string rootDirectory) =>
         Path.Combine(rootDirectory, ServiceConfigFileName);
+
+    public static string RuntimeSqlSecretPath(string directory) =>
+        Path.Combine(directory, TenantLayout.RuntimeSqlSecretFileName);
+
+    public static string ClinicApiSecretPath(string directory) =>
+        Path.Combine(directory, TenantLayout.ClinicApiSecretFileName);
 
     public static string TenantsIndexPath(string rootDirectory) =>
         TenantLayout.TenantsIndexPath(rootDirectory);
