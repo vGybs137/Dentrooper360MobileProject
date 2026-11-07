@@ -3,15 +3,26 @@ param(
     [string]$Output = $env:WIZARD_PAYLOAD_WXS
 )
 
+$ErrorActionPreference = 'Stop'
+
 if ([string]::IsNullOrWhiteSpace($WizardDir) -or [string]::IsNullOrWhiteSpace($Output)) {
     throw "WIZARD_DIR and WIZARD_PAYLOAD_WXS are required."
 }
 
-$root = (Resolve-Path $WizardDir).Path.TrimEnd('\')
+if (-not (Test-Path -LiteralPath $WizardDir)) {
+    throw "Wizard output directory was not found: $WizardDir"
+}
+
+$root = (Resolve-Path -LiteralPath $WizardDir).Path.TrimEnd('\')
 $sqlRoot = Join-Path $root 'sql'
-$files = Get-ChildItem -Path $root -Recurse -File | Where-Object {
+$files = @(Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object {
     ($_.Extension -in '.dll', '.json' -or ($sqlRoot -and $_.FullName.StartsWith($sqlRoot, [StringComparison]::OrdinalIgnoreCase))) -and
-    $_.Name -ne '.gitkeep'
+    $_.Name -ne '.gitkeep' -and
+    $_.FullName.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)
+})
+
+if ($files.Count -eq 0) {
+    throw "No Wizard payload files were found under $root"
 }
 
 function Format-Xml([string]$value) {

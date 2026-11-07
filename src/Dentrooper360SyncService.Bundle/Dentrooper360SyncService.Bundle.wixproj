@@ -4,11 +4,12 @@
     <InstallerPlatform>x64</InstallerPlatform>
     <OutputName>Dentrooper360SyncServiceSetup</OutputName>
     <ServiceProject>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.Worker\Dentrooper360SyncService.Worker.csproj</ServiceProject>
-    <WizardDir>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.Wizard\bin\$(Configuration)\net10.0-windows\win-x64\</WizardDir>
+    <!-- No trailing '\' on paths used in Exec/Properties lists; MSBuild treats '\' before ';' as an escape. -->
+    <WizardDir>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.Wizard\bin\$(Configuration)\net10.0-windows\win-x64</WizardDir>
     <MsiPath>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.Installer\bin\$(Configuration)\Dentrooper360SyncService.msi</MsiPath>
     <DotNetDesktopRuntimeVersion>10.0.9</DotNetDesktopRuntimeVersion>
-    <DotNetDesktopRuntimeDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\redist\</DotNetDesktopRuntimeDir>
-    <DotNetDesktopRuntimeExe>$(DotNetDesktopRuntimeDir)windowsdesktop-runtime-$(DotNetDesktopRuntimeVersion)-win-x64.exe</DotNetDesktopRuntimeExe>
+    <DotNetDesktopRuntimeDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\redist</DotNetDesktopRuntimeDir>
+    <DotNetDesktopRuntimeExe>$(DotNetDesktopRuntimeDir)\windowsdesktop-runtime-$(DotNetDesktopRuntimeVersion)-win-x64.exe</DotNetDesktopRuntimeExe>
     <DotNetDesktopRuntimeUrl>https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/$(DotNetDesktopRuntimeVersion)/windowsdesktop-runtime-$(DotNetDesktopRuntimeVersion)-win-x64.exe</DotNetDesktopRuntimeUrl>
   </PropertyGroup>
 
@@ -36,18 +37,25 @@
       <Output TaskParameter="Result" PropertyName="ProductVersion" />
     </XmlPeek>
     <Error Condition="'$(ProductVersion)' == ''" Text="Dentrooper360SyncService.Worker.csproj must define Version." />
-    <Exec
-      Command="powershell -NoProfile -File &quot;$(MSBuildThisFileDirectory)GenerateWizardPayloads.ps1&quot;"
-      EnvironmentVariables="WIZARD_DIR=$(WizardDir);WIZARD_PAYLOAD_WXS=$(MSBuildProjectDirectory)\obj\$(Configuration)\WizardPayloads.wxs" />
-    <ItemGroup>
-      <Compile Include="$(MSBuildProjectDirectory)\obj\$(Configuration)\WizardPayloads.wxs" />
-    </ItemGroup>
     <PropertyGroup>
-      <_WizardDirForWix>$(WizardDir.Replace('\', '/'))</_WizardDirForWix>
+      <_WizardDirForWix>$(WizardDir.Replace('\', '/'))/</_WizardDirForWix>
       <_MsiPathForWix>$(MsiPath.Replace('\', '/'))</_MsiPathForWix>
       <_DotNetDesktopRuntimeExeForWix>$(DotNetDesktopRuntimeExe.Replace('\', '/'))</_DotNetDesktopRuntimeExeForWix>
       <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);WizardDir=$(_WizardDirForWix);MsiPath=$(_MsiPathForWix);DotNetDesktopRuntimeExe=$(_DotNetDesktopRuntimeExeForWix)</DefineConstants>
     </PropertyGroup>
+  </Target>
+
+  <!-- Must run after the Wizard ProjectReference output exists; BeforeBuild alone can race ahead of ResolveProjectReferences under the WiX SDK. -->
+  <Target Name="GenerateWizardPayloads" DependsOnTargets="ResolveProjectReferences" BeforeTargets="BeforeBuild">
+    <Error
+      Condition="!Exists('$(WizardDir)\Dentrooper360SyncService.Wizard.exe')"
+      Text="Wizard output was not found at $(WizardDir). Build Dentrooper360SyncService.Wizard before the bundle." />
+    <MakeDir Directories="$(MSBuildProjectDirectory)\obj\$(Configuration)" />
+    <Exec
+      Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)GenerateWizardPayloads.ps1&quot; -WizardDir &quot;$(WizardDir)&quot; -Output &quot;$(MSBuildProjectDirectory)\obj\$(Configuration)\WizardPayloads.wxs&quot;" />
+    <ItemGroup>
+      <Compile Include="$(MSBuildProjectDirectory)\obj\$(Configuration)\WizardPayloads.wxs" />
+    </ItemGroup>
   </Target>
 
   <Target Name="SignBundle" AfterTargets="Build">

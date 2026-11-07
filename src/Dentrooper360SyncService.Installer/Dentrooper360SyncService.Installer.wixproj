@@ -5,10 +5,11 @@
     <OutputName>Dentrooper360SyncService</OutputName>
     <ServiceProject>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.Worker\Dentrooper360SyncService.Worker.csproj</ServiceProject>
     <ManagerProject>$(MSBuildThisFileDirectory)..\Dentrooper360SyncService.Manager\Dentrooper360SyncService.Manager.csproj</ManagerProject>
-    <ServicePublishDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\publish\win-x64\</ServicePublishDir>
-    <ServicePayloadDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\payload\</ServicePayloadDir>
-    <ManagerPublishDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\manager-publish\win-x64\</ManagerPublishDir>
-    <ManagerPayloadDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\manager-payload\</ManagerPayloadDir>
+    <!-- No trailing '\' on paths used in MSBuild Properties lists; '\' before ';' is treated as an escape. -->
+    <ServicePublishDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\publish\win-x64</ServicePublishDir>
+    <ServicePayloadDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\payload</ServicePayloadDir>
+    <ManagerPublishDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\manager-publish\win-x64</ManagerPublishDir>
+    <ManagerPayloadDir>$(MSBuildThisFileDirectory)obj\$(Configuration)\manager-payload</ManagerPayloadDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,60 +24,61 @@
 
     <RemoveDir Directories="$(ServicePublishDir);$(ServicePayloadDir);$(ManagerPublishDir);$(ManagerPayloadDir)" />
 
+    <!-- Use '/' after dirs in Properties so a trailing '\' cannot escape the ';' separators. -->
     <MSBuild
       Projects="$(ServiceProject)"
       Targets="Restore;Publish"
-      Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;DebugType=None;DebugSymbols=false;PublishDir=$(ServicePublishDir)" />
+      Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;DebugType=None;DebugSymbols=false;PublishDir=$(ServicePublishDir)/" />
 
     <MSBuild
       Projects="$(ManagerProject)"
       Targets="Restore;Publish"
-      Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;DebugType=None;DebugSymbols=false;PublishDir=$(ManagerPublishDir)" />
+      Properties="Configuration=$(Configuration);RuntimeIdentifier=win-x64;SelfContained=false;DebugType=None;DebugSymbols=false;PublishDir=$(ManagerPublishDir)/" />
 
     <Delete
-      Files="$(ServicePublishDir)appsettings.Development.json"
-      Condition="Exists('$(ServicePublishDir)appsettings.Development.json')" />
+      Files="$(ServicePublishDir)\appsettings.Development.json"
+      Condition="Exists('$(ServicePublishDir)\appsettings.Development.json')" />
 
     <Error
-      Condition="Exists('$(ServicePublishDir)appsettings.Development.json')"
+      Condition="Exists('$(ServicePublishDir)\appsettings.Development.json')"
       Text="appsettings.Development.json must not be included in the installer payload." />
     <Error
-      Condition="!Exists('$(ServicePublishDir)appsettings.json')"
+      Condition="!Exists('$(ServicePublishDir)\appsettings.json')"
       Text="Published output is missing appsettings.json." />
     <Error
-      Condition="!Exists('$(ServicePublishDir)Dentrooper360SyncService.exe')"
+      Condition="!Exists('$(ServicePublishDir)\Dentrooper360SyncService.exe')"
       Text="Published output is missing Dentrooper360SyncService.exe." />
     <Error
-      Condition="!Exists('$(ManagerPublishDir)Dentrooper360SyncService.Manager.exe')"
+      Condition="!Exists('$(ManagerPublishDir)\Dentrooper360SyncService.Manager.exe')"
       Text="Published Manager output is missing Dentrooper360SyncService.Manager.exe." />
 
     <ItemGroup>
       <_ServicePayload
-        Include="$(ServicePublishDir)**"
-        Exclude="$(ServicePublishDir)Dentrooper360SyncService.exe;$(ServicePublishDir)appsettings.Development.json" />
+        Include="$(ServicePublishDir)\**"
+        Exclude="$(ServicePublishDir)\Dentrooper360SyncService.exe;$(ServicePublishDir)\appsettings.Development.json" />
       <_ManagerPayload
-        Include="$(ManagerPublishDir)**"
-        Exclude="$(ManagerPublishDir)Dentrooper360SyncService.Manager.exe" />
+        Include="$(ManagerPublishDir)\**"
+        Exclude="$(ManagerPublishDir)\Dentrooper360SyncService.Manager.exe" />
     </ItemGroup>
     <Copy
       SourceFiles="@(_ServicePayload)"
-      DestinationFiles="@(_ServicePayload->'$(ServicePayloadDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+      DestinationFiles="@(_ServicePayload->'$(ServicePayloadDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
     <Copy
       SourceFiles="@(_ManagerPayload)"
-      DestinationFiles="@(_ManagerPayload->'$(ManagerPayloadDir)%(RecursiveDir)%(Filename)%(Extension)')" />
+      DestinationFiles="@(_ManagerPayload->'$(ManagerPayloadDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
 
     <PropertyGroup>
-      <_PublishDirForWix>$(ServicePublishDir.Replace('\', '/'))</_PublishDirForWix>
-      <_PayloadDirForWix>$(ServicePayloadDir.Replace('\', '/'))</_PayloadDirForWix>
-      <_ManagerPublishDirForWix>$(ManagerPublishDir.Replace('\', '/'))</_ManagerPublishDirForWix>
-      <_ManagerPayloadDirForWix>$(ManagerPayloadDir.Replace('\', '/'))</_ManagerPayloadDirForWix>
+      <_PublishDirForWix>$(ServicePublishDir.Replace('\', '/'))/</_PublishDirForWix>
+      <_PayloadDirForWix>$(ServicePayloadDir.Replace('\', '/'))/</_PayloadDirForWix>
+      <_ManagerPublishDirForWix>$(ManagerPublishDir.Replace('\', '/'))/</_ManagerPublishDirForWix>
+      <_ManagerPayloadDirForWix>$(ManagerPayloadDir.Replace('\', '/'))/</_ManagerPayloadDirForWix>
       <DefineConstants>$(DefineConstants);ProductVersion=$(ProductVersion);ServicePublishDir=$(_PublishDirForWix);ServicePayloadDir=$(_PayloadDirForWix);ManagerPublishDir=$(_ManagerPublishDirForWix);ManagerPayloadDir=$(_ManagerPayloadDirForWix)</DefineConstants>
     </PropertyGroup>
   </Target>
 
   <Target Name="SignPublishedService" AfterTargets="PublishService">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)ci\Sign-File.ps1&quot; -Path &quot;$(ServicePublishDir)Dentrooper360SyncService.exe&quot;" />
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)ci\Sign-File.ps1&quot; -Path &quot;$(ManagerPublishDir)Dentrooper360SyncService.Manager.exe&quot;" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)ci\Sign-File.ps1&quot; -Path &quot;$(ServicePublishDir)\Dentrooper360SyncService.exe&quot;" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)ci\Sign-File.ps1&quot; -Path &quot;$(ManagerPublishDir)\Dentrooper360SyncService.Manager.exe&quot;" />
   </Target>
 
   <Target Name="SignMsi" AfterTargets="Build">
