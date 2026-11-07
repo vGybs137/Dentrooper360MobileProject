@@ -423,9 +423,9 @@ public class WorkerShutdownCharacterizationTests
         var worker = CreateWorker(logger, deployment);
 
         await worker.StartAsync(CancellationToken.None);
-        Assert.True(SpinWait.SpinUntil(
-            () => logger.Messages.Exists(message => message.Contains("started in OnPremise", StringComparison.Ordinal)),
-            TimeSpan.FromSeconds(2)));
+        // .NET 10 runs BackgroundService.ExecuteAsync on the thread pool, so the start
+        // log can arrive after StartAsync returns. Yielding waits avoid SpinWait starvation.
+        await WaitForLogAsync(logger, "started in OnPremise");
         await worker.StopAsync(CancellationToken.None);
 
         Assert.Contains(logger.Messages, message => message.Contains("Dentrooper360SyncService stopping.", StringComparison.Ordinal));
@@ -441,12 +441,28 @@ public class WorkerShutdownCharacterizationTests
         var worker = CreateWorker(logger, deployment);
 
         await worker.StartAsync(CancellationToken.None);
-        Assert.True(SpinWait.SpinUntil(
-            () => logger.Messages.Exists(message => message.Contains("started in Cloud", StringComparison.Ordinal)),
-            TimeSpan.FromSeconds(2)));
+        await WaitForLogAsync(logger, "started in Cloud");
         await worker.StopAsync(CancellationToken.None);
 
         Assert.Contains(logger.Messages, message => message.Contains("Dentrooper360SyncService stopping.", StringComparison.Ordinal));
+    }
+
+    private static async Task WaitForLogAsync(ListLogger logger, string fragment, TimeSpan? timeout = null)
+    {
+        var limit = timeout ?? TimeSpan.FromSeconds(10);
+        var deadline = DateTime.UtcNow + limit;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (logger.Messages.Exists(message => message.Contains(fragment, StringComparison.Ordinal)))
+            {
+                return;
+            }
+
+            await Task.Delay(20);
+        }
+
+        Assert.Fail(
+            $"Timed out waiting for log containing '{fragment}'. Messages:{Environment.NewLine}{string.Join(Environment.NewLine, logger.Messages)}");
     }
 
     private static Worker CreateWorker(ListLogger logger, ServiceDeployment deployment) =>
