@@ -136,6 +136,12 @@ public sealed class InstallationDiagnostics
             }
         }
 
+        var logDirectory = SyncServicePaths.ServiceLogDirectory(_rootDirectory);
+        checks.Add(new DiagnosticCheck(
+            "Service log directory",
+            Directory.Exists(logDirectory),
+            logDirectory));
+
         if (rootExists)
         {
             checks.Add(new DiagnosticCheck(

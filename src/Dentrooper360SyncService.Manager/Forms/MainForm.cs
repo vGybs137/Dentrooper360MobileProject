@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using Dentrooper360SyncService.Management.Configuration.Host;
 using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Management.Configuration.Tenant;
 using Dentrooper360SyncService.Management.Diagnostics;
 using Dentrooper360SyncService.Management.Ipc;
+using Dentrooper360SyncService.Management.Logging;
 using Dentrooper360SyncService.Management.ServiceControl;
 using Dentrooper360SyncService.Sync.Status;
 
@@ -58,6 +60,16 @@ internal sealed class MainForm : Form
         FullRowSelect = true,
         View = View.Details,
     };
+    private readonly ListBox _logFiles = new() { Dock = DockStyle.Fill };
+    private readonly TextBox _logContent = new()
+    {
+        Dock = DockStyle.Fill,
+        Multiline = true,
+        ReadOnly = true,
+        ScrollBars = ScrollBars.Both,
+        Font = new Font(FontFamily.GenericMonospace, 9f),
+        WordWrap = false,
+    };
 
     private HostServiceConfig? _host;
 
@@ -77,6 +89,7 @@ internal sealed class MainForm : Form
         tabs.TabPages.Add(BuildServicePage());
         tabs.TabPages.Add(BuildTenantsPage());
         tabs.TabPages.Add(BuildStatusPage());
+        tabs.TabPages.Add(BuildLogsPage());
         tabs.TabPages.Add(BuildDiagnosticsPage());
         Controls.Add(tabs);
 
@@ -194,6 +207,33 @@ internal sealed class MainForm : Form
         return page;
     }
 
+    private TabPage BuildLogsPage()
+    {
+        var page = new TabPage("Logs");
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 40,
+            Padding = new Padding(8),
+        };
+        buttons.Controls.Add(Button("Refresh", RefreshLogs));
+        buttons.Controls.Add(Button("Open folder", OpenLogFolder));
+        _logFiles.SelectedIndexChanged += (_, _) => LoadSelectedLog();
+
+        var split = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Vertical,
+            SplitterDistance = 260,
+        };
+        split.Panel1.Controls.Add(_logFiles);
+        split.Panel2.Controls.Add(_logContent);
+
+        page.Controls.Add(split);
+        page.Controls.Add(buttons);
+        return page;
+    }
+
     private TabPage BuildDiagnosticsPage()
     {
         var page = new TabPage("Diagnostics");
@@ -215,7 +255,71 @@ internal sealed class MainForm : Form
         RefreshHost();
         RefreshTenants();
         _ = RefreshStatusAsync();
+        RefreshLogs();
         RefreshDiagnostics();
+    }
+
+    private void RefreshLogs()
+    {
+        var selected = _logFiles.SelectedItem as ServiceLogFile;
+        _logFiles.Items.Clear();
+        foreach (var file in ServiceLogCatalog.List(_rootDirectory))
+        {
+            _logFiles.Items.Add(file);
+        }
+
+        _logFiles.DisplayMember = nameof(ServiceLogFile.Name);
+        if (selected is not null)
+        {
+            for (var i = 0; i < _logFiles.Items.Count; i++)
+            {
+                if (_logFiles.Items[i] is ServiceLogFile item
+                    && string.Equals(item.Path, selected.Path, StringComparison.OrdinalIgnoreCase))
+                {
+                    _logFiles.SelectedIndex = i;
+                    return;
+                }
+            }
+        }
+
+        if (_logFiles.Items.Count > 0 && _logFiles.SelectedIndex < 0)
+        {
+            _logFiles.SelectedIndex = 0;
+        }
+        else if (_logFiles.Items.Count == 0)
+        {
+            _logContent.Text = $"No log files under {ServiceLogCatalog.DirectoryPath(_rootDirectory)}.";
+        }
+    }
+
+    private void LoadSelectedLog()
+    {
+        if (_logFiles.SelectedItem is not ServiceLogFile file)
+        {
+            return;
+        }
+
+        try
+        {
+            _logContent.Text = ServiceLogCatalog.ReadTail(file.Path);
+            _logContent.SelectionStart = _logContent.TextLength;
+            _logContent.ScrollToCaret();
+        }
+        catch (Exception ex)
+        {
+            _logContent.Text = ex.Message;
+        }
+    }
+
+    private void OpenLogFolder()
+    {
+        var directory = ServiceLogCatalog.DirectoryPath(_rootDirectory);
+        Directory.CreateDirectory(directory);
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = directory,
+            UseShellExecute = true,
+        });
     }
 
     private async Task RefreshStatusAsync()

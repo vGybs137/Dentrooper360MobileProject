@@ -11,12 +11,20 @@
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="Dentrooper360Folder" Name="Dentrooper360">
-        <Directory Id="INSTALLFOLDER" Name="SyncService" />
+        <Directory Id="INSTALLFOLDER" Name="SyncService">
+          <Directory Id="ManagerFolder" Name="Manager" />
+        </Directory>
       </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="Dentrooper360MenuFolder" Name="Dentrooper 360" />
     </StandardDirectory>
 
     <Feature Id="Main">
       <ComponentGroupRef Id="PublishedFiles" />
+      <ComponentGroupRef Id="ManagerFiles" />
+      <ComponentGroupRef Id="ManagerShortcuts" />
     </Feature>
   </Package>
 
@@ -55,6 +63,37 @@
           Name="DelayedAutoStart"
           Type="integer"
           Value="1" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="ManagerFiles" Directory="ManagerFolder">
+      <Files Include="$(var.ManagerPayloadDir)**" />
+      <Component Id="ManagerExecutable" Guid="B7C2E9A1-4D58-4F0B-9C31-6A8E2D5F7B10">
+        <File
+          Id="Dentrooper360SyncServiceManagerExe"
+          Source="$(var.ManagerPublishDir)Dentrooper360SyncService.Manager.exe"
+          KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="ManagerShortcuts" Directory="Dentrooper360MenuFolder">
+      <Component Id="ManagerStartMenuShortcut" Guid="C1D4F8A2-5E69-4A1C-8B42-7D9F3E6A0C21">
+        <Shortcut
+          Id="SyncServiceManagerShortcut"
+          Name="Sync Service Manager"
+          Description="Configure and monitor the Dentrooper 360 Synchronization Service"
+          Target="[ManagerFolder]Dentrooper360SyncService.Manager.exe"
+          WorkingDirectory="ManagerFolder" />
+        <RemoveFolder Id="RemoveDentrooper360MenuFolder" On="uninstall" />
+        <RegistryValue
+          Root="HKCU"
+          Key="Software\Dentrooper\SyncService"
+          Name="ManagerShortcut"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
       </Component>
     </ComponentGroup>
   </Fragment>

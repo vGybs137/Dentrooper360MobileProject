@@ -7,6 +7,7 @@ using Dentrooper360SyncService.Cryptography;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Ipc;
 using Dentrooper360SyncService.Licensing;
+using Dentrooper360SyncService.Logging;
 using Dentrooper360SyncService.Sync;
 using Dentrooper360SyncService.Sync.Concurrency;
 using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
@@ -29,6 +30,9 @@ builder.Services.AddWindowsService(options =>
 {
     options.ServiceName = "Dentrooper360SyncService";
 });
+
+var serviceLogDirectory = ServiceLogDirectory.Ensure();
+builder.Logging.AddProvider(new RollingFileLoggerProvider(serviceLogDirectory));
 
 builder.Services.AddSingleton<ISyncStatusStore, InMemorySyncStatusStore>();
 builder.Services.AddSingleton<ManualSyncQueue>();

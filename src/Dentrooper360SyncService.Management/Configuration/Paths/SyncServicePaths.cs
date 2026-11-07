@@ -12,9 +12,14 @@ public static class SyncServicePaths
     public const string ServiceConfigFileName = "service-config.json";
     public const string WindowsServiceName = "Dentrooper360SyncService";
     public const string WindowsServiceAccount = @"NT SERVICE\Dentrooper360SyncService";
+    public const string ServiceLogsDirectoryName = "Logs";
+    public const string ServiceRuntimeLogsFolderName = "Service";
 
     public static string ServiceConfigPath(string rootDirectory) =>
         Path.Combine(rootDirectory, ServiceConfigFileName);
+
+    public static string ServiceLogDirectory(string rootDirectory) =>
+        Path.Combine(rootDirectory, ServiceLogsDirectoryName, ServiceRuntimeLogsFolderName);
 
     public static string RuntimeSqlSecretPath(string directory) =>
         Path.Combine(directory, TenantLayout.RuntimeSqlSecretFileName);
