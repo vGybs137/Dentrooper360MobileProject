@@ -92,6 +92,18 @@ public class LifecycleIntegrationTests(ITestOutputHelper output)
             Assert.DoesNotContain(rules, rule => rule.IdentityReference.Equals(new SecurityIdentifier(WellKnownSidType.WorldSid, null)));
             Assert.DoesNotContain(rules, rule => rule.IdentityReference.Equals(new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null)));
 
+            Assert.True(Directory.Exists(CoreSql.ServiceLogDirectory));
+            var serviceLogRules = new DirectoryInfo(CoreSql.ServiceLogDirectory)
+                .GetAccessControl()
+                .GetAccessRules(true, false, typeof(SecurityIdentifier))
+                .Cast<FileSystemAccessRule>()
+                .ToArray();
+            Assert.Contains(
+                serviceLogRules,
+                rule => rule.IdentityReference.Equals(serviceSid)
+                    && rule.AccessControlType == AccessControlType.Allow
+                    && rule.FileSystemRights.HasFlag(FileSystemRights.WriteData));
+
             var elevated = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
             if (!elevated)
             {

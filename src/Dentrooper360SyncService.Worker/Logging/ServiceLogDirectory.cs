@@ -14,14 +14,15 @@ internal static class ServiceLogDirectory
 
     public static string Ensure()
     {
-        Directory.CreateDirectory(DefaultPath);
         try
         {
+            Directory.CreateDirectory(DefaultPath);
             Protect(DefaultPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            // Logging must not prevent service startup when ACL update fails.
+            // Logging must not prevent service startup when the folder cannot be created or ACL'd.
+            // Setup pre-creates this path with Modify for NT SERVICE\Dentrooper360SyncService.
         }
 
         return DefaultPath;

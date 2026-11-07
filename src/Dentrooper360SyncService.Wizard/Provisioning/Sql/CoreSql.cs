@@ -11,6 +11,7 @@ internal static class CoreSql
 {
     public const string ConfigDirectory = @"C:\ProgramData\Dentrooper360\SyncService";
     public const string LogDirectory = @"C:\ProgramData\Dentrooper360\SyncService\Installer\Logs";
+    public static readonly string ServiceLogDirectory = Path.Combine(ConfigDirectory, "Logs", "Service");
     public const string WindowsServiceName = "Dentrooper360SyncService";
     internal const string WindowsServiceAccount = @"NT SERVICE\Dentrooper360SyncService";
 

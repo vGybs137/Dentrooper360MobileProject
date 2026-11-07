@@ -39,6 +39,7 @@ internal static class RuntimeConfigStore
         Protect(configPath, isDirectory: false);
         Protect(secretPath, isDirectory: false);
         Protect(CoreSql.LogDirectory, isDirectory: true);
+        EnsureServiceLogDirectory();
         ProtectCloudTenantLayoutIfPresent();
     }
 
@@ -65,6 +66,7 @@ internal static class RuntimeConfigStore
             ProtectIfExists(Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin"), isDirectory: false);
             Protect(Path.Combine(CoreSql.ConfigDirectory, "Installer"), isDirectory: true);
             Protect(CoreSql.LogDirectory, isDirectory: true);
+            EnsureServiceLogDirectory();
             ProtectCloudTenantLayoutIfPresent();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
@@ -109,6 +111,18 @@ internal static class RuntimeConfigStore
     {
         ProtectIfExists(TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory), isDirectory: true);
         ProtectIfExists(TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory), isDirectory: false);
+    }
+
+    /// <summary>
+    /// Pre-create the runtime service log folder with Modify for the virtual service account.
+    /// The config root is ReadAndExecute-only, so the service cannot create Logs\Service itself.
+    /// </summary>
+    private static void EnsureServiceLogDirectory()
+    {
+        var logsRoot = Path.Combine(CoreSql.ConfigDirectory, "Logs");
+        Directory.CreateDirectory(CoreSql.ServiceLogDirectory);
+        Protect(logsRoot, isDirectory: true, serviceWritable: true);
+        Protect(CoreSql.ServiceLogDirectory, isDirectory: true, serviceWritable: true);
     }
 
     private static void DeleteDirectoryIfExists(string path)
@@ -177,7 +191,8 @@ internal static class RuntimeConfigStore
         File.WriteAllBytes(path, content);
     }
 
-    internal static void ApplyAccess(string path, bool isDirectory) => Protect(path, isDirectory);
+    internal static void ApplyAccess(string path, bool isDirectory, bool serviceWritable = false) =>
+        Protect(path, isDirectory, serviceWritable);
 
     private static void ProtectIfExists(string path, bool isDirectory)
     {
@@ -195,7 +210,7 @@ internal static class RuntimeConfigStore
         }
     }
 
-    private static void Protect(string path, bool isDirectory)
+    private static void Protect(string path, bool isDirectory, bool serviceWritable = false)
     {
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(true, false);
@@ -209,7 +224,9 @@ internal static class RuntimeConfigStore
 
         Allow(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl);
         Allow(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl);
-        Allow(ServiceAccountSid.ForServiceName(CoreSql.WindowsServiceName), FileSystemRights.ReadAndExecute);
+        Allow(
+            ServiceAccountSid.ForServiceName(CoreSql.WindowsServiceName),
+            serviceWritable ? FileSystemRights.Modify : FileSystemRights.ReadAndExecute);
 
         if (isDirectory)
         {

@@ -16,7 +16,14 @@ internal sealed class RollingFileLoggerProvider : ILoggerProvider
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         _directory = directory;
         _filePrefix = string.IsNullOrWhiteSpace(filePrefix) ? "sync" : filePrefix;
-        Directory.CreateDirectory(_directory);
+        try
+        {
+            Directory.CreateDirectory(_directory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Prefer starting the Windows service over failing when log directory creation is denied.
+        }
     }
 
     public ILogger CreateLogger(string categoryName) =>
@@ -42,7 +49,13 @@ internal sealed class RollingFileLoggerProvider : ILoggerProvider
         var path = Path.Combine(_directory, $"{_filePrefix}-{DateTime.Now:yyyyMMdd}.log");
         lock (_writeGate)
         {
-            File.AppendAllText(path, line.AppendLine().ToString(), Encoding.UTF8);
+            try
+            {
+                File.AppendAllText(path, line.AppendLine().ToString(), Encoding.UTF8);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
         }
     }
 
