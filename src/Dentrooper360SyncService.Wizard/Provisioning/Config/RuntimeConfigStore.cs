@@ -73,6 +73,22 @@ internal static class RuntimeConfigStore
         }
     }
 
+    public static void EnsureInstallerLogAccess()
+    {
+        try
+        {
+            Directory.CreateDirectory(CoreSql.ConfigDirectory);
+            Directory.CreateDirectory(Path.Combine(CoreSql.ConfigDirectory, "Installer"));
+            Directory.CreateDirectory(CoreSql.LogDirectory);
+            Protect(Path.Combine(CoreSql.ConfigDirectory, "Installer"), isDirectory: true);
+            Protect(CoreSql.LogDirectory, isDirectory: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Trace.TraceWarning("Installer log directory access could not be updated. {0}", ex.Message);
+        }
+    }
+
     public static bool DeleteRuntimeFiles()
     {
         try

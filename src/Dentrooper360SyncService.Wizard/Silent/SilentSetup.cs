@@ -26,7 +26,7 @@ internal static class SilentSetup
         {
             if (run.ExitCode != 0)
             {
-                CoreSql.RollbackGeneratedLogin(run.Request);
+                CoreSql.RollbackGeneratedLogin(run.Request, run.LogStandard);
             }
 
             run.Request.ClearProvisioningPassword();

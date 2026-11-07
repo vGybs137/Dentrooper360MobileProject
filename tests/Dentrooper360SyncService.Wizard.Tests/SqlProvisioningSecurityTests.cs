@@ -142,6 +142,14 @@ public class SqlProvisioningSecurityTests
     }
 
     [Fact]
+    public void Runtime_prove_connections_disable_pooling_so_drop_login_is_not_blocked()
+    {
+        var builder = CoreSql.CreateRuntimeConnectionBuilder("sql01", "Core", "sync_" + Guid.NewGuid().ToString("D"), "secret");
+
+        Assert.False(builder.Pooling);
+    }
+
+    [Fact]
     public void Sql_transport_encrypts_and_validates_the_server_certificate()
     {
         var sql = new SqlConnectionStringBuilder { DataSource = "sql01", InitialCatalog = "Core" };

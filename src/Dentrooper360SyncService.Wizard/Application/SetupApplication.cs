@@ -27,6 +27,8 @@ internal sealed class SetupApplication : BootstrapperApplication
     protected override void Run()
     {
         var run = Session;
+        InstallerFileLog.Start(run.Quiet ? "Silent setup" : "Wizard setup");
+        run.LogStandard($"Dentrooper 360 Synchronization Service setup {run.CurrentVersion} starting.");
         if (run.Quiet)
         {
             SilentSetup.Run(run);
@@ -135,6 +137,7 @@ internal sealed class SetupApplication : BootstrapperApplication
         base.OnError(args);
         if (!string.IsNullOrWhiteSpace(args.ErrorMessage))
         {
+            Session.LogStandard($"Burn error: {args.ErrorMessage}");
             Session.Post(() => Session.Form?.ShowFinished(args.ErrorMessage));
         }
     }

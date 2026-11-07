@@ -9,7 +9,7 @@ internal static class WizardSetup
         var request = new SetupRequest();
         run.Request = request;
         ApplicationConfiguration.Initialize();
-        var form = new SetupWizardForm(request, log: message => run.Engine.Log(LogLevel.Standard, message));
+        var form = new SetupWizardForm(request, log: run.LogStandard);
         run.Form = form;
         form.HoldForDetection();
         form.InstallRequested += (_, _) => BeginInstall(run, request);
@@ -20,7 +20,7 @@ internal static class WizardSetup
         form.ShowDialog();
         if (run.ExitCode != 0)
         {
-            CoreSql.RollbackGeneratedLogin(request);
+            CoreSql.RollbackGeneratedLogin(request, run.LogStandard);
         }
 
         request.ClearProvisioningPassword();

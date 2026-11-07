@@ -6,6 +6,7 @@ internal static class ApplySetup
 {
     public static void Complete(SetupRun run, int status)
     {
+        run.LogStandard($"Apply completed with status {status} for {run.Operation}.");
         if (run.RemoveService)
         {
             var message = run.FailureMessage;
@@ -67,9 +68,21 @@ internal static class ApplySetup
         }
 
         run.FailureMessage = completion.Message;
+        if (status >= 0 && validation.FailedCheck is { } failedCheck)
+        {
+            run.LogStandard($"Installation check failed: {failedCheck}.");
+        }
+
+        // Stop the service before DROP LOGIN so active runtime sessions do not block cleanup.
+        if (completion.DropGeneratedLogin || completion.RemoveInstalledService)
+        {
+            run.Post(() => run.Form?.SetProgressStatus("Stopping the service before cleanup..."));
+            WindowsServiceLifecycle.TryStop(run.LogStandard);
+        }
+
         if (completion.DropGeneratedLogin)
         {
-            var rollback = CoreSql.RollbackGeneratedLogin(request);
+            var rollback = CoreSql.RollbackGeneratedLogin(request, run.LogStandard);
             if (!rollback.LoginRemoved)
             {
                 run.FailureMessage += " The generated SQL login could not be removed.";
@@ -78,11 +91,6 @@ internal static class ApplySetup
             {
                 run.FailureMessage += " The local runtime secret could not be deleted.";
             }
-        }
-
-        if (status >= 0 && validation.FailedCheck is { } failedCheck)
-        {
-            run.LogStandard($"Installation check failed: {failedCheck}.");
         }
 
         if (completion.RemoveInstalledService)
@@ -123,7 +131,7 @@ internal static class ApplySetup
             return;
         }
 
-        if (!CoreSql.DropPreviousGeneratedLogin(request))
+        if (!CoreSql.DropPreviousGeneratedLogin(request, run.LogStandard))
         {
             Finish(run, new MaintenanceCompletion(true, false, false, false, MaintenanceCompletionPolicy.UpgradeSucceededMessage + " The previous SQL login could not be removed."), request);
             return;
@@ -176,7 +184,7 @@ internal static class ApplySetup
             : InstallationValidator.Validate(request);
         if (status >= 0 && validation.Succeeded)
         {
-            if (!CoreSql.DropPreviousGeneratedLogin(request))
+            if (!CoreSql.DropPreviousGeneratedLogin(request, run.LogStandard))
             {
                 Finish(run, new MaintenanceCompletion(true, false, false, false, MaintenanceCompletionPolicy.ReconfigureSucceededMessage + " The previous SQL login could not be removed."), request);
                 return;
@@ -200,7 +208,7 @@ internal static class ApplySetup
         var dropped = true;
         if (status >= 0 && dropRequested)
         {
-            dropped = CoreSql.DropStoredGeneratedLogin(request);
+            dropped = CoreSql.DropStoredGeneratedLogin(request, run.LogStandard);
             if (!dropped)
             {
                 run.LogStandard("The generated SQL login could not be removed. The database was not changed.");
@@ -230,10 +238,18 @@ internal static class ApplySetup
 
         if (completion.DropLoginCreatedThisRun)
         {
-            var rollback = CoreSql.RollbackGeneratedLogin(request);
+            run.Post(() => run.Form?.SetProgressStatus("Stopping the service before SQL login cleanup..."));
+            var wasStopped = WindowsServiceLifecycle.TryStop(run.LogStandard);
+            var rollback = CoreSql.RollbackGeneratedLogin(request, run.LogStandard);
             if (!rollback.LoginRemoved)
             {
                 completion = completion with { Succeeded = false, Message = completion.Message + " The generated SQL login could not be removed." };
+            }
+
+            // Keep the installed service available after restoring the previous runtime login.
+            if (wasStopped && completion.RestorePreviousConfig)
+            {
+                WindowsServiceLifecycle.TryStart(run.LogStandard);
             }
         }
 

@@ -58,6 +58,7 @@ internal sealed class SetupRun(IEngine engine)
     public void ReportFailure(int status, string message)
     {
         ExitCode = status == 0 ? 1603 : status;
+        LogStandard($"Setup failed ({ExitCode}): {message}");
         Post(() => Form?.ShowFinished($"{message} ({ExitCode})"));
         Finished.Set();
     }
@@ -65,6 +66,7 @@ internal sealed class SetupRun(IEngine engine)
     public void Succeed(string message)
     {
         ExitCode = 0;
+        LogStandard($"Setup succeeded: {message}");
         Finished.Set();
         Post(() => Form?.ShowFinished(message));
     }
@@ -122,5 +124,9 @@ internal sealed class SetupRun(IEngine engine)
 
     public void SetInstallFolder(string folder) => Engine.SetVariableString("InstallFolder", folder, false);
 
-    public void LogStandard(string message) => Engine.Log(LogLevel.Standard, message);
+    public void LogStandard(string message)
+    {
+        Engine.Log(LogLevel.Standard, message);
+        InstallerFileLog.Write(message);
+    }
 }

@@ -189,18 +189,29 @@ internal static class CoreSql
         return builder.ConnectionString;
     }
 
-    private static string RuntimeConnectionString(SetupRequest request, string runtimeLogin, string runtimePassword)
+    private static string RuntimeConnectionString(SetupRequest request, string runtimeLogin, string runtimePassword) =>
+        CreateRuntimeConnectionBuilder(request.SqlServer, request.DatabaseName, runtimeLogin, runtimePassword).ConnectionString;
+
+    /// <summary>
+    /// Runtime prove/drop connections must not pool; a pooled session blocks DROP LOGIN (error 15434).
+    /// </summary>
+    internal static SqlConnectionStringBuilder CreateRuntimeConnectionBuilder(
+        string sqlServer,
+        string databaseName,
+        string runtimeLogin,
+        string runtimePassword)
     {
         var builder = new SqlConnectionStringBuilder
         {
-            DataSource = request.SqlServer,
-            InitialCatalog = request.DatabaseName,
+            DataSource = sqlServer,
+            InitialCatalog = databaseName,
             UserID = runtimeLogin,
             Password = runtimePassword,
             ConnectTimeout = 15,
+            Pooling = false,
         };
         SqlTransportSecurity.Apply(builder);
-        return builder.ConnectionString;
+        return builder;
     }
 
     private static SyncSqlIdentity CreateSyncIdentity()
@@ -630,7 +641,7 @@ internal static class CoreSql
         }
     }
 
-    public static SqlRollbackResult RollbackGeneratedLogin(SetupRequest request)
+    public static SqlRollbackResult RollbackGeneratedLogin(SetupRequest request, Action<string>? log = null)
     {
         if (!request.LoginCreatedThisRun)
         {
@@ -640,7 +651,7 @@ internal static class CoreSql
         var loginRemoved = true;
         if (IsGeneratedSyncLogin(request.RuntimeSqlLogin))
         {
-            loginRemoved = TryDropRuntimeLogin(request, request.RuntimeSqlLogin);
+            loginRemoved = TryDropRuntimeLogin(request, request.RuntimeSqlLogin, log);
         }
 
         if (!loginRemoved)
@@ -666,14 +677,14 @@ internal static class CoreSql
         return new SqlRollbackResult(true, deleted);
     }
 
-    public static bool DropPreviousGeneratedLogin(SetupRequest request)
+    public static bool DropPreviousGeneratedLogin(SetupRequest request, Action<string>? log = null)
     {
         if (!IsGeneratedSyncLogin(request.PreviousRuntimeSqlLogin))
         {
             return true;
         }
 
-        var dropped = TryDropRuntimeLogin(request, request.PreviousRuntimeSqlLogin);
+        var dropped = TryDropRuntimeLogin(request, request.PreviousRuntimeSqlLogin, log);
         if (dropped)
         {
             request.PreviousRuntimeSqlLogin = "";
@@ -682,14 +693,14 @@ internal static class CoreSql
         return dropped;
     }
 
-    public static bool DropStoredGeneratedLogin(SetupRequest request)
+    public static bool DropStoredGeneratedLogin(SetupRequest request, Action<string>? log = null)
     {
         if (!IsGeneratedSyncLogin(request.RuntimeSqlLogin))
         {
             return false;
         }
 
-        return TryDropRuntimeLogin(request, request.RuntimeSqlLogin);
+        return TryDropRuntimeLogin(request, request.RuntimeSqlLogin, log);
     }
 
     public static CoreSqlResult ProveStoredRuntimeConnection(SetupRequest request)
@@ -726,15 +737,21 @@ internal static class CoreSql
         connection.Open();
     }
 
-    private static bool TryDropRuntimeLogin(SetupRequest request, string runtimeLogin)
+    private static bool TryDropRuntimeLogin(SetupRequest request, string runtimeLogin, Action<string>? log = null)
     {
         if (!IsGeneratedSyncLogin(runtimeLogin))
         {
             return false;
         }
 
+        // Release any pooled Wizard connections that may still hold the login session.
+        SqlConnection.ClearAllPools();
+
         try
         {
+            using var master = OpenMaster(request);
+            TryKillLoginSessions(master, runtimeLogin, log);
+
             using var database = new SqlConnection(ProvisioningConnectionString(request));
             database.Open();
             using var dropUser = database.CreateCommand();
@@ -745,7 +762,6 @@ internal static class CoreSql
             dropUser.Parameters.AddWithValue("@name", runtimeLogin);
             dropUser.ExecuteNonQuery();
 
-            using var master = OpenMaster(request);
             using var dropLogin = master.CreateCommand();
             dropLogin.CommandText = $"""
                 IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name = @name)
@@ -755,9 +771,44 @@ internal static class CoreSql
             dropLogin.ExecuteNonQuery();
             return true;
         }
-        catch (SqlException)
+        catch (SqlException ex)
         {
+            log?.Invoke($"DROP of generated SQL login failed ({ex.Number}).");
             return false;
+        }
+    }
+
+    private static void TryKillLoginSessions(SqlConnection master, string runtimeLogin, Action<string>? log)
+    {
+        try
+        {
+            using var list = master.CreateCommand();
+            list.CommandText = """
+                SELECT session_id
+                FROM sys.dm_exec_sessions
+                WHERE login_name = @name
+                  AND session_id <> @@SPID
+                """;
+            list.Parameters.AddWithValue("@name", runtimeLogin);
+            using var reader = list.ExecuteReader();
+            var sessions = new List<int>();
+            while (reader.Read())
+            {
+                sessions.Add(Convert.ToInt32(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            reader.Close();
+            foreach (var sessionId in sessions)
+            {
+                using var kill = master.CreateCommand();
+                kill.CommandText = "KILL " + sessionId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                kill.ExecuteNonQuery();
+            }
+        }
+        catch (SqlException ex)
+        {
+            // ALTER ANY CONNECTION is not required for provisioning; continue and attempt DROP LOGIN.
+            log?.Invoke($"Could not end SQL sessions for the generated login ({ex.Number}).");
         }
     }
 
