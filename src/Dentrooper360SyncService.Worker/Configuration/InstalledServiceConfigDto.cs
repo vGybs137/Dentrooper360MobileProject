@@ -20,4 +20,9 @@ public sealed class InstalledServiceConfigDto
     /// Maximum number of tenants that may synchronize concurrently in Cloud mode.
     /// </summary>
     public int? MaxConcurrentTenants { get; set; }
+
+    /// <summary>
+    /// Seconds between multi-tenant synchronization rounds.
+    /// </summary>
+    public int? SyncIntervalSeconds { get; set; }
 }

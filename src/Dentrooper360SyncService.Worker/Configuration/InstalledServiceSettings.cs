@@ -14,7 +14,8 @@ public sealed record InstalledServiceSettings(
     string RuntimeSqlLogin,
     string? ClinicApiUrl = null,
     Guid? ClinicCustomerId = null,
-    int? MaxConcurrentTenants = null)
+    int? MaxConcurrentTenants = null,
+    int? SyncIntervalSeconds = null)
 {
     public const string DefaultDirectory = @"C:\ProgramData\Dentrooper360\SyncService";
     public const string ConfigFileName = "service-config.json";
@@ -59,7 +60,8 @@ public sealed record InstalledServiceSettings(
             dto.RuntimeSqlLogin ?? "",
             NullIfWhiteSpace(dto.ClinicApiUrl),
             TryParseGuid(dto.ClinicCustomerId),
-            dto.MaxConcurrentTenants is int max && max > 0 ? max : null);
+            dto.MaxConcurrentTenants is int max && max > 0 ? max : null,
+            dto.SyncIntervalSeconds is int seconds && seconds > 0 ? seconds : null);
     }
 
     public static string ReadRuntimePassword(string directory)
