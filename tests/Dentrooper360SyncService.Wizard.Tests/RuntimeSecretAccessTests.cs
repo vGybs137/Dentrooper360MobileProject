@@ -86,6 +86,10 @@ public class RuntimeSecretAccessTests
 
     private static class WindowsObjectAccess
     {
+        // Virtual NT SERVICE\... SIDs are not mapped until the Windows service exists.
+        // Skip group evaluation so Authz can check the DACL against the raw SID on CI.
+        private const int AuthzSkipTokenGroups = 0x2;
+
         public static bool IsGranted(string path, SecurityIdentifier sid, FileSystemRights rights)
         {
             var descriptor = new FileInfo(path).GetAccessControl().GetSecurityDescriptorBinaryForm();
@@ -98,7 +102,7 @@ public class RuntimeSecretAccessTests
 
             try
             {
-                if (!AuthzInitializeContextFromSid(0, sidBytes, manager, IntPtr.Zero, default, IntPtr.Zero, out var context))
+                if (!AuthzInitializeContextFromSid(AuthzSkipTokenGroups, sidBytes, manager, IntPtr.Zero, default, IntPtr.Zero, out var context))
                 {
                     throw new InvalidOperationException("AuthzInitializeContextFromSid failed: " + Marshal.GetLastWin32Error());
                 }
