@@ -22,6 +22,7 @@ public sealed class HostServiceConfigStoreTests
                 RuntimeSqlLogin = "",
                 ProvisioningSchemaVersion = 3,
                 MaxConcurrentTenants = 6,
+                SyncIntervalSeconds = 45,
             });
 
         var read = store.TryRead();
@@ -29,6 +30,7 @@ public sealed class HostServiceConfigStoreTests
         Assert.Equal(HostDeploymentMode.Cloud, read.DeploymentMode);
         Assert.Equal(3, read.ProvisioningSchemaVersion);
         Assert.Equal(6, read.MaxConcurrentTenants);
+        Assert.Equal(45, read.SyncIntervalSeconds);
         Assert.True(File.Exists(SyncServicePaths.TenantsIndexPath(temp.Path)));
     }
 

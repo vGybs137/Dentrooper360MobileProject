@@ -22,6 +22,7 @@ internal sealed class MainForm : Form
     private readonly Label _serviceStateLabel = new() { AutoSize = true };
     private readonly Label _modeLabel = new() { AutoSize = true };
     private readonly NumericUpDown _maxConcurrent = new() { Minimum = 0, Maximum = 128, Width = 80 };
+    private readonly NumericUpDown _syncIntervalSeconds = new() { Minimum = 0, Maximum = 86400, Width = 80 };
     private readonly TextBox _hostServer = new() { Width = 280 };
     private readonly TextBox _hostDatabase = new() { Width = 280 };
     private readonly TextBox _hostLogin = new() { Width = 280 };
@@ -121,6 +122,7 @@ internal sealed class MainForm : Form
         hostPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         AddLabeled(hostPanel, "Deployment mode", _modeLabel);
         AddLabeled(hostPanel, "Max concurrent", _maxConcurrent);
+        AddLabeled(hostPanel, "Sync interval (sec)", _syncIntervalSeconds);
         AddLabeled(hostPanel, "SQL Server", _hostServer);
         AddLabeled(hostPanel, "Database", _hostDatabase);
         AddLabeled(hostPanel, "Runtime SQL login", _hostLogin);
@@ -129,7 +131,7 @@ internal sealed class MainForm : Form
         AddLabeled(hostPanel, "Clinic API key", _hostClinicKey);
         AddLabeled(hostPanel, "Secrets", _hostSecretStatus);
 
-        var saveHost = Button("Save host settings", SaveHost);
+        var saveHost = Button("Save host settings", () => _ = SaveHostAsync());
         root.Controls.Add(servicePanel);
         root.Controls.Add(hostPanel);
         root.Controls.Add(saveHost);
@@ -437,6 +439,7 @@ internal sealed class MainForm : Form
         {
             _modeLabel.Text = "(not installed / missing config)";
             _maxConcurrent.Value = 0;
+            _syncIntervalSeconds.Value = 0;
             _hostServer.Text = "";
             _hostDatabase.Text = "";
             _hostLogin.Text = "";
@@ -447,6 +450,7 @@ internal sealed class MainForm : Form
 
         _modeLabel.Text = _host.DeploymentMode.ToString();
         _maxConcurrent.Value = _host.MaxConcurrentTenants ?? 0;
+        _syncIntervalSeconds.Value = _host.SyncIntervalSeconds ?? 0;
         _hostServer.Text = _host.Server;
         _hostDatabase.Text = _host.Database;
         _hostLogin.Text = _host.RuntimeSqlLogin;
@@ -484,7 +488,7 @@ internal sealed class MainForm : Form
         _diagnosticsOutput.Text = _diagnostics.Inspect(_windowsService.GetStatus()).Format();
     }
 
-    private void SaveHost()
+    private async Task SaveHostAsync()
     {
         if (_host is null)
         {
@@ -494,6 +498,8 @@ internal sealed class MainForm : Form
 
         try
         {
+            var secretsChanged = !string.IsNullOrWhiteSpace(_hostSqlPassword.Text)
+                || !string.IsNullOrWhiteSpace(_hostClinicKey.Text);
             var updated = new HostServiceConfig
             {
                 DeploymentMode = _host.DeploymentMode,
@@ -504,6 +510,7 @@ internal sealed class MainForm : Form
                 ClinicApiUrl = string.IsNullOrWhiteSpace(_hostClinicUrl.Text) ? null : _hostClinicUrl.Text.Trim(),
                 ClinicCustomerId = _host.ClinicCustomerId,
                 MaxConcurrentTenants = _maxConcurrent.Value <= 0 ? null : (int)_maxConcurrent.Value,
+                SyncIntervalSeconds = _syncIntervalSeconds.Value <= 0 ? null : (int)_syncIntervalSeconds.Value,
                 RuntimeSqlSecretPresent = _host.RuntimeSqlSecretPresent,
                 ClinicApiSecretPresent = _host.ClinicApiSecretPresent,
             };
@@ -512,8 +519,33 @@ internal sealed class MainForm : Form
                 updated,
                 string.IsNullOrWhiteSpace(_hostSqlPassword.Text) ? null : _hostSqlPassword.Text,
                 string.IsNullOrWhiteSpace(_hostClinicKey.Text) ? null : _hostClinicKey.Text);
+
+            var notes = new List<string> { "Host settings saved." };
+            try
+            {
+                var applied = await _ipc.ReloadHostSettingsAsync();
+                notes.Add(
+                    $"Applied live: interval={applied.SyncIntervalSeconds}s, maxConcurrent={applied.MaxConcurrentTenants}.");
+            }
+            catch (Exception ex)
+            {
+                notes.Add("Live reload skipped: " + ex.Message);
+            }
+
+            if (secretsChanged)
+            {
+                try
+                {
+                    notes.Add(await _ipc.InvalidateCachesAsync());
+                }
+                catch (Exception ex)
+                {
+                    notes.Add("Cache invalidation skipped: " + ex.Message);
+                }
+            }
+
             RefreshAll();
-            MessageBox.Show(this, "Host settings saved.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, string.Join(Environment.NewLine, notes), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
@@ -521,25 +553,7 @@ internal sealed class MainForm : Form
         }
     }
 
-    private void AddTenant()
-    {
-        using var dialog = new TenantEditForm();
-        if (dialog.ShowDialog(this) != DialogResult.OK)
-        {
-            return;
-        }
-
-        try
-        {
-            _tenantStore.Upsert(dialog.ToRequest());
-            RefreshTenants();
-            RefreshDiagnostics();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
+    private void AddTenant() => _ = UpsertTenantAsync(existing: null);
 
     private void EditTenant()
     {
@@ -549,7 +563,12 @@ internal sealed class MainForm : Form
             return;
         }
 
-        using var dialog = new TenantEditForm(selected);
+        _ = UpsertTenantAsync(selected);
+    }
+
+    private async Task UpsertTenantAsync(ManagedTenant? existing)
+    {
+        using var dialog = new TenantEditForm(existing);
         if (dialog.ShowDialog(this) != DialogResult.OK)
         {
             return;
@@ -557,7 +576,28 @@ internal sealed class MainForm : Form
 
         try
         {
-            _tenantStore.Upsert(dialog.ToRequest());
+            var request = dialog.ToRequest();
+            var secretsChanged = !string.IsNullOrWhiteSpace(request.RuntimeSqlPassword)
+                || !string.IsNullOrWhiteSpace(request.ClinicApiKey)
+                || existing is null;
+            var saved = _tenantStore.Upsert(request);
+            if (secretsChanged)
+            {
+                try
+                {
+                    await _ipc.InvalidateCachesAsync(saved.Index.CustomerId);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        this,
+                        "Tenant saved, but cache invalidation failed: " + ex.Message,
+                        Text,
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                }
+            }
+
             RefreshTenants();
             RefreshDiagnostics();
         }

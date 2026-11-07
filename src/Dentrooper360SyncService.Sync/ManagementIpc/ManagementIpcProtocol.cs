@@ -7,6 +7,8 @@ public static class ManagementIpcProtocol
     public const string PipeName = "Dentrooper360SyncService.Management";
     public const string KindGetStatus = "GetStatus";
     public const string KindTriggerSync = "TriggerSync";
+    public const string KindReloadHostSettings = "ReloadHostSettings";
+    public const string KindInvalidateCaches = "InvalidateCaches";
 }
 
 public sealed class ManagementIpcRequest
@@ -27,4 +29,8 @@ public sealed class ManagementIpcResponse
     public string? Message { get; set; }
 
     public SyncStatusSnapshot? Status { get; set; }
+
+    public int? SyncIntervalSeconds { get; set; }
+
+    public int? MaxConcurrentTenants { get; set; }
 }

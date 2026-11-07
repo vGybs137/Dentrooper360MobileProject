@@ -60,6 +60,7 @@ public sealed class HostServiceConfigStore
             ClinicApiUrl = NullIfWhiteSpace(dto.ClinicApiUrl),
             ClinicCustomerId = NullIfWhiteSpace(dto.ClinicCustomerId),
             MaxConcurrentTenants = dto.MaxConcurrentTenants is int max && max > 0 ? max : null,
+            SyncIntervalSeconds = dto.SyncIntervalSeconds is int seconds && seconds > 0 ? seconds : null,
             RuntimeSqlSecretPresent = DpapiSecretStore.RuntimeSqlSecretExists(_rootDirectory),
             ClinicApiSecretPresent = DpapiSecretStore.ClinicApiSecretExists(_rootDirectory),
         };
@@ -86,6 +87,7 @@ public sealed class HostServiceConfigStore
             ClinicApiUrl = NullIfWhiteSpace(config.ClinicApiUrl),
             ClinicCustomerId = NullIfWhiteSpace(config.ClinicCustomerId),
             MaxConcurrentTenants = config.MaxConcurrentTenants is int max && max > 0 ? max : null,
+            SyncIntervalSeconds = config.SyncIntervalSeconds is int seconds && seconds > 0 ? seconds : null,
         };
 
         File.WriteAllText(path, JsonSerializer.Serialize(dto, JsonConfig.Options));

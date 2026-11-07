@@ -3,6 +3,8 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync.ManagementIpc;
 using Dentrooper360SyncService.Sync.Scheduling;
 using Dentrooper360SyncService.Sync.Status;
@@ -10,11 +12,14 @@ using Dentrooper360SyncService.Sync.Status;
 namespace Dentrooper360SyncService.Ipc;
 
 /// <summary>
-/// Local named-pipe endpoint for the Management GUI (status + manual sync).
+/// Local named-pipe endpoint for the Management GUI (status, manual sync, settings, caches).
 /// </summary>
 public sealed class ManagementIpcHostedService(
     ISyncStatusStore statusStore,
     ManualSyncQueue manualSync,
+    SchedulerRuntimeSettings runtimeSettings,
+    HostSchedulerSettingsApplier settingsApplier,
+    TenantResourceCacheInvalidator cacheInvalidator,
     ILogger<ManagementIpcHostedService> logger) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -96,6 +101,8 @@ public sealed class ManagementIpcHostedService(
             {
                 Ok = true,
                 Status = statusStore.GetSnapshot(limit),
+                SyncIntervalSeconds = (int)Math.Round(runtimeSettings.Interval.TotalSeconds),
+                MaxConcurrentTenants = runtimeSettings.MaxConcurrentTenants,
             };
         }
 
@@ -111,6 +118,30 @@ public sealed class ManagementIpcHostedService(
             {
                 Ok = true,
                 Message = $"Manual sync queued for {request.CustomerId.Trim()}.",
+            };
+        }
+
+        if (string.Equals(request.Kind, ManagementIpcProtocol.KindReloadHostSettings, StringComparison.OrdinalIgnoreCase))
+        {
+            settingsApplier.ReloadFromDisk();
+            return new ManagementIpcResponse
+            {
+                Ok = true,
+                Message = "Host scheduler settings reloaded.",
+                SyncIntervalSeconds = (int)Math.Round(runtimeSettings.Interval.TotalSeconds),
+                MaxConcurrentTenants = runtimeSettings.MaxConcurrentTenants,
+            };
+        }
+
+        if (string.Equals(request.Kind, ManagementIpcProtocol.KindInvalidateCaches, StringComparison.OrdinalIgnoreCase))
+        {
+            cacheInvalidator.Invalidate(request.CustomerId);
+            return new ManagementIpcResponse
+            {
+                Ok = true,
+                Message = string.IsNullOrWhiteSpace(request.CustomerId)
+                    ? "All tenant caches invalidated."
+                    : $"Caches invalidated for {request.CustomerId.Trim()}.",
             };
         }
 

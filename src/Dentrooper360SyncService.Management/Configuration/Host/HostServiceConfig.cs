@@ -24,6 +24,8 @@ public sealed class HostServiceConfig
 
     public int? MaxConcurrentTenants { get; init; }
 
+    public int? SyncIntervalSeconds { get; init; }
+
     public bool RuntimeSqlSecretPresent { get; init; }
 
     public bool ClinicApiSecretPresent { get; init; }
@@ -46,4 +48,6 @@ internal sealed class HostServiceConfigDto
     public string? ClinicCustomerId { get; set; }
 
     public int? MaxConcurrentTenants { get; set; }
+
+    public int? SyncIntervalSeconds { get; set; }
 }

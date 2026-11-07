@@ -36,6 +36,21 @@ builder.Logging.AddProvider(new RollingFileLoggerProvider(serviceLogDirectory));
 
 builder.Services.AddSingleton<ISyncStatusStore, InMemorySyncStatusStore>();
 builder.Services.AddSingleton<ManualSyncQueue>();
+builder.Services.AddSingleton<SchedulerRuntimeSettings>(services =>
+{
+    var settings = new SchedulerRuntimeSettings();
+    var installed = InstalledServiceSettings.Read(InstalledServiceSettings.DefaultDirectory);
+    var interval = installed?.SyncIntervalSeconds is int seconds and > 0
+        ? TimeSpan.FromSeconds(seconds)
+        : MultiTenantSyncScheduler.DefaultInterval;
+    var maxConcurrent = installed?.MaxConcurrentTenants is int configured and > 0
+        ? configured
+        : MultiTenantSyncScheduler.DefaultMaxConcurrentTenants;
+    settings.Apply(interval, maxConcurrent);
+    return settings;
+});
+builder.Services.AddSingleton<HostSchedulerSettingsApplier>();
+builder.Services.AddSingleton<TenantResourceCacheInvalidator>();
 builder.Services.AddHostedService<Worker>();
 builder.Services.AddHostedService<ManagementIpcHostedService>();
 
@@ -77,23 +92,14 @@ builder.Services.AddSingleton<ISyncEngine, ClinicPullSyncEngine>();
 builder.Services.AddSingleton<TenantExecutionLock>();
 builder.Services.AddSingleton<TenantSyncCoordinator>();
 builder.Services.AddSingleton(services =>
-{
-    var installed = InstalledServiceSettings.Read(InstalledServiceSettings.DefaultDirectory);
-    var maxConcurrent = installed?.MaxConcurrentTenants is int configured and > 0
-        ? configured
-        : MultiTenantSyncScheduler.DefaultMaxConcurrentTenants;
-
-    return new MultiTenantSyncScheduler(
+    new MultiTenantSyncScheduler(
         services.GetRequiredService<ITenantRegistry>(),
         services.GetRequiredService<TenantSyncCoordinator>(),
         services.GetRequiredService<ITenantSyncEligibility>(),
         services.GetRequiredService<ILogger<MultiTenantSyncScheduler>>(),
         services.GetRequiredService<ISyncStatusStore>(),
-        services.GetRequiredService<ManualSyncQueue>())
-    {
-        MaxConcurrentTenants = maxConcurrent,
-    };
-});
+        services.GetRequiredService<ManualSyncQueue>(),
+        services.GetRequiredService<SchedulerRuntimeSettings>()));
 
 var host = builder.Build();
 host.Run();

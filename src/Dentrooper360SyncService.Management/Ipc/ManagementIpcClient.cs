@@ -66,6 +66,38 @@ public sealed class ManagementIpcClient
         return response.Message ?? "Queued.";
     }
 
+    public async Task<ManagementIpcResponse> ReloadHostSettingsAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(
+            new ManagementIpcRequest { Kind = ManagementIpcProtocol.KindReloadHostSettings },
+            cancellationToken);
+        if (!response.Ok)
+        {
+            throw new InvalidOperationException(response.Error ?? "ReloadHostSettings failed.");
+        }
+
+        return response;
+    }
+
+    public async Task<string> InvalidateCachesAsync(
+        string? customerId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(
+            new ManagementIpcRequest
+            {
+                Kind = ManagementIpcProtocol.KindInvalidateCaches,
+                CustomerId = string.IsNullOrWhiteSpace(customerId) ? null : customerId.Trim(),
+            },
+            cancellationToken);
+        if (!response.Ok)
+        {
+            throw new InvalidOperationException(response.Error ?? "InvalidateCaches failed.");
+        }
+
+        return response.Message ?? "Invalidated.";
+    }
+
     public async Task<ManagementIpcResponse> SendAsync(
         ManagementIpcRequest request,
         CancellationToken cancellationToken = default)
