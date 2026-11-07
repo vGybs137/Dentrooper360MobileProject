@@ -1,5 +1,6 @@
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
+using Dentrooper360SyncService.Sync.Status;
 using Dentrooper360SyncService.Sync.Tenant;
 using Microsoft.Extensions.Logging;
 
@@ -13,7 +14,9 @@ public sealed class MultiTenantSyncScheduler(
     ITenantRegistry registry,
     TenantSyncCoordinator coordinator,
     ITenantSyncEligibility eligibility,
-    ILogger<MultiTenantSyncScheduler> logger)
+    ILogger<MultiTenantSyncScheduler> logger,
+    ISyncStatusStore? statusStore = null,
+    ManualSyncQueue? manualSync = null)
 {
     public static readonly TimeSpan DefaultInterval = TimeSpan.FromSeconds(30);
     public const int DefaultMaxConcurrentTenants = 4;
@@ -37,6 +40,7 @@ public sealed class MultiTenantSyncScheduler(
         {
             try
             {
+                await RunManualRequestsAsync(concurrency, cancellationToken);
                 await RunRoundAsync(concurrency, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -50,7 +54,14 @@ public sealed class MultiTenantSyncScheduler(
 
             try
             {
-                await Task.Delay(Interval, cancellationToken);
+                if (manualSync is null)
+                {
+                    await Task.Delay(Interval, cancellationToken);
+                }
+                else
+                {
+                    await manualSync.WaitAsync(Interval, cancellationToken);
+                }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -59,6 +70,43 @@ public sealed class MultiTenantSyncScheduler(
         }
 
         logger.LogInformation("Multi-tenant synchronization scheduler stopped.");
+    }
+
+    private async Task RunManualRequestsAsync(SemaphoreSlim concurrency, CancellationToken cancellationToken)
+    {
+        if (manualSync is null)
+        {
+            return;
+        }
+
+        var requested = manualSync.Drain();
+        if (requested.Count == 0)
+        {
+            return;
+        }
+
+        var byId = registry.GetAllTenants()
+            .ToDictionary(tenant => tenant.CustomerId, StringComparer.OrdinalIgnoreCase);
+
+        var tasks = new List<Task>(requested.Count);
+        foreach (var customerId in requested)
+        {
+            if (!byId.TryGetValue(customerId, out var tenant))
+            {
+                logger.LogWarning(
+                    "Manual sync requested for unknown customer {CustomerId}.",
+                    customerId);
+                statusStore?.RecordEligibility(customerId, canSync: false, reason: "Tenant is not registered.");
+                continue;
+            }
+
+            tasks.Add(RunTenantAsync(tenant, concurrency, cancellationToken));
+        }
+
+        if (tasks.Count > 0)
+        {
+            await Task.WhenAll(tasks);
+        }
     }
 
     private async Task RunRoundAsync(SemaphoreSlim concurrency, CancellationToken cancellationToken)
@@ -102,8 +150,19 @@ public sealed class MultiTenantSyncScheduler(
                     exception,
                     "Eligibility check failed for customer {CustomerId}. The tenant was skipped.",
                     tenant.CustomerId);
+                statusStore?.RecordEligibility(
+                    tenant.CustomerId,
+                    canSync: false,
+                    reason: "Eligibility check failed: " + exception.Message);
                 return;
             }
+
+            statusStore?.RecordEligibility(
+                tenant.CustomerId,
+                gate.CanSync,
+                gate.Reason,
+                gate.LicensedCustomerId,
+                gate.LicensedProductId);
 
             if (!gate.CanSync)
             {
@@ -118,12 +177,25 @@ public sealed class MultiTenantSyncScheduler(
                 string.IsNullOrWhiteSpace(gate.LicensedCustomerId) ? tenant.CustomerId : gate.LicensedCustomerId,
                 string.IsNullOrWhiteSpace(gate.LicensedProductId) ? tenant.TenantCode : gate.LicensedProductId);
 
+            var startedAt = DateTimeOffset.UtcNow;
+            // Status keys use the registry customer id so GUI tenant rows stay stable.
+            statusStore?.MarkStarted(tenant.CustomerId, context.TenantCode, startedAt);
+
             try
             {
-                await coordinator.RunAsync(context, cancellationToken);
+                var result = await coordinator.RunAsync(context, cancellationToken);
+                statusStore?.RecordResult(result with { CustomerId = tenant.CustomerId });
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                statusStore?.RecordResult(new SyncRunResult(
+                    SyncRunStatus.Cancelled,
+                    tenant.CustomerId,
+                    context.TenantCode,
+                    Guid.Empty,
+                    startedAt,
+                    DateTimeOffset.UtcNow,
+                    null));
                 throw;
             }
             catch (Exception exception)
@@ -132,6 +204,14 @@ public sealed class MultiTenantSyncScheduler(
                     exception,
                     "Synchronization for customer {CustomerId} failed. Other tenants continue.",
                     context.CustomerId);
+                statusStore?.RecordResult(new SyncRunResult(
+                    SyncRunStatus.Failed,
+                    tenant.CustomerId,
+                    context.TenantCode,
+                    Guid.Empty,
+                    startedAt,
+                    DateTimeOffset.UtcNow,
+                    exception.Message));
             }
         }
         finally

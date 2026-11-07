@@ -2,7 +2,9 @@ using Dentrooper360SyncService.Management.Configuration.Host;
 using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Management.Configuration.Tenant;
 using Dentrooper360SyncService.Management.Diagnostics;
+using Dentrooper360SyncService.Management.Ipc;
 using Dentrooper360SyncService.Management.ServiceControl;
+using Dentrooper360SyncService.Sync.Status;
 
 namespace Dentrooper360SyncService.Manager.Forms;
 
@@ -13,6 +15,7 @@ internal sealed class MainForm : Form
     private readonly TenantRegistryStore _tenantStore;
     private readonly SyncWindowsService _windowsService;
     private readonly InstallationDiagnostics _diagnostics;
+    private readonly ManagementIpcClient _ipc = new();
 
     private readonly Label _serviceStateLabel = new() { AutoSize = true };
     private readonly Label _modeLabel = new() { AutoSize = true };
@@ -40,6 +43,21 @@ internal sealed class MainForm : Form
         ScrollBars = ScrollBars.Both,
         Font = new Font(FontFamily.GenericMonospace, 9f),
     };
+    private readonly Label _statusMessage = new() { AutoSize = true };
+    private readonly ListView _statusTenants = new()
+    {
+        Dock = DockStyle.Fill,
+        FullRowSelect = true,
+        HideSelection = false,
+        MultiSelect = false,
+        View = View.Details,
+    };
+    private readonly ListView _statusHistory = new()
+    {
+        Dock = DockStyle.Fill,
+        FullRowSelect = true,
+        View = View.Details,
+    };
 
     private HostServiceConfig? _host;
 
@@ -58,6 +76,7 @@ internal sealed class MainForm : Form
         var tabs = new TabControl { Dock = DockStyle.Fill };
         tabs.TabPages.Add(BuildServicePage());
         tabs.TabPages.Add(BuildTenantsPage());
+        tabs.TabPages.Add(BuildStatusPage());
         tabs.TabPages.Add(BuildDiagnosticsPage());
         Controls.Add(tabs);
 
@@ -126,8 +145,51 @@ internal sealed class MainForm : Form
         buttons.Controls.Add(Button("Edit", EditTenant));
         buttons.Controls.Add(Button("Enable/Disable", ToggleTenant));
         buttons.Controls.Add(Button("Remove", RemoveTenant));
+        buttons.Controls.Add(Button("Sync now", () => _ = TriggerConfiguredTenantSyncAsync()));
 
         page.Controls.Add(_tenants);
+        page.Controls.Add(buttons);
+        return page;
+    }
+
+    private TabPage BuildStatusPage()
+    {
+        var page = new TabPage("Status");
+        _statusTenants.Columns.Add("Customer ID", 240);
+        _statusTenants.Columns.Add("In flight", 70);
+        _statusTenants.Columns.Add("License", 90);
+        _statusTenants.Columns.Add("License detail", 180);
+        _statusTenants.Columns.Add("Last sync", 90);
+        _statusTenants.Columns.Add("Last error", 200);
+
+        _statusHistory.Columns.Add("Completed", 150);
+        _statusHistory.Columns.Add("Customer ID", 220);
+        _statusHistory.Columns.Add("Status", 90);
+        _statusHistory.Columns.Add("Created", 70);
+        _statusHistory.Columns.Add("Updated", 70);
+        _statusHistory.Columns.Add("Failed", 70);
+        _statusHistory.Columns.Add("Error", 220);
+
+        var buttons = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            Height = 40,
+            Padding = new Padding(8),
+        };
+        buttons.Controls.Add(_statusMessage);
+        buttons.Controls.Add(Button("Refresh status", () => _ = RefreshStatusAsync()));
+        buttons.Controls.Add(Button("Sync now", () => _ = TriggerSelectedSyncAsync()));
+
+        var split = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Horizontal,
+            SplitterDistance = 280,
+        };
+        split.Panel1.Controls.Add(_statusTenants);
+        split.Panel2.Controls.Add(_statusHistory);
+
+        page.Controls.Add(split);
         page.Controls.Add(buttons);
         return page;
     }
@@ -152,7 +214,100 @@ internal sealed class MainForm : Form
         RefreshService();
         RefreshHost();
         RefreshTenants();
+        _ = RefreshStatusAsync();
         RefreshDiagnostics();
+    }
+
+    private async Task RefreshStatusAsync()
+    {
+        try
+        {
+            var snapshot = await _ipc.GetStatusAsync();
+            RenderStatus(snapshot);
+            _statusMessage.Text = $"Updated {snapshot.CapturedAt.LocalDateTime:G}";
+            _statusMessage.ForeColor = SystemColors.ControlText;
+        }
+        catch (Exception ex)
+        {
+            _statusMessage.Text = ex.Message;
+            _statusMessage.ForeColor = Color.Firebrick;
+            _statusTenants.Items.Clear();
+            _statusHistory.Items.Clear();
+        }
+    }
+
+    private void RenderStatus(SyncStatusSnapshot snapshot)
+    {
+        _statusTenants.Items.Clear();
+        foreach (var tenant in snapshot.Tenants)
+        {
+            var item = new ListViewItem(tenant.CustomerId);
+            item.SubItems.Add(tenant.InFlight ? "Yes" : "No");
+            item.SubItems.Add(tenant.LastEligibilityCanSync switch
+            {
+                true => "Valid",
+                false => "Denied",
+                null => "Unknown",
+            });
+            item.SubItems.Add(tenant.LastEligibilityReason ?? "");
+            item.SubItems.Add(tenant.LastResult?.Status.ToString() ?? "");
+            item.SubItems.Add(tenant.LastResult?.ErrorMessage ?? "");
+            item.Tag = tenant.CustomerId;
+            _statusTenants.Items.Add(item);
+        }
+
+        _statusHistory.Items.Clear();
+        foreach (var entry in snapshot.History)
+        {
+            var item = new ListViewItem(entry.CompletedAt.LocalDateTime.ToString("G"));
+            item.SubItems.Add(entry.CustomerId);
+            item.SubItems.Add(entry.Status.ToString());
+            item.SubItems.Add(entry.CreatedCount.ToString());
+            item.SubItems.Add(entry.UpdatedCount.ToString());
+            item.SubItems.Add(entry.FailedCount.ToString());
+            item.SubItems.Add(entry.ErrorMessage ?? "");
+            _statusHistory.Items.Add(item);
+        }
+    }
+
+    private async Task TriggerSelectedSyncAsync()
+    {
+        if (_statusTenants.SelectedItems.Count == 0)
+        {
+            MessageBox.Show(this, "Select a tenant status row first.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var customerId = _statusTenants.SelectedItems[0].Tag as string
+            ?? _statusTenants.SelectedItems[0].Text;
+        await TriggerSyncCoreAsync(customerId);
+    }
+
+    private async Task TriggerConfiguredTenantSyncAsync()
+    {
+        var selected = SelectedTenant();
+        if (selected is null)
+        {
+            return;
+        }
+
+        await TriggerSyncCoreAsync(selected.Index.CustomerId);
+    }
+
+    private async Task TriggerSyncCoreAsync(string customerId)
+    {
+        try
+        {
+            var message = await _ipc.TriggerSyncAsync(customerId);
+            _statusMessage.Text = message;
+            _statusMessage.ForeColor = SystemColors.ControlText;
+            await Task.Delay(500);
+            await RefreshStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void RefreshService()
