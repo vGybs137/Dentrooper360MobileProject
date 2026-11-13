@@ -406,6 +406,9 @@ public class MultiTenantIsolationTests
 
         public int PullCount { get; private set; }
 
+        public Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(new ClinicHttpResult<CorePushResponse>(true, 200, new CorePushResponse(), null));
+
         public Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken)
         {
             PullCount++;

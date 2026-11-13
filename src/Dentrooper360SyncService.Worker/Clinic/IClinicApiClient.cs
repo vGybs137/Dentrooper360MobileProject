@@ -6,6 +6,8 @@ public interface IClinicApiClient
 {
     Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken);
 
+    Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken);
+
     Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken);
 
     Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
