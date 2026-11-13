@@ -1,0 +1,122 @@
+/*
+    Dentrooper360 — claim pending appointment push rows and hydrate API payloads.
+    Allocates SourceID (mobile_id) when missing. patient_id is the Patient SourceID GUID.
+    provider_id / type_id / location_id are Core numeric ids as strings.
+*/
+
+SET ANSI_NULLS ON;
+GO
+
+SET QUOTED_IDENTIFIER ON;
+GO
+
+IF OBJECT_ID(N'[dbo].[SP_ClaimPushAppointments]', N'P') IS NULL
+    EXEC('CREATE PROCEDURE [dbo].[SP_ClaimPushAppointments] AS BEGIN SET NOCOUNT ON; END');
+GO
+
+ALTER PROCEDURE dbo.SP_ClaimPushAppointments
+    @BatchId UNIQUEIDENTIFIER,
+    @Limit   INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+
+    IF @BatchId IS NULL
+       OR @BatchId = '00000000-0000-0000-0000-000000000000'
+       OR @Limit IS NULL
+       OR @Limit <= 0
+    BEGIN
+        THROW 55105, 'BatchId and a positive Limit are required.', 1;
+    END;
+
+    DECLARE @Claimed TABLE
+    (
+        OutboxId BIGINT PRIMARY KEY,
+        Operation TINYINT NOT NULL,
+        CoreId NVARCHAR(150) NOT NULL,
+        MobileId NVARCHAR(64) NULL
+    );
+
+    BEGIN TRANSACTION;
+
+    ;WITH candidates AS
+    (
+        SELECT TOP (@Limit)
+            o.OutboxId
+        FROM dbo.TB_SyncPushOutbox AS o WITH (UPDLOCK, READPAST, ROWLOCK)
+        WHERE o.TableName = N'appointments'
+          AND o.Status IN (0, 1)
+        ORDER BY o.OutboxId
+    )
+    UPDATE o
+    SET
+        Status = 1,
+        BatchId = @BatchId,
+        ClaimedAt = SYSUTCDATETIME(),
+        CompletedAt = NULL,
+        ErrorMessage = NULL
+    OUTPUT
+        inserted.OutboxId,
+        inserted.Operation,
+        inserted.CoreId,
+        inserted.MobileId
+    INTO @Claimed (OutboxId, Operation, CoreId, MobileId)
+    FROM dbo.TB_SyncPushOutbox AS o
+    INNER JOIN candidates AS c ON c.OutboxId = o.OutboxId;
+
+    EXEC sys.sp_set_session_context @key = N'sync.suppress_outbox', @value = 1;
+
+    UPDATE a
+    SET SourceID = CONVERT(NVARCHAR(36), NEWID())
+    FROM dbo.TB_Appointments AS a
+    INNER JOIN @Claimed AS c
+        ON c.CoreId = CONVERT(NVARCHAR(150), a.AppointmentsID)
+    WHERE c.Operation IN (0, 1)
+      AND NULLIF(LTRIM(RTRIM(a.SourceID)), N'') IS NULL;
+
+    UPDATE c
+    SET MobileId = NULLIF(LTRIM(RTRIM(a.SourceID)), N'')
+    FROM @Claimed AS c
+    INNER JOIN dbo.TB_Appointments AS a
+        ON c.CoreId = CONVERT(NVARCHAR(150), a.AppointmentsID);
+
+    UPDATE o
+    SET MobileId = c.MobileId
+    FROM dbo.TB_SyncPushOutbox AS o
+    INNER JOIN @Claimed AS c ON c.OutboxId = o.OutboxId
+    WHERE c.MobileId IS NOT NULL;
+
+    EXEC sys.sp_set_session_context @key = N'sync.suppress_outbox', @value = NULL;
+
+    COMMIT TRANSACTION;
+
+    SELECT
+        c.OutboxId,
+        c.Operation,
+        c.MobileId AS mobile_id,
+        c.CoreId AS core_id,
+        CONVERT(NVARCHAR(64), a.Provider_ID) AS provider_id,
+        NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') AS patient_id,
+        CONVERT(NVARCHAR(64), a.Appointment_Type) AS type_id,
+        NULLIF(LTRIM(RTRIM(a.OwnerKey)), N'') AS location_id,
+        a.Subject AS subject,
+        CONVERT(NVARCHAR(50), a.Status) AS status,
+        a.Description AS description,
+        TODATETIMEOFFSET(a.StartDateTime, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS start_time,
+        TODATETIMEOFFSET(a.EndDateTime, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS end_time,
+        TODATETIMEOFFSET(a.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS created_at,
+        TODATETIMEOFFSET(a.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at,
+        CASE
+            WHEN c.Operation = 2 THEN SYSUTCDATETIME()
+            ELSE NULL
+        END AS deleted_at
+    FROM @Claimed AS c
+    LEFT JOIN dbo.TB_Appointments AS a
+        ON c.CoreId = CONVERT(NVARCHAR(150), a.AppointmentsID)
+    LEFT JOIN dbo.TB_Patient AS patient
+        ON patient.Patient_ID = a.Patient_ID
+    ORDER BY c.OutboxId;
+END;
+GO

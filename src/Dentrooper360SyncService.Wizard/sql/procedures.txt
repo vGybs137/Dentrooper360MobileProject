@@ -2,3 +2,9 @@ SP_GetLicenseData
 SP_ApplyPersonSync
 SP_ApplyPatientSync
 SP_ApplyAppointmentSync
+SP_AckPushOutbox
+SP_ClaimPushLocations
+SP_ClaimPushPersons
+SP_ClaimPushProviders
+SP_ClaimPushPatients
+SP_ClaimPushAppointments
