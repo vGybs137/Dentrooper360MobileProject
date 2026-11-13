@@ -69,6 +69,9 @@ BEGIN
     SET XACT_ABORT ON;
     SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
 
+    -- Suppress push outbox triggers while applying inbound Clinic pull changes.
+    EXEC sys.sp_set_session_context @key = N'sync.suppress_outbox', @value = 1;
+
     DECLARE
         @MobileAppointmentGuid          UNIQUEIDENTIFIER = TRY_CONVERT(UNIQUEIDENTIFIER, NULLIF(LTRIM(RTRIM(@MobileId)), N'')),
         @MobilePatientGuid              UNIQUEIDENTIFIER = TRY_CONVERT(UNIQUEIDENTIFIER, NULLIF(LTRIM(RTRIM(@PatientMobileId)), N'')),
@@ -472,6 +475,8 @@ BEGIN
     SET @ErrorMessage = N'Appointment sync retry attempts exhausted.';
 
 ExitProc:
+    EXEC sys.sp_set_session_context @key = N'sync.suppress_outbox', @value = NULL;
+
     SELECT
         @MobileId AS MobileId,
         @ResultCoreId AS CoreId,

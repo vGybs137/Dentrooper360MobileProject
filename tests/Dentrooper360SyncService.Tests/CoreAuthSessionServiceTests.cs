@@ -201,6 +201,9 @@ public class CoreAuthSessionServiceTests
         public Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

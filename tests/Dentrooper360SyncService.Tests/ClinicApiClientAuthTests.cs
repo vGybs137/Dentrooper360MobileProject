@@ -29,6 +29,23 @@ public class ClinicApiClientAuthTests
         }
         """;
 
+    private const string EmptyPushSuccessJson =
+        """
+        {
+          "success": true,
+          "data": {
+            "customerId": "3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73",
+            "batchId": "bbbbbbbb-cccc-dddd-eeee-ffffffffffff",
+            "syncTimestamp": "2026-11-03T12:00:00+00:00",
+            "createdCount": 0,
+            "updatedCount": 0,
+            "deletedCount": 0,
+            "errors": [],
+            "warnings": []
+          }
+        }
+        """;
+
     [Fact]
     public async Task VerifyCustomer_sends_get_with_api_key_and_query()
     {
@@ -203,18 +220,91 @@ public class ClinicApiClientAuthTests
         Assert.Equal(0, handler.RequestCount);
     }
 
+    [Fact]
+    public async Task Push_sends_bearer_token_and_snake_case_body()
+    {
+        var auth = new FakeAuthSession { AccessToken = "bearer-token" };
+        var handler = new RecordingHandler(_ => JsonResponse(HttpStatusCode.OK, EmptyPushSuccessJson));
+        var client = CreateClient(handler, apiKey: "crm-secret", auth);
+        var batchId = Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff");
+
+        var result = await client.PushAsync(
+            new CorePushRequest
+            {
+                CustomerId = CustomerId.ToString(),
+                BatchId = batchId.ToString(),
+                Changes = new Dictionary<string, SyncTableChanges>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["blood_types"] = new SyncTableChanges(),
+                },
+            },
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(batchId, result.Data!.BatchId);
+        Assert.Equal("/api/sync/core/push", handler.LastRequest!.RequestUri!.AbsolutePath);
+        Assert.False(handler.LastRequest.Headers.Contains(ClinicApiClient.ApiKeyHeaderName));
+        Assert.Equal("Bearer", handler.LastRequest.Headers.Authorization!.Scheme);
+        Assert.Equal("bearer-token", handler.LastRequest.Headers.Authorization.Parameter);
+
+        using var document = JsonDocument.Parse(handler.LastRequestBody!);
+        Assert.Equal(CustomerId.ToString(), document.RootElement.GetProperty("customer_id").GetString());
+        Assert.Equal(batchId.ToString(), document.RootElement.GetProperty("batch_id").GetString());
+        Assert.True(document.RootElement.GetProperty("changes").TryGetProperty("blood_types", out _));
+    }
+
+    [Fact]
+    public async Task Push_on_401_reauthenticates_and_retries_once()
+    {
+        var auth = new FakeAuthSession { AccessToken = "token-1" };
+        var handler = new RecordingHandler(request =>
+        {
+            var token = request.Headers.Authorization?.Parameter;
+            if (token == "token-1")
+            {
+                return new HttpResponseMessage(HttpStatusCode.Unauthorized)
+                {
+                    Content = new StringContent(string.Empty),
+                };
+            }
+
+            return JsonResponse(HttpStatusCode.OK, EmptyPushSuccessJson);
+        });
+        var client = CreateClient(handler, apiKey: "crm-secret", auth);
+        auth.OnForceReauthenticate = () => auth.AccessToken = "token-2";
+
+        var result = await client.PushAsync(
+            new CorePushRequest
+            {
+                CustomerId = CustomerId.ToString(),
+                BatchId = Guid.NewGuid().ToString(),
+                Changes = new Dictionary<string, SyncTableChanges>(StringComparer.OrdinalIgnoreCase),
+            },
+            CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(2, handler.RequestCount);
+        Assert.Equal(1, auth.ForceReauthenticateCount);
+        Assert.Equal("token-2", handler.AuthorizationParameters[^1]);
+    }
+
     private static ClinicApiClient CreateClient(
         RecordingHandler handler,
         string apiKey,
         ICoreAuthSessionService? authSession = null)
     {
-        var settings = new ClinicSettings(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Clinic:BaseUrl"] = "https://clinic.example/",
-                ["Clinic:ApiKey"] = apiKey,
-            })
-            .Build());
+        var emptyConfigDirectory = Path.Combine(Path.GetTempPath(), "Dentrooper360SyncService.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(emptyConfigDirectory);
+
+        var settings = new ClinicSettings(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Clinic:BaseUrl"] = "https://clinic.example/",
+                    ["Clinic:ApiKey"] = apiKey,
+                })
+                .Build(),
+            emptyConfigDirectory);
 
         var factory = new StubHttpClientFactory(handler);
         var session = authSession ?? new FakeAuthSession();

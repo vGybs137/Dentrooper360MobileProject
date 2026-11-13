@@ -52,3 +52,17 @@ The product runtime login remains `sync_{guid}` with that GUID as its password. 
 | Silent fresh install | `Dentrooper360SyncServiceSetup.exe /install /quiet /norestart` with `DEPLOYMENT_MODE`, `SQL_SERVER`, `SQL_DATABASE`, `SQL_PROVISIONING_USER`, and `SQL_PROVISIONING_PASSWORD_FILE`. Repeat for Cloud. | Same SQL result as the wizard. The password file is absolute, not readable by Everyone, Users, or Authenticated Users, and is deleted after it is read. The log contains the server and database and does not contain the password or `PWD=`. |
 | Silent password on the command line | Pass a provisioning password as a command-line property. | Setup fails. The password is not accepted as `SQL_PROVISIONING_PASSWORD`. |
 | Security boundary | As the runtime login, attempt `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on a user table, and query server and database role membership. Repeat `EXECUTE` on a packaged procedure and on a procedure that was not granted. | Table changes and role membership fail. `EXECUTE` succeeds only for packaged procedures. An unelevated unrelated user cannot read `runtime-sql-secret.bin`. The service identity can. |
+
+## Core push smoke checklist (throwaway Core DB)
+
+Prerequisites: schema package v4 provisioned, Clinic API reachable, licensed tenant configured, Manager or scheduler able to trigger sync.
+
+| Scenario | Steps | Expected result |
+| --- | --- | --- |
+| Outbox capture | Insert or update a Core `TB_Person` / `TB_Patient` / `TB_Appointments` / `TB_Location` / `TB_Provider` row outside sync. | A `TB_SyncPushOutbox` row appears with the matching API `TableName`, `Operation`, and `CoreId`, `Status = 0`. |
+| Pull does not echo | Trigger sync so pull apply runs against Clinic changes for persons/patients/appointments. | Apply SPs succeed and **no** new outbox rows are written for those apply mutations (`sync.suppress_outbox`). |
+| Push then ack | With pending outbox rows, run sync (pull may be empty). | Worker claims up to 250 rows, `POST api/sync/core/push` succeeds, `SP_AckPushOutbox` marks claimed rows `Status = 2`. |
+| Mobile id allocation | Create a Core person/patient/appointment with `SourceID` NULL, enqueue via trigger, run push. | Claim SP assigns a GUID to `SourceID`, push payload includes that value as `mobile_id`, and Clinic stores it. |
+| Push hard failure | Stop Clinic API or force auth failure during push after claim. | Sync run fails, outbox rows stay `Status = 1` (or reclaimable), and a later successful sync reclaims and pushes them. |
+| Batch limit | Seed more than 250 pending outbox rows across tables. | One sync push body contains at most 250 changes; remaining rows stay pending for the next run. |
+| Locations/providers stubs | Push claimed location/provider rows. | Request is accepted or soft-errors in `data.errors` until claim SPs are recreated with full Core column hydration. |

@@ -10,6 +10,9 @@ using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
+using Dentrooper360SyncService.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Tenant;
@@ -74,7 +77,7 @@ public class ClinicPullSyncEngineTests
     }
 
     [Fact]
-    public async Task Empty_batch_succeeds_without_ack()
+    public async Task Empty_batch_succeeds_without_ack_and_still_runs_push()
     {
         using var directory = new TempConfigDirectory();
         var api = new FakeClinicApi
@@ -82,7 +85,8 @@ public class ClinicPullSyncEngineTests
             PullResult = Pull(Guid.Empty),
         };
         var patients = new RecordingPatientApplicator();
-        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true);
+        var push = new FakePushOrchestrator();
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true, pushOrchestrator: push);
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
@@ -92,6 +96,93 @@ public class ClinicPullSyncEngineTests
         Assert.Equal(0, result.CreatedCount);
         Assert.Empty(patients.Calls);
         Assert.Equal(0, api.AckCount);
+        Assert.Equal(1, push.HandleCount);
+    }
+
+    [Fact]
+    public async Task Pull_http_failure_skips_push()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = new ClinicHttpResult<CorePullResponse>(false, 401, null, "Clinic API returned 401."),
+        };
+        var push = new FakePushOrchestrator();
+        var engine = CreateEngine(
+            directory.Path,
+            api,
+            new RecordingPatientApplicator(),
+            clinicConfigured: true,
+            pushOrchestrator: push);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal(0, push.HandleCount);
+    }
+
+    [Fact]
+    public async Task Pull_row_failure_still_runs_push_and_keeps_failed_status()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(BatchId, created: [Patient("mobile-1")]),
+        };
+        var patients = new RecordingPatientApplicator
+        {
+            ResultFor = row => new CorePullPatientApplyResult(
+                row.MobileId,
+                null,
+                row.Operation,
+                false,
+                "CORE_REJECT",
+                "row rejected"),
+        };
+        var push = new FakePushOrchestrator
+        {
+            Result = new CorePushSyncResult(true, false, null, 0, null, null),
+        };
+        var engine = CreateEngine(directory.Path, api, patients, clinicConfigured: true, pushOrchestrator: push);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("row rejected", result.ErrorMessage);
+        Assert.Equal(1, push.HandleCount);
+    }
+
+    [Fact]
+    public async Task Push_failure_after_successful_pull_fails_run()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(Guid.Empty),
+        };
+        var push = new FakePushOrchestrator
+        {
+            Result = new CorePushSyncResult(false, true, Guid.NewGuid(), 1, null, "push boom"),
+        };
+        var engine = CreateEngine(
+            directory.Path,
+            api,
+            new RecordingPatientApplicator(),
+            clinicConfigured: true,
+            pushOrchestrator: push);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("push boom", result.ErrorMessage);
+        Assert.Equal(1, result.FailedCount);
+        Assert.Equal(1, push.HandleCount);
     }
 
     [Fact]
@@ -200,7 +291,8 @@ public class ClinicPullSyncEngineTests
         ICorePullPatientApplicator? patients = null,
         ICorePullPersonApplicator? persons = null,
         ICorePullAppointmentApplicator? appointments = null,
-        bool clinicConfigured = true)
+        bool clinicConfigured = true,
+        ICorePushSyncOrchestrator? pushOrchestrator = null)
     {
         ICorePullTableHandler[] handlers =
         [
@@ -244,6 +336,7 @@ public class ClinicPullSyncEngineTests
             new TenantRuntimeAccessor(),
             new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
+            pushOrchestrator ?? new FakePushOrchestrator(),
             NullLogger<ClinicPullSyncEngine>.Instance);
     }
 
@@ -337,6 +430,20 @@ public class ClinicPullSyncEngineTests
         public void Invalidate() => HasSession = false;
     }
 
+    private sealed class FakePushOrchestrator : ICorePushSyncOrchestrator
+    {
+        public CorePushSyncResult Result { get; init; } =
+            new(true, false, null, 0, null, null);
+
+        public int HandleCount { get; private set; }
+
+        public Task<CorePushSyncResult> HandleAsync(Guid customerId, CancellationToken cancellationToken)
+        {
+            HandleCount++;
+            return Task.FromResult(Result);
+        }
+    }
+
     private sealed class FakeClinicApi : IClinicApiClient
     {
         public ClinicHttpResult<CorePullResponse> PullResult { get; init; } =
@@ -363,6 +470,9 @@ public class ClinicPullSyncEngineTests
 
             return PullResult;
         }
+
+        public Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(new ClinicHttpResult<CorePushResponse>(true, 200, new CorePushResponse(), null));
 
         public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken)
         {

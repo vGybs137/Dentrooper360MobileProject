@@ -52,11 +52,45 @@ public sealed class CorePullResponse
 
 public sealed class SyncTableChanges
 {
+    [JsonPropertyName("created")]
     public List<JsonElement> Created { get; init; } = [];
 
+    [JsonPropertyName("updated")]
     public List<JsonElement> Updated { get; init; } = [];
 
+    [JsonPropertyName("deleted")]
     public List<JsonElement> Deleted { get; init; } = [];
+}
+
+public sealed class CorePushRequest
+{
+    [JsonPropertyName("customer_id")]
+    public string? CustomerId { get; init; }
+
+    [JsonPropertyName("batch_id")]
+    public string? BatchId { get; init; }
+
+    [JsonPropertyName("changes")]
+    public Dictionary<string, SyncTableChanges>? Changes { get; init; }
+}
+
+public sealed class CorePushResponse
+{
+    public Guid CustomerId { get; init; }
+
+    public Guid BatchId { get; init; }
+
+    public DateTimeOffset SyncTimestamp { get; init; }
+
+    public int CreatedCount { get; init; }
+
+    public int UpdatedCount { get; init; }
+
+    public int DeletedCount { get; init; }
+
+    public IReadOnlyList<ClinicApiError>? Errors { get; init; }
+
+    public IReadOnlyList<ClinicApiError>? Warnings { get; init; }
 }
 
 public sealed class CoreAckRequest

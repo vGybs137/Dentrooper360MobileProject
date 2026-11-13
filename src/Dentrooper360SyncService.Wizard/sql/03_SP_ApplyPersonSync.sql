@@ -61,6 +61,9 @@ BEGIN
     SET XACT_ABORT ON;
     SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
 
+    -- Suppress push outbox triggers while applying inbound Clinic pull changes.
+    EXEC sys.sp_set_session_context @key = N'sync.suppress_outbox', @value = 1;
+
     DECLARE
         @MobilePersonGuid            UNIQUEIDENTIFIER = TRY_CONVERT(UNIQUEIDENTIFIER, @MobileId),
         @MobilePersonSourceId        NVARCHAR(36),
@@ -652,6 +655,8 @@ BEGIN
     SET @ErrorMessage = N'Person sync retry attempts exhausted.';
 
 ExitProc:
+    EXEC sys.sp_set_session_context @key = N'sync.suppress_outbox', @value = NULL;
+
     SELECT
         @MobileId AS MobileId,
         @ResultCoreId AS CoreId,
