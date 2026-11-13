@@ -4,7 +4,10 @@ using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync.Core.Ack.Context;
 using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Pull.Context;
 using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Engine;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
@@ -21,6 +24,7 @@ public sealed class ClinicPullSyncEngine(
     ITenantRuntimeAccessor runtimeAccessor,
     ICorePullSyncOrchestrator pullOrchestrator,
     ICoreAckSyncOrchestrator ackOrchestrator,
+    ICorePushSyncOrchestrator pushOrchestrator,
     ILogger<ClinicPullSyncEngine> logger) : ISyncEngine
 {
     public async Task<SyncRunResult> RunAsync(TenantSyncContext context, CancellationToken cancellationToken)
@@ -112,14 +116,37 @@ public sealed class ClinicPullSyncEngine(
 
         using (runtimeAccessor.Begin(new TenantRuntime(registration, clinic, database, authSession)))
         {
-            return await RunPullAckAsync(context, customerId.Value, startedAt, cancellationToken);
+            return await RunPullAckThenPushAsync(context, customerId.Value, startedAt, cancellationToken);
         }
     }
 
-    private async Task<SyncRunResult> RunPullAckAsync(
+    private async Task<SyncRunResult> RunPullAckThenPushAsync(
         TenantSyncContext context,
         Guid customerId,
         DateTimeOffset startedAt,
+        CancellationToken cancellationToken)
+    {
+        var pullPhase = await RunPullAckAsync(context, customerId, cancellationToken);
+        if (!pullPhase.ContinueToPush)
+        {
+            return Completed(
+                context,
+                startedAt,
+                pullPhase.Status,
+                pullPhase.ErrorMessage,
+                pullPhase.CreatedCount,
+                pullPhase.UpdatedCount,
+                pullPhase.DeletedCount,
+                pullPhase.FailedCount);
+        }
+
+        var push = await pushOrchestrator.HandleAsync(customerId, cancellationToken);
+        return Combine(context, startedAt, pullPhase, push);
+    }
+
+    private async Task<PullPhaseResult> RunPullAckAsync(
+        TenantSyncContext context,
+        Guid customerId,
         CancellationToken cancellationToken)
     {
         var pull = await pullOrchestrator.HandleAsync(customerId, cancellationToken);
@@ -130,13 +157,15 @@ public sealed class ClinicPullSyncEngine(
                 "Clinic pull failed for sync run {SyncRunId}. {ErrorMessage}",
                 context.SyncRunId,
                 pull.ErrorMessage);
-            return Failed(context, startedAt, pull.ErrorMessage ?? "Clinic API pull failed.");
+            return PullPhaseResult.Stop(
+                SyncRunStatus.Failed,
+                pull.ErrorMessage ?? "Clinic API pull failed.");
         }
 
         if (!pull.HasChanges || pull.Context is null)
         {
             logger.LogInformation("Clinic pull for sync run {SyncRunId} returned no changes.", context.SyncRunId);
-            return Completed(context, startedAt, SyncRunStatus.Succeeded, null);
+            return PullPhaseResult.Continue(SyncRunStatus.Succeeded, null);
         }
 
         var pullContext = pull.Context;
@@ -159,9 +188,7 @@ public sealed class ClinicPullSyncEngine(
                 context.SyncRunId,
                 ack.ErrorMessage);
 
-            return Completed(
-                context,
-                startedAt,
+            return PullPhaseResult.Stop(
                 SyncRunStatus.Failed,
                 ack.ErrorMessage ?? "Clinic API ack failed.",
                 pullContext.CreatedCount,
@@ -186,15 +213,55 @@ public sealed class ClinicPullSyncEngine(
             pullContext.DeletedCount,
             failedCount);
 
-        return Completed(
-            context,
-            startedAt,
+        return PullPhaseResult.Continue(
             status,
             errorMessage,
             pullContext.CreatedCount,
             pullContext.UpdatedCount,
             pullContext.DeletedCount,
             failedCount);
+    }
+
+    private SyncRunResult Combine(
+        TenantSyncContext context,
+        DateTimeOffset startedAt,
+        PullPhaseResult pull,
+        CorePushSyncResult push)
+    {
+        if (!push.Succeeded)
+        {
+            logger.LogWarning(
+                "Clinic push failed for sync run {SyncRunId}. {ErrorMessage}",
+                context.SyncRunId,
+                push.ErrorMessage);
+
+            var pushFailedCount = push.Response?.Errors?.Count ?? (push.HasChanges ? 1 : 0);
+            return Completed(
+                context,
+                startedAt,
+                SyncRunStatus.Failed,
+                push.ErrorMessage ?? pull.ErrorMessage ?? "Clinic API push failed.",
+                pull.CreatedCount + (push.Response?.CreatedCount ?? 0),
+                pull.UpdatedCount + (push.Response?.UpdatedCount ?? 0),
+                pull.DeletedCount + (push.Response?.DeletedCount ?? 0),
+                pull.FailedCount + Math.Max(pushFailedCount, 1));
+        }
+
+        logger.LogInformation(
+            "Clinic push for sync run {SyncRunId} finished. Claimed={ClaimedCount}, HasChanges={HasChanges}.",
+            context.SyncRunId,
+            push.ClaimedCount,
+            push.HasChanges);
+
+        return Completed(
+            context,
+            startedAt,
+            pull.Status,
+            pull.ErrorMessage,
+            pull.CreatedCount + (push.Response?.CreatedCount ?? 0),
+            pull.UpdatedCount + (push.Response?.UpdatedCount ?? 0),
+            pull.DeletedCount + (push.Response?.DeletedCount ?? 0),
+            pull.FailedCount);
     }
 
     private TenantRegistration? FindRegistration(TenantSyncContext context)
@@ -235,4 +302,32 @@ public sealed class ClinicPullSyncEngine(
             updatedCount,
             deletedCount,
             failedCount);
+
+    private sealed record PullPhaseResult(
+        bool ContinueToPush,
+        SyncRunStatus Status,
+        string? ErrorMessage,
+        int CreatedCount,
+        int UpdatedCount,
+        int DeletedCount,
+        int FailedCount)
+    {
+        public static PullPhaseResult Stop(
+            SyncRunStatus status,
+            string? errorMessage,
+            int createdCount = 0,
+            int updatedCount = 0,
+            int deletedCount = 0,
+            int failedCount = 0) =>
+            new(false, status, errorMessage, createdCount, updatedCount, deletedCount, failedCount);
+
+        public static PullPhaseResult Continue(
+            SyncRunStatus status,
+            string? errorMessage,
+            int createdCount = 0,
+            int updatedCount = 0,
+            int deletedCount = 0,
+            int failedCount = 0) =>
+            new(true, status, errorMessage, createdCount, updatedCount, deletedCount, failedCount);
+    }
 }

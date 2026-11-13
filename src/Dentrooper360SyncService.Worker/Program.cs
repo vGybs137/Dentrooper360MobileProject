@@ -16,6 +16,10 @@ using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Sync.Common.Tables;
+using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
+using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Push.Sql;
 using Dentrooper360SyncService.Sync.Engine;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
@@ -88,6 +92,18 @@ builder.Services.AddSingleton<ICorePullTableHandler, CorePullPatientTableHandler
 builder.Services.AddSingleton<ICorePullTableHandler, CorePullAppointmentTableHandler>();
 builder.Services.AddSingleton<ICorePullSyncOrchestrator, CorePullSyncOrchestrator>();
 builder.Services.AddSingleton<ICoreAckSyncOrchestrator, CoreAckSyncOrchestrator>();
+builder.Services.AddSingleton<ICorePushOutboxAcknowledger, SqlCorePushOutboxAcknowledger>();
+builder.Services.AddSingleton<ICorePushTableHandler>(services =>
+    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Locations, "SP_ClaimPushLocations"));
+builder.Services.AddSingleton<ICorePushTableHandler>(services =>
+    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Persons, "SP_ClaimPushPersons"));
+builder.Services.AddSingleton<ICorePushTableHandler>(services =>
+    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Providers, "SP_ClaimPushProviders"));
+builder.Services.AddSingleton<ICorePushTableHandler>(services =>
+    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Patients, "SP_ClaimPushPatients"));
+builder.Services.AddSingleton<ICorePushTableHandler>(services =>
+    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Appointments, "SP_ClaimPushAppointments"));
+builder.Services.AddSingleton<ICorePushSyncOrchestrator, CorePushSyncOrchestrator>();
 builder.Services.AddSingleton<ISyncEngine, ClinicPullSyncEngine>();
 builder.Services.AddSingleton<TenantExecutionLock>();
 builder.Services.AddSingleton<TenantSyncCoordinator>();

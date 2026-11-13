@@ -11,6 +11,8 @@ using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Tenant;
@@ -189,13 +191,17 @@ public class MultiTenantIsolationTests
     {
         var handler = new CaptureRequestHandler();
         var factory = new StubHttpClientFactory(handler);
-        var hostSettings = new ClinicSettings(new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Clinic:BaseUrl"] = "https://host.example/",
-                ["Clinic:ApiKey"] = "host-key",
-            })
-            .Build());
+        var emptyConfigDirectory = Path.Combine(Path.GetTempPath(), "Dentrooper360SyncService.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(emptyConfigDirectory);
+        var hostSettings = new ClinicSettings(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Clinic:BaseUrl"] = "https://host.example/",
+                    ["Clinic:ApiKey"] = "host-key",
+                })
+                .Build(),
+            emptyConfigDirectory);
         var runtime = new TenantRuntimeAccessor();
         var client = new ClinicApiClient(
             factory,
@@ -251,7 +257,14 @@ public class MultiTenantIsolationTests
             runtime ?? new TenantRuntimeAccessor(),
             new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
+            new NoOpPushOrchestrator(),
             NullLogger<ClinicPullSyncEngine>.Instance);
+    }
+
+    private sealed class NoOpPushOrchestrator : ICorePushSyncOrchestrator
+    {
+        public Task<CorePushSyncResult> HandleAsync(Guid customerId, CancellationToken cancellationToken) =>
+            Task.FromResult(new CorePushSyncResult(true, false, null, 0, null, null));
     }
 
     private static TenantRegistration Registration(string customerId, string directory, string? clinicApiUrl) =>
