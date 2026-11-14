@@ -28,19 +28,34 @@ public sealed class ManagementIpcHostedService(
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
+    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
+    private static readonly TimeSpan RequestReadTimeout = TimeSpan.FromSeconds(10);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation(
             "Management IPC listening on named pipe {PipeName}.",
             ManagementIpcProtocol.PipeName);
 
+        var inFlight = new List<Task>();
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                await using var server = CreateServer();
-                await server.WaitForConnectionAsync(stoppingToken);
-                await HandleConnectionAsync(server, stoppingToken);
+                inFlight.RemoveAll(task => task.IsCompleted);
+                var server = CreateServer();
+                try
+                {
+                    await server.WaitForConnectionAsync(stoppingToken);
+                }
+                catch
+                {
+                    await server.DisposeAsync();
+                    throw;
+                }
+
+                inFlight.Add(HandleConnectedClientAsync(server, stoppingToken));
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -59,37 +74,118 @@ public sealed class ManagementIpcHostedService(
                 }
             }
         }
+
+        try
+        {
+            await Task.WhenAll(inFlight);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogDebug(exception, "Management IPC drained with errors during shutdown.");
+        }
+    }
+
+    private async Task HandleConnectedClientAsync(NamedPipeServerStream server, CancellationToken cancellationToken)
+    {
+        await using (server)
+        {
+            try
+            {
+                await HandleConnectionAsync(server, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception) when (IsClientDisconnect(exception))
+            {
+                // Manager closed/timed out before the response flush finished — expected, not a service fault.
+                logger.LogDebug(exception, "Management IPC client disconnected.");
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Management IPC request failed.");
+            }
+        }
     }
 
     private async Task HandleConnectionAsync(NamedPipeServerStream server, CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(server, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
-        await using var writer = new StreamWriter(server, Encoding.UTF8, bufferSize: 1024, leaveOpen: true)
+        using var reader = new StreamReader(server, Utf8NoBom, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
+        var writer = new StreamWriter(server, Utf8NoBom, bufferSize: 1024, leaveOpen: true)
         {
             AutoFlush = true,
         };
 
-        var line = await reader.ReadLineAsync(cancellationToken);
-        if (string.IsNullOrWhiteSpace(line))
-        {
-            await WriteAsync(writer, Fail("Empty request."), cancellationToken);
-            return;
-        }
-
-        ManagementIpcRequest request;
         try
         {
-            request = JsonSerializer.Deserialize<ManagementIpcRequest>(line, JsonOptions)
-                ?? throw new JsonException("Request was null.");
-        }
-        catch (JsonException exception)
-        {
-            await WriteAsync(writer, Fail("Invalid JSON request: " + exception.Message), cancellationToken);
-            return;
-        }
+            using var readCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            readCts.CancelAfter(RequestReadTimeout);
+            // ReadLineAsync often ignores cancellation until the pipe is closed.
+            using var abortRead = readCts.Token.Register(static void (object? state) =>
+            {
+                var pipe = (NamedPipeServerStream)state!;
+                ThreadPool.QueueUserWorkItem(static void (object? streamState) =>
+                {
+                    try
+                    {
+                        ((NamedPipeServerStream)streamState!).Dispose();
+                    }
+                    catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+                    {
+                    }
+                }, pipe);
+            }, server);
+            string? line;
+            try
+            {
+                line = await reader.ReadLineAsync(readCts.Token);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested
+                && (exception is OperationCanceledException or IOException or ObjectDisposedException))
+            {
+                // A client that connects and never sends must not hold a pipe instance.
+                logger.LogDebug(
+                    "Management IPC client sent no request within {TimeoutSeconds}s.",
+                    RequestReadTimeout.TotalSeconds);
+                return;
+            }
+            finally
+            {
+                abortRead.Dispose();
+            }
 
-        var response = Dispatch(request);
-        await WriteAsync(writer, response, cancellationToken);
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                await WriteAsync(writer, Fail("Empty request."), cancellationToken);
+                return;
+            }
+
+            ManagementIpcRequest request;
+            try
+            {
+                request = JsonSerializer.Deserialize<ManagementIpcRequest>(line, JsonOptions)
+                    ?? throw new JsonException("Request was null.");
+            }
+            catch (JsonException exception)
+            {
+                await WriteAsync(writer, Fail("Invalid JSON request: " + exception.Message), cancellationToken);
+                return;
+            }
+
+            var response = Dispatch(request);
+            await WriteAsync(writer, response, cancellationToken);
+        }
+        finally
+        {
+            // Dispose may flush; ignore broken-pipe if the Manager already closed.
+            try
+            {
+                writer.Dispose();
+            }
+            catch (Exception exception) when (IsClientDisconnect(exception))
+            {
+            }
+        }
     }
 
     private ManagementIpcResponse Dispatch(ManagementIpcRequest request)
@@ -160,10 +256,12 @@ public sealed class ManagementIpcHostedService(
             PipeAccessRights.FullControl,
             AccessControlType.Allow));
 
+        // More than one instance so a second Manager call does not block forever while the
+        // previous connection is still being handled (single-instance WaitNamedPipe hang).
         return NamedPipeServerStreamAcl.Create(
             ManagementIpcProtocol.PipeName,
             PipeDirection.InOut,
-            maxNumberOfServerInstances: 1,
+            maxNumberOfServerInstances: 4,
             PipeTransmissionMode.Byte,
             PipeOptions.Asynchronous,
             inBufferSize: 0,
@@ -179,4 +277,25 @@ public sealed class ManagementIpcHostedService(
         ManagementIpcResponse response,
         CancellationToken cancellationToken) =>
         writer.WriteLineAsync(JsonSerializer.Serialize(response, JsonOptions).AsMemory(), cancellationToken);
+
+    private static bool IsClientDisconnect(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is IOException io
+                && (io.Message.Contains("Pipe is broken", StringComparison.OrdinalIgnoreCase)
+                    || io.Message.Contains("pipe has been ended", StringComparison.OrdinalIgnoreCase)
+                    || io.Message.Contains("pipe is being closed", StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+
+            if (current is ObjectDisposedException)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
