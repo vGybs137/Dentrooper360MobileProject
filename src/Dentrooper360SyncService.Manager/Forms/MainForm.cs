@@ -1,9 +1,13 @@
 using System.Diagnostics;
 using Dentrooper360SyncService.Management.Configuration.Host;
+using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Management.Configuration.Tenant;
 using Dentrooper360SyncService.Management.Logging;
 using Dentrooper360SyncService.Management.ServiceControl;
+using Dentrooper360SyncService.Manager.Pages;
+using Dentrooper360SyncService.Manager.Theming;
 using Dentrooper360SyncService.Manager.Workspace;
+using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Status;
 
 namespace Dentrooper360SyncService.Manager.Forms;
@@ -11,59 +15,34 @@ namespace Dentrooper360SyncService.Manager.Forms;
 internal sealed class MainForm : Form
 {
     private readonly ManagerWorkspace _workspace;
+    private readonly OverviewPage _overviewPage = new();
+    private readonly ServicePage _servicePage = new();
+    private readonly TenantsPage _tenantsPage = new();
+    private readonly ActivityPage _activityPage = new();
+    private readonly LogsPage _logsPage = new();
+    private readonly DiagnosticsPage _diagnosticsPage = new();
+    private readonly System.Windows.Forms.Timer _autoRefreshTimer = new() { Interval = 5000 };
+    private readonly Label _headerState = new() { AutoSize = true, Text = "Checking…", Margin = new Padding(0, 0, 16, 0) };
+    private readonly Label _headerMode = new() { AutoSize = true };
 
-    private readonly Label _serviceStateLabel = new() { AutoSize = true };
-    private readonly Label _modeLabel = new() { AutoSize = true };
-    private readonly NumericUpDown _maxConcurrent = new() { Minimum = 0, Maximum = 128, Width = 80 };
-    private readonly NumericUpDown _syncIntervalSeconds = new() { Minimum = 0, Maximum = 86400, Width = 80 };
-    private readonly TextBox _hostServer = new() { Width = 280 };
-    private readonly TextBox _hostDatabase = new() { Width = 280 };
-    private readonly TextBox _hostLogin = new() { Width = 280 };
-    private readonly TextBox _hostClinicUrl = new() { Width = 280 };
-    private readonly TextBox _hostSqlPassword = new() { Width = 280, UseSystemPasswordChar = true };
-    private readonly TextBox _hostClinicKey = new() { Width = 280, UseSystemPasswordChar = true };
-    private readonly Label _hostSecretStatus = new() { AutoSize = true };
-    private readonly ListView _tenants = new()
-    {
-        Dock = DockStyle.Fill,
-        FullRowSelect = true,
-        HideSelection = false,
-        MultiSelect = false,
-        View = View.Details,
-    };
-    private readonly TextBox _diagnosticsOutput = new()
-    {
-        Dock = DockStyle.Fill,
-        Multiline = true,
-        ReadOnly = true,
-        ScrollBars = ScrollBars.Both,
-        Font = new Font(FontFamily.GenericMonospace, 9f),
-    };
-    private readonly Label _statusMessage = new() { AutoSize = true };
-    private readonly ListView _statusTenants = new()
-    {
-        Dock = DockStyle.Fill,
-        FullRowSelect = true,
-        HideSelection = false,
-        MultiSelect = false,
-        View = View.Details,
-    };
-    private readonly ListView _statusHistory = new()
-    {
-        Dock = DockStyle.Fill,
-        FullRowSelect = true,
-        View = View.Details,
-    };
-    private readonly ListBox _logFiles = new() { Dock = DockStyle.Fill };
-    private readonly TextBox _logContent = new()
-    {
-        Dock = DockStyle.Fill,
-        Multiline = true,
-        ReadOnly = true,
-        ScrollBars = ScrollBars.Both,
-        Font = new Font(FontFamily.GenericMonospace, 9f),
-        WordWrap = false,
-    };
+    private Label _serviceStateLabel => _servicePage.StateLabel;
+    private Label _modeLabel => _servicePage.Mode;
+    private NumericUpDown _maxConcurrent => _servicePage.MaxConcurrent;
+    private NumericUpDown _syncIntervalSeconds => _servicePage.SyncInterval;
+    private TextBox _hostServer => _servicePage.Server;
+    private TextBox _hostDatabase => _servicePage.Database;
+    private TextBox _hostLogin => _servicePage.Login;
+    private TextBox _hostClinicUrl => _servicePage.ClinicUrl;
+    private TextBox _hostSqlPassword => _servicePage.SqlPassword;
+    private TextBox _hostClinicKey => _servicePage.ClinicKey;
+    private Label _hostSecretStatus => _servicePage.Secrets;
+    private ListView _tenants => _tenantsPage.Tenants;
+    private TextBox _diagnosticsOutput => _diagnosticsPage.Output;
+    private Label _statusMessage => _activityPage.StatusMessage;
+    private ListView _statusTenants => _activityPage.Tenants;
+    private ListView _statusHistory => _activityPage.History;
+    private ListBox _logFiles => _logsPage.Files;
+    private TextBox _logContent => _logsPage.Content;
 
     private HostServiceConfig? _host;
     private readonly StatusStrip _statusStrip = new()
@@ -77,13 +56,12 @@ internal sealed class MainForm : Form
         TextAlign = ContentAlignment.MiddleLeft,
     };
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
-    private Button? _startButton;
-    private Button? _stopButton;
-    private Button? _restartButton;
     private CancellationTokenSource? _refreshCts;
     private Task _refreshTask = Task.CompletedTask;
-    private int _visibleRefreshPage = -1;
+    private string? _visiblePageName;
     private bool _shown;
+    private bool _autoRefresh = true;
+    private bool _syncingAutoRefresh;
     private bool _serviceActionInFlight;
     private bool _hostEditorsDirty;
     private bool _bindingHost;
@@ -95,23 +73,56 @@ internal sealed class MainForm : Form
         _workspace = workspace;
 
         Text = "Dentrooper 360 Sync Service Manager";
+        Font = ManagerTheme.Body;
         StartPosition = FormStartPosition.CenterScreen;
-        MinimumSize = new Size(900, 640);
-        Size = new Size(1000, 720);
-        _logFiles.DisplayMember = nameof(ServiceLogFile.Name);
+        MinimumSize = new Size(960, 640);
+        Size = new Size(1100, 760);
         _statusStrip.Items.Add(_statusLabel);
 
-        _tabs.TabPages.Add(BuildServicePage());
-        _tabs.TabPages.Add(BuildTenantsPage());
-        _tabs.TabPages.Add(BuildStatusPage());
-        _tabs.TabPages.Add(BuildLogsPage());
-        _tabs.TabPages.Add(BuildDiagnosticsPage());
+        var statusRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            WrapContents = true,
+            Margin = Padding.Empty,
+        };
+        statusRow.Controls.Add(_headerState);
+        statusRow.Controls.Add(_headerMode);
+        var header = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            BackColor = SystemColors.ControlLight,
+            Padding = new Padding(ManagerTheme.PagePadding, 12, ManagerTheme.PagePadding, 12),
+        };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        header.Controls.Add(new Label
+        {
+            Text = "Dentrooper 360 Sync Service",
+            Font = ManagerTheme.Header,
+            AutoSize = true,
+            Margin = Padding.Empty,
+        }, 0, 0);
+        header.Controls.Add(statusRow, 0, 1);
+
+        _tabs.TabPages.Add(Page("overview", "Overview", _overviewPage));
+        _tabs.TabPages.Add(Page("service", "Service", _servicePage));
+        _tabs.TabPages.Add(Page("tenants", "Tenants", _tenantsPage));
+        _tabs.TabPages.Add(Page("activity", "Activity", _activityPage));
+        _tabs.TabPages.Add(Page("logs", "Logs", _logsPage));
+        _tabs.TabPages.Add(Page("diagnostics", "Diagnostics", _diagnosticsPage));
         Controls.Add(_tabs);
+        Controls.Add(header);
         Controls.Add(_statusStrip);
+        WirePageActions();
 
         _tabs.SelectedIndexChanged += (_, _) =>
         {
-            if (_shown && _tabs.SelectedIndex != _visibleRefreshPage)
+            if (_shown && _tabs.SelectedTab?.Name != _visiblePageName)
             {
                 _ = BeginRefreshVisiblePage(preserveHostEdits: true);
             }
@@ -119,10 +130,88 @@ internal sealed class MainForm : Form
         Shown += (_, _) =>
         {
             _shown = true;
+            _autoRefreshTimer.Start();
             _ = BeginRefreshVisiblePage();
         };
-        FormClosed += (_, _) => _refreshCts?.Cancel();
+        FormClosed += (_, _) =>
+        {
+            _autoRefreshTimer.Stop();
+            _autoRefreshTimer.Dispose();
+            _refreshCts?.Cancel();
+        };
+        _autoRefreshTimer.Tick += (_, _) =>
+        {
+            if (!_autoRefresh || !_shown || WindowState == FormWindowState.Minimized)
+            {
+                return;
+            }
+
+            var page = _tabs.SelectedTab?.Name;
+            if (page is "overview" or "activity")
+            {
+                _ = BeginRefreshVisiblePage(preserveHostEdits: true);
+            }
+        };
         WatchHostEditors();
+    }
+
+    private static TabPage Page(string name, string title, Control content)
+    {
+        var page = new TabPage(title) { Name = name };
+        content.Dock = DockStyle.Fill;
+        page.Controls.Add(content);
+        return page;
+    }
+
+    private void WirePageActions()
+    {
+        _overviewPage.RefreshRequested += (_, _) => _ = BeginRefreshVisiblePage();
+        _overviewPage.StartRequested += (_, _) => _ = RunServiceActionAsync(ServiceControlCommand.Start);
+        _overviewPage.StopRequested += (_, _) => _ = RunServiceActionAsync(ServiceControlCommand.Stop);
+        _overviewPage.RestartRequested += (_, _) => _ = RunServiceActionAsync(ServiceControlCommand.Restart);
+        _overviewPage.AutoRefresh.CheckedChanged += (_, _) => SyncAutoRefresh(_overviewPage.AutoRefresh.Checked);
+
+        _servicePage.RefreshRequested += (_, _) => _ = BeginRefreshVisiblePage();
+        _servicePage.StartRequested += (_, _) => _ = RunServiceActionAsync(ServiceControlCommand.Start);
+        _servicePage.StopRequested += (_, _) => _ = RunServiceActionAsync(ServiceControlCommand.Stop);
+        _servicePage.RestartRequested += (_, _) => _ = RunServiceActionAsync(ServiceControlCommand.Restart);
+        _servicePage.SaveRequested += (_, _) => _ = SaveHostAsync();
+
+        _tenantsPage.RefreshRequested += (_, _) => _ = BeginRefreshVisiblePage();
+        _tenantsPage.AddRequested += (_, _) => AddTenant();
+        _tenantsPage.EditRequested += (_, _) => EditTenant();
+        _tenantsPage.ToggleRequested += (_, _) => _ = ToggleTenantAsync();
+        _tenantsPage.RemoveRequested += (_, _) => _ = RemoveTenantAsync();
+        _tenantsPage.SyncRequested += (_, _) => _ = TriggerConfiguredTenantSyncAsync();
+
+        _activityPage.RefreshRequested += (_, _) => _ = BeginRefreshVisiblePage();
+        _activityPage.SyncRequested += (_, _) => _ = TriggerSelectedSyncAsync();
+        _activityPage.AutoRefresh.CheckedChanged += (_, _) => SyncAutoRefresh(_activityPage.AutoRefresh.Checked);
+
+        _logsPage.RefreshRequested += (_, _) => _ = BeginRefreshVisiblePage();
+        _logsPage.OpenFolderRequested += (_, _) => OpenLogFolder();
+        _logsPage.SelectionChanged += (_, _) =>
+        {
+            if (!_suppressLogSelection)
+            {
+                _ = LoadSelectedLogAsync(CancellationToken.None);
+            }
+        };
+        _diagnosticsPage.RunRequested += (_, _) => _ = BeginRefreshVisiblePage();
+    }
+
+    private void SyncAutoRefresh(bool enabled)
+    {
+        if (_syncingAutoRefresh)
+        {
+            return;
+        }
+
+        _syncingAutoRefresh = true;
+        _autoRefresh = enabled;
+        _overviewPage.AutoRefresh.Checked = enabled;
+        _activityPage.AutoRefresh.Checked = enabled;
+        _syncingAutoRefresh = false;
     }
 
     private void WatchHostEditors()
@@ -145,168 +234,6 @@ internal sealed class MainForm : Form
         _syncIntervalSeconds.ValueChanged += MarkDirty;
     }
 
-    private TabPage BuildServicePage()
-    {
-        var page = new TabPage("Service");
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            Padding = new Padding(12),
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
-        var servicePanel = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-        _startButton = Button("Start", () => _ = RunServiceActionAsync(ServiceControlCommand.Start));
-        _stopButton = Button("Stop", () => _ = RunServiceActionAsync(ServiceControlCommand.Stop));
-        _restartButton = Button("Restart", () => _ = RunServiceActionAsync(ServiceControlCommand.Restart));
-        servicePanel.Controls.Add(_serviceStateLabel);
-        servicePanel.Controls.Add(Button("Refresh", () => _ = BeginRefreshVisiblePage()));
-        servicePanel.Controls.Add(_startButton);
-        servicePanel.Controls.Add(_stopButton);
-        servicePanel.Controls.Add(_restartButton);
-
-        var hostPanel = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Padding = new Padding(0, 12, 0, 0) };
-        hostPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
-        hostPanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        AddLabeled(hostPanel, "Deployment mode", _modeLabel);
-        AddLabeled(hostPanel, "Max concurrent", _maxConcurrent);
-        AddLabeled(hostPanel, "Sync interval (sec)", _syncIntervalSeconds);
-        AddLabeled(hostPanel, "SQL Server", _hostServer);
-        AddLabeled(hostPanel, "Database", _hostDatabase);
-        AddLabeled(hostPanel, "Runtime SQL login", _hostLogin);
-        AddLabeled(hostPanel, "Clinic API URL", _hostClinicUrl);
-        AddLabeled(hostPanel, "SQL password", _hostSqlPassword);
-        AddLabeled(hostPanel, "Clinic API key", _hostClinicKey);
-        AddLabeled(hostPanel, "Secrets", _hostSecretStatus);
-
-        var saveHost = Button("Save host settings", () => _ = SaveHostAsync());
-        root.Controls.Add(servicePanel);
-        root.Controls.Add(hostPanel);
-        root.Controls.Add(saveHost);
-        page.Controls.Add(root);
-        return page;
-    }
-
-    private TabPage BuildTenantsPage()
-    {
-        var page = new TabPage("Tenants");
-        _tenants.Columns.Add("Customer ID", 260);
-        _tenants.Columns.Add("Enabled", 70);
-        _tenants.Columns.Add("Product", 120);
-        _tenants.Columns.Add("Server", 140);
-        _tenants.Columns.Add("Database", 140);
-        _tenants.Columns.Add("Secrets", 100);
-
-        var buttons = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 40,
-            Padding = new Padding(8),
-        };
-        buttons.Controls.Add(Button("Refresh", () => _ = BeginRefreshVisiblePage()));
-        buttons.Controls.Add(Button("Add", AddTenant));
-        buttons.Controls.Add(Button("Edit", EditTenant));
-        buttons.Controls.Add(Button("Enable/Disable", () => _ = ToggleTenantAsync()));
-        buttons.Controls.Add(Button("Remove", () => _ = RemoveTenantAsync()));
-        buttons.Controls.Add(Button("Sync now", () => _ = TriggerConfiguredTenantSyncAsync()));
-
-        page.Controls.Add(_tenants);
-        page.Controls.Add(buttons);
-        return page;
-    }
-
-    private TabPage BuildStatusPage()
-    {
-        var page = new TabPage("Status");
-        _statusTenants.Columns.Add("Customer ID", 240);
-        _statusTenants.Columns.Add("In flight", 70);
-        _statusTenants.Columns.Add("License", 90);
-        _statusTenants.Columns.Add("License detail", 180);
-        _statusTenants.Columns.Add("Last sync", 90);
-        _statusTenants.Columns.Add("Last error", 200);
-
-        _statusHistory.Columns.Add("Completed", 150);
-        _statusHistory.Columns.Add("Customer ID", 220);
-        _statusHistory.Columns.Add("Status", 90);
-        _statusHistory.Columns.Add("Created", 70);
-        _statusHistory.Columns.Add("Updated", 70);
-        _statusHistory.Columns.Add("Failed", 70);
-        _statusHistory.Columns.Add("Error", 220);
-
-        var buttons = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 40,
-            Padding = new Padding(8),
-        };
-        buttons.Controls.Add(_statusMessage);
-        buttons.Controls.Add(Button("Refresh status", () => _ = BeginRefreshVisiblePage()));
-        buttons.Controls.Add(Button("Sync now", () => _ = TriggerSelectedSyncAsync()));
-
-        var split = new SplitContainer
-        {
-            Dock = DockStyle.Fill,
-            Orientation = Orientation.Horizontal,
-            SplitterDistance = 280,
-        };
-        split.Panel1.Controls.Add(_statusTenants);
-        split.Panel2.Controls.Add(_statusHistory);
-
-        page.Controls.Add(split);
-        page.Controls.Add(buttons);
-        return page;
-    }
-
-    private TabPage BuildLogsPage()
-    {
-        var page = new TabPage("Logs");
-        var buttons = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 40,
-            Padding = new Padding(8),
-        };
-        buttons.Controls.Add(Button("Refresh", () => _ = BeginRefreshVisiblePage()));
-        buttons.Controls.Add(Button("Open folder", OpenLogFolder));
-        _logFiles.SelectedIndexChanged += (_, _) =>
-        {
-            if (!_suppressLogSelection)
-            {
-                _ = LoadSelectedLogAsync(CancellationToken.None);
-            }
-        };
-
-        var split = new SplitContainer
-        {
-            Dock = DockStyle.Fill,
-            Orientation = Orientation.Vertical,
-            SplitterDistance = 260,
-        };
-        split.Panel1.Controls.Add(_logFiles);
-        split.Panel2.Controls.Add(_logContent);
-
-        page.Controls.Add(split);
-        page.Controls.Add(buttons);
-        return page;
-    }
-
-    private TabPage BuildDiagnosticsPage()
-    {
-        var page = new TabPage("Diagnostics");
-        var buttons = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 40,
-            Padding = new Padding(8),
-        };
-        buttons.Controls.Add(Button("Run diagnostics", () => _ = BeginRefreshVisiblePage()));
-        page.Controls.Add(_diagnosticsOutput);
-        page.Controls.Add(buttons);
-        return page;
-    }
 
     private Task BeginRefreshVisiblePage(bool preserveHostEdits = false)
     {
@@ -320,8 +247,8 @@ internal sealed class MainForm : Form
         _refreshCts = next;
         previous?.Cancel();
 
-        var page = _tabs.SelectedIndex;
-        _visibleRefreshPage = page;
+        var page = _tabs.SelectedTab?.Name;
+        _visiblePageName = page;
         var task = RefreshVisiblePageAsync(page, next, preserveHostEdits);
         _refreshTask = task;
         return task;
@@ -339,25 +266,28 @@ internal sealed class MainForm : Form
         }
     }
 
-    private async Task RefreshVisiblePageAsync(int page, CancellationTokenSource cts, bool preserveHostEdits)
+    private async Task RefreshVisiblePageAsync(string? page, CancellationTokenSource cts, bool preserveHostEdits)
     {
         try
         {
             switch (page)
             {
-                case 0:
+                case "overview":
+                    await RefreshOverviewAsync(cts.Token);
+                    break;
+                case "service":
                     await RefreshServicePageAsync(cts.Token, preserveHostEdits);
                     break;
-                case 1:
+                case "tenants":
                     await RefreshTenantsPageAsync(cts.Token);
                     break;
-                case 2:
+                case "activity":
                     await RefreshStatusAsync(cts.Token);
                     break;
-                case 3:
+                case "logs":
                     await RefreshLogsAsync(cts.Token);
                     break;
-                case 4:
+                case "diagnostics":
                     await RefreshDiagnosticsAsync(cts.Token);
                     break;
             }
@@ -643,6 +573,134 @@ internal sealed class MainForm : Form
         }
     }
 
+    private async Task RefreshOverviewAsync(CancellationToken cancellationToken)
+    {
+        Report("Loading overview…");
+        SyncServiceStatus status;
+        try
+        {
+            status = (await _workspace.GetServiceStatusAsync(cancellationToken)).Status;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed && !cancellationToken.IsCancellationRequested)
+            {
+                ShowServiceUnavailable(ex.Message);
+                Report(ex.Message, error: true);
+            }
+
+            return;
+        }
+
+        if (IsDisposed || cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        BindServiceStatus(status);
+
+        HostServiceConfig? host = null;
+        var hostLoaded = false;
+        try
+        {
+            host = (await _workspace.LoadHostAsync(cancellationToken)).Host;
+            hostLoaded = true;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed && !cancellationToken.IsCancellationRequested)
+            {
+                _overviewPage.ModeValue.Text = "(error)";
+                Report(ex.Message, error: true);
+            }
+        }
+
+        if (IsDisposed || cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (hostLoaded)
+        {
+            if (_hostEditorsDirty && _host is not null)
+            {
+                ApplyHostSummary(host);
+            }
+            else
+            {
+                BindHost(host);
+            }
+        }
+
+        try
+        {
+            var tenants = (await _workspace.LoadTenantsAsync(cancellationToken)).Tenants;
+            if (!IsDisposed && !cancellationToken.IsCancellationRequested)
+            {
+                var enabled = 0;
+                foreach (var tenant in tenants)
+                {
+                    if (tenant.Index.Enabled)
+                    {
+                        enabled++;
+                    }
+                }
+
+                _overviewPage.TenantsValue.Text = $"{enabled} enabled / {tenants.Count} total";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed && !cancellationToken.IsCancellationRequested)
+            {
+                _overviewPage.TenantsValue.Text = "(error)";
+                Report(ex.Message, error: true);
+            }
+        }
+
+        if (IsDisposed || cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        try
+        {
+            var activity = await _workspace.LoadActivityAsync(cancellationToken);
+            if (IsDisposed || cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            ApplyActivitySummary(activity.Status);
+            Report($"Service: {status.State}");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed && !cancellationToken.IsCancellationRequested)
+            {
+                _overviewPage.LastSyncValue.Text = "Unavailable";
+                _overviewPage.LastErrorValue.Text = ex.Message;
+                _overviewPage.LastErrorValue.ForeColor = ManagerTheme.Error;
+                Report(ex.Message, error: true);
+            }
+        }
+    }
+
     private async Task RefreshServicePageAsync(CancellationToken cancellationToken, bool preserveHostEdits = false)
     {
         Report("Loading service…");
@@ -659,7 +717,7 @@ internal sealed class MainForm : Form
         {
             if (!IsDisposed && !cancellationToken.IsCancellationRequested)
             {
-                _serviceStateLabel.Text = $"Service: error — {ex.Message}";
+                ShowServiceUnavailable(ex.Message);
                 Report(ex.Message, error: true);
             }
 
@@ -711,6 +769,81 @@ internal sealed class MainForm : Form
     {
         _serviceStateLabel.Text = $"Service: {status.State}" +
             (string.IsNullOrWhiteSpace(status.DisplayName) ? "" : $" ({status.DisplayName})");
+        _headerState.Text = status.State.ToString();
+        _overviewPage.StateValue.Text = status.State.ToString();
+        var color = status.State switch
+        {
+            SyncServiceState.Running => ManagerTheme.Running,
+            SyncServiceState.NotInstalled or SyncServiceState.Unknown => ManagerTheme.Error,
+            _ => SystemColors.ControlText,
+        };
+        _headerState.ForeColor = color;
+        _overviewPage.StateValue.ForeColor = color;
+    }
+
+    private void ShowServiceUnavailable(string message)
+    {
+        _serviceStateLabel.Text = $"Service: error — {message}";
+        _headerState.Text = "Unavailable";
+        _overviewPage.StateValue.Text = "Unavailable";
+        _headerState.ForeColor = ManagerTheme.Error;
+        _overviewPage.StateValue.ForeColor = ManagerTheme.Error;
+    }
+
+    private void ApplyHostSummary(HostServiceConfig? host)
+    {
+        if (host is null)
+        {
+            _headerMode.Text = "Not installed";
+            _overviewPage.ModeValue.Text = "(not installed)";
+            _overviewPage.IntervalValue.Text = "—";
+            return;
+        }
+
+        _headerMode.Text = host.DeploymentMode.ToString();
+        _overviewPage.ModeValue.Text = host.DeploymentMode.ToString();
+        var seconds = host.SyncIntervalSeconds ?? 0;
+        _overviewPage.IntervalValue.Text = seconds > 0 ? $"{seconds} seconds" : "Not set";
+    }
+
+    private void ApplyActivitySummary(SyncStatusSnapshot snapshot)
+    {
+        var last = snapshot.History.Count == 0 ? null : snapshot.History[0];
+        if (last is null)
+        {
+            _overviewPage.LastSyncValue.Text = "No synchronizations yet";
+            _overviewPage.LastSyncValue.ForeColor = SystemColors.ControlText;
+        }
+        else
+        {
+            _overviewPage.LastSyncValue.Text =
+                $"{last.CompletedAt.LocalDateTime:g} — {last.CustomerId} — {last.Status}";
+            _overviewPage.LastSyncValue.ForeColor = last.Status == SyncRunStatus.Failed
+                ? ManagerTheme.Error
+                : SystemColors.ControlText;
+        }
+
+        SyncRunHistoryEntry? error = null;
+        foreach (var entry in snapshot.History)
+        {
+            if (!string.IsNullOrWhiteSpace(entry.ErrorMessage))
+            {
+                error = entry;
+                break;
+            }
+        }
+
+        if (error is null)
+        {
+            _overviewPage.LastErrorValue.Text = "None";
+            _overviewPage.LastErrorValue.ForeColor = SystemColors.ControlText;
+        }
+        else
+        {
+            _overviewPage.LastErrorValue.Text =
+                $"{error.CompletedAt.LocalDateTime:g} — {error.CustomerId} — {error.ErrorMessage}";
+            _overviewPage.LastErrorValue.ForeColor = ManagerTheme.Error;
+        }
     }
 
     private void BindHost(HostServiceConfig? host)
@@ -719,6 +852,7 @@ internal sealed class MainForm : Form
         try
         {
             _host = host;
+            ApplyHostSummary(_host);
             if (_host is null)
             {
                 _modeLabel.Text = "(not installed / missing config)";
@@ -813,6 +947,8 @@ internal sealed class MainForm : Form
         {
             _tenants.EndUpdate();
         }
+
+        _tenantsPage.ShowEmpty(tenants.Count == 0);
     }
 
     private async Task RefreshDiagnosticsAsync(CancellationToken cancellationToken)
@@ -1015,6 +1151,22 @@ internal sealed class MainForm : Form
             return;
         }
 
+        if (command is ServiceControlCommand.Stop or ServiceControlCommand.Restart)
+        {
+            var verb = command == ServiceControlCommand.Stop ? "Stop" : "Restart";
+            var confirm = MessageBox.Show(
+                this,
+                $"{verb} the Windows service {SyncServicePaths.WindowsServiceName}?",
+                Text,
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2);
+            if (confirm != DialogResult.Yes)
+            {
+                return;
+            }
+        }
+
         _serviceActionInFlight = true;
         SetServiceCommandButtonsEnabled(false);
         Report("Waiting for the service…");
@@ -1050,7 +1202,7 @@ internal sealed class MainForm : Form
             {
                 if (!IsDisposed)
                 {
-                    _serviceStateLabel.Text = $"Service: error — {refreshEx.Message}";
+                    ShowServiceUnavailable(refreshEx.Message);
                 }
             }
         }
@@ -1066,20 +1218,8 @@ internal sealed class MainForm : Form
 
     private void SetServiceCommandButtonsEnabled(bool enabled)
     {
-        if (_startButton is not null)
-        {
-            _startButton.Enabled = enabled;
-        }
-
-        if (_stopButton is not null)
-        {
-            _stopButton.Enabled = enabled;
-        }
-
-        if (_restartButton is not null)
-        {
-            _restartButton.Enabled = enabled;
-        }
+        _overviewPage.SetCommandsEnabled(enabled);
+        _servicePage.SetCommandsEnabled(enabled);
     }
 
     private void Report(string message, bool error = false)
@@ -1090,22 +1230,6 @@ internal sealed class MainForm : Form
         }
 
         _statusLabel.Text = message;
-        _statusLabel.ForeColor = error ? Color.Firebrick : SystemColors.ControlText;
-    }
-
-    private static void AddLabeled(TableLayoutPanel panel, string label, Control control)
-    {
-        var row = panel.RowCount++;
-        panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        panel.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 8, 8, 0) }, 0, row);
-        control.Margin = new Padding(0, 4, 0, 0);
-        panel.Controls.Add(control, 1, row);
-    }
-
-    private static Button Button(string text, Action onClick)
-    {
-        var button = new Button { Text = text, AutoSize = true, Margin = new Padding(0, 0, 8, 0) };
-        button.Click += (_, _) => onClick();
-        return button;
+        _statusLabel.ForeColor = error ? ManagerTheme.Error : SystemColors.ControlText;
     }
 }

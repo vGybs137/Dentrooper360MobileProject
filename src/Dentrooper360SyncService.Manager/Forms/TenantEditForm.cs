@@ -1,4 +1,5 @@
 using Dentrooper360SyncService.Management.Configuration.Tenant;
+using Dentrooper360SyncService.Manager.Theming;
 
 namespace Dentrooper360SyncService.Manager.Forms;
 
@@ -14,42 +15,46 @@ internal sealed class TenantEditForm : Form
     private readonly TextBox _clinicApiUrl = new();
     private readonly TextBox _runtimeSqlPassword = new() { UseSystemPasswordChar = true };
     private readonly TextBox _clinicApiKey = new() { UseSystemPasswordChar = true };
+    private readonly TableLayoutPanel _layout = new();
     private readonly bool _isNew;
 
     public TenantEditForm(ManagedTenant? existing = null)
     {
         _isNew = existing is null;
         Text = _isNew ? "Add Tenant" : "Edit Tenant";
+        Font = ManagerTheme.Body;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(520, 420);
         ShowInTaskbar = false;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        Padding = new Padding(ManagerTheme.PagePadding);
+        MinimumSize = new Size(560, 420);
 
-        var layout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            Padding = new Padding(12),
-            AutoSize = true,
-        };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 140));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _layout.Dock = DockStyle.Top;
+        _layout.AutoSize = true;
+        _layout.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        _layout.ColumnCount = 2;
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, ManagerTheme.LabelColumn));
+        _layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _layout.HandleCreated += (_, _) => FitLabelColumn();
+        _layout.DpiChangedAfterParent += (_, _) => FitLabelColumn();
 
         void AddRow(string label, Control control, string? note = null)
         {
-            var row = layout.RowCount++;
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 8, 8, 0) }, 0, row);
+            var row = _layout.RowCount++;
+            _layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            _layout.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 8, 8, 0) }, 0, row);
             control.Dock = DockStyle.Fill;
             control.Margin = new Padding(0, 4, 0, 0);
-            layout.Controls.Add(control, 1, row);
+            _layout.Controls.Add(control, 1, row);
             if (note is not null)
             {
-                var noteRow = layout.RowCount++;
-                layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                layout.Controls.Add(new Label
+                var noteRow = _layout.RowCount++;
+                _layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                _layout.Controls.Add(new Label
                 {
                     Text = note,
                     AutoSize = true,
@@ -93,18 +98,73 @@ internal sealed class TenantEditForm : Form
         {
             Dock = DockStyle.Bottom,
             FlowDirection = FlowDirection.RightToLeft,
-            Padding = new Padding(12),
-            Height = 52,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(0, 12, 0, 0),
+            WrapContents = false,
         };
         var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true };
-        var save = new Button { Text = "Save", DialogResult = DialogResult.OK, AutoSize = true };
+        var save = new Button { Text = "Save", AutoSize = true };
+        save.Click += (_, _) =>
+        {
+            var error = ValidateInput();
+            if (error is not null)
+            {
+                DialogResult = DialogResult.None;
+                MessageBox.Show(this, error, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            DialogResult = DialogResult.OK;
+        };
         AcceptButton = save;
         CancelButton = cancel;
         buttons.Controls.Add(cancel);
         buttons.Controls.Add(save);
 
-        Controls.Add(layout);
         Controls.Add(buttons);
+        Controls.Add(_layout);
+    }
+
+    private void FitLabelColumn()
+    {
+        var width = (int)Math.Ceiling(ManagerTheme.LabelColumn * Math.Max(1f, _layout.DeviceDpi / 96f));
+        if (_layout.ColumnStyles[0].Width != width)
+        {
+            _layout.ColumnStyles[0].Width = width;
+        }
+    }
+
+    private string? ValidateInput()
+    {
+        if (!Guid.TryParse(_customerId.Text.Trim(), out var customerId) || customerId == Guid.Empty)
+        {
+            return "Customer ID must be a non-empty GUID.";
+        }
+
+        if (string.IsNullOrWhiteSpace(_server.Text)
+            || string.IsNullOrWhiteSpace(_database.Text)
+            || string.IsNullOrWhiteSpace(_runtimeSqlLogin.Text))
+        {
+            return "SQL Server, database, and runtime SQL login are required.";
+        }
+
+        if (string.IsNullOrWhiteSpace(_clinicApiUrl.Text))
+        {
+            return "Clinic API URL is required.";
+        }
+
+        if (_isNew && string.IsNullOrWhiteSpace(_runtimeSqlPassword.Text))
+        {
+            return "SQL password is required for a new tenant.";
+        }
+
+        if (_isNew && string.IsNullOrWhiteSpace(_clinicApiKey.Text))
+        {
+            return "Clinic API key is required for a new tenant.";
+        }
+
+        return null;
     }
 
     public TenantUpsertRequest ToRequest()
