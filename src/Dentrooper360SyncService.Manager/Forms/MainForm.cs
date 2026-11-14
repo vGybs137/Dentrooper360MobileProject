@@ -1,23 +1,16 @@
 using System.Diagnostics;
 using Dentrooper360SyncService.Management.Configuration.Host;
-using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Management.Configuration.Tenant;
-using Dentrooper360SyncService.Management.Diagnostics;
-using Dentrooper360SyncService.Management.Ipc;
 using Dentrooper360SyncService.Management.Logging;
 using Dentrooper360SyncService.Management.ServiceControl;
+using Dentrooper360SyncService.Manager.Workspace;
 using Dentrooper360SyncService.Sync.Status;
 
 namespace Dentrooper360SyncService.Manager.Forms;
 
 internal sealed class MainForm : Form
 {
-    private readonly string _rootDirectory = SyncServicePaths.DefaultRootDirectory;
-    private readonly HostServiceConfigStore _hostStore;
-    private readonly TenantRegistryStore _tenantStore;
-    private readonly SyncWindowsService _windowsService;
-    private readonly InstallationDiagnostics _diagnostics;
-    private readonly ManagementIpcClient _ipc = new();
+    private readonly ManagerWorkspace _workspace;
 
     private readonly Label _serviceStateLabel = new() { AutoSize = true };
     private readonly Label _modeLabel = new() { AutoSize = true };
@@ -84,7 +77,6 @@ internal sealed class MainForm : Form
         TextAlign = ContentAlignment.MiddleLeft,
     };
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill };
-    private readonly SemaphoreSlim _storeGate = new(1, 1);
     private Button? _startButton;
     private Button? _stopButton;
     private Button? _restartButton;
@@ -98,12 +90,9 @@ internal sealed class MainForm : Form
     private bool _suppressLogSelection;
     private int _logLoadGeneration;
 
-    public MainForm()
+    public MainForm(ManagerWorkspace workspace)
     {
-        _hostStore = new HostServiceConfigStore(_rootDirectory);
-        _tenantStore = new TenantRegistryStore(_rootDirectory);
-        _windowsService = new SyncWindowsService();
-        _diagnostics = new InstallationDiagnostics(_rootDirectory);
+        _workspace = workspace;
 
         Text = "Dentrooper 360 Sync Service Manager";
         StartPosition = FormStartPosition.CenterScreen;
@@ -170,9 +159,9 @@ internal sealed class MainForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         var servicePanel = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-        _startButton = Button("Start", () => _ = RunServiceActionAsync(_windowsService.Start));
-        _stopButton = Button("Stop", () => _ = RunServiceActionAsync(_windowsService.Stop));
-        _restartButton = Button("Restart", () => _ = RunServiceActionAsync(_windowsService.Restart));
+        _startButton = Button("Start", () => _ = RunServiceActionAsync(ServiceControlCommand.Start));
+        _stopButton = Button("Stop", () => _ = RunServiceActionAsync(ServiceControlCommand.Stop));
+        _restartButton = Button("Restart", () => _ = RunServiceActionAsync(ServiceControlCommand.Restart));
         servicePanel.Controls.Add(_serviceStateLabel);
         servicePanel.Controls.Add(Button("Refresh", () => _ = BeginRefreshVisiblePage()));
         servicePanel.Controls.Add(_startButton);
@@ -399,9 +388,12 @@ internal sealed class MainForm : Form
     {
         Report("Loading logs…");
         IReadOnlyList<ServiceLogFile> files;
+        var logDirectory = "";
         try
         {
-            files = await Task.Run(() => ServiceLogCatalog.List(_rootDirectory), cancellationToken);
+            var listed = await _workspace.ListLogsAsync(cancellationToken);
+            files = listed.Files;
+            logDirectory = listed.DirectoryPath;
         }
         catch (OperationCanceledException)
         {
@@ -473,7 +465,7 @@ internal sealed class MainForm : Form
             return;
         }
 
-        _logContent.Text = $"No log files under {ServiceLogCatalog.DirectoryPath(_rootDirectory)}.";
+        _logContent.Text = $"No log files under {logDirectory}.";
         Report("No log files.");
     }
 
@@ -490,12 +482,7 @@ internal sealed class MainForm : Form
         var failed = false;
         try
         {
-            text = await Task.Run(
-                () => ServiceLogCatalog.ReadTail(
-                    path,
-                    maxBytes: ServiceLogCatalog.DisplayMaxBytes,
-                    maxLines: ServiceLogCatalog.DisplayMaxLines),
-                cancellationToken);
+            text = (await _workspace.ReadLogTailAsync(path, cancellationToken)).Text;
         }
         catch (OperationCanceledException)
         {
@@ -528,8 +515,7 @@ internal sealed class MainForm : Form
 
     private void OpenLogFolder()
     {
-        var directory = ServiceLogCatalog.DirectoryPath(_rootDirectory);
-        Directory.CreateDirectory(directory);
+        var directory = _workspace.EnsureLogDirectory();
         Process.Start(new ProcessStartInfo
         {
             FileName = directory,
@@ -542,7 +528,7 @@ internal sealed class MainForm : Form
         Report("Loading status…");
         try
         {
-            var snapshot = await _ipc.GetStatusAsync(cancellationToken: cancellationToken);
+            var snapshot = (await _workspace.LoadActivityAsync(cancellationToken)).Status;
             if (IsDisposed || cancellationToken.IsCancellationRequested)
             {
                 return;
@@ -644,7 +630,7 @@ internal sealed class MainForm : Form
     {
         try
         {
-            var message = await _ipc.TriggerSyncAsync(customerId);
+            var message = await _workspace.TriggerSyncAsync(customerId);
             _statusMessage.Text = message;
             _statusMessage.ForeColor = SystemColors.ControlText;
             Report(message);
@@ -663,7 +649,7 @@ internal sealed class MainForm : Form
         SyncServiceStatus status;
         try
         {
-            status = await Task.Run(() => _windowsService.GetStatus(), cancellationToken);
+            status = (await _workspace.GetServiceStatusAsync(cancellationToken)).Status;
         }
         catch (OperationCanceledException)
         {
@@ -695,7 +681,7 @@ internal sealed class MainForm : Form
         HostServiceConfig? host;
         try
         {
-            host = await RunStoreAsync(_hostStore.TryRead, cancellationToken);
+            host = (await _workspace.LoadHostAsync(cancellationToken)).Host;
         }
         catch (OperationCanceledException)
         {
@@ -778,7 +764,7 @@ internal sealed class MainForm : Form
         IReadOnlyList<ManagedTenant> tenants;
         try
         {
-            tenants = await RunStoreAsync(() => _tenantStore.List(), cancellationToken);
+            tenants = (await _workspace.LoadTenantsAsync(cancellationToken)).Tenants;
         }
         catch (OperationCanceledException)
         {
@@ -835,7 +821,7 @@ internal sealed class MainForm : Form
         string text;
         try
         {
-            text = await RunStoreAsync(() => _diagnostics.Inspect().Format(), cancellationToken);
+            text = (await _workspace.LoadDiagnosticsAsync(cancellationToken)).Report;
         }
         catch (OperationCanceledException)
         {
@@ -895,34 +881,9 @@ internal sealed class MainForm : Form
                 || !string.Equals(_host.ClinicApiUrl ?? "", updated.ClinicApiUrl ?? "", StringComparison.OrdinalIgnoreCase);
 
             await CancelRefreshAsync();
-            await RunStoreAsync(() => _hostStore.Save(updated, sqlPassword, clinicKey), CancellationToken.None);
-
-            var notes = new List<string> { "Host settings saved." };
-            try
-            {
-                var applied = await _ipc.ReloadHostSettingsAsync();
-                notes.Add(
-                    $"Applied live: interval={applied.SyncIntervalSeconds}s, maxConcurrent={applied.MaxConcurrentTenants}.");
-            }
-            catch (Exception ex)
-            {
-                notes.Add("Live reload skipped: " + ex.Message);
-            }
-
-            if (cachesStale)
-            {
-                try
-                {
-                    notes.Add(await _ipc.InvalidateCachesAsync());
-                }
-                catch (Exception ex)
-                {
-                    notes.Add("Cache invalidation skipped: " + ex.Message);
-                }
-            }
-
+            var saved = await _workspace.SaveHostAsync(updated, sqlPassword, clinicKey, cachesStale);
             await RefreshServicePageAsync(CancellationToken.None);
-            MessageBox.Show(this, string.Join(Environment.NewLine, notes), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, string.Join(Environment.NewLine, saved.Notes), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
@@ -954,14 +915,14 @@ internal sealed class MainForm : Form
         try
         {
             var request = dialog.ToRequest();
-            var invalidateCaches = RequiresCacheInvalidation(existing, request);
+            var invalidateCaches = ManagerWorkspace.RequiresCacheInvalidation(existing, request);
             await CancelRefreshAsync();
-            var saved = await RunStoreAsync(() => _tenantStore.Upsert(request), CancellationToken.None);
+            var saved = await _workspace.UpsertTenantAsync(request);
             if (invalidateCaches)
             {
                 try
                 {
-                    await _ipc.InvalidateCachesAsync(saved.Index.CustomerId);
+                    await _workspace.InvalidateCachesAsync(saved.Index.CustomerId);
                 }
                 catch (Exception ex)
                 {
@@ -995,7 +956,7 @@ internal sealed class MainForm : Form
         try
         {
             await CancelRefreshAsync();
-            await RunStoreAsync(() => _tenantStore.SetEnabled(customerId, enabled), CancellationToken.None);
+            await _workspace.SetTenantEnabledAsync(customerId, enabled);
             await RefreshTenantsPageAsync(CancellationToken.None);
         }
         catch (Exception ex)
@@ -1027,7 +988,7 @@ internal sealed class MainForm : Form
         try
         {
             await CancelRefreshAsync();
-            await RunStoreAsync(() => _tenantStore.Remove(customerId, deleteFiles: true), CancellationToken.None);
+            await _workspace.RemoveTenantAsync(customerId);
             await RefreshTenantsPageAsync(CancellationToken.None);
         }
         catch (Exception ex)
@@ -1047,7 +1008,7 @@ internal sealed class MainForm : Form
         return _tenants.SelectedItems[0].Tag as ManagedTenant;
     }
 
-    private async Task RunServiceActionAsync(Func<TimeSpan?, SyncServiceStatus> action)
+    private async Task RunServiceActionAsync(ServiceControlCommand command)
     {
         if (_serviceActionInFlight)
         {
@@ -1059,7 +1020,7 @@ internal sealed class MainForm : Form
         Report("Waiting for the service…");
         try
         {
-            var status = await Task.Run(() => action(TimeSpan.FromSeconds(30)));
+            var status = (await _workspace.ControlServiceAsync(command, TimeSpan.FromSeconds(30))).Status;
             if (IsDisposed)
             {
                 return;
@@ -1079,7 +1040,7 @@ internal sealed class MainForm : Form
             MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             try
             {
-                var status = await Task.Run(() => _windowsService.GetStatus());
+                var status = (await _workspace.GetServiceStatusAsync()).Status;
                 if (!IsDisposed)
                 {
                     BindServiceStatus(status);
@@ -1119,45 +1080,6 @@ internal sealed class MainForm : Form
         {
             _restartButton.Enabled = enabled;
         }
-    }
-
-    private Task<T> RunStoreAsync<T>(Func<T> action, CancellationToken cancellationToken) =>
-        Task.Run(() =>
-        {
-            _storeGate.Wait(cancellationToken);
-            try
-            {
-                return action();
-            }
-            finally
-            {
-                _storeGate.Release();
-            }
-        }, cancellationToken);
-
-    private Task RunStoreAsync(Action action, CancellationToken cancellationToken) =>
-        RunStoreAsync(
-            () =>
-            {
-                action();
-                return true;
-            },
-            cancellationToken);
-
-    private static bool RequiresCacheInvalidation(ManagedTenant? existing, TenantUpsertRequest request)
-    {
-        if (existing is null
-            || !string.IsNullOrWhiteSpace(request.RuntimeSqlPassword)
-            || !string.IsNullOrWhiteSpace(request.ClinicApiKey))
-        {
-            return true;
-        }
-
-        var config = existing.Config;
-        return !string.Equals(config.Server, request.Server.Trim(), StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(config.Database, request.Database.Trim(), StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(config.RuntimeSqlLogin, request.RuntimeSqlLogin.Trim(), StringComparison.Ordinal)
-            || !string.Equals(config.ClinicApiUrl ?? "", request.ClinicApiUrl?.Trim() ?? "", StringComparison.OrdinalIgnoreCase);
     }
 
     private void Report(string message, bool error = false)
