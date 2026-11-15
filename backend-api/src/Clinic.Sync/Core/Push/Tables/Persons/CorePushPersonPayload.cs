@@ -1,0 +1,61 @@
+using System.Text.Json.Serialization;
+using Clinic.Sync.Core.Push.Abstraction;
+
+namespace Clinic.Sync.Core.Push.Tables.Persons;
+
+public sealed class CorePushPersonPayload : ICorePushSyncTablePayload
+{
+    [JsonPropertyName("mobile_id")]
+    public string? MobileId { get; init; }
+
+    [JsonPropertyName("core_id")]
+    public string? CoreId { get; init; }
+
+    [JsonPropertyName("created_at")]
+    public DateTimeOffset? CreatedAt { get; init; }
+
+    [JsonPropertyName("updated_at")]
+    public DateTimeOffset? UpdatedAt { get; init; }
+
+    [JsonPropertyName("deleted_at")]
+    public DateTimeOffset? DeletedAt { get; init; }
+
+    [JsonPropertyName("gender_id")]
+    public string? GenderId { get; init; }
+
+    [JsonPropertyName("blood_type_id")]
+    public string? BloodTypeId { get; init; }
+
+    [JsonPropertyName("title_id")]
+    public string? TitleId { get; init; }
+
+    [JsonPropertyName("first_name")]
+    public string? FirstName { get; init; }
+
+    [JsonPropertyName("father_name")]
+    public string? FatherName { get; init; }
+
+    [JsonPropertyName("last_name")]
+    public string? LastName { get; init; }
+
+    [JsonPropertyName("birth_date")]
+    public DateOnly? BirthDate { get; init; }
+
+    [JsonPropertyName("address")]
+    public string? Address { get; init; }
+
+    [JsonPropertyName("country_code")]
+    public string? CountryCode { get; init; }
+
+    [JsonPropertyName("phone_number")]
+    public string? PhoneNumber { get; init; }
+
+    [JsonPropertyName("email_address")]
+    public string? EmailAddress { get; init; }
+
+    [JsonPropertyName("is_active")]
+    public bool? IsActive { get; init; }
+
+    [JsonPropertyName("profile_photo")]
+    public string? ProfilePhoto { get; init; }
+}

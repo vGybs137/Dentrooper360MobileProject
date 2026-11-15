@@ -1,0 +1,138 @@
+using Clinic.Api.Security;
+using Clinic.Contracts.Common;
+using Clinic.Sync.Common.Services;
+using Clinic.Sync.Core.Ack.Records;
+using Clinic.Sync.Core.Pull.Records;
+using Clinic.Sync.Core.Push.Records;
+using Clinic.Sync.Mobile.Pull.Records;
+using Clinic.Sync.Mobile.Push.Records;
+using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Clinic.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class SyncController(
+    IValidator<CorePushRequestPayload> corePushValidator,
+    IValidator<CorePullRequestPayload> corePullValidator,
+    IValidator<CoreAckRequestPayload> coreAckValidator,
+    IValidator<MobilePullRequestPayload> mobilePullValidator,
+    IValidator<MobilePushRequestPayload> mobilePushValidator,
+    ICoreSyncService coreSyncService,
+    IMobileSyncService mobileSyncService) : ControllerBase
+{
+    public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
+    public readonly IValidator<CorePullRequestPayload> _corePullValidator = corePullValidator;
+    public readonly IValidator<CoreAckRequestPayload> _coreAckValidator = coreAckValidator;
+    public readonly IValidator<MobilePullRequestPayload> _mobilePullValidator = mobilePullValidator;
+    public readonly IValidator<MobilePushRequestPayload> _mobilePushValidator = mobilePushValidator;
+    public readonly ICoreSyncService _coreSyncService = coreSyncService;
+    public readonly IMobileSyncService _mobileSyncService = mobileSyncService;
+
+    [HttpGet]
+    public IActionResult Get()
+    {
+        return Ok();
+    }
+
+    [CoreSyncAuthorize]
+    [HttpPost("core/push")]
+    public async Task<ActionResult<ApiResponse<CorePushResponsePayload>>> CorePush(
+        [FromBody] CorePushRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _corePushValidator,
+            (payload, warnings, token) => _coreSyncService.PushAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    [CoreSyncAuthorize]
+    [HttpPost("core/pull")]
+    public async Task<ActionResult<ApiResponse<CorePullResponsePayload>>> CorePull(
+        [FromBody] CorePullRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _corePullValidator,
+            (payload, warnings, token) => _coreSyncService.PullAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    [CoreSyncAuthorize]
+    [HttpPost("core/ack")]
+    public async Task<ActionResult<ApiResponse<CoreAckResponsePayload>>> CoreAck(
+        [FromBody] CoreAckRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _coreAckValidator,
+            (payload, warnings, token) => _coreSyncService.AckAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    [MobileSyncAuthorize]
+    [HttpPost("mobile/pull")]
+    public async Task<ActionResult<ApiResponse<MobilePullResponsePayload>>> MobilePull(
+        [FromBody] MobilePullRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _mobilePullValidator,
+            (payload, warnings, token) => _mobileSyncService.PullAsync(payload, warnings, User, token),
+            cancellationToken);
+    }
+
+    [MobileSyncAuthorize]
+    [HttpPost("mobile/push")]
+    public async Task<ActionResult<ApiResponse<object?>>> MobilePush(
+        [FromBody] MobilePushRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _mobilePushValidator,
+            (payload, warnings, token) => _mobileSyncService.PushAsync(payload, warnings, User, token),
+            cancellationToken);
+    }
+
+    private async Task<ActionResult<ApiResponse<TResponse>>> ExecuteAsync<TRequest, TResponse>(
+        TRequest request,
+        IValidator<TRequest> validator,
+        Func<TRequest, IEnumerable<ValidationFailure>, CancellationToken, Task<ServiceResponse<TResponse>>> action,
+        CancellationToken cancellationToken)
+    {
+        var validatorResult = await validator.ValidateAsync(request, cancellationToken);
+
+        List<ValidationFailure> errors = [.. validatorResult.Errors.Where(error => error.Severity == Severity.Error)];
+        List<ValidationFailure> warnings = [.. validatorResult.Errors.Where(error => error.Severity == Severity.Warning)];
+
+        if (errors.Count != 0)
+        {
+            return StatusCode(
+                StatusCodes.Status422UnprocessableEntity,
+                ApiResponse.Fail<TResponse>(errors.ConvertAll(error => new ResponseError
+                {
+                    Code = error.ErrorCode,
+                    Message = error.ErrorMessage
+                })));
+        }
+
+        var response = await action(request, warnings, cancellationToken);
+
+        if (!response.Success)
+        {
+            return StatusCode(
+                response.StatusCode,
+                ApiResponse.Fail<TResponse>(response.Errors!));
+        }
+
+        return Ok(ApiResponse.Success(response.Data));
+    }
+}
