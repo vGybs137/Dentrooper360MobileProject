@@ -1,0 +1,20 @@
+## .NET
+bin/
+obj/
+artifacts/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+*.DotSettings.user
+
+## Secrets / local
+appsettings.*.local.json
+secrets.json
+.env
+.env.*
+
+## Logs
+*.log
+logs/

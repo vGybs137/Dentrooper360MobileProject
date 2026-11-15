@@ -1,0 +1,467 @@
+using System.Text.Json;
+using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Clinic.Auth;
+using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Configuration.Tenant;
+using Dentrooper360SyncService.Data;
+using Dentrooper360SyncService.Sync;
+using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
+using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
+using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
+using Dentrooper360SyncService.Sync.Orchestration;
+using Dentrooper360SyncService.Sync.Registry;
+using Dentrooper360SyncService.Sync.Tenant;
+using Dentrooper360SyncService.Tenant;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace Dentrooper360SyncService.Tests;
+
+public class MultiTenantIsolationTests
+{
+    private static readonly Guid LicensedCustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
+    private static readonly Guid OtherCustomerId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    private static readonly Guid BatchId = Guid.Parse("11111111-2222-3333-4444-555555555555");
+
+    [Fact]
+    public async Task Engine_maps_on_prem_provisional_customer_to_single_registration()
+    {
+        using var directory = new TempConfigDirectory();
+        var registry = new StaticRegistry(
+            Registration("on-premise", directory.Path, "https://clinic.example/"));
+        var runtime = new TenantRuntimeAccessor();
+        var capturing = new CapturingPatientApplicator(runtime);
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(LicensedCustomerId, BatchId, created: [Patient("mobile-1")]),
+        };
+
+        var engine = CreateEngine(registry, directory.Path, api, capturing, runtime, clinicConfigured: true);
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(LicensedCustomerId.ToString("D"), "dentrooper360").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
+        Assert.Equal(1, api.PullCount);
+        Assert.Equal("on-premise", Assert.Single(capturing.RegistrationCustomerIds));
+    }
+
+    [Fact]
+    public async Task Engine_does_not_fall_through_to_another_tenant_when_customer_is_unknown()
+    {
+        using var directory = new TempConfigDirectory();
+        var registry = new StaticRegistry(
+            Registration(LicensedCustomerId.ToString("D"), directory.Path, "https://a.example/"),
+            Registration(OtherCustomerId.ToString("D"), directory.Path, "https://b.example/"));
+        var api = new FakeClinicApi();
+        var engine = CreateEngine(registry, directory.Path, api, clinicConfigured: true);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(Guid.NewGuid().ToString("D"), "prod").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("No tenant registration was found for the sync run.", result.ErrorMessage);
+        Assert.Equal(0, api.PullCount);
+    }
+
+    [Fact]
+    public async Task Engine_binds_tenant_runtime_only_for_the_duration_of_the_run()
+    {
+        using var directory = new TempConfigDirectory();
+        var runtime = new TenantRuntimeAccessor();
+        var capturing = new CapturingPatientApplicator(runtime);
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(LicensedCustomerId, BatchId, created: [Patient("mobile-1")]),
+        };
+        var engine = CreateEngine(
+            new StaticRegistry(Registration(LicensedCustomerId.ToString("D"), directory.Path, "https://clinic.example/")),
+            directory.Path,
+            api,
+            capturing,
+            runtime,
+            clinicConfigured: true);
+
+        Assert.Null(runtime.Current);
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(LicensedCustomerId.ToString("D"), "prod").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
+        Assert.NotEmpty(capturing.RegistrationCustomerIds);
+        Assert.Null(runtime.Current);
+    }
+
+    [Fact]
+    public void Tenant_runtime_accessor_restores_prior_scope_on_dispose()
+    {
+        var accessor = new TenantRuntimeAccessor();
+        var outer = CreateRuntime("outer");
+        var inner = CreateRuntime("inner");
+
+        using (accessor.Begin(outer))
+        {
+            Assert.Equal("outer", accessor.Current!.Registration.CustomerId);
+            using (accessor.Begin(inner))
+            {
+                Assert.Equal("inner", accessor.Current!.Registration.CustomerId);
+            }
+
+            Assert.Equal("outer", accessor.Current!.Registration.CustomerId);
+        }
+
+        Assert.Null(accessor.Current);
+    }
+
+    [Fact]
+    public async Task Tenant_runtime_accessor_is_isolated_across_concurrent_async_flows()
+    {
+        var accessor = new TenantRuntimeAccessor();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = Task.Run(async () =>
+        {
+            using (accessor.Begin(CreateRuntime("first")))
+            {
+                started.TrySetResult();
+                await release.Task;
+                return accessor.Current!.Registration.CustomerId;
+            }
+        });
+
+        await started.Task;
+        using (accessor.Begin(CreateRuntime("second")))
+        {
+            Assert.Equal("second", accessor.Current!.Registration.CustomerId);
+            release.TrySetResult();
+            Assert.Equal("first", await first);
+            Assert.Equal("second", accessor.Current!.Registration.CustomerId);
+        }
+
+        Assert.Null(accessor.Current);
+    }
+
+    [Fact]
+    public async Task Tenant_scoped_database_requires_an_active_runtime()
+    {
+        var accessor = new TenantRuntimeAccessor();
+        var database = new TenantScopedCoreDatabase(accessor);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            database.ExecuteAsync((_, _) => Task.FromResult(1), CancellationToken.None));
+
+        Assert.Contains("No tenant runtime is active", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Deployment_registry_on_premise_uses_root_layout_without_tenants_index()
+    {
+        using var root = new TempTenantRoot(createLayout: false);
+        var customerId = Guid.NewGuid();
+        File.WriteAllText(
+            Path.Combine(root.Path, InstalledServiceSettings.ConfigFileName),
+            JsonSerializer.Serialize(new
+            {
+                deploymentMode = "OnPremise",
+                server = "local\\sql",
+                database = "ClinicCore",
+                runtimeSqlLogin = "sync_user",
+                clinicCustomerId = customerId.ToString("D"),
+            }));
+
+        var deployment = new ServiceDeployment(new ConfigurationBuilder().Build(), root.Path);
+        using var registry = new DeploymentTenantRegistry(deployment, NullLoggerFactory.Instance, root.Path);
+
+        var enabled = Assert.Single(registry.GetEnabledTenants());
+        Assert.Equal(customerId.ToString("D"), enabled.CustomerId);
+        Assert.Equal(root.Path, enabled.ConfigDirectory);
+        Assert.False(File.Exists(TenantLayout.TenantsIndexPath(root.Path)));
+    }
+
+    [Fact]
+    public async Task Clinic_api_client_uses_tenant_runtime_base_url_and_api_key()
+    {
+        var handler = new CaptureRequestHandler();
+        var factory = new StubHttpClientFactory(handler);
+        var emptyConfigDirectory = Path.Combine(Path.GetTempPath(), "Dentrooper360SyncService.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(emptyConfigDirectory);
+        var hostSettings = new ClinicSettings(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Clinic:BaseUrl"] = "https://host.example/",
+                    ["Clinic:ApiKey"] = "host-key",
+                })
+                .Build(),
+            emptyConfigDirectory);
+        var runtime = new TenantRuntimeAccessor();
+        var client = new ClinicApiClient(
+            factory,
+            hostSettings,
+            new Lazy<ICoreAuthSessionService>(() => new StubAuthSession()),
+            runtime);
+
+        using (runtime.Begin(CreateRuntime(
+                   "tenant-a",
+                   clinicApiUrl: "https://tenant.example/",
+                   apiKey: "tenant-key")))
+        {
+            await client.VerifyCustomerAsync(LicensedCustomerId, "prod", CancellationToken.None, apiKey: null);
+        }
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal("https://tenant.example/api/auth/verify-customer", request.Path);
+        Assert.Equal("tenant-key", request.ApiKey);
+    }
+
+    private static ClinicPullSyncEngine CreateEngine(
+        ITenantRegistry registry,
+        string directory,
+        IClinicApiClient api,
+        ICorePullPatientApplicator? patients = null,
+        ITenantRuntimeAccessor? runtime = null,
+        bool clinicConfigured = true)
+    {
+        ICorePullTableHandler[] handlers =
+        [
+            new CorePullPersonTableHandler(new NoOpPersonApplicator(), NullLogger<CorePullPersonTableHandler>.Instance),
+            new CorePullPatientTableHandler(
+                patients ?? new CapturingPatientApplicator(runtime ?? new TenantRuntimeAccessor()),
+                NullLogger<CorePullPatientTableHandler>.Instance),
+            new CorePullAppointmentTableHandler(new NoOpAppointmentApplicator(), NullLogger<CorePullAppointmentTableHandler>.Instance),
+        ];
+
+        var configuration = clinicConfigured
+            ? new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Clinic:BaseUrl"] = "https://clinic.example",
+                    ["Clinic:ApiKey"] = "test-key",
+                })
+                .Build()
+            : new ConfigurationBuilder().Build();
+
+        return new ClinicPullSyncEngine(
+            registry,
+            new TenantClinicSettingsResolver(configuration, allowConfigurationFallback: clinicConfigured),
+            new StubDatabaseFactory(),
+            new StubAuthSessionProvider(),
+            runtime ?? new TenantRuntimeAccessor(),
+            new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
+            new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
+            new NoOpPushOrchestrator(),
+            NullLogger<ClinicPullSyncEngine>.Instance);
+    }
+
+    private sealed class NoOpPushOrchestrator : ICorePushSyncOrchestrator
+    {
+        public Task<CorePushSyncResult> HandleAsync(Guid customerId, CancellationToken cancellationToken) =>
+            Task.FromResult(new CorePushSyncResult(true, false, null, 0, null, null));
+    }
+
+    private static TenantRegistration Registration(string customerId, string directory, string? clinicApiUrl) =>
+        new(customerId, "prod", Enabled: true, directory, "sql", "db", "login", clinicApiUrl);
+
+    private static TenantRuntime CreateRuntime(
+        string customerId,
+        string? clinicApiUrl = "https://clinic.example/",
+        string? apiKey = "api-key") =>
+        new(
+            Registration(customerId, @"C:\tenants\" + customerId, clinicApiUrl),
+            new TenantClinicSettings(clinicApiUrl, apiKey, InstalledServiceSettings.TryParseGuid(customerId)),
+            CoreDatabase.FromConnectionString(
+                "Server=localhost;Database=stub;User ID=stub;Password=stub;Encrypt=True;TrustServerCertificate=True"),
+            new StubAuthSession());
+
+    private static ClinicHttpResult<CorePullResponse> Pull(
+        Guid customerId,
+        Guid batchId,
+        IReadOnlyList<JsonElement>? created = null) =>
+        new(
+            true,
+            200,
+            new CorePullResponse
+            {
+                CustomerId = customerId,
+                BatchId = batchId,
+                Changes =
+                {
+                    ["patients"] = new SyncTableChanges { Created = [.. created ?? []] },
+                },
+            },
+            null);
+
+    private static JsonElement Patient(string mobileId)
+    {
+        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"}""");
+        return document.RootElement.Clone();
+    }
+
+    private sealed class StaticRegistry(params TenantRegistration[] tenants) : ITenantRegistry
+    {
+        public IReadOnlyList<TenantRegistration> GetEnabledTenants() => tenants;
+
+        public IReadOnlyList<TenantRegistration> GetAllTenants() => tenants;
+
+        public void Reload()
+        {
+        }
+    }
+
+    private sealed class StubDatabaseFactory : ITenantCoreDatabaseFactory
+    {
+        public CoreDatabase GetDatabase(TenantRegistration tenant) =>
+            CoreDatabase.FromConnectionString(
+                "Server=localhost;Database=stub;User ID=stub;Password=stub;Encrypt=True;TrustServerCertificate=True");
+
+        public void Invalidate(string customerId)
+        {
+        }
+
+        public void InvalidateAll()
+        {
+        }
+    }
+
+    private sealed class StubAuthSessionProvider : ITenantAuthSessionProvider
+    {
+        private readonly ICoreAuthSessionService _session = new StubAuthSession();
+
+        public ICoreAuthSessionService GetOrCreate(TenantRegistration tenant) => _session;
+
+        public bool TryGet(string customerId, out ICoreAuthSessionService? session)
+        {
+            session = _session;
+            return true;
+        }
+
+        public void Remove(string customerId)
+        {
+        }
+
+        public void Clear()
+        {
+        }
+    }
+
+    private sealed class StubAuthSession : ICoreAuthSessionService
+    {
+        public bool HasSession { get; private set; }
+
+        public Task<CoreAuthSessionResult> EstablishAsync(
+            Guid customerId,
+            string productId,
+            CancellationToken cancellationToken)
+        {
+            HasSession = true;
+            return Task.FromResult(CoreAuthSessionResult.Success());
+        }
+
+        public Task<CoreAuthTokenResult> GetAccessTokenAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(CoreAuthTokenResult.Success("access-token"));
+
+        public Task<CoreAuthSessionResult> ForceReauthenticateAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(CoreAuthSessionResult.Success());
+
+        public void Invalidate() => HasSession = false;
+    }
+
+    private sealed class CapturingPatientApplicator(ITenantRuntimeAccessor runtime) : ICorePullPatientApplicator
+    {
+        public List<string> RegistrationCustomerIds { get; } = [];
+
+        public Task<CorePullPatientApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullPatientRow row,
+            CancellationToken cancellationToken)
+        {
+            RegistrationCustomerIds.Add(runtime.Current?.Registration.CustomerId ?? "<none>");
+            return Task.FromResult(new CorePullPatientApplyResult(
+                row.MobileId,
+                "core-" + row.MobileId,
+                row.Operation,
+                true,
+                null,
+                null));
+        }
+    }
+
+    private sealed class NoOpPersonApplicator : ICorePullPersonApplicator
+    {
+        public Task<CorePullPersonApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullPersonRow row,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new CorePullPersonApplyResult(row.MobileId, "core", row.Operation, true, null, null));
+    }
+
+    private sealed class NoOpAppointmentApplicator : ICorePullAppointmentApplicator
+    {
+        public Task<CorePullAppointmentApplyResult> ApplyAsync(
+            Guid customerId,
+            CorePullAppointmentRow row,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new CorePullAppointmentApplyResult(row.MobileId, "core", row.Operation, true, null, null));
+    }
+
+    private sealed class FakeClinicApi : IClinicApiClient
+    {
+        public ClinicHttpResult<CorePullResponse> PullResult { get; init; } =
+            new(true, 200, new CorePullResponse(), null);
+
+        public int PullCount { get; private set; }
+
+        public Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(new ClinicHttpResult<CorePushResponse>(true, 200, new CorePushResponse(), null));
+
+        public Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken)
+        {
+            PullCount++;
+            return Task.FromResult(PullResult);
+        }
+
+        public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
+            Task.FromResult(new ClinicHttpResult<CoreAckResponse>(true, 200, new CoreAckResponse(), null));
+
+        public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
+            Guid customerId,
+            string productId,
+            CancellationToken cancellationToken,
+            string? apiKey = null) =>
+            Task.FromResult(new ClinicHttpResult<VerifyCustomerResponse>(false, 501, null, "unused"));
+
+        public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
+            Task.FromResult(new ClinicHttpResult<RefreshResponse>(false, 501, null, "unused"));
+    }
+
+    private sealed class CaptureRequestHandler : HttpMessageHandler
+    {
+        public List<(string Path, string? ApiKey)> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            request.Headers.TryGetValues("X-Api-Key", out var keys);
+            Requests.Add((request.RequestUri!.GetLeftPart(UriPartial.Path), keys?.FirstOrDefault()));
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    """{"success":true,"data":{"accessToken":"a","refreshToken":"r","expiresAt":"2099-01-01T00:00:00Z"}}""",
+                    System.Text.Encoding.UTF8,
+                    "application/json"),
+            });
+        }
+    }
+
+    private sealed class StubHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
+    }
+}

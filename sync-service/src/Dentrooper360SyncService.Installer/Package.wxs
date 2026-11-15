@@ -1,0 +1,100 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package
+    Name="Dentrooper 360 Synchronization Service"
+    Manufacturer="Dentrooper"
+    Version="$(var.ProductVersion)"
+    UpgradeCode="6F1C2A84-9B37-4E5D-A1C8-3D7E9F0B2A46"
+    Scope="perMachine"
+    Language="1033">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Dentrooper 360 Synchronization Service is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="Dentrooper360Folder" Name="Dentrooper360">
+        <Directory Id="INSTALLFOLDER" Name="SyncService">
+          <Directory Id="ManagerFolder" Name="Manager" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="Dentrooper360MenuFolder" Name="Dentrooper 360" />
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="PublishedFiles" />
+      <ComponentGroupRef Id="ManagerFiles" />
+      <ComponentGroupRef Id="ManagerShortcuts" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="PublishedFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.ServicePayloadDir)**" />
+      <Component Id="ServiceExecutable" Guid="8B4E1F2A-7C63-4D15-9E80-2A6F5C1D8B47">
+        <File Id="Dentrooper360SyncServiceExe" Source="$(var.ServicePublishDir)Dentrooper360SyncService.exe" KeyPath="yes" />
+        <ServiceInstall
+          Id="Dentrooper360SyncServiceInstall"
+          Name="Dentrooper360SyncService"
+          DisplayName="Dentrooper 360 Synchronization Service"
+          Description="Windows background service for the Dentrooper 360 agent."
+          Type="ownProcess"
+          Start="auto"
+          ErrorControl="normal"
+          Account="NT SERVICE\Dentrooper360SyncService"
+          Vital="yes">
+          <util:ServiceConfig
+            FirstFailureActionType="restart"
+            SecondFailureActionType="restart"
+            ThirdFailureActionType="restart"
+            RestartServiceDelayInSeconds="60"
+            ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <ServiceControl
+          Id="Dentrooper360SyncServiceControl"
+          Name="Dentrooper360SyncService"
+          Start="install"
+          Stop="both"
+          Remove="uninstall"
+          Wait="yes" />
+        <RegistryValue
+          Root="HKLM"
+          Key="SYSTEM\CurrentControlSet\Services\Dentrooper360SyncService"
+          Name="DelayedAutoStart"
+          Type="integer"
+          Value="1" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+
+  <Fragment>
+    <ComponentGroup Id="ManagerFiles" Directory="ManagerFolder">
+      <Files Include="$(var.ManagerPayloadDir)**" />
+      <Component Id="ManagerExecutable" Guid="B7C2E9A1-4D58-4F0B-9C31-6A8E2D5F7B10">
+        <File
+          Id="Dentrooper360SyncServiceManagerExe"
+          Source="$(var.ManagerPublishDir)Dentrooper360SyncService.Manager.exe"
+          KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="ManagerShortcuts" Directory="Dentrooper360MenuFolder">
+      <Component Id="ManagerStartMenuShortcut" Guid="C1D4F8A2-5E69-4A1C-8B42-7D9F3E6A0C21">
+        <Shortcut
+          Id="SyncServiceManagerShortcut"
+          Name="Sync Service Manager"
+          Description="Configure and monitor the Dentrooper 360 Synchronization Service"
+          Target="[ManagerFolder]Dentrooper360SyncService.Manager.exe"
+          WorkingDirectory="ManagerFolder" />
+        <RemoveFolder Id="RemoveDentrooper360MenuFolder" On="uninstall" />
+        <RegistryValue
+          Root="HKCU"
+          Key="Software\Dentrooper\SyncService"
+          Name="ManagerShortcut"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

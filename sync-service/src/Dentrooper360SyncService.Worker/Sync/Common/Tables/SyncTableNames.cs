@@ -1,0 +1,56 @@
+namespace Dentrooper360SyncService.Sync.Common.Tables;
+
+public static class SyncTableNames
+{
+    public const string BloodTypes = "blood_types";
+    public const string Genders = "genders";
+    public const string Locations = "locations";
+    public const string Currencies = "currencies";
+    public const string CustomerDefaultCurrencies = "customer_default_currencies";
+    public const string Titles = "titles";
+    public const string AppointmentTypes = "appointment_types";
+    public const string ServiceStatuses = "service_statuses";
+    public const string PaymentMethods = "payment_methods";
+    public const string PaymentTypes = "payment_types";
+    public const string Persons = "persons";
+    public const string Providers = "providers";
+    public const string ProviderWorkingHours = "provider_working_hours";
+    public const string Patients = "patients";
+    public const string Appointments = "appointments";
+    public const string Services = "services";
+    public const string Payments = "payments";
+    public const string Recalls = "recalls";
+
+    public static readonly string[] CorePull =
+    [
+        Persons,
+        Patients,
+        Appointments,
+    ];
+
+    public static readonly string[] CorePush =
+    [
+        BloodTypes,
+        Genders,
+        Locations,
+        Currencies,
+        CustomerDefaultCurrencies,
+        Titles,
+        AppointmentTypes,
+        ServiceStatuses,
+        PaymentMethods,
+        PaymentTypes,
+        Persons,
+        Providers,
+        ProviderWorkingHours,
+        Patients,
+        Appointments,
+        Services,
+        Payments,
+        Recalls,
+    ];
+
+    public const int CorePullLimit = 250;
+
+    public const int CorePushLimit = 250;
+}
