@@ -30,9 +30,9 @@ public sealed class CorePushLocationTableHandler(
         return new CorePushLocationSyncEntity
         {
             Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
-            NameEn = StringNormalizer.CapitalizeOptional(record.NameEn),
-            NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
-            NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),
+            NameEn = StringNormalizer.NormalizeOptional(record.NameEn),
+            NameAr = StringNormalizer.NormalizeOptional(record.NameAr),
+            NameFr = StringNormalizer.NormalizeOptional(record.NameFr),
             Operation = operation
         };
     }
