@@ -16,6 +16,12 @@ public sealed record TenantRegistration(
     string RuntimeSqlLogin,
     string? ClinicApiUrl = null)
 {
+    /// <summary>
+    /// Customer id used when an on-premise install has no clinic customer id yet.
+    /// License validation supplies the real id at sync time.
+    /// </summary>
+    public const string OnPremiseProvisionalCustomerId = "on-premise";
+
     public bool HasDatabaseConfiguration =>
         !string.IsNullOrWhiteSpace(Server)
         && !string.IsNullOrWhiteSpace(Database)

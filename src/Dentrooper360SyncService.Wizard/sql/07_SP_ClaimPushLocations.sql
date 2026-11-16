@@ -1,6 +1,7 @@
 /*
-    Dentrooper360 — claim pending location push rows (slice 2a stub hydration).
-    Payload name_* columns are left NULL until this SP is recreated against Core DDL.
+    Dentrooper360 — claim pending location push rows.
+    name_en / name_ar / name_fr come from TB_Location.
+    The Clinic API allows 50 characters for each name.
 */
 
 SET ANSI_NULLS ON;
@@ -71,13 +72,26 @@ BEGIN
         c.OutboxId,
         c.Operation,
         c.CoreId AS core_id,
-        CAST(NULL AS NVARCHAR(150)) AS name_en,
-        CAST(NULL AS NVARCHAR(150)) AS name_ar,
-        CAST(NULL AS NVARCHAR(150)) AS name_fr,
-        SYSUTCDATETIME() AS created_at,
-        CAST(NULL AS DATETIMEOFFSET(7)) AS updated_at,
+        CASE
+            WHEN c.Operation = 2 THEN NULL
+            ELSE LEFT(NULLIF(LTRIM(RTRIM(location.Name_En)), N''), 50)
+        END AS name_en,
+        CASE
+            WHEN c.Operation = 2 THEN NULL
+            ELSE LEFT(NULLIF(LTRIM(RTRIM(location.Name_Ar)), N''), 50)
+        END AS name_ar,
+        CASE
+            WHEN c.Operation = 2 THEN NULL
+            ELSE LEFT(NULLIF(LTRIM(RTRIM(location.Name_Fr)), N''), 50)
+        END AS name_fr,
+        COALESCE(
+            TODATETIMEOFFSET(location.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())),
+            SYSUTCDATETIME()) AS created_at,
+        TODATETIMEOFFSET(location.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at,
         CASE WHEN c.Operation = 2 THEN SYSUTCDATETIME() ELSE NULL END AS deleted_at
     FROM @Claimed AS c
+    LEFT JOIN dbo.TB_Location AS location
+        ON CONVERT(NVARCHAR(150), location.Location_ID) = c.CoreId
     ORDER BY c.OutboxId;
 END;
 GO

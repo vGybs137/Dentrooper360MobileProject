@@ -83,7 +83,7 @@ public sealed class OnPremiseTenantRegistry : ITenantRegistry
         {
             // License validation supplies the real customer id at Worker startup.
             // Keep a stable provisional key so the single root layout remains addressable.
-            customerId = "on-premise";
+            customerId = TenantRegistration.OnPremiseProvisionalCustomerId;
             _logger.LogDebug(
                 "On-premise configuration has no ClinicCustomerId. Using provisional customer id {CustomerId}.",
                 customerId);

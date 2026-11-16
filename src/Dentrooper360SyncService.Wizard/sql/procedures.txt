@@ -8,3 +8,15 @@ SP_ClaimPushPersons
 SP_ClaimPushProviders
 SP_ClaimPushPatients
 SP_ClaimPushAppointments
+SP_ClaimPushBloodTypes
+SP_ClaimPushGenders
+SP_ClaimPushTitles
+SP_ClaimPushCurrencies
+SP_ClaimPushAppointmentTypes
+SP_ClaimPushServiceStatuses
+SP_ClaimPushPaymentMethods
+SP_ClaimPushPaymentTypes
+SP_ClaimPushProviderWorkingHours
+SP_ClaimPushServices
+SP_ClaimPushPayments
+SP_ClaimPushRecalls

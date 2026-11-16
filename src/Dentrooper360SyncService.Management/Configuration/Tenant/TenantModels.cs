@@ -37,6 +37,11 @@ public sealed class ManagedTenant
     public bool RuntimeSqlSecretPresent { get; init; }
 
     public bool ClinicApiSecretPresent { get; init; }
+
+    /// <summary>
+    /// True for the on-premise root layout. That customer is not an entry in tenants.json.
+    /// </summary>
+    public bool IsInstallationDefault { get; init; }
 }
 
 public sealed class TenantUpsertRequest

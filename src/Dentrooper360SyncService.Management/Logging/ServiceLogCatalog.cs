@@ -9,6 +9,10 @@ public sealed record ServiceLogFile(string Path, string Name, DateTimeOffset Las
 
 public static class ServiceLogCatalog
 {
+    public const int DisplayMaxBytes = 64 * 1024;
+
+    public const int DisplayMaxLines = 2_000;
+
     public static IReadOnlyList<ServiceLogFile> List(string? rootDirectory = null)
     {
         var directory = SyncServicePaths.ServiceLogDirectory(
@@ -29,7 +33,13 @@ public static class ServiceLogCatalog
             .ToArray();
     }
 
-    public static string ReadTail(string path, int maxBytes = 512_000)
+    public static string ReadTail(string path, int maxBytes = 512_000, int maxLines = int.MaxValue)
+    {
+        var text = ReadTailBytes(path, maxBytes);
+        return maxLines == int.MaxValue ? text : LimitLines(text, maxLines);
+    }
+
+    private static string ReadTailBytes(string path, int maxBytes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!File.Exists(path))
@@ -55,10 +65,34 @@ public static class ServiceLogCatalog
                 text = text[(firstBreak + 1)..];
             }
 
-            return "… (truncated)" + Environment.NewLine + text;
+            text = "… (truncated)" + Environment.NewLine + text;
         }
 
         return text;
+    }
+
+    private static string LimitLines(string text, int maxLines)
+    {
+        if (maxLines <= 0 || text.Length == 0)
+        {
+            return text;
+        }
+
+        const string truncatedPrefix = "… (truncated)";
+        var hadPrefix = text.StartsWith(truncatedPrefix, StringComparison.Ordinal);
+        var body = hadPrefix ? text[truncatedPrefix.Length..].TrimStart('\r', '\n') : text;
+        var lines = body.Split(["\r\n", "\n"], StringSplitOptions.None);
+        if (lines.Length > 0 && lines[^1].Length == 0)
+        {
+            lines = lines[..^1];
+        }
+
+        if (lines.Length <= maxLines)
+        {
+            return text;
+        }
+
+        return truncatedPrefix + Environment.NewLine + string.Join(Environment.NewLine, lines[^maxLines..]);
     }
 
     public static string DirectoryPath(string? rootDirectory = null) =>
