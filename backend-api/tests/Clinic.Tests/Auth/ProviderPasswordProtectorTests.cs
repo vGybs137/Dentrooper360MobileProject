@@ -16,17 +16,17 @@ public sealed class ProviderPasswordProtectorTests
         string coreDigest = _protector.ComputeCoreSha256Hex("secret");
         Assert.Equal(64, coreDigest.Length);
 
-        string stored = _protector.ProtectCoreSha256Hex(coreDigest);
+        string stored = _protector.NormalizeCoreSha256Hex(coreDigest);
 
-        Assert.StartsWith("$argon2id$", stored);
+        Assert.Equal(coreDigest, stored);
         Assert.True(_protector.VerifyPlaintext("secret", stored));
         Assert.False(_protector.VerifyPlaintext("wrong", stored));
     }
 
     [Fact]
-    public void ProtectCoreSha256Hex_RejectsNonHexDigest()
+    public void NormalizeCoreSha256Hex_RejectsNonHexDigest()
     {
-        Assert.Throws<ArgumentException>(() => _protector.ProtectCoreSha256Hex("not-a-sha256-digest"));
+        Assert.Throws<ArgumentException>(() => _protector.NormalizeCoreSha256Hex("not-a-sha256-digest"));
     }
 
     [Fact]

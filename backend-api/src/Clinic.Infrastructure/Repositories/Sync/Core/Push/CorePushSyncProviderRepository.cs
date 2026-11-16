@@ -74,7 +74,7 @@ public sealed class CorePushSyncProviderRepository(
 
                 try
                 {
-                    entity.Password = _passwordProtector.ProtectCoreSha256Hex(entity.Password!);
+                    entity.Password = _passwordProtector.NormalizeCoreSha256Hex(entity.Password!);
                 }
                 catch (ArgumentException)
                 {

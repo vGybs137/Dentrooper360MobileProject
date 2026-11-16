@@ -121,14 +121,16 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
     }
 
     [Fact]
-    public async Task Login_RawSha256StoredPassword_Returns401()
+    public async Task Login_CoreSha256StoredPassword_ReturnsTokens()
     {
         AuthTestUser user = AuthTestSeed.SeedProviderWithRawSha256Password(_factory);
 
         var (response, body) = await LoginAsync(user.CustomerId, AuthTestSeed.Username, AuthTestSeed.Password);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Contains(AuthErrorCodes.InvalidCredentials, CorePushHttp.ErrorCodes(body));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(body.RootElement.GetProperty("success").GetBoolean());
+        Assert.False(string.IsNullOrWhiteSpace(
+            CorePushHttp.Data(body).GetProperty("access_token").GetString()));
     }
 
     [Fact]

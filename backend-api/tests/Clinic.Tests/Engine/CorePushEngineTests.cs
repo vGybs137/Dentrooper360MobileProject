@@ -374,7 +374,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
             string stored = db.Providers.Single(item => item.CustomerId == customerId && item.CoreId == providerCoreId).Password;
-            Assert.StartsWith("$argon2id$", stored);
+            Assert.Equal("2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b", stored);
         }
     }
 

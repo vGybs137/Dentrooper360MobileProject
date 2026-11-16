@@ -173,7 +173,7 @@ public sealed class AuthServiceTests
             CustomerId = CustomerId,
             PersonId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
             Username = "ada",
-            Password = _passwordProtector.ProtectCoreSha256Hex(
+            Password = _passwordProtector.NormalizeCoreSha256Hex(
                 _passwordProtector.ComputeCoreSha256Hex("secret")),
             Color = 42,
             LoginAttempts = 0,
