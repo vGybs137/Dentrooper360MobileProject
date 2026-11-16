@@ -6,15 +6,34 @@ namespace Dentrooper360SyncService.Sync.Core.Push.Sql;
 
 public static class CorePushTableHandlers
 {
+    public static readonly (string TableName, string ProcedureName)[] Registrations =
+    [
+        (SyncTableNames.BloodTypes, "SP_ClaimPushBloodTypes"),
+        (SyncTableNames.Genders, "SP_ClaimPushGenders"),
+        (SyncTableNames.Locations, "SP_ClaimPushLocations"),
+        (SyncTableNames.Currencies, "SP_ClaimPushCurrencies"),
+        (SyncTableNames.Titles, "SP_ClaimPushTitles"),
+        (SyncTableNames.AppointmentTypes, "SP_ClaimPushAppointmentTypes"),
+        (SyncTableNames.ServiceStatuses, "SP_ClaimPushServiceStatuses"),
+        (SyncTableNames.PaymentMethods, "SP_ClaimPushPaymentMethods"),
+        (SyncTableNames.PaymentTypes, "SP_ClaimPushPaymentTypes"),
+        (SyncTableNames.Persons, "SP_ClaimPushPersons"),
+        (SyncTableNames.Providers, "SP_ClaimPushProviders"),
+        (SyncTableNames.ProviderWorkingHours, "SP_ClaimPushProviderWorkingHours"),
+        (SyncTableNames.Patients, "SP_ClaimPushPatients"),
+        (SyncTableNames.Appointments, "SP_ClaimPushAppointments"),
+        (SyncTableNames.Services, "SP_ClaimPushServices"),
+        (SyncTableNames.Payments, "SP_ClaimPushPayments"),
+        (SyncTableNames.Recalls, "SP_ClaimPushRecalls"),
+    ];
+
     public static IEnumerable<ICorePushTableHandler> CreateDefault(ICoreDatabase database)
     {
         ArgumentNullException.ThrowIfNull(database);
 
-        // Slice 2a: only confirmed Core tables have claim SPs.
-        yield return new SqlCorePushTableHandler(database, SyncTableNames.Locations, "SP_ClaimPushLocations");
-        yield return new SqlCorePushTableHandler(database, SyncTableNames.Persons, "SP_ClaimPushPersons");
-        yield return new SqlCorePushTableHandler(database, SyncTableNames.Providers, "SP_ClaimPushProviders");
-        yield return new SqlCorePushTableHandler(database, SyncTableNames.Patients, "SP_ClaimPushPatients");
-        yield return new SqlCorePushTableHandler(database, SyncTableNames.Appointments, "SP_ClaimPushAppointments");
+        foreach (var (tableName, procedureName) in Registrations)
+        {
+            yield return new SqlCorePushTableHandler(database, tableName, procedureName);
+        }
     }
 }

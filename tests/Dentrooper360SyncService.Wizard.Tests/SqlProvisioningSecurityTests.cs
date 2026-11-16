@@ -182,7 +182,7 @@ public class SqlProvisioningSecurityTests
         var package = SqlProcedurePackage.Load(ShippedSqlDirectory());
 
         Assert.Equal(SqlPackageState.Ready, package.State);
-        Assert.Equal(4, package.SchemaVersion);
+        Assert.Equal(5, package.SchemaVersion);
         Assert.Equal(
             [
                 "SP_GetLicenseData",
@@ -195,10 +195,22 @@ public class SqlProvisioningSecurityTests
                 "SP_ClaimPushProviders",
                 "SP_ClaimPushPatients",
                 "SP_ClaimPushAppointments",
+                "SP_ClaimPushBloodTypes",
+                "SP_ClaimPushGenders",
+                "SP_ClaimPushTitles",
+                "SP_ClaimPushCurrencies",
+                "SP_ClaimPushAppointmentTypes",
+                "SP_ClaimPushServiceStatuses",
+                "SP_ClaimPushPaymentMethods",
+                "SP_ClaimPushPaymentTypes",
+                "SP_ClaimPushProviderWorkingHours",
+                "SP_ClaimPushServices",
+                "SP_ClaimPushPayments",
+                "SP_ClaimPushRecalls",
             ],
             package.Procedures);
         Assert.Empty(package.Types);
-        Assert.Equal(12, package.Scripts.Count);
+        Assert.Equal(41, package.Scripts.Count);
     }
 
     private static string ShippedSqlDirectory()
