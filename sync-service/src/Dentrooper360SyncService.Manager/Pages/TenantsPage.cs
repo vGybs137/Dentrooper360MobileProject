@@ -109,10 +109,12 @@ internal sealed class TenantsPage : UserControl
     private void Edit()
     {
         var selected = SelectedTenant();
-        if (selected is not null)
+        if (selected is null || IsInstallationDefault(selected))
         {
-            _ = UpsertAsync(selected);
+            return;
         }
+
+        _ = UpsertAsync(selected);
     }
 
     private async Task UpsertAsync(ManagedTenant? existing)
@@ -154,7 +156,7 @@ internal sealed class TenantsPage : UserControl
     {
         var context = _context ?? throw new InvalidOperationException("Tenants page is not attached.");
         var selected = SelectedTenant();
-        if (selected is null)
+        if (selected is null || IsInstallationDefault(selected))
         {
             return;
         }
@@ -175,7 +177,7 @@ internal sealed class TenantsPage : UserControl
     {
         var context = _context ?? throw new InvalidOperationException("Tenants page is not attached.");
         var selected = SelectedTenant();
-        if (selected is null)
+        if (selected is null || IsInstallationDefault(selected))
         {
             return;
         }
@@ -208,6 +210,18 @@ internal sealed class TenantsPage : UserControl
         }
 
         await activity.TriggerSyncAsync(selected.Index.CustomerId);
+    }
+
+    private bool IsInstallationDefault(ManagedTenant tenant)
+    {
+        if (!tenant.IsInstallationDefault)
+        {
+            return false;
+        }
+
+        var context = _context ?? throw new InvalidOperationException("Tenants page is not attached.");
+        context.Info("This customer is the installed on-premise service. Change it on the Service page.");
+        return true;
     }
 
     private ManagedTenant? SelectedTenant()

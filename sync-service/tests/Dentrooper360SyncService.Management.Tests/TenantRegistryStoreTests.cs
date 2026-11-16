@@ -1,3 +1,4 @@
+using Dentrooper360SyncService.Management.Configuration.Host;
 using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Management.Configuration.Security;
 using Dentrooper360SyncService.Management.Configuration.Tenant;
@@ -57,6 +58,88 @@ public sealed class TenantRegistryStoreTests
         store.Remove(customerId, deleteFiles: true);
         Assert.Empty(store.List());
         Assert.False(Directory.Exists(created.TenantDirectory));
+    }
+
+    [Fact]
+    public void List_includes_on_premise_installation_customer_when_no_tenant_index_exists()
+    {
+        using var temp = new TempDirectory();
+        new HostServiceConfigStore(temp.Path, applyAcl: false).Save(
+            new HostServiceConfig
+            {
+                DeploymentMode = HostDeploymentMode.OnPremise,
+                Server = "sql.local",
+                Database = "ClinicCore",
+                RuntimeSqlLogin = "sync_user",
+                ProvisioningSchemaVersion = 1,
+                ClinicApiUrl = "https://clinic.example/",
+            },
+            runtimeSqlPassword: "sql-secret",
+            clinicApiKey: "api-secret");
+
+        var tenant = Assert.Single(new TenantRegistryStore(temp.Path, applyAcl: false).List());
+
+        Assert.Equal(TenantRegistration.OnPremiseProvisionalCustomerId, tenant.Index.CustomerId);
+        Assert.True(tenant.IsInstallationDefault);
+        Assert.True(tenant.Index.Enabled);
+        Assert.Equal("sql.local", tenant.Config.Server);
+        Assert.Equal("ClinicCore", tenant.Config.Database);
+        Assert.Equal("sync_user", tenant.Config.RuntimeSqlLogin);
+        Assert.Equal("https://clinic.example/", tenant.Config.ClinicApiUrl);
+        Assert.Equal(temp.Path, tenant.TenantDirectory);
+        Assert.True(tenant.RuntimeSqlSecretPresent);
+        Assert.True(tenant.ClinicApiSecretPresent);
+        Assert.False(File.Exists(SyncServicePaths.TenantsIndexPath(temp.Path)));
+    }
+
+    [Fact]
+    public void List_uses_clinic_customer_id_for_the_on_premise_installation()
+    {
+        using var temp = new TempDirectory();
+        var customerId = Guid.NewGuid();
+        new HostServiceConfigStore(temp.Path, applyAcl: false).Save(new HostServiceConfig
+        {
+            DeploymentMode = HostDeploymentMode.OnPremise,
+            Server = "sql.local",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user",
+            ClinicCustomerId = customerId.ToString("D"),
+            ProvisioningSchemaVersion = 1,
+        });
+
+        var tenant = Assert.Single(new TenantRegistryStore(temp.Path, applyAcl: false).List());
+
+        Assert.Equal(customerId.ToString("D"), tenant.Index.CustomerId);
+        Assert.True(tenant.IsInstallationDefault);
+    }
+
+    [Fact]
+    public void List_does_not_invent_an_installation_customer_for_cloud_or_indexed_installs()
+    {
+        using var cloud = new TempDirectory();
+        new HostServiceConfigStore(cloud.Path, applyAcl: false).Save(new HostServiceConfig
+        {
+            DeploymentMode = HostDeploymentMode.Cloud,
+            Server = "sql.local",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user",
+            ProvisioningSchemaVersion = 1,
+        });
+
+        Assert.Empty(new TenantRegistryStore(cloud.Path, applyAcl: false).List());
+
+        using var indexed = new TempDirectory();
+        new HostServiceConfigStore(indexed.Path, applyAcl: false).Save(new HostServiceConfig
+        {
+            DeploymentMode = HostDeploymentMode.OnPremise,
+            Server = "sql.local",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user",
+            ProvisioningSchemaVersion = 1,
+        });
+        TenantLayout.EnsureCloudLayout(indexed.Path);
+
+        Assert.Empty(new TenantRegistryStore(indexed.Path, applyAcl: false).List());
     }
 
     [Fact]

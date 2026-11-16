@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Dentrooper360SyncService.Management.Configuration.Host;
 using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Management.Configuration.Security;
 using Dentrooper360SyncService.Sync.Registry;
@@ -26,6 +27,18 @@ public sealed class TenantRegistryStore
     public string RootDirectory => _rootDirectory;
 
     public IReadOnlyList<ManagedTenant> List()
+    {
+        var results = ReadIndexedTenants();
+        var installation = TryReadInstallationDefault(results);
+        if (installation is not null)
+        {
+            results.Add(installation);
+        }
+
+        return results;
+    }
+
+    private List<ManagedTenant> ReadIndexedTenants()
     {
         var index = ReadIndex();
         var results = new List<ManagedTenant>();
@@ -57,6 +70,62 @@ public sealed class TenantRegistryStore
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// The worker maps an on-premise install with no tenants.json to one root tenant.
+    /// Surface that same customer so a fresh install is visible on the tenants page.
+    /// </summary>
+    private ManagedTenant? TryReadInstallationDefault(List<ManagedTenant> indexed)
+    {
+        if (File.Exists(SyncServicePaths.TenantsIndexPath(_rootDirectory)))
+        {
+            return null;
+        }
+
+        var host = new HostServiceConfigStore(_rootDirectory, _serviceName, _applyAcl).TryRead();
+        if (host is null || host.DeploymentMode != HostDeploymentMode.OnPremise)
+        {
+            return null;
+        }
+
+        var customerId = InstallationCustomerId(host.ClinicCustomerId);
+        if (indexed.Any(tenant =>
+            string.Equals(tenant.Index.CustomerId, customerId, StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        return new ManagedTenant
+        {
+            Index = new TenantIndexEntry
+            {
+                CustomerId = customerId,
+                Enabled = true,
+            },
+            Config = new TenantConfig
+            {
+                Server = host.Server,
+                Database = host.Database,
+                RuntimeSqlLogin = host.RuntimeSqlLogin,
+                ClinicApiUrl = host.ClinicApiUrl,
+                ClinicCustomerId = host.ClinicCustomerId,
+            },
+            TenantDirectory = _rootDirectory,
+            RuntimeSqlSecretPresent = host.RuntimeSqlSecretPresent,
+            ClinicApiSecretPresent = host.ClinicApiSecretPresent,
+            IsInstallationDefault = true,
+        };
+    }
+
+    private static string InstallationCustomerId(string? clinicCustomerId)
+    {
+        if (Guid.TryParse(clinicCustomerId, out var guid) && guid != Guid.Empty)
+        {
+            return guid.ToString("D");
+        }
+
+        return TenantRegistration.OnPremiseProvisionalCustomerId;
     }
 
     public ManagedTenant Upsert(TenantUpsertRequest request)
