@@ -8,23 +8,29 @@ public sealed partial class ProviderPasswordProtector(IPasswordHasher passwordHa
 {
     private readonly IPasswordHasher _passwordHasher = passwordHasher;
 
-    public string ProtectCoreSha256Hex(string sha256Hex)
+    public string NormalizeCoreSha256Hex(string sha256Hex)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sha256Hex);
 
-        string normalized = NormalizeSha256Hex(sha256Hex)
+        return NormalizeSha256Hex(sha256Hex)
             ?? throw new ArgumentException("Core password must be a 64-character SHA-256 hex digest.", nameof(sha256Hex));
-
-        return _passwordHasher.Hash(normalized);
     }
 
-    public bool VerifyPlaintext(string plaintextPassword, string protectedPasswordHash)
+    public bool VerifyPlaintext(string plaintextPassword, string storedPassword)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(plaintextPassword);
-        ArgumentException.ThrowIfNullOrWhiteSpace(protectedPasswordHash);
+        ArgumentException.ThrowIfNullOrWhiteSpace(storedPassword);
 
         string sha256Hex = ComputeCoreSha256Hex(plaintextPassword);
-        return _passwordHasher.Verify(sha256Hex, protectedPasswordHash);
+        string? storedHex = NormalizeSha256Hex(storedPassword);
+        if (storedHex is not null)
+        {
+            return CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(sha256Hex),
+                Encoding.UTF8.GetBytes(storedHex));
+        }
+
+        return _passwordHasher.Verify(sha256Hex, storedPassword);
     }
 
     public string ComputeCoreSha256Hex(string plaintextPassword)
