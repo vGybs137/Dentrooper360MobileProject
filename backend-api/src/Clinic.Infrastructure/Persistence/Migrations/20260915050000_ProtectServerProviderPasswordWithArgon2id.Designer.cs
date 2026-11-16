@@ -909,7 +909,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasColumnName("is_active")
-                        .HasDefaultValue(true, "DF_payments_is_active");
+                        .HasDefaultValue(true);
 
                     b.Property<DateTimeOffset>("LastModifiedAt")
                         .HasColumnType("datetimeoffset")
@@ -1217,7 +1217,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasColumnName("is_active")
-                        .HasDefaultValue(true, "DF_persons_is_active");
+                        .HasDefaultValue(true);
 
                     b.Property<DateTimeOffset>("LastModifiedAt")
                         .HasColumnType("datetimeoffset")
@@ -1710,7 +1710,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasColumnName("is_active")
-                        .HasDefaultValue(true, "DF_recalls_is_active");
+                        .HasDefaultValue(true);
 
                     b.Property<DateTimeOffset>("LastModifiedAt")
                         .HasColumnType("datetimeoffset")

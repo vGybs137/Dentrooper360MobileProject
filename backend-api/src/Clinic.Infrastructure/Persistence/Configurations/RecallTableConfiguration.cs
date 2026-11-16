@@ -81,7 +81,7 @@ public class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
         builder.Property(e => e.Interval).HasColumnName("interval");
 
         builder.Property(e => e.IsActive)
-            .HasDefaultValue(true, "DF_recalls_is_active")
+            .HasDefaultValue(true)
             .HasColumnName("is_active");
 
         builder.Property(e => e.Note).HasColumnName("note");

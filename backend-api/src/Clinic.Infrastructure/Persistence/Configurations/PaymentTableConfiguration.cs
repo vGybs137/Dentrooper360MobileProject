@@ -93,7 +93,7 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(e => e.Description).HasColumnName("description");
 
         builder.Property(e => e.IsActive)
-            .HasDefaultValue(true, "DF_payments_is_active")
+            .HasDefaultValue(true)
             .HasColumnName("is_active");
 
         // ============================================================
