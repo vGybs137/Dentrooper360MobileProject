@@ -14,17 +14,22 @@ public sealed class ManagementIpcClient
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
+    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
     private readonly string _pipeName;
     private readonly TimeSpan _connectTimeout;
+    private readonly TimeSpan _operationTimeout;
 
     public ManagementIpcClient(
         string pipeName = ManagementIpcProtocol.PipeName,
-        TimeSpan? connectTimeout = null)
+        TimeSpan? connectTimeout = null,
+        TimeSpan? operationTimeout = null)
     {
         _pipeName = string.IsNullOrWhiteSpace(pipeName)
             ? ManagementIpcProtocol.PipeName
             : pipeName;
         _connectTimeout = connectTimeout ?? TimeSpan.FromSeconds(3);
+        _operationTimeout = operationTimeout ?? _connectTimeout + TimeSpan.FromSeconds(5);
     }
 
     public async Task<SyncStatusSnapshot> GetStatusAsync(
@@ -104,38 +109,113 @@ public sealed class ManagementIpcClient
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        await using var client = new NamedPipeClientStream(
+        var client = new NamedPipeClientStream(
             ".",
             _pipeName,
             PipeDirection.InOut,
             PipeOptions.Asynchronous);
+        using var opCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        opCts.CancelAfter(_operationTimeout);
+        // Cancelling the read token does not unblock a pipe that has already started reading.
+        // Closing the client from the thread pool releases that read without deadlocking the caller.
+        using var abortOnCancel = opCts.Token.Register(static void (object? state) =>
+        {
+            var stream = (NamedPipeClientStream)state!;
+            ThreadPool.QueueUserWorkItem(static void (object? streamState) =>
+            {
+                try
+                {
+                    ((NamedPipeClientStream)streamState!).Dispose();
+                }
+                catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+                {
+                }
+            }, stream);
+        }, client);
 
-        using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        connectCts.CancelAfter(_connectTimeout);
+        StreamWriter? writer = null;
+        StreamReader? reader = null;
         try
         {
-            await client.ConnectAsync(connectCts.Token);
+            // ConnectAsync(CancellationToken) alone uses an infinite WaitNamedPipe wait that can
+            // ignore cancel when every server instance is busy. The millisecond overload does not.
+            var timeoutMs = (int)Math.Clamp(_connectTimeout.TotalMilliseconds, 1, int.MaxValue);
+            try
+            {
+                await client.ConnectAsync(timeoutMs, opCts.Token).ConfigureAwait(false);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Access to the Sync Service management pipe '{_pipeName}' was denied. Run the Manager elevated.",
+                    ex);
+            }
+            catch (Exception ex) when (IsOurTimeout(ex, cancellationToken, opCts.Token))
+            {
+                throw PipeTimeout();
+            }
+
+            writer = new StreamWriter(client, Utf8NoBom, bufferSize: 1024, leaveOpen: true)
+            {
+                AutoFlush = true,
+            };
+            reader = new StreamReader(client, Utf8NoBom, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
+
+            try
+            {
+                await writer.WriteLineAsync(JsonSerializer.Serialize(request, JsonOptions).AsMemory(), opCts.Token).ConfigureAwait(false);
+                var line = await reader.ReadLineAsync(opCts.Token).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(line))
+                {
+                    throw new InvalidOperationException("The Sync Service returned an empty management response.");
+                }
+
+                return JsonSerializer.Deserialize<ManagementIpcResponse>(line, JsonOptions)
+                    ?? throw new InvalidOperationException("The Sync Service returned an invalid management response.");
+            }
+            catch (Exception ex) when (IsOurTimeout(ex, cancellationToken, opCts.Token))
+            {
+                throw PipeTimeout();
+            }
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        finally
         {
-            throw new TimeoutException(
-                $"Could not connect to the Sync Service management pipe '{_pipeName}'. Is the service running?");
+            abortOnCancel.Dispose();
+            try
+            {
+                writer?.Dispose();
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+            {
+            }
+
+            reader?.Dispose();
+            try
+            {
+                await client.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+            {
+            }
+        }
+    }
+
+    private TimeoutException PipeTimeout() =>
+        new($"Could not connect to the Sync Service management pipe '{_pipeName}'. Is the service running?");
+
+    private static bool IsOurTimeout(Exception exception, CancellationToken callerToken, CancellationToken operationToken)
+    {
+        if (callerToken.IsCancellationRequested)
+        {
+            return false;
         }
 
-        await using var writer = new StreamWriter(client, Encoding.UTF8, bufferSize: 1024, leaveOpen: true)
+        if (exception is TimeoutException)
         {
-            AutoFlush = true,
-        };
-        using var reader = new StreamReader(client, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
-
-        await writer.WriteLineAsync(JsonSerializer.Serialize(request, JsonOptions).AsMemory(), cancellationToken);
-        var line = await reader.ReadLineAsync(cancellationToken);
-        if (string.IsNullOrWhiteSpace(line))
-        {
-            throw new InvalidOperationException("The Sync Service returned an empty management response.");
+            return true;
         }
 
-        return JsonSerializer.Deserialize<ManagementIpcResponse>(line, JsonOptions)
-            ?? throw new InvalidOperationException("The Sync Service returned an invalid management response.");
+        return operationToken.IsCancellationRequested
+            && exception is OperationCanceledException or IOException or ObjectDisposedException;
     }
 }

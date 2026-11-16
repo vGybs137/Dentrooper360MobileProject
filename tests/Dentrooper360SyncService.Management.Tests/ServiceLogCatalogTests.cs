@@ -43,4 +43,24 @@ public sealed class ServiceLogCatalogTests
         Assert.StartsWith("… (truncated)", tail);
         Assert.Contains("row-", tail);
     }
+
+    [Fact]
+    public void ReadTail_keeps_only_the_requested_number_of_lines()
+    {
+        using var temp = new TempDirectory();
+        var path = Path.Combine(temp.Path, "sync-lines.log");
+        var builder = new StringBuilder();
+        for (var i = 0; i < 30; i++)
+        {
+            builder.AppendLine($"row-{i:00}");
+        }
+
+        File.WriteAllText(path, builder.ToString(), Encoding.UTF8);
+        var tail = ServiceLogCatalog.ReadTail(path, maxBytes: 100_000, maxLines: 5);
+
+        Assert.StartsWith("… (truncated)", tail);
+        Assert.Contains("row-25", tail);
+        Assert.Contains("row-29", tail);
+        Assert.DoesNotContain("row-24", tail);
+    }
 }
