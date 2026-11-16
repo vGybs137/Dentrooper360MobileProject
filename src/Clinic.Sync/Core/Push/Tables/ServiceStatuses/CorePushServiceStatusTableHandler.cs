@@ -30,9 +30,9 @@ public sealed class CorePushServiceStatusTableHandler(
         return new CorePushServiceStatusSyncEntity
         {
             Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
-            NameEn = StringNormalizer.NormalizeOptional(record.NameEn),
-            NameAr = StringNormalizer.NormalizeOptional(record.NameAr),
-            NameFr = StringNormalizer.NormalizeOptional(record.NameFr),
+            NameEn = StringNormalizer.CapitalizeOptional(record.NameEn),
+            NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
+            NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),
             Color = record.Color,
             Operation = operation
         };

@@ -20,7 +20,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.9")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -909,7 +909,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasColumnName("is_active")
-                        .HasDefaultValue(true, "DF_payments_is_active");
+                        .HasDefaultValue(true).HasAnnotation("Relational:DefaultConstraintName", "DF_payments_is_active");
 
                     b.Property<DateTimeOffset>("LastModifiedAt")
                         .HasColumnType("datetimeoffset")
@@ -1217,7 +1217,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasColumnName("is_active")
-                        .HasDefaultValue(true, "DF_persons_is_active");
+                        .HasDefaultValue(true).HasAnnotation("Relational:DefaultConstraintName", "DF_persons_is_active");
 
                     b.Property<DateTimeOffset>("LastModifiedAt")
                         .HasColumnType("datetimeoffset")
@@ -1710,7 +1710,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasColumnName("is_active")
-                        .HasDefaultValue(true, "DF_recalls_is_active");
+                        .HasDefaultValue(true).HasAnnotation("Relational:DefaultConstraintName", "DF_recalls_is_active");
 
                     b.Property<DateTimeOffset>("LastModifiedAt")
                         .HasColumnType("datetimeoffset")

@@ -107,7 +107,7 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
             .HasColumnName("first_name");
 
         builder.Property(e => e.IsActive)
-            .HasDefaultValue(true, "DF_persons_is_active")
+            .HasDefaultValue(true).HasAnnotation("Relational:DefaultConstraintName", "DF_persons_is_active")
             .HasColumnName("is_active");
 
         builder.Property(e => e.LastName)
