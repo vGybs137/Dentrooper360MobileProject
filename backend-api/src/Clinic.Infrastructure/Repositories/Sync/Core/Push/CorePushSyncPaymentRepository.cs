@@ -135,7 +135,7 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
         HashSet<string> validMethodIds,
         HashSet<string> validCurrencyIds)
     {
-        if (!validProviderIds.Contains(entity.ProviderId))
+        if (!CorePushLookups.TryGetCanonicalId(validProviderIds, entity.ProviderId, out string _))
         {
             AddNotFound(context, entity, "CORE_PUSH_PAYMENT_PROVIDER_NOT_FOUND", "provider_id", entity.ProviderId);
             return false;
@@ -147,19 +147,19 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
             return false;
         }
 
-        if (!validTypeIds.Contains(entity.TypeId))
+        if (!CorePushLookups.TryGetCanonicalId(validTypeIds, entity.TypeId, out string _))
         {
             AddNotFound(context, entity, "CORE_PUSH_PAYMENT_TYPE_NOT_FOUND", "type_id", entity.TypeId);
             return false;
         }
 
-        if (!validMethodIds.Contains(entity.MethodId))
+        if (!CorePushLookups.TryGetCanonicalId(validMethodIds, entity.MethodId, out string _))
         {
             AddNotFound(context, entity, "CORE_PUSH_PAYMENT_METHOD_NOT_FOUND", "method_id", entity.MethodId);
             return false;
         }
 
-        if (!validCurrencyIds.Contains(entity.CurrencyId))
+        if (!CorePushLookups.TryGetCanonicalId(validCurrencyIds, entity.CurrencyId, out string _))
         {
             AddNotFound(context, entity, "CORE_PUSH_PAYMENT_CURRENCY_NOT_FOUND", "currency_id", entity.CurrencyId);
             return false;

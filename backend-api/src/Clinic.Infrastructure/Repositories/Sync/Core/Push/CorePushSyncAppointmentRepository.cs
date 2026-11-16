@@ -62,7 +62,7 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
         {
             if (entity.Operation != SyncEntityOperation.Deleted)
             {
-                if (!validProviderIds.Contains(entity.ProviderId))
+                if (!CorePushLookups.TryGetCanonicalId(validProviderIds, entity.ProviderId, out string _))
                 {
                     context.Results.AddError(new ResponseError
                     {

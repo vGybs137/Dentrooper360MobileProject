@@ -59,7 +59,7 @@ public sealed class CorePushSyncRecallRepository(ClinicDbContext db) : ICorePush
         {
             if (entity.Operation != SyncEntityOperation.Deleted)
             {
-                if (!validProviderIds.Contains(entity.ProviderId))
+                if (!CorePushLookups.TryGetCanonicalId(validProviderIds, entity.ProviderId, out string _))
                 {
                     context.Results.AddError(new ResponseError
                     {

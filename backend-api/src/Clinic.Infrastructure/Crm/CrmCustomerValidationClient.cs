@@ -27,13 +27,13 @@ public sealed class CrmCustomerValidationClient(
     {
         try
         {
+            string baseUrl = _options.BaseUrl.TrimEnd('/');
             string url =
-                $"api/customers/validate?CUST_ID={Uri.EscapeDataString(customerId)}&PRO_ID={Uri.EscapeDataString(productId)}";
+                $"{baseUrl}/api/customers/validate?CUST_ID={Uri.EscapeDataString(customerId)}&PRO_ID={Uri.EscapeDataString(productId)}";
 
             using HttpRequestMessage request = new(HttpMethod.Get, url);
 
             request.Headers.TryAddWithoutValidation(CrmOptions.ApiKeyHeaderName, _options.ApiKey);
-            request.Headers.TryAddWithoutValidation(CrmOptions.AlternateApiKeyHeaderName, _options.ApiKey);
 
             using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 
