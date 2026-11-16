@@ -27,6 +27,7 @@ public sealed class CrmCustomerValidationClientTests
         Assert.True(result.IsValid);
         Assert.Equal("X-Api-Key", handler.LastApiKeyHeaderName);
         Assert.Equal(FakeCrmCustomerValidationClient.ApiKey, handler.LastApiKey);
+        Assert.StartsWith("https://crm.dentrooper.com/api/customers/validate?", handler.LastUri, StringComparison.Ordinal);
         Assert.Contains("CUST_ID=" + customerId.ToString("D"), handler.LastUri, StringComparison.Ordinal);
         Assert.Contains("PRO_ID=dentrooper360", handler.LastUri, StringComparison.Ordinal);
     }

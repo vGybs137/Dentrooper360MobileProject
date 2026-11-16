@@ -95,6 +95,25 @@ public static class CorePushLookups
             .ToHashSet();
     }
 
+    public static bool TryGetCanonicalId(HashSet<string> storedIds, string? value, out string canonicalId)
+    {
+        canonicalId = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(value) || storedIds.Count == 0)
+            return false;
+
+        foreach (string storedId in storedIds)
+        {
+            if (!string.Equals(storedId, value, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            canonicalId = storedId;
+            return true;
+        }
+
+        return false;
+    }
+
     public static string? ClearMissingOptional(
         CorePushSyncContext context,
         string? value,
@@ -102,8 +121,11 @@ public static class CorePushLookups
         string code,
         string message)
     {
-        if (value is null || validIds.Contains(value))
-            return value;
+        if (value is null)
+            return null;
+
+        if (TryGetCanonicalId(validIds, value, out string canonicalId))
+            return canonicalId;
 
         context.Results.AddWarning(new ResponseError
         {

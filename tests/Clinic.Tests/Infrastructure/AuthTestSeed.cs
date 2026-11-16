@@ -52,7 +52,7 @@ public static class AuthTestSeed
             CustomerId = customerId,
             PersonId = personId,
             Username = Username,
-            Password = PasswordProtector.ProtectCoreSha256Hex(
+            Password = PasswordProtector.NormalizeCoreSha256Hex(
                 PasswordProtector.ComputeCoreSha256Hex(Password)),
             Color = 42,
             RoleId = roleId,
@@ -70,8 +70,7 @@ public static class AuthTestSeed
     }
 
     /// <summary>
-    /// Seeds a provider whose password is bare core SHA-256 hex (no Argon2 wrap).
-    /// Login must reject these — server accepts Argon2id PHC only.
+    /// Seeds a provider whose password is the core SHA-256 hex digest, stored unchanged.
     /// </summary>
     public static AuthTestUser SeedProviderWithRawSha256Password(CorePushWebApplicationFactory factory)
     {
