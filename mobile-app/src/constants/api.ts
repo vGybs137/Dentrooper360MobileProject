@@ -4,6 +4,10 @@ import { Platform } from "react-native";
 const DEFAULT_API_PORT = 5184;
 const DEFAULT_API_URL = `http://localhost:${DEFAULT_API_PORT}`;
 
+/** Production API host (IIS): set EXPO_PUBLIC_API_URL=https://mobile.dentrooper.com */
+export const PRODUCTION_API_URL = "https://mobile.dentrooper.com";
+
+
 function replaceLoopbackWithAndroidEmulatorHost(url: string): string {
   return url
     .replace("://localhost", "://10.0.2.2")
