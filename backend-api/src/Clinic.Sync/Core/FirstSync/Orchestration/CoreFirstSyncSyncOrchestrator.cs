@@ -6,8 +6,7 @@ using Clinic.Sync.Core.Push.Orchestration;
 namespace Clinic.Sync.Core.FirstSync.Orchestration;
 
 /// <summary>
-/// Adapts the flat first-sync payload into the core push table pipeline.
-/// Persistence still uses the push apply path in this phase; bulk insert repos replace it next.
+/// Adapts the flat first-sync payload into the core push table pipeline with bulk persistence.
 /// </summary>
 public sealed class CoreFirstSyncSyncOrchestrator(ICorePushSyncOrchestrator corePushOrchestrator)
     : ICoreFirstSyncSyncOrchestrator
@@ -25,7 +24,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(ICorePushSyncOrchestrator core
             SyncTimestamp = context.SyncTimestamp,
             LastModifiedCursor = context.LastModifiedCursor,
             Changes = ToCreatedOnlyChanges(context.Changes),
-            Results = context.Results
+            Results = context.Results,
+            PreferBulkPersist = true
         };
 
         await _corePushOrchestrator.HandleAsync(pushContext, cancellationToken);

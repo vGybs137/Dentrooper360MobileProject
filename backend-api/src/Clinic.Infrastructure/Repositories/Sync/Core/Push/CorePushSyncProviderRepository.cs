@@ -4,6 +4,7 @@ using Clinic.Domain.Auth;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
@@ -24,6 +25,12 @@ public sealed class CorePushSyncProviderRepository(
     {
         if (syncEntities.Count == 0)
             return;
+
+        if (context.PreferBulkPersist)
+        {
+            await ApplyBulkAsync(context, syncEntities, cancellationToken);
+            return;
+        }
 
         string[] providerIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         Guid[] personIds = CorePushLookups.DistinctIds(
@@ -100,6 +107,126 @@ public sealed class CorePushSyncProviderRepository(
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task ApplyBulkAsync(
+        CorePushSyncContext context,
+        List<CorePushProviderSyncEntity> syncEntities,
+        CancellationToken cancellationToken)
+    {
+        string[] providerIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        Guid[] personIds = CorePushLookups.DistinctIds(
+            syncEntities
+                .Where(entity => entity.Operation != SyncEntityOperation.Deleted)
+                .Select(entity => entity.PersonId));
+
+        var providersById = await CorePushLookups.LoadByStringId(
+            _db.Providers,
+            context.CustomerId,
+            providerIds,
+            cancellationToken);
+
+        HashSet<Guid> validPersonIds = await CorePushLookups.LoadValidGuidIds(
+            _db.Persons,
+            context.CustomerId,
+            personIds,
+            cancellationToken);
+
+        Dictionary<string, string> roleIdsByKey = await LoadRoleLookupAsync(cancellationToken);
+
+        bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
+        List<Provider> rows = new(syncEntities.Count);
+
+        foreach (CorePushProviderSyncEntity entity in syncEntities)
+        {
+            if (entity.Operation == SyncEntityOperation.Deleted)
+                continue;
+
+            if (!validPersonIds.Contains(entity.PersonId))
+            {
+                context.Results.AddError(new ResponseError
+                {
+                    Code = "CORE_PUSH_PROVIDER_PERSON_NOT_FOUND",
+                    Message = $"Provider with core_id '{entity.CoreId}' references person_id '{entity.PersonId}' that does not exist."
+                });
+                continue;
+            }
+
+            if (!TryResolveRoleId(entity.RoleId, roleIdsByKey, out string resolvedRoleId))
+            {
+                context.Results.AddError(new ResponseError
+                {
+                    Code = "CORE_PUSH_PROVIDER_ROLE_NOT_FOUND",
+                    Message = $"Provider with core_id '{entity.CoreId}' references role_id '{entity.RoleId}' that does not exist."
+                });
+                continue;
+            }
+
+            entity.RoleId = resolvedRoleId;
+
+            try
+            {
+                entity.Password = _passwordProtector.NormalizeCoreSha256Hex(entity.Password!);
+            }
+            catch (ArgumentException)
+            {
+                context.Results.AddError(new ResponseError
+                {
+                    Code = "CORE_PUSH_PROVIDER_PASSWORD_INVALID",
+                    Message = $"Provider with core_id '{entity.CoreId}' has a password that is not a valid SHA-256 hex digest."
+                });
+                continue;
+            }
+
+            if (providersById.TryGetValue(entity.Id, out Provider? existing))
+            {
+                ApplyValues(existing, entity, context, isUpdate: true);
+                rows.Add(existing);
+                context.Results.AddUpdated();
+                continue;
+            }
+
+            Provider created = Create(context, entity);
+            CorePushAudit.ClearSoftDelete(created);
+            CorePushAudit.StampCreate(created, context);
+            rows.Add(created);
+            providersById[entity.Id] = created;
+            context.Results.AddCreated();
+
+            if (!useSqlBulk)
+                _db.Add(created);
+        }
+
+        await CoreFirstSyncBulkWriter.PersistAsync(
+            _db,
+            "providers",
+            CoreFirstSyncBulkColumns.Providers,
+            rows,
+            provider =>
+            [
+                provider.Id,
+                provider.CoreId,
+                provider.CustomerId,
+                provider.PersonId,
+                provider.Username,
+                provider.Password,
+                provider.Color,
+                provider.RoleId,
+                provider.LastSuccessfulLogin,
+                provider.LoginAttempts,
+                provider.IsLocked,
+                provider.LockedUntil,
+                .. CoreFirstSyncBulkColumns.AuditValues(
+                    provider.CreatedByProviderId!,
+                    provider.UpdatedByProviderId,
+                    provider.DeletedByProviderId,
+                    provider.CreatedAt,
+                    provider.UpdatedAt,
+                    provider.DeletedAt,
+                    provider.LastSyncedAt,
+                    provider.LastModifiedAt)
+            ],
+            cancellationToken);
     }
 
     private async Task<Dictionary<string, string>> LoadRoleLookupAsync(CancellationToken cancellationToken)

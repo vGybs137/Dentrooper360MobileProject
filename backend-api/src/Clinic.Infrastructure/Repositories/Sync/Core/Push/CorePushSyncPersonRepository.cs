@@ -1,6 +1,7 @@
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Core.Push.Abstraction;
@@ -17,6 +18,12 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
     {
         if (syncEntities.Count == 0)
             return;
+
+        if (context.PreferBulkPersist)
+        {
+            await ApplyBulkAsync(context, syncEntities, cancellationToken);
+            return;
+        }
 
         Guid[] personIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var personsById = await CorePushLookups.LoadByGuidId(
@@ -65,6 +72,103 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task ApplyBulkAsync(
+        CorePushSyncContext context,
+        List<CorePushPersonSyncEntity> syncEntities,
+        CancellationToken cancellationToken)
+    {
+        Guid[] personIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var personsById = await CorePushLookups.LoadByGuidId(
+            _db.Persons,
+            context.CustomerId,
+            personIds,
+            cancellationToken);
+
+        string[] genderIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.GenderId));
+        string[] bloodTypeIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.BloodTypeId));
+        string[] titleIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.TitleId));
+
+        HashSet<string> validGenderIds = await CorePushLookups.LoadValidStringIds(
+            _db.Genders,
+            context.CustomerId,
+            genderIds,
+            cancellationToken);
+        HashSet<string> validBloodTypeIds = await CorePushLookups.LoadValidStringIds(
+            _db.BloodTypes,
+            context.CustomerId,
+            bloodTypeIds,
+            cancellationToken);
+        HashSet<string> validTitleIds = await CorePushLookups.LoadValidStringIds(
+            _db.Titles,
+            context.CustomerId,
+            titleIds,
+            cancellationToken);
+
+        bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
+        List<Person> rows = new(syncEntities.Count);
+
+        foreach (CorePushPersonSyncEntity entity in syncEntities)
+        {
+            if (entity.Operation == SyncEntityOperation.Deleted)
+                continue;
+
+            ClearMissingOptionalLookups(context, entity, validGenderIds, validBloodTypeIds, validTitleIds);
+
+            if (personsById.TryGetValue(entity.Id, out Person? existing))
+            {
+                ApplyValues(existing, entity, context, isUpdate: true);
+                rows.Add(existing);
+                context.Results.AddUpdated();
+                continue;
+            }
+
+            Person created = Create(context, entity);
+            CorePushAudit.ClearSoftDelete(created);
+            CorePushAudit.StampCreate(created, context);
+            rows.Add(created);
+            personsById[entity.Id] = created;
+            context.Results.AddCreated();
+
+            if (!useSqlBulk)
+                _db.Add(created);
+        }
+
+        await CoreFirstSyncBulkWriter.PersistAsync(
+            _db,
+            "persons",
+            CoreFirstSyncBulkColumns.Persons,
+            rows,
+            person =>
+            [
+                person.Id,
+                person.CoreId,
+                person.CustomerId,
+                person.GenderId,
+                person.BloodTypeId,
+                person.TitleId,
+                person.FirstName,
+                person.FatherName,
+                person.LastName,
+                person.BirthDate,
+                person.Address,
+                person.CountryCode,
+                person.PhoneNumber,
+                person.EmailAddress,
+                person.IsActive,
+                person.ProfilePhoto,
+                .. CoreFirstSyncBulkColumns.AuditValues(
+                    person.CreatedByProviderId!,
+                    person.UpdatedByProviderId,
+                    person.DeletedByProviderId,
+                    person.CreatedAt,
+                    person.UpdatedAt,
+                    person.DeletedAt,
+                    person.LastSyncedAt,
+                    person.LastModifiedAt)
+            ],
+            cancellationToken);
     }
 
     private static Person Create(CorePushSyncContext context, CorePushPersonSyncEntity entity)

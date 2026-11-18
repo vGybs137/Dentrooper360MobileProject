@@ -15,4 +15,10 @@ public sealed class CorePushSyncContext
     public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
 
     public CorePushSyncContextResults Results { get; set; } = new();
+
+    /// <summary>
+    /// When true, repositories persist via SqlBulkCopy + MERGE (SQL Server)
+    /// or an EF insert/overwrite fallback (tests / non-SQL providers).
+    /// </summary>
+    public bool PreferBulkPersist { get; set; }
 }

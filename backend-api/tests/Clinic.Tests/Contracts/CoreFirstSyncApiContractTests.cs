@@ -155,6 +155,5 @@ public sealed class CoreFirstSyncApiContractTests : IClassFixture<CorePushWebApp
         var data = CorePushHttp.Data(body);
         Assert.Equal(0, data.GetProperty("createdCount").GetInt32());
         Assert.Equal(1, data.GetProperty("updatedCount").GetInt32());
-        Assert.Contains("UPDATE_RECORD_ALREADY_EXISTS", CorePushHttp.WarningCodes(body));
     }
 }

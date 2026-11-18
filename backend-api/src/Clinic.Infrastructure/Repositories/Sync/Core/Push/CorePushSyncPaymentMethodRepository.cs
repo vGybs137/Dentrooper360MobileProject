@@ -1,7 +1,9 @@
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Tables.PaymentMethods;
@@ -16,6 +18,12 @@ public sealed class CorePushSyncPaymentMethodRepository(ClinicDbContext db) : IC
     {
         if (syncEntities.Count == 0)
             return;
+
+        if (context.PreferBulkPersist)
+        {
+            await ApplyBulkAsync(context, syncEntities, cancellationToken);
+            return;
+        }
 
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var paymentMethodsBySyncId = await CorePushLookups.LoadByStringId(
@@ -39,6 +47,71 @@ public sealed class CorePushSyncPaymentMethodRepository(ClinicDbContext db) : IC
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task ApplyBulkAsync(
+        CorePushSyncContext context,
+        List<CorePushPaymentMethodSyncEntity> syncEntities,
+        CancellationToken cancellationToken)
+    {
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var paymentMethodsBySyncId = await CorePushLookups.LoadByStringId(
+            _db.PaymentMethods,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
+
+        bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
+        List<PaymentMethod> rows = new(syncEntities.Count);
+
+        foreach (CorePushPaymentMethodSyncEntity entity in syncEntities)
+        {
+            if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string? coreId) || coreId is null)
+                continue;
+
+            if (paymentMethodsBySyncId.TryGetValue(entity.Id, out PaymentMethod? existing))
+            {
+                ApplyValues(existing, entity, context, isUpdate: true);
+                rows.Add(existing);
+                context.Results.AddUpdated();
+                continue;
+            }
+
+            PaymentMethod created = Create(context, entity, coreId);
+            CorePushAudit.ClearSoftDelete(created);
+            CorePushAudit.StampCreate(created, context);
+            rows.Add(created);
+            paymentMethodsBySyncId[entity.Id] = created;
+            context.Results.AddCreated();
+
+            if (!useSqlBulk)
+                _db.Add(created);
+        }
+
+        await CoreFirstSyncBulkWriter.PersistAsync(
+            _db,
+            "payment_methods",
+            CoreFirstSyncBulkColumns.PaymentMethods,
+            rows,
+            paymentMethod =>
+            [
+                paymentMethod.Id,
+                paymentMethod.CoreId,
+                paymentMethod.CustomerId,
+                paymentMethod.NameEn,
+                paymentMethod.NameAr,
+                paymentMethod.NameFr,
+                .. CoreFirstSyncBulkColumns.AuditValues(
+                    paymentMethod.CreatedByProviderId,
+                    paymentMethod.UpdatedByProviderId,
+                    paymentMethod.DeletedByProviderId,
+                    paymentMethod.CreatedAt,
+                    paymentMethod.UpdatedAt,
+                    paymentMethod.DeletedAt,
+                    paymentMethod.LastSyncedAt,
+                    paymentMethod.LastModifiedAt)
+            ],
+            cancellationToken);
     }
 
     private static PaymentMethod Create(CorePushSyncContext context, CorePushPaymentMethodSyncEntity entity, string coreId)

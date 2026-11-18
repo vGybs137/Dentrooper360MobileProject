@@ -1,7 +1,9 @@
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Tables.Locations;
@@ -16,6 +18,12 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
     {
         if (syncEntities.Count == 0)
             return;
+
+        if (context.PreferBulkPersist)
+        {
+            await ApplyBulkAsync(context, syncEntities, cancellationToken);
+            return;
+        }
 
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var locationsBySyncId = await CorePushLookups.LoadByStringId(
@@ -39,6 +47,71 @@ public sealed class CorePushSyncLocationRepository(ClinicDbContext db) : ICorePu
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task ApplyBulkAsync(
+        CorePushSyncContext context,
+        List<CorePushLocationSyncEntity> syncEntities,
+        CancellationToken cancellationToken)
+    {
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var locationsBySyncId = await CorePushLookups.LoadByStringId(
+            _db.Locations,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
+
+        bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
+        List<Location> rows = new(syncEntities.Count);
+
+        foreach (CorePushLocationSyncEntity entity in syncEntities)
+        {
+            if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string? coreId) || coreId is null)
+                continue;
+
+            if (locationsBySyncId.TryGetValue(entity.Id, out Location? existing))
+            {
+                ApplyValues(existing, entity, context, isUpdate: true);
+                rows.Add(existing);
+                context.Results.AddUpdated();
+                continue;
+            }
+
+            Location created = Create(context, entity, coreId);
+            CorePushAudit.ClearSoftDelete(created);
+            CorePushAudit.StampCreate(created, context);
+            rows.Add(created);
+            locationsBySyncId[entity.Id] = created;
+            context.Results.AddCreated();
+
+            if (!useSqlBulk)
+                _db.Add(created);
+        }
+
+        await CoreFirstSyncBulkWriter.PersistAsync(
+            _db,
+            "locations",
+            CoreFirstSyncBulkColumns.Locations,
+            rows,
+            location =>
+            [
+                location.Id,
+                location.CoreId,
+                location.CustomerId,
+                location.NameEn,
+                location.NameAr,
+                location.NameFr,
+                .. CoreFirstSyncBulkColumns.AuditValues(
+                    location.CreatedByProviderId,
+                    location.UpdatedByProviderId,
+                    location.DeletedByProviderId,
+                    location.CreatedAt,
+                    location.UpdatedAt,
+                    location.DeletedAt,
+                    location.LastSyncedAt,
+                    location.LastModifiedAt)
+            ],
+            cancellationToken);
     }
 
     private static Location Create(CorePushSyncContext context, CorePushLocationSyncEntity entity, string coreId)

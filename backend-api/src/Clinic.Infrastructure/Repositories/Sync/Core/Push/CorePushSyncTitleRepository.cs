@@ -1,7 +1,9 @@
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Tables.Titles;
@@ -16,6 +18,12 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
     {
         if (syncEntities.Count == 0)
             return;
+
+        if (context.PreferBulkPersist)
+        {
+            await ApplyBulkAsync(context, syncEntities, cancellationToken);
+            return;
+        }
 
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var titlesBySyncId = await CorePushLookups.LoadByStringId(
@@ -39,6 +47,71 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task ApplyBulkAsync(
+        CorePushSyncContext context,
+        List<CorePushTitleSyncEntity> syncEntities,
+        CancellationToken cancellationToken)
+    {
+        string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
+        var titlesBySyncId = await CorePushLookups.LoadByStringId(
+            _db.Titles,
+            context.CustomerId,
+            syncIds,
+            cancellationToken);
+
+        bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
+        List<Title> rows = new(syncEntities.Count);
+
+        foreach (CorePushTitleSyncEntity entity in syncEntities)
+        {
+            if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string? coreId) || coreId is null)
+                continue;
+
+            if (titlesBySyncId.TryGetValue(entity.Id, out Title? existing))
+            {
+                ApplyValues(existing, entity, context, isUpdate: true);
+                rows.Add(existing);
+                context.Results.AddUpdated();
+                continue;
+            }
+
+            Title created = Create(context, entity, coreId);
+            CorePushAudit.ClearSoftDelete(created);
+            CorePushAudit.StampCreate(created, context);
+            rows.Add(created);
+            titlesBySyncId[entity.Id] = created;
+            context.Results.AddCreated();
+
+            if (!useSqlBulk)
+                _db.Add(created);
+        }
+
+        await CoreFirstSyncBulkWriter.PersistAsync(
+            _db,
+            "titles",
+            CoreFirstSyncBulkColumns.Titles,
+            rows,
+            title =>
+            [
+                title.Id,
+                title.CoreId,
+                title.CustomerId,
+                title.NameEn,
+                title.NameAr,
+                title.NameFr,
+                .. CoreFirstSyncBulkColumns.AuditValues(
+                    title.CreatedByProviderId,
+                    title.UpdatedByProviderId,
+                    title.DeletedByProviderId,
+                    title.CreatedAt,
+                    title.UpdatedAt,
+                    title.DeletedAt,
+                    title.LastSyncedAt,
+                    title.LastModifiedAt)
+            ],
+            cancellationToken);
     }
 
     private static Title Create(CorePushSyncContext context, CorePushTitleSyncEntity entity, string coreId)
