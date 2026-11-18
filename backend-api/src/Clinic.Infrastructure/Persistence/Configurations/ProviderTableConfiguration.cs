@@ -138,7 +138,8 @@ public class ProviderTableConfiguration : IEntityTypeConfiguration<Provider>
             PersonId = SyncServerScope.ServerPersonId,
             CoreId = SyncServerScope.ServerCoreId,
             Username = "server",
-            Password = "$argon2id$v=19$m=19456,t=2,p=1$stMq9ueWlrgHSC0mNdSQSQ$8o9PXTHxLiel-nZxIboSj2va4L4lOJtSF5kR7qm90yQ",
+            // Core SHA-256("server") — same format as synced provider passwords.
+            Password = "b3eacd33433b31b5252351032c9b3e7a2e7aa7738d5decdf0dd6c62680853c06",
             RoleId = Clinic.Domain.Auth.ProviderRoleIds.Admin,
             LoginAttempts = 0,
             IsLocked = false,

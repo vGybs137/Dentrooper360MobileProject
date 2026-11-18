@@ -4,10 +4,8 @@ using System.Text.RegularExpressions;
 
 namespace Clinic.Application.Security.Crypto;
 
-public sealed partial class ProviderPasswordProtector(IPasswordHasher passwordHasher) : IProviderPasswordProtector
+public sealed partial class ProviderPasswordProtector : IProviderPasswordProtector
 {
-    private readonly IPasswordHasher _passwordHasher = passwordHasher;
-
     public string NormalizeCoreSha256Hex(string sha256Hex)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sha256Hex);
@@ -23,14 +21,12 @@ public sealed partial class ProviderPasswordProtector(IPasswordHasher passwordHa
 
         string sha256Hex = ComputeCoreSha256Hex(plaintextPassword);
         string? storedHex = NormalizeSha256Hex(storedPassword);
-        if (storedHex is not null)
-        {
-            return CryptographicOperations.FixedTimeEquals(
-                Encoding.UTF8.GetBytes(sha256Hex),
-                Encoding.UTF8.GetBytes(storedHex));
-        }
+        if (storedHex is null)
+            return false;
 
-        return _passwordHasher.Verify(sha256Hex, storedPassword);
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(sha256Hex),
+            Encoding.UTF8.GetBytes(storedHex));
     }
 
     public string ComputeCoreSha256Hex(string plaintextPassword)

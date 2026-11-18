@@ -1,9 +1,9 @@
 /*
     Dentrooper360 — claim pending provider push rows.
     person_id is the linked person's SourceID.
-    username and role_id come from the operator whose IsProvider equals Provider_ID.
-    Password is not selected. TB_Operateur.Password is a Desktop hash, and the
-    Clinic API hashes the password value itself.
+    username, password, and role_id come from the operator whose IsProvider
+    equals Provider_ID. Password is the Core SHA-256 hex digest, stored
+    unchanged in the Clinic API so desktop and mobile share the same credential.
 */
 
 SET ANSI_NULLS ON;
@@ -68,6 +68,7 @@ BEGIN
                           FROM dbo.TB_Operateur AS operateur
                           WHERE operateur.IsProvider = provider.Provider_ID
                             AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                            AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
                             AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
                       )
                 )
@@ -100,7 +101,10 @@ BEGIN
             WHEN c.Operation = 2 THEN NULL
             ELSE LEFT(NULLIF(LTRIM(RTRIM(account.Loginname)), N''), 15)
         END AS username,
-        CAST(NULL AS NVARCHAR(150)) AS password,
+        CASE
+            WHEN c.Operation = 2 THEN NULL
+            ELSE LEFT(NULLIF(LTRIM(RTRIM(account.Password)), N''), 150)
+        END AS password,
         CASE WHEN c.Operation = 2 THEN NULL ELSE provider.ColorInSchedule END AS color,
         CASE
             WHEN c.Operation = 2 THEN NULL
@@ -118,10 +122,12 @@ BEGIN
     (
         SELECT TOP (1)
             operateur.Loginname,
+            operateur.Password,
             operateur.ROL_ID
         FROM dbo.TB_Operateur AS operateur
         WHERE operateur.IsProvider = provider.Provider_ID
           AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+          AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
           AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
         ORDER BY CASE WHEN ISNULL(operateur.Active, 1) = 1 THEN 0 ELSE 1 END, operateur.CodeOperateur
     ) AS account

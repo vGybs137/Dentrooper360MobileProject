@@ -1,9 +1,9 @@
 namespace Clinic.Application.Security.Crypto;
 
 /// <summary>
-/// Provider passwords arrive from core as unsalted SHA-256 hex digests and are
-/// stored unchanged. Login hashes plaintext with SHA-256 and compares that digest
-/// to the stored value. Digests already wrapped with Argon2id still verify.
+/// Provider passwords are the Core unsalted SHA-256 hex digest, stored unchanged
+/// so desktop Core and the Clinic/mobile database share the same credential.
+/// Login hashes plaintext with SHA-256 and compares that digest to the stored value.
 /// </summary>
 public interface IProviderPasswordProtector
 {

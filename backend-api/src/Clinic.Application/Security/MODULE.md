@@ -11,7 +11,7 @@ and are registered against Security ports (`IAuthSessionService`,
 | Area | Namespace | Responsibility |
 |------|-----------|----------------|
 | Claims | `Security` | JWT claim type names |
-| Crypto | `Security.Crypto` | Argon2id; provider password = Argon2id(SHA-256 hex from core) |
+| Crypto | `Security.Crypto` | Provider password = Core unsalted SHA-256 hex (interchangeable with desktop) |
 | Sessions | `Security.Sessions` | Login, refresh, logout, me |
 | Pairing | `Security.Pairing` | QR registration key → rotated device API key |
 | Clinics | `Security.Clinics` | List memberships, switch/unpair clinic |

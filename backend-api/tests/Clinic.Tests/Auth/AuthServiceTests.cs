@@ -5,10 +5,8 @@ using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Crypto;
-using Clinic.Application.Security.Options;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
-using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Clinic.Tests.Auth;
@@ -16,8 +14,7 @@ namespace Clinic.Tests.Auth;
 public sealed class AuthServiceTests
 {
     private static readonly Guid CustomerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-    private readonly IProviderPasswordProtector _passwordProtector =
-        new ProviderPasswordProtector(new Argon2idPasswordHasher(Options.Create(new SecurityOptions())));
+    private readonly IProviderPasswordProtector _passwordProtector = new ProviderPasswordProtector();
 
     [Fact]
     public async Task LoginAsync_ReturnsSessionForValidCredentials()

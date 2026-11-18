@@ -182,7 +182,7 @@ public class SqlProvisioningSecurityTests
         var package = SqlProcedurePackage.Load(ShippedSqlDirectory());
 
         Assert.Equal(SqlPackageState.Ready, package.State);
-        Assert.Equal(5, package.SchemaVersion);
+        Assert.Equal(6, package.SchemaVersion);
         Assert.Equal(
             [
                 "SP_GetLicenseData",

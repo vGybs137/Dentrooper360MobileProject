@@ -1,14 +1,11 @@
 using Clinic.Application.Auth;
 using Clinic.Application.Auth.Options;
-using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Services;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Auth.Validation;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
 using Clinic.Application.Security.Clinics;
-using Clinic.Application.Security.Crypto;
-using Clinic.Application.Security.Options;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Sessions;
 using Clinic.Contracts.Auth;
@@ -63,14 +60,7 @@ public static class DependencyInjection
                 "Crm:ApiKey is required and must be at least 16 characters. Store it in user secrets or environment variables.")
             .ValidateOnStart();
 
-        services.AddOptions<SecurityOptions>()
-            .Bind(configuration.GetSection(SecurityOptions.SectionName));
-
-        services.AddSingleton<Argon2idPasswordHasher>();
-        services.AddSingleton<Clinic.Application.Auth.Security.IPasswordHasher>(sp =>
-            sp.GetRequiredService<Argon2idPasswordHasher>());
-        services.AddSingleton<SecurityCrypto.IPasswordHasher>(sp =>
-            sp.GetRequiredService<Argon2idPasswordHasher>());
+        // Provider passwords stay as Core SHA-256 hex for desktop/mobile interchangeability.
         services.AddSingleton<SecurityCrypto.IProviderPasswordProtector, SecurityCrypto.ProviderPasswordProtector>();
 
         services.AddSingleton<IJwtTokenService, JwtTokenService>();

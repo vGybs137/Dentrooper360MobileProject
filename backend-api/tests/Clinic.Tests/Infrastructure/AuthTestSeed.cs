@@ -1,10 +1,8 @@
 using Clinic.Application.Security.Crypto;
-using Clinic.Application.Security.Options;
 using Clinic.Domain.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace Clinic.Tests.Infrastructure;
 
@@ -16,8 +14,7 @@ public static class AuthTestSeed
     /// <summary>Core sync sends unsalted SHA-256 hex of the plaintext password.</summary>
     public const string CorePasswordSha256Hex = "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b";
 
-    private static readonly IProviderPasswordProtector PasswordProtector =
-        new ProviderPasswordProtector(new Argon2idPasswordHasher(Options.Create(new SecurityOptions())));
+    private static readonly IProviderPasswordProtector PasswordProtector = new ProviderPasswordProtector();
 
     public static AuthTestUser SeedProvider(
         CorePushWebApplicationFactory factory,
