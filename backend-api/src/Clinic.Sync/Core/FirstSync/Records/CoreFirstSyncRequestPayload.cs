@@ -1,0 +1,19 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Clinic.Sync.Core.FirstSync.Records;
+
+public sealed class CoreFirstSyncRequestPayload
+{
+    [JsonPropertyName("customer_id")]
+    public string? CustomerId { get; init; }
+
+    [JsonPropertyName("batch_id")]
+    public string? BatchId { get; init; }
+
+    /// <summary>
+    /// Flat table → records map (no created/updated/deleted wrappers).
+    /// </summary>
+    [JsonPropertyName("changes")]
+    public Dictionary<string, List<JsonElement>>? Changes { get; init; }
+}

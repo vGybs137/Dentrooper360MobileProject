@@ -28,6 +28,22 @@ public static class CorePushHttp
             bearerToken: bearerToken);
     }
 
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostFirstSyncAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default,
+        bool attachCoreAuth = true,
+        string? bearerToken = null)
+    {
+        return await PostAsync(
+            client,
+            "/api/sync/core/first-sync",
+            json,
+            cancellationToken,
+            attachCoreAuth: attachCoreAuth,
+            bearerToken: bearerToken);
+    }
+
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPullAsync(
         HttpClient client,
         string json,
@@ -211,6 +227,15 @@ public static class CorePushHttp
     }
 
     public static string PushRequest(Guid customerId, Guid batchId, string changesJson) =>
+        $$"""
+        {
+          "customer_id": "{{customerId}}",
+          "batch_id": "{{batchId}}",
+          "changes": {{changesJson}}
+        }
+        """;
+
+    public static string FirstSyncRequest(Guid customerId, Guid batchId, string changesJson) =>
         $$"""
         {
           "customer_id": "{{customerId}}",

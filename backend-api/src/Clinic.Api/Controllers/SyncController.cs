@@ -2,6 +2,7 @@ using Clinic.Api.Security;
 using Clinic.Contracts.Common;
 using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Ack.Records;
+using Clinic.Sync.Core.FirstSync.Records;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
 using Clinic.Sync.Mobile.Pull.Records;
@@ -16,6 +17,7 @@ namespace Clinic.Api.Controllers;
 [Route("api/[controller]")]
 public class SyncController(
     IValidator<CorePushRequestPayload> corePushValidator,
+    IValidator<CoreFirstSyncRequestPayload> coreFirstSyncValidator,
     IValidator<CorePullRequestPayload> corePullValidator,
     IValidator<CoreAckRequestPayload> coreAckValidator,
     IValidator<MobilePullRequestPayload> mobilePullValidator,
@@ -24,6 +26,7 @@ public class SyncController(
     IMobileSyncService mobileSyncService) : ControllerBase
 {
     public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
+    public readonly IValidator<CoreFirstSyncRequestPayload> _coreFirstSyncValidator = coreFirstSyncValidator;
     public readonly IValidator<CorePullRequestPayload> _corePullValidator = corePullValidator;
     public readonly IValidator<CoreAckRequestPayload> _coreAckValidator = coreAckValidator;
     public readonly IValidator<MobilePullRequestPayload> _mobilePullValidator = mobilePullValidator;
@@ -47,6 +50,19 @@ public class SyncController(
             request,
             _corePushValidator,
             (payload, warnings, token) => _coreSyncService.PushAsync(payload, warnings, token),
+            cancellationToken);
+    }
+
+    [CoreSyncAuthorize]
+    [HttpPost("core/first-sync")]
+    public async Task<ActionResult<ApiResponse<CoreFirstSyncResponsePayload>>> CoreFirstSync(
+        [FromBody] CoreFirstSyncRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _coreFirstSyncValidator,
+            (payload, warnings, token) => _coreSyncService.FirstSyncAsync(payload, warnings, token),
             cancellationToken);
     }
 

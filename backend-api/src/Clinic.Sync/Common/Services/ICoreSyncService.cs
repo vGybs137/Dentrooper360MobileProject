@@ -1,5 +1,6 @@
 using Clinic.Contracts.Common;
 using Clinic.Sync.Core.Ack.Records;
+using Clinic.Sync.Core.FirstSync.Records;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
 using FluentValidation.Results;
@@ -10,6 +11,11 @@ public interface ICoreSyncService
 {
     Task<ServiceResponse<CorePushResponsePayload>> PushAsync(
         CorePushRequestPayload request,
+        IEnumerable<ValidationFailure> validationWarnings,
+        CancellationToken cancellationToken);
+
+    Task<ServiceResponse<CoreFirstSyncResponsePayload>> FirstSyncAsync(
+        CoreFirstSyncRequestPayload request,
         IEnumerable<ValidationFailure> validationWarnings,
         CancellationToken cancellationToken);
 

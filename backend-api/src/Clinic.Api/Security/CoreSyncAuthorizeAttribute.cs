@@ -3,6 +3,7 @@ using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
 using Clinic.Sync.Core.Ack.Records;
+using Clinic.Sync.Core.FirstSync.Records;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
 using Microsoft.AspNetCore.Mvc;
@@ -88,6 +89,7 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
         GetPayload(context) switch
         {
             CorePushRequestPayload push => push.CustomerId,
+            CoreFirstSyncRequestPayload firstSync => firstSync.CustomerId,
             CorePullRequestPayload pull => pull.CustomerId,
             CoreAckRequestPayload ack => ack.CustomerId,
             _ => null
@@ -95,7 +97,10 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
 
     private static object? GetPayload(ActionExecutingContext context) =>
         context.ActionArguments.Values.FirstOrDefault(argument =>
-            argument is CorePushRequestPayload or CorePullRequestPayload or CoreAckRequestPayload);
+            argument is CorePushRequestPayload
+                or CoreFirstSyncRequestPayload
+                or CorePullRequestPayload
+                or CoreAckRequestPayload);
 
     private static Guid? ParseCustomerId(string? customerId) =>
         Guid.TryParse(customerId, out Guid parsed) ? parsed : null;

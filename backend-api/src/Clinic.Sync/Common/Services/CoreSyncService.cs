@@ -4,6 +4,9 @@ using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Ack.Context;
 using Clinic.Sync.Core.Ack.Orchestration;
 using Clinic.Sync.Core.Ack.Records;
+using Clinic.Sync.Core.FirstSync.Context;
+using Clinic.Sync.Core.FirstSync.Orchestration;
+using Clinic.Sync.Core.FirstSync.Records;
 using Clinic.Sync.Core.Pull.Context;
 using Clinic.Sync.Core.Pull.Orchestration;
 using Clinic.Sync.Core.Pull.Records;
@@ -18,11 +21,13 @@ namespace Clinic.Sync.Common.Services;
 
 public sealed class CoreSyncService(
     ICorePushSyncOrchestrator corePushOrchestrator,
+    ICoreFirstSyncSyncOrchestrator coreFirstSyncOrchestrator,
     ICorePullSyncOrchestrator corePullOrchestrator,
     ICoreAckSyncOrchestrator coreAckOrchestrator,
     ICorePushSyncUnitOfWork unitOfWork) : ICoreSyncService
 {
     private readonly ICorePushSyncOrchestrator _corePushOrchestrator = corePushOrchestrator;
+    private readonly ICoreFirstSyncSyncOrchestrator _coreFirstSyncOrchestrator = coreFirstSyncOrchestrator;
     private readonly ICorePullSyncOrchestrator _corePullOrchestrator = corePullOrchestrator;
     private readonly ICoreAckSyncOrchestrator _coreAckOrchestrator = coreAckOrchestrator;
     private readonly ICorePushSyncUnitOfWork _unitOfWork = unitOfWork;
@@ -76,6 +81,57 @@ public sealed class CoreSyncService(
         {
             return ServiceResponse.Fail<CorePushResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_PUSH_FAILED", Message = exception.Message }],
+                500);
+        }
+    }
+
+    public async Task<ServiceResponse<CoreFirstSyncResponsePayload>> FirstSyncAsync(
+        CoreFirstSyncRequestPayload request,
+        IEnumerable<ValidationFailure> validationWarnings,
+        CancellationToken cancellationToken = default)
+    {
+        var customerId = Guid.Parse(request.CustomerId!);
+        var batchId = Guid.Parse(request.BatchId!);
+        var syncTimestamp = DateTimeOffset.UtcNow;
+
+        var context = new CoreFirstSyncSyncContext
+        {
+            CustomerId = customerId,
+            BatchId = batchId,
+            SyncTimestamp = syncTimestamp,
+            LastModifiedCursor = syncTimestamp,
+            Changes = request.Changes ?? new Dictionary<string, List<System.Text.Json.JsonElement>>(StringComparer.OrdinalIgnoreCase)
+        };
+
+        context.Results.AddValidationWarnings(validationWarnings);
+
+        try
+        {
+            await _unitOfWork.ExecuteInTransactionAsync(
+                ct => _coreFirstSyncOrchestrator.HandleAsync(context, ct),
+                cancellationToken);
+
+            var response = new CoreFirstSyncResponsePayload
+            {
+                CustomerId = context.CustomerId,
+                BatchId = context.BatchId,
+                SyncTimestamp = context.SyncTimestamp,
+                CreatedCount = context.Results.CreatedCount,
+                UpdatedCount = context.Results.UpdatedCount,
+                Errors = context.Results.Errors,
+                Warnings = context.Results.Warnings
+            };
+
+            return ServiceResponse.Success(response, 200);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            return ServiceResponse.Fail<CoreFirstSyncResponsePayload>(
+                [new ResponseError { Code = "CORE_SYNC_FIRST_SYNC_FAILED", Message = exception.Message }],
                 500);
         }
     }
