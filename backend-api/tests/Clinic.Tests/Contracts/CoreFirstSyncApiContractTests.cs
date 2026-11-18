@@ -156,4 +156,54 @@ public sealed class CoreFirstSyncApiContractTests : IClassFixture<CorePushWebApp
         Assert.Equal(0, data.GetProperty("createdCount").GetInt32());
         Assert.Equal(1, data.GetProperty("updatedCount").GetInt32());
     }
+
+    [Fact]
+    public async Task FirstSync_PushStyleCreatedWrapper_IsRejected()
+    {
+        var json = CorePushHttp.FirstSyncRequest(Guid.NewGuid(), Guid.NewGuid(), """
+            {
+              "titles": {
+                "created": [
+                  { "core_id": "1", "created_at": "2026-01-01T00:00:00Z", "name_en": "Doctor" }
+                ]
+              }
+            }
+            """);
+
+        var (response, _) = await CorePushHttp.PostFirstSyncAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task FirstSync_MissingPersonFk_ReturnsSoftError()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        string providerCoreId = Guid.NewGuid().ToString("N")[..8];
+
+        var json = CorePushHttp.FirstSyncRequest(customerId, Guid.NewGuid(), $$"""
+            {
+              "providers": [
+                {
+                  "core_id": "{{providerCoreId}}",
+                  "created_at": "2026-01-01T00:00:00Z",
+                  "updated_at": "2026-01-01T01:00:00Z",
+                  "person_id": "{{personId}}",
+                  "username": "docone",
+                  "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+                  "role_id": "provider"
+                }
+              ]
+            }
+            """);
+
+        var (response, body) = await CorePushHttp.PostFirstSyncAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("CORE_PUSH_PROVIDER_PERSON_NOT_FOUND", CorePushHttp.ErrorCodes(body));
+        var data = CorePushHttp.Data(body);
+        Assert.Equal(0, data.GetProperty("createdCount").GetInt32());
+        Assert.Equal(0, data.GetProperty("updatedCount").GetInt32());
+    }
 }

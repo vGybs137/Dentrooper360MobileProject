@@ -288,6 +288,69 @@ public class ClinicPullSyncEngineTests
         Assert.Equal(0, api.PullCount);
     }
 
+    [Fact]
+    public async Task Pending_first_sync_runs_before_pull_and_push()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(Guid.Empty),
+        };
+        var sequence = new List<string>();
+        api.Sequence = sequence;
+        var firstSync = new RecordingFirstSyncOrchestrator(sequence, succeeded: true);
+        var push = new RecordingPushOrchestrator(sequence);
+        var engine = CreateEngine(
+            directory.Path,
+            api,
+            clinicConfigured: true,
+            pushOrchestrator: push,
+            firstSyncStateStore: new PendingFirstSyncStateStore(),
+            firstSyncOrchestrator: firstSync);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
+        Assert.Equal(["first-sync", "pull", "push"], sequence);
+        Assert.Equal(1, firstSync.HandleCount);
+        Assert.Equal(1, api.PullCount);
+        Assert.Equal(1, push.HandleCount);
+    }
+
+    [Fact]
+    public async Task Failed_first_sync_skips_pull_and_push()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(BatchId, created: [Patient("mobile-1")]),
+        };
+        var sequence = new List<string>();
+        api.Sequence = sequence;
+        var firstSync = new RecordingFirstSyncOrchestrator(sequence, succeeded: false, errorMessage: "first sync boom");
+        var push = new RecordingPushOrchestrator(sequence);
+        var engine = CreateEngine(
+            directory.Path,
+            api,
+            clinicConfigured: true,
+            pushOrchestrator: push,
+            firstSyncStateStore: new PendingFirstSyncStateStore(),
+            firstSyncOrchestrator: firstSync);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("first sync boom", result.ErrorMessage);
+        Assert.Equal(["first-sync"], sequence);
+        Assert.Equal(1, firstSync.HandleCount);
+        Assert.Equal(0, api.PullCount);
+        Assert.Equal(0, push.HandleCount);
+    }
+
     private static ClinicPullSyncEngine CreateEngine(
         string directory,
         IClinicApiClient api,
@@ -295,7 +358,9 @@ public class ClinicPullSyncEngineTests
         ICorePullPersonApplicator? persons = null,
         ICorePullAppointmentApplicator? appointments = null,
         bool clinicConfigured = true,
-        ICorePushSyncOrchestrator? pushOrchestrator = null)
+        ICorePushSyncOrchestrator? pushOrchestrator = null,
+        ICoreFirstSyncStateStore? firstSyncStateStore = null,
+        ICoreFirstSyncSyncOrchestrator? firstSyncOrchestrator = null)
     {
         ICorePullTableHandler[] handlers =
         [
@@ -337,8 +402,8 @@ public class ClinicPullSyncEngineTests
             new StubDatabaseFactory(),
             new StubAuthSessionProvider(),
             new TenantRuntimeAccessor(),
-            new CompletedFirstSyncStateStore(),
-            new NoOpFirstSyncOrchestrator(),
+            firstSyncStateStore ?? new CompletedFirstSyncStateStore(),
+            firstSyncOrchestrator ?? new NoOpFirstSyncOrchestrator(),
             new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
             pushOrchestrator ?? new FakePushOrchestrator(),
@@ -355,6 +420,16 @@ public class ClinicPullSyncEngineTests
         }
     }
 
+    private sealed class PendingFirstSyncStateStore : ICoreFirstSyncStateStore
+    {
+        public CoreFirstSyncState Read(TenantRegistration registration) =>
+            new() { Status = CoreFirstSyncStatus.Pending };
+
+        public void Write(TenantRegistration registration, CoreFirstSyncState state)
+        {
+        }
+    }
+
     private sealed class NoOpFirstSyncOrchestrator : ICoreFirstSyncSyncOrchestrator
     {
         public Task<CoreFirstSyncSyncResult> HandleAsync(
@@ -362,6 +437,40 @@ public class ClinicPullSyncEngineTests
             Guid customerId,
             CancellationToken cancellationToken) =>
             Task.FromResult(new CoreFirstSyncSyncResult(true, false, 0, null, null));
+    }
+
+    private sealed class RecordingFirstSyncOrchestrator(
+        List<string> sequence,
+        bool succeeded,
+        string? errorMessage = null) : ICoreFirstSyncSyncOrchestrator
+    {
+        public int HandleCount { get; private set; }
+
+        public Task<CoreFirstSyncSyncResult> HandleAsync(
+            TenantRegistration registration,
+            Guid customerId,
+            CancellationToken cancellationToken)
+        {
+            HandleCount++;
+            sequence.Add("first-sync");
+            return Task.FromResult(
+                new CoreFirstSyncSyncResult(succeeded, HasChanges: succeeded, PostedCount: succeeded ? 1 : 0, null, errorMessage));
+        }
+    }
+
+    private sealed class RecordingPushOrchestrator(List<string> sequence) : ICorePushSyncOrchestrator
+    {
+        public CorePushSyncResult Result { get; init; } =
+            new(true, false, null, 0, null, null);
+
+        public int HandleCount { get; private set; }
+
+        public Task<CorePushSyncResult> HandleAsync(Guid customerId, CancellationToken cancellationToken)
+        {
+            HandleCount++;
+            sequence.Add("push");
+            return Task.FromResult(Result);
+        }
     }
 
     private static ClinicHttpResult<CorePullResponse> Pull(Guid batchId, IReadOnlyList<JsonElement>? created = null) =>
@@ -477,6 +586,8 @@ public class ClinicPullSyncEngineTests
 
         public TaskCompletionSource PullStarted { get; } = new();
 
+        public List<string>? Sequence { get; set; }
+
         public CoreAckRequest? LastAck { get; private set; }
 
         public int PullCount { get; private set; }
@@ -486,6 +597,7 @@ public class ClinicPullSyncEngineTests
         public async Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken)
         {
             PullCount++;
+            Sequence?.Add("pull");
             PullStarted.TrySetResult();
             if (BlockPullUntilCancelled)
             {
