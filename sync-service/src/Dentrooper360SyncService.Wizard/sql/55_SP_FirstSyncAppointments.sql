@@ -2,6 +2,7 @@
     Dentrooper360 — page appointments from Core for initial tenant load.
     Allocates SourceID (mobile_id) when missing; same hydrate projection as
     SP_ClaimPushAppointments (non-delete rows), without outbox columns.
+    Limited to providers that are also operateurs, matching SP_FirstSyncProviders.
 */
 
 SET ANSI_NULLS ON;
@@ -33,6 +34,25 @@ BEGIN
     INSERT INTO @Page (AppointmentsID)
     SELECT a.AppointmentsID
     FROM dbo.TB_Appointments AS a
+    WHERE a.Provider_ID IS NOT NULL
+      AND EXISTS
+      (
+          SELECT 1
+          FROM dbo.TB_Provider AS provider
+          INNER JOIN dbo.TB_Person AS person
+              ON person.Person_ID = provider.Person_ID
+          WHERE provider.Provider_ID = a.Provider_ID
+            AND NULLIF(LTRIM(RTRIM(person.SourceID)), N'') IS NOT NULL
+            AND EXISTS
+            (
+                SELECT 1
+                FROM dbo.TB_Operateur AS operateur
+                WHERE operateur.IsProvider = provider.Provider_ID
+                  AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                  AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                  AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+            )
+      )
     ORDER BY CONVERT(NVARCHAR(150), a.AppointmentsID)
     OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
 
@@ -55,7 +75,7 @@ BEGIN
         NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') AS patient_id,
         CONVERT(NVARCHAR(64), a.Appointment_Type) AS type_id,
         NULLIF(LTRIM(RTRIM(a.OwnerKey)), N'') AS location_id,
-        a.Subject AS subject,
+        COALESCE(NULLIF(LTRIM(RTRIM(a.Subject)), N''), N'Appointment') AS subject,
         CONVERT(NVARCHAR(50), a.Status) AS status,
         a.Description AS description,
         TODATETIMEOFFSET(a.StartDateTime, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS start_time,

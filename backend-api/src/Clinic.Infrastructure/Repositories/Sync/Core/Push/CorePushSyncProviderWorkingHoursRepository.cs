@@ -9,6 +9,7 @@ using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Tables.ProviderWorkingHours;
+using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -42,6 +43,8 @@ public sealed class CorePushSyncProviderWorkingHoursRepository(ClinicDbContext d
             context.CustomerId,
             syncIds,
             cancellationToken);
+        Dictionary<string, ProviderWorkingHours> workingHoursByProviderDay =
+            await LoadByProviderDayAsync(context, providerIds, cancellationToken);
 
         HashSet<string> validProviderIds = await CorePushLookups.LoadValidStringIds(
             _db.Providers,
@@ -64,6 +67,12 @@ public sealed class CorePushSyncProviderWorkingHoursRepository(ClinicDbContext d
                     });
                     continue;
                 }
+
+                if (!workingHoursBySyncId.ContainsKey(entity.Id) &&
+                    workingHoursByProviderDay.TryGetValue(ProviderDayKey(entity.ProviderId, entity.DayOfWeek), out ProviderWorkingHours? sameDay))
+                {
+                    workingHoursBySyncId[entity.Id] = sameDay;
+                }
             }
 
             CorePushStringKeyUpsert.ApplyRequiringCoreId(
@@ -76,6 +85,12 @@ public sealed class CorePushSyncProviderWorkingHoursRepository(ClinicDbContext d
                 existing => CorePushAudit.StampDelete(existing, entity.DeletedAt, context),
                 workingHours => _db.Add(workingHours),
                 "Provider working hours");
+
+            if (entity.Operation != SyncEntityOperation.Deleted &&
+                workingHoursBySyncId.TryGetValue(entity.Id, out ProviderWorkingHours? stored))
+            {
+                workingHoursByProviderDay[ProviderDayKey(stored.ProviderId, stored.DayOfWeek)] = stored;
+            }
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -97,6 +112,8 @@ public sealed class CorePushSyncProviderWorkingHoursRepository(ClinicDbContext d
             context.CustomerId,
             syncIds,
             cancellationToken);
+        Dictionary<string, ProviderWorkingHours> workingHoursByProviderDay =
+            await LoadByProviderDayAsync(context, providerIds, cancellationToken);
 
         HashSet<string> validProviderIds = await CorePushLookups.LoadValidStringIds(
             _db.Providers,
@@ -106,6 +123,7 @@ public sealed class CorePushSyncProviderWorkingHoursRepository(ClinicDbContext d
 
         bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
         List<ProviderWorkingHours> rows = new(syncEntities.Count);
+        HashSet<ProviderWorkingHours> queued = new(ReferenceEqualityComparer.Instance);
 
         foreach (CorePushProviderWorkingHoursSyncEntity entity in syncEntities)
         {
@@ -127,10 +145,16 @@ public sealed class CorePushSyncProviderWorkingHoursRepository(ClinicDbContext d
             if (!CoreSyncIdHelper.TryGetCoreId(entity.Id, out string? coreId) || coreId is null)
                 continue;
 
-            if (workingHoursBySyncId.TryGetValue(entity.Id, out ProviderWorkingHours? existing))
+            if (!workingHoursBySyncId.TryGetValue(entity.Id, out ProviderWorkingHours? existing))
+                workingHoursByProviderDay.TryGetValue(ProviderDayKey(entity.ProviderId, entity.DayOfWeek), out existing);
+
+            if (existing is not null)
             {
                 ApplyValues(existing, entity, context, isUpdate: true);
-                rows.Add(existing);
+                workingHoursBySyncId[entity.Id] = existing;
+                workingHoursByProviderDay[ProviderDayKey(existing.ProviderId, existing.DayOfWeek)] = existing;
+                if (queued.Add(existing))
+                    rows.Add(existing);
                 context.Results.AddUpdated();
                 continue;
             }
@@ -139,7 +163,9 @@ public sealed class CorePushSyncProviderWorkingHoursRepository(ClinicDbContext d
             CorePushAudit.ClearSoftDelete(created);
             CorePushAudit.StampCreate(created, context);
             rows.Add(created);
+            queued.Add(created);
             workingHoursBySyncId[entity.Id] = created;
+            workingHoursByProviderDay[ProviderDayKey(created.ProviderId, created.DayOfWeek)] = created;
             context.Results.AddCreated();
 
             if (!useSqlBulk)
@@ -203,9 +229,40 @@ public sealed class CorePushSyncProviderWorkingHoursRepository(ClinicDbContext d
         workingHours.DayOfWeek = entity.DayOfWeek;
         workingHours.StartHour = entity.StartHour;
         workingHours.EndHour = entity.EndHour;
+        if (CoreSyncIdHelper.TryGetCoreId(entity.Id, out string? coreId) && coreId is not null)
+            workingHours.CoreId = coreId;
         if (isUpdate)
             CorePushAudit.RestoreAndStampUpdate(workingHours, entity.UpdatedAt, context);
         else
             CorePushAudit.ClearSoftDelete(workingHours);
     }
+
+    private async Task<Dictionary<string, ProviderWorkingHours>> LoadByProviderDayAsync(
+        CorePushSyncContext context,
+        string[] providerIds,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<string, ProviderWorkingHours> byProviderDay = new(StringComparer.OrdinalIgnoreCase);
+        if (providerIds.Length == 0)
+            return byProviderDay;
+
+        List<ProviderWorkingHours> existing = await _db.ProviderWorkingHours
+            .Where(row => row.CustomerId == context.CustomerId && providerIds.Contains(row.ProviderId))
+            .ToListAsync(cancellationToken);
+
+        foreach (ProviderWorkingHours row in existing)
+        {
+            string key = ProviderDayKey(row.ProviderId, row.DayOfWeek);
+            if (!byProviderDay.TryGetValue(key, out ProviderWorkingHours? current) ||
+                (current.DeletedAt is not null && row.DeletedAt is null))
+            {
+                byProviderDay[key] = row;
+            }
+        }
+
+        return byProviderDay;
+    }
+
+    private static string ProviderDayKey(string providerId, byte dayOfWeek) =>
+        providerId + "\n" + dayOfWeek.ToString();
 }

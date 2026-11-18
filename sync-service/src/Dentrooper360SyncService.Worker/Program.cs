@@ -16,7 +16,6 @@ using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
-using Dentrooper360SyncService.Sync.Common.Tables;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Sql;
@@ -97,16 +96,16 @@ builder.Services.AddSingleton<ICorePullTableHandler, CorePullAppointmentTableHan
 builder.Services.AddSingleton<ICorePullSyncOrchestrator, CorePullSyncOrchestrator>();
 builder.Services.AddSingleton<ICoreAckSyncOrchestrator, CoreAckSyncOrchestrator>();
 builder.Services.AddSingleton<ICorePushOutboxAcknowledger, SqlCorePushOutboxAcknowledger>();
-builder.Services.AddSingleton<ICorePushTableHandler>(services =>
-    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Locations, "SP_ClaimPushLocations"));
-builder.Services.AddSingleton<ICorePushTableHandler>(services =>
-    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Persons, "SP_ClaimPushPersons"));
-builder.Services.AddSingleton<ICorePushTableHandler>(services =>
-    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Providers, "SP_ClaimPushProviders"));
-builder.Services.AddSingleton<ICorePushTableHandler>(services =>
-    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Patients, "SP_ClaimPushPatients"));
-builder.Services.AddSingleton<ICorePushTableHandler>(services =>
-    new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Appointments, "SP_ClaimPushAppointments"));
+foreach (var (tableName, procedureName) in CorePushTableHandlers.Registrations)
+{
+    var registeredTable = tableName;
+    var registeredProcedure = procedureName;
+    builder.Services.AddSingleton<ICorePushTableHandler>(services =>
+        new SqlCorePushTableHandler(
+            services.GetRequiredService<ICoreDatabase>(),
+            registeredTable,
+            registeredProcedure));
+}
 builder.Services.AddSingleton<ICorePushSyncOrchestrator, CorePushSyncOrchestrator>();
 builder.Services.AddSingleton<ICoreFirstSyncStateStore, FileCoreFirstSyncStateStore>();
 foreach (var (tableName, procedureName) in CoreFirstSyncTableHandlers.Registrations)

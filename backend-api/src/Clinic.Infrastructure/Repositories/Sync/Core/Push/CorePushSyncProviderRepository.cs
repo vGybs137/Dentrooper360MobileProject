@@ -81,14 +81,14 @@ public sealed class CorePushSyncProviderRepository(
 
                 try
                 {
-                    entity.Password = _passwordProtector.NormalizeCoreSha256Hex(entity.Password!);
+                    entity.Password = _passwordProtector.NormalizeCorePassword(entity.Password!);
                 }
                 catch (ArgumentException)
                 {
                     context.Results.AddError(new ResponseError
                     {
                         Code = "CORE_PUSH_PROVIDER_PASSWORD_INVALID",
-                        Message = $"Provider with core_id '{entity.CoreId}' has a password that is not a valid SHA-256 hex digest."
+                        Message = $"Provider with core_id '{entity.CoreId}' has a password that is not a SHA-256 hex digest or a desktop password hash."
                     });
                     continue;
                 }
@@ -166,14 +166,14 @@ public sealed class CorePushSyncProviderRepository(
 
             try
             {
-                entity.Password = _passwordProtector.NormalizeCoreSha256Hex(entity.Password!);
+                entity.Password = _passwordProtector.NormalizeCorePassword(entity.Password!);
             }
             catch (ArgumentException)
             {
                 context.Results.AddError(new ResponseError
                 {
                     Code = "CORE_PUSH_PROVIDER_PASSWORD_INVALID",
-                    Message = $"Provider with core_id '{entity.CoreId}' has a password that is not a valid SHA-256 hex digest."
+                    Message = $"Provider with core_id '{entity.CoreId}' has a password that is not a SHA-256 hex digest or a desktop password hash."
                 });
                 continue;
             }

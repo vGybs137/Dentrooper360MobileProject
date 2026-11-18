@@ -15,12 +15,52 @@ public sealed class CorePushSyncOrchestrator(
     private readonly Dictionary<string, ICorePushTableHandler> handlersByTable =
         handlers.ToDictionary(handler => handler.TableName, StringComparer.OrdinalIgnoreCase);
 
+    private const int MaxBatchesPerRun = 40;
+
     public async Task<CorePushSyncResult> HandleAsync(Guid customerId, CancellationToken cancellationToken)
+    {
+        CorePushSyncResult? last = null;
+        var totalClaimed = 0;
+
+        for (var batchNumber = 1; batchNumber <= MaxBatchesPerRun; batchNumber++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var batch = await PushOneBatchAsync(customerId, cancellationToken);
+            if (batch.ClaimedCount == 0)
+            {
+                return last ?? batch;
+            }
+
+            totalClaimed += batch.ClaimedCount;
+            last = batch with
+            {
+                ClaimedCount = totalClaimed,
+                HasChanges = true,
+            };
+
+            if (!batch.Succeeded)
+            {
+                return last;
+            }
+        }
+
+        logger.LogInformation(
+            "Core push reached the {MaxBatches} batch limit with {ClaimedCount} claimed change(s). Remaining rows wait for the next run.",
+            MaxBatchesPerRun,
+            totalClaimed);
+
+        return last ?? new CorePushSyncResult(true, false, null, 0, null, null);
+    }
+
+    private async Task<CorePushSyncResult> PushOneBatchAsync(Guid customerId, CancellationToken cancellationToken)
     {
         var batchId = Guid.NewGuid();
         var remaining = SyncTableNames.CorePushLimit;
         var changes = new Dictionary<string, SyncTableChanges>(StringComparer.OrdinalIgnoreCase);
         var claimedCount = 0;
+        var reservePayments = handlersByTable.ContainsKey(SyncTableNames.Payments);
+        var paymentIndex = Array.IndexOf(SyncTableNames.CorePush, SyncTableNames.Payments);
 
         foreach (var tableName in SyncTableNames.CorePush)
         {
@@ -36,10 +76,22 @@ public sealed class CorePushSyncOrchestrator(
                 continue;
             }
 
+            var tableIndex = Array.IndexOf(SyncTableNames.CorePush, tableName);
+            var reserve = reservePayments && tableIndex < paymentIndex
+                ? SyncTableNames.CorePushPaymentReserve
+                : 0;
+            var tableLimit = tableName == SyncTableNames.Payments
+                ? remaining
+                : Math.Min(remaining - reserve, SyncTableNames.CorePushPerTableLimit);
+            if (tableLimit <= 0)
+            {
+                continue;
+            }
+
             IReadOnlyList<CorePushClaimedChange> claimed;
             try
             {
-                claimed = await handler.ClaimAsync(batchId, remaining, cancellationToken);
+                claimed = await handler.ClaimAsync(batchId, tableLimit, cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

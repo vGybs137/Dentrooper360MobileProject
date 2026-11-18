@@ -1,7 +1,9 @@
 /*
     Dentrooper360 — page provider working hours from Core for initial tenant load.
-    Same readiness and hydrate projection as SP_ClaimPushProviderWorkingHours
-    (non-delete rows).
+    One active work day per provider and weekday: Activated = 1, IsWorkDay = 1,
+    highest TB_Appointments_Setup.ID. core_id is provider plus day (1-Sun) so
+    every Core row for that day updates the same mobile row.
+    Limited to providers that are also operateurs, matching SP_FirstSyncProviders.
 */
 
 SET ANSI_NULLS ON;
@@ -26,10 +28,74 @@ BEGIN
     IF @Offset IS NULL OR @Offset < 0 OR @Limit IS NULL OR @Limit <= 0
         THROW 55221, 'Offset (>= 0) and a positive Limit are required.', 1;
 
+    ;WITH eligible AS
+    (
+        SELECT
+            src.ID,
+            src.Provider_ID,
+            src.DayName,
+            src.WorkDayStartTime,
+            src.WorkDayEndTime,
+            src.Date_Created,
+            src.Date_Modified
+        FROM dbo.TB_Appointments_Setup AS src
+        WHERE src.Provider_ID IS NOT NULL
+          AND ISNULL(src.Activated, 0) = 1
+          AND ISNULL(src.IsWorkDay, 0) = 1
+          AND src.WorkDayStartTime IS NOT NULL
+          AND src.WorkDayEndTime IS NOT NULL
+          AND src.DayName IN (N'Sun', N'Mon', N'Tue', N'Wed', N'Thu', N'Fri', N'Sat')
+          AND EXISTS
+          (
+              SELECT 1
+              FROM dbo.TB_Provider AS provider
+              INNER JOIN dbo.TB_Person AS person
+                  ON person.Person_ID = provider.Person_ID
+              WHERE provider.Provider_ID = src.Provider_ID
+                AND NULLIF(LTRIM(RTRIM(person.SourceID)), N'') IS NOT NULL
+                AND EXISTS
+                (
+                    SELECT 1
+                    FROM dbo.TB_Operateur AS operateur
+                    WHERE operateur.IsProvider = provider.Provider_ID
+                      AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                      AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+                )
+          )
+    ),
+    winners AS
+    (
+        SELECT
+            ranked.ID,
+            ranked.Provider_ID,
+            ranked.DayName,
+            ranked.WorkDayStartTime,
+            ranked.WorkDayEndTime,
+            ranked.Date_Created,
+            ranked.Date_Modified
+        FROM
+        (
+            SELECT
+                eligible.ID,
+                eligible.Provider_ID,
+                eligible.DayName,
+                eligible.WorkDayStartTime,
+                eligible.WorkDayEndTime,
+                eligible.Date_Created,
+                eligible.Date_Modified,
+                ROW_NUMBER() OVER (
+                    PARTITION BY eligible.Provider_ID, eligible.DayName
+                    ORDER BY eligible.ID DESC
+                ) AS rn
+            FROM eligible
+        ) AS ranked
+        WHERE ranked.rn = 1
+    )
     SELECT
-        CONVERT(NVARCHAR(150), src.ID) AS core_id,
-        CONVERT(NVARCHAR(64), src.Provider_ID) AS provider_id,
-        CASE src.DayName
+        CONVERT(NVARCHAR(20), winners.Provider_ID) + N'-' + winners.DayName AS core_id,
+        CONVERT(NVARCHAR(64), winners.Provider_ID) AS provider_id,
+        CASE winners.DayName
             WHEN N'Sun' THEN CAST(0 AS TINYINT)
             WHEN N'Mon' THEN CAST(1 AS TINYINT)
             WHEN N'Tue' THEN CAST(2 AS TINYINT)
@@ -39,16 +105,12 @@ BEGIN
             WHEN N'Sat' THEN CAST(6 AS TINYINT)
             ELSE NULL
         END AS day_of_week,
-        CAST(src.WorkDayStartTime AS TIME(0)) AS start_hour,
-        CAST(src.WorkDayEndTime AS TIME(0)) AS end_hour,
-        COALESCE(TODATETIMEOFFSET(src.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())), SYSUTCDATETIME()) AS created_at,
-        TODATETIMEOFFSET(src.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at
-    FROM dbo.TB_Appointments_Setup AS src
-    WHERE src.Provider_ID IS NOT NULL
-      AND src.WorkDayStartTime IS NOT NULL
-      AND src.WorkDayEndTime IS NOT NULL
-      AND src.DayName IN (N'Sun', N'Mon', N'Tue', N'Wed', N'Thu', N'Fri', N'Sat')
-    ORDER BY CONVERT(NVARCHAR(150), src.ID)
+        CAST(winners.WorkDayStartTime AS TIME(0)) AS start_hour,
+        CAST(winners.WorkDayEndTime AS TIME(0)) AS end_hour,
+        COALESCE(TODATETIMEOFFSET(winners.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())), SYSUTCDATETIME()) AS created_at,
+        TODATETIMEOFFSET(winners.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at
+    FROM winners
+    ORDER BY winners.Provider_ID, winners.DayName
     OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
 END;
 GO

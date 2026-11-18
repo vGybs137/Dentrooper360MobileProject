@@ -1,6 +1,7 @@
 /*
     Dentrooper360 — page payments from Core for initial tenant load.
     Same readiness and hydrate projection as SP_ClaimPushPayments (non-delete rows).
+    Limited to providers that are also operateurs, matching SP_FirstSyncProviders.
 */
 
 SET ANSI_NULLS ON;
@@ -31,7 +32,7 @@ BEGIN
         NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') AS patient_id,
         CONVERT(NVARCHAR(64), src.PAY_TYPE) AS type_id,
         CONVERT(NVARCHAR(64), src.PAY_METHOD) AS method_id,
-        CONVERT(NVARCHAR(64), COALESCE(src.PAY_CURRENCY_PAYMENT, src.PAY_CURRENCY_DEFAULT)) AS currency_id,
+        CONVERT(NVARCHAR(64), currency.CUR_ID) AS currency_id,
         src.PAY_AMOUNT AS amount,
         TODATETIMEOFFSET(src.PAY_DATE, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS [date],
         LEFT(NULLIF(LTRIM(RTRIM(src.PAY_NOTE)), N''), 4000) AS description,
@@ -40,13 +41,60 @@ BEGIN
         TODATETIMEOFFSET(src.PAY_UPDATED_DATE, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at
     FROM dbo.AC_TB_PAYMENTS AS src
     INNER JOIN dbo.TB_Patient AS patient ON patient.Patient_ID = src.PAY_FROM
+    OUTER APPLY
+    (
+        SELECT TOP (1) cur.CUR_ID
+        FROM (VALUES
+            (NULLIF(src.PAY_CURRENCY_PAYMENT, 0), 1),
+            (NULLIF(src.PAY_CURRENCY_DEFAULT, 0), 2)
+        ) AS choice (CUR_ID, priority)
+        INNER JOIN dbo.AC_RT_CURRENCIES AS cur ON cur.CUR_ID = choice.CUR_ID
+        WHERE COALESCE(
+                NULLIF(LTRIM(RTRIM(cur.SYMBOL)), N''),
+                NULLIF(LTRIM(RTRIM(cur.CUR_SHT_DESC)), N''),
+                NULLIF(LTRIM(RTRIM(cur.DESCRIPTION)), N'')
+              ) IS NOT NULL
+        ORDER BY choice.priority
+    ) AS currency
     WHERE src.PAY_TO IS NOT NULL
       AND src.PAY_TYPE IS NOT NULL
       AND src.PAY_METHOD IS NOT NULL
-      AND COALESCE(src.PAY_CURRENCY_PAYMENT, src.PAY_CURRENCY_DEFAULT) IS NOT NULL
-      AND src.PAY_AMOUNT IS NOT NULL
+      AND currency.CUR_ID IS NOT NULL
+      AND src.PAY_AMOUNT >= 0
       AND src.PAY_DATE IS NOT NULL
       AND NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') IS NOT NULL
+      AND EXISTS
+      (
+          SELECT 1
+          FROM dbo.TB_Provider AS provider
+          INNER JOIN dbo.TB_Person AS person
+              ON person.Person_ID = provider.Person_ID
+          WHERE provider.Provider_ID = src.PAY_TO
+            AND NULLIF(LTRIM(RTRIM(person.SourceID)), N'') IS NOT NULL
+            AND EXISTS
+            (
+                SELECT 1
+                FROM dbo.TB_Operateur AS operateur
+                WHERE operateur.IsProvider = provider.Provider_ID
+                  AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                  AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                  AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+            )
+      )
+      AND EXISTS
+      (
+          SELECT 1
+          FROM dbo.AC_TB_PAYMENT_TYPE AS payment_type
+          WHERE payment_type.ID = src.PAY_TYPE
+            AND NULLIF(LTRIM(RTRIM(payment_type.PAY_TYPE_DESC_En)), N'') IS NOT NULL
+      )
+      AND EXISTS
+      (
+          SELECT 1
+          FROM dbo.AC_RT_PAY_METHOD AS payment_method
+          WHERE payment_method.ID = src.PAY_METHOD
+            AND NULLIF(LTRIM(RTRIM(payment_method.PAY_METHOD_En)), N'') IS NOT NULL
+      )
     ORDER BY CONVERT(NVARCHAR(150), src.PAY_ID)
     OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
 END;

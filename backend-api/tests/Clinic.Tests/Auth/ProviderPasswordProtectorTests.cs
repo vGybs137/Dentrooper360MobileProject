@@ -30,6 +30,25 @@ public sealed class ProviderPasswordProtectorTests
     }
 
     [Fact]
+    public void DesktopPassword_IsStoredAndVerifiesWithTheSamePlaintext()
+    {
+        byte[] salt = [9, 8, 7, 6, 5];
+        string desktopHash = DesktopOperateurPassword.Hash("secret", salt);
+
+        string stored = _protector.NormalizeCorePassword(desktopHash);
+
+        Assert.Equal(desktopHash, stored);
+        Assert.True(_protector.VerifyPlaintext("secret", stored));
+        Assert.False(_protector.VerifyPlaintext("wrong", stored));
+    }
+
+    [Fact]
+    public void NormalizeCorePassword_RejectsPlaintext()
+    {
+        Assert.Throws<ArgumentException>(() => _protector.NormalizeCorePassword("plaintext-not-allowed"));
+    }
+
+    [Fact]
     public void VerifyPlaintext_DoesNotTreatPlaintextAsDirectArgon2Input()
     {
         // Accidental Argon2(plaintext) must not verify under the core pipeline.

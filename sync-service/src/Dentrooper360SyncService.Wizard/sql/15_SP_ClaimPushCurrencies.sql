@@ -42,7 +42,11 @@ BEGIN
                 (
                     SELECT 1 FROM dbo.AC_RT_CURRENCIES AS src
                     WHERE CONVERT(NVARCHAR(150), src.CUR_ID) = o.CoreId
-                      AND NULLIF(LTRIM(RTRIM(src.SYMBOL)), N'') IS NOT NULL
+                      AND COALESCE(
+                            NULLIF(LTRIM(RTRIM(src.SYMBOL)), N''),
+                            NULLIF(LTRIM(RTRIM(src.CUR_SHT_DESC)), N''),
+                            NULLIF(LTRIM(RTRIM(src.DESCRIPTION)), N'')
+                          ) IS NOT NULL
                 )
           )
         ORDER BY o.OutboxId
@@ -58,7 +62,11 @@ BEGIN
 
     SELECT
         c.OutboxId, c.Operation, c.CoreId AS core_id,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(src.SYMBOL)), N''), 50) END AS symbol,
+        CASE WHEN c.Operation = 2 THEN NULL ELSE LEFT(COALESCE(
+            NULLIF(LTRIM(RTRIM(src.SYMBOL)), N''),
+            NULLIF(LTRIM(RTRIM(src.CUR_SHT_DESC)), N''),
+            NULLIF(LTRIM(RTRIM(src.DESCRIPTION)), N'')
+        ), 50) END AS symbol,
         CASE WHEN c.Operation = 2 THEN NULL ELSE src.DECIMALS END AS decimals,
         COALESCE(TODATETIMEOFFSET(src.CREATION_DATE, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())), SYSUTCDATETIME()) AS created_at,
         TODATETIMEOFFSET(src.UPDATED_DATE, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at,

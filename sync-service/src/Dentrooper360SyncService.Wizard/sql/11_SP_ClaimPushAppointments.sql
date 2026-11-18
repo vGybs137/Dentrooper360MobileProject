@@ -48,6 +48,30 @@ BEGIN
         FROM dbo.TB_SyncPushOutbox AS o WITH (UPDLOCK, READPAST, ROWLOCK)
         WHERE o.TableName = N'appointments'
           AND o.Status IN (0, 1)
+          AND
+          (
+                o.Operation = 2
+                OR EXISTS
+                (
+                    SELECT 1
+                    FROM dbo.TB_Appointments AS appointment
+                    INNER JOIN dbo.TB_Provider AS provider
+                        ON provider.Provider_ID = appointment.Provider_ID
+                    INNER JOIN dbo.TB_Person AS person
+                        ON person.Person_ID = provider.Person_ID
+                    WHERE appointment.AppointmentsID = TRY_CONVERT(INT, o.CoreId)
+                      AND NULLIF(LTRIM(RTRIM(person.SourceID)), N'') IS NOT NULL
+                      AND EXISTS
+                      (
+                          SELECT 1
+                          FROM dbo.TB_Operateur AS operateur
+                          WHERE operateur.IsProvider = provider.Provider_ID
+                            AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                            AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                            AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+                      )
+                )
+          )
         ORDER BY o.OutboxId
     )
     UPDATE o
@@ -72,7 +96,7 @@ BEGIN
     SET SourceID = CONVERT(NVARCHAR(36), NEWID())
     FROM dbo.TB_Appointments AS a
     INNER JOIN @Claimed AS c
-        ON c.CoreId = CONVERT(NVARCHAR(150), a.AppointmentsID)
+        ON a.AppointmentsID = TRY_CONVERT(INT, c.CoreId)
     WHERE c.Operation IN (0, 1)
       AND NULLIF(LTRIM(RTRIM(a.SourceID)), N'') IS NULL;
 
@@ -80,7 +104,7 @@ BEGIN
     SET MobileId = NULLIF(LTRIM(RTRIM(a.SourceID)), N'')
     FROM @Claimed AS c
     INNER JOIN dbo.TB_Appointments AS a
-        ON c.CoreId = CONVERT(NVARCHAR(150), a.AppointmentsID);
+        ON a.AppointmentsID = TRY_CONVERT(INT, c.CoreId);
 
     UPDATE o
     SET MobileId = c.MobileId
@@ -101,7 +125,10 @@ BEGIN
         NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') AS patient_id,
         CONVERT(NVARCHAR(64), a.Appointment_Type) AS type_id,
         NULLIF(LTRIM(RTRIM(a.OwnerKey)), N'') AS location_id,
-        a.Subject AS subject,
+        CASE
+            WHEN c.Operation = 2 THEN NULL
+            ELSE COALESCE(NULLIF(LTRIM(RTRIM(a.Subject)), N''), N'Appointment')
+        END AS subject,
         CONVERT(NVARCHAR(50), a.Status) AS status,
         a.Description AS description,
         TODATETIMEOFFSET(a.StartDateTime, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS start_time,
@@ -114,7 +141,7 @@ BEGIN
         END AS deleted_at
     FROM @Claimed AS c
     LEFT JOIN dbo.TB_Appointments AS a
-        ON c.CoreId = CONVERT(NVARCHAR(150), a.AppointmentsID)
+        ON a.AppointmentsID = TRY_CONVERT(INT, c.CoreId)
     LEFT JOIN dbo.TB_Patient AS patient
         ON patient.Patient_ID = a.Patient_ID
     ORDER BY c.OutboxId;

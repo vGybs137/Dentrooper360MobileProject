@@ -5,6 +5,7 @@ using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Tables.Payments;
@@ -70,8 +71,13 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
             currencyIds,
             cancellationToken);
 
+        await EnsureMissingCurrenciesAsync(context, liveEntities, validCurrencyIds, cancellationToken);
+
         foreach (CorePushPaymentSyncEntity entity in syncEntities)
         {
+            if (TryOmitNegativeAmount(context, entity, paymentsById))
+                continue;
+
             if (entity.Operation != SyncEntityOperation.Deleted &&
                 !TryValidateRequiredForeignKeys(
                     context,
@@ -149,12 +155,17 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
             currencyIds,
             cancellationToken);
 
+        await EnsureMissingCurrenciesAsync(context, liveEntities, validCurrencyIds, cancellationToken);
+
         bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
         List<Payment> rows = new(syncEntities.Count);
 
         foreach (CorePushPaymentSyncEntity entity in syncEntities)
         {
             if (entity.Operation == SyncEntityOperation.Deleted)
+                continue;
+
+            if (TryOmitNegativeAmount(context, entity, paymentsById))
                 continue;
 
             if (!TryValidateRequiredForeignKeys(
@@ -253,6 +264,66 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
             CorePushAudit.ClearSoftDelete(payment);
     }
 
+    private async Task EnsureMissingCurrenciesAsync(
+        CorePushSyncContext context,
+        IEnumerable<CorePushPaymentSyncEntity> entities,
+        HashSet<string> validCurrencyIds,
+        CancellationToken cancellationToken)
+    {
+        List<string> missingCurrencyIds = entities
+            .Select(entity => entity.CurrencyId)
+            .Where(currencyId => !string.IsNullOrWhiteSpace(currencyId) && !validCurrencyIds.Contains(currencyId))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (missingCurrencyIds.Count == 0)
+            return;
+
+        foreach (string currencyId in missingCurrencyIds)
+        {
+            if (!CoreSyncIdHelper.TryGetCoreId(currencyId, out string coreId))
+                continue;
+
+            _db.Currencies.Add(new Currency
+            {
+                Id = currencyId,
+                CustomerId = context.CustomerId,
+                CoreId = coreId,
+                Symbol = coreId.Length <= 50 ? coreId : coreId[..50],
+                CreatedAt = context.SyncTimestamp,
+                LastSyncedAt = context.SyncTimestamp,
+                LastModifiedAt = context.SyncTimestamp,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            validCurrencyIds.Add(currencyId);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static bool TryOmitNegativeAmount(
+        CorePushSyncContext context,
+        CorePushPaymentSyncEntity entity,
+        Dictionary<string, Payment> paymentsById)
+    {
+        if (entity.Operation == SyncEntityOperation.Deleted || entity.Amount >= 0)
+            return false;
+
+        if (paymentsById.TryGetValue(entity.Id, out Payment? existing))
+        {
+            CorePushAudit.StampDelete(existing, entity.DeletedAt, context);
+            context.Results.AddDeleted();
+            return true;
+        }
+
+        context.Results.AddWarning(new ResponseError
+        {
+            Code = "CORE_PUSH_PAYMENT_NEGATIVE_AMOUNT_SKIPPED",
+            Message = $"Payment with core_id '{entity.CoreId}' has amount {entity.Amount}, which is below 0, so it was skipped."
+        });
+        return true;
+    }
+
     private static bool TryValidateRequiredForeignKeys(
         CorePushSyncContext context,
         CorePushPaymentSyncEntity entity,
@@ -297,10 +368,10 @@ public sealed class CorePushSyncPaymentRepository(ClinicDbContext db) : ICorePus
 
     private static void AddNotFound(CorePushSyncContext context, CorePushPaymentSyncEntity entity, string code, string fieldName, string value)
     {
-        context.Results.AddError(new ResponseError
+        context.Results.AddWarning(new ResponseError
         {
             Code = code,
-            Message = $"Payment with core_id '{entity.CoreId}' references {fieldName} '{value}' that does not exist."
+            Message = $"Payment with core_id '{entity.CoreId}' references {fieldName} '{value}' that does not exist, so it was skipped."
         });
     }
 }

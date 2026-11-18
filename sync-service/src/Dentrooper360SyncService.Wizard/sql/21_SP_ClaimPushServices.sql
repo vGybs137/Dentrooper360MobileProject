@@ -43,13 +43,31 @@ BEGIN
                     SELECT 1
                     FROM dbo.TB_Treatment_Detail AS src
                     INNER JOIN dbo.TB_Patient AS patient ON patient.Patient_ID = src.Patient_ID
-                    WHERE CONVERT(NVARCHAR(150), src.Detai_ID) = o.CoreId
+                    WHERE src.Detai_ID = TRY_CONVERT(INT, o.CoreId)
                       AND src.Provider_ID IS NOT NULL
                       AND src.Status IS NOT NULL
                       AND src.Fee IS NOT NULL
                       AND src.Datetreatment IS NOT NULL
                       AND NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') IS NOT NULL
                       AND COALESCE(NULLIF(LTRIM(RTRIM(src.Description)), N''), NULLIF(LTRIM(RTRIM(src.Procedure_Code)), N'')) IS NOT NULL
+                      AND EXISTS
+                      (
+                          SELECT 1
+                          FROM dbo.TB_Provider AS provider
+                          INNER JOIN dbo.TB_Person AS person
+                              ON person.Person_ID = provider.Person_ID
+                          WHERE provider.Provider_ID = src.Provider_ID
+                            AND NULLIF(LTRIM(RTRIM(person.SourceID)), N'') IS NOT NULL
+                            AND EXISTS
+                            (
+                                SELECT 1
+                                FROM dbo.TB_Operateur AS operateur
+                                WHERE operateur.IsProvider = provider.Provider_ID
+                                  AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+                            )
+                      )
                 )
           )
         ORDER BY o.OutboxId
@@ -63,30 +81,64 @@ BEGIN
 
     COMMIT TRANSACTION;
 
+    ;WITH claimed_services AS
+    (
+        SELECT
+            c.OutboxId,
+            c.CoreId,
+            CASE
+                WHEN c.Operation = 2
+                  OR src.Detai_ID IS NULL
+                  OR serviceStatus.Code IS NULL
+                    THEN CAST(2 AS TINYINT)
+                ELSE c.Operation
+            END AS Operation,
+            src.Provider_ID,
+            patient.SourceID AS PatientSourceID,
+            src.Status,
+            src.Procedure_Code,
+            src.Description,
+            src.Description_Ar,
+            src.Description_Fr,
+            src.Datetreatment,
+            src.Note,
+            src.Fee,
+            src.ColorTreatment,
+            src.PostToAccDate,
+            src.PostToAcc,
+            src.Date_Created,
+            src.Date_Modified
+        FROM @Claimed AS c
+        LEFT JOIN dbo.TB_Treatment_Detail AS src ON src.Detai_ID = TRY_CONVERT(INT, c.CoreId)
+        LEFT JOIN dbo.TB_Patient AS patient ON patient.Patient_ID = src.Patient_ID
+        LEFT JOIN dbo.RT_Status AS serviceStatus
+            ON serviceStatus.Code = src.Status
+           AND NULLIF(LTRIM(RTRIM(serviceStatus.Name_En)), N'') IS NOT NULL
+    )
     SELECT
-        c.OutboxId, c.Operation, c.CoreId AS core_id,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE CONVERT(NVARCHAR(64), src.Provider_ID) END AS provider_id,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') END AS patient_id,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE CONVERT(NVARCHAR(64), src.Status) END AS status_id,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(src.Procedure_Code)), N''), 50) END AS code,
+        claimed_services.OutboxId,
+        claimed_services.Operation,
+        claimed_services.CoreId AS core_id,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE CONVERT(NVARCHAR(64), claimed_services.Provider_ID) END AS provider_id,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE NULLIF(LTRIM(RTRIM(claimed_services.PatientSourceID)), N'') END AS patient_id,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE CONVERT(NVARCHAR(64), claimed_services.Status) END AS status_id,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(claimed_services.Procedure_Code)), N''), 50) END AS code,
         CASE
-            WHEN c.Operation = 2 THEN NULL
-            ELSE LEFT(COALESCE(NULLIF(LTRIM(RTRIM(src.Description)), N''), NULLIF(LTRIM(RTRIM(src.Procedure_Code)), N'')), 255)
+            WHEN claimed_services.Operation = 2 THEN NULL
+            ELSE LEFT(COALESCE(NULLIF(LTRIM(RTRIM(claimed_services.Description)), N''), NULLIF(LTRIM(RTRIM(claimed_services.Procedure_Code)), N'')), 255)
         END AS name_en,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(src.Description_Ar)), N''), 255) END AS name_ar,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(src.Description_Fr)), N''), 255) END AS name_fr,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE TODATETIMEOFFSET(src.Datetreatment, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) END AS [date],
-        CASE WHEN c.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(src.Note)), N''), 4000) END AS note,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE CAST(src.Fee AS DECIMAL(18, 2)) END AS fee,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE src.ColorTreatment END AS color,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE TODATETIMEOFFSET(src.PostToAccDate, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) END AS posted_date,
-        CASE WHEN c.Operation = 2 THEN NULL ELSE CONVERT(BIT, ISNULL(src.PostToAcc, 0)) END AS is_posted,
-        COALESCE(TODATETIMEOFFSET(src.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())), SYSUTCDATETIME()) AS created_at,
-        TODATETIMEOFFSET(src.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at,
-        CASE WHEN c.Operation = 2 THEN SYSUTCDATETIME() ELSE NULL END AS deleted_at
-    FROM @Claimed AS c
-    LEFT JOIN dbo.TB_Treatment_Detail AS src ON CONVERT(NVARCHAR(150), src.Detai_ID) = c.CoreId
-    LEFT JOIN dbo.TB_Patient AS patient ON patient.Patient_ID = src.Patient_ID
-    ORDER BY c.OutboxId;
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(claimed_services.Description_Ar)), N''), 255) END AS name_ar,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(claimed_services.Description_Fr)), N''), 255) END AS name_fr,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE TODATETIMEOFFSET(claimed_services.Datetreatment, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) END AS [date],
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE LEFT(NULLIF(LTRIM(RTRIM(claimed_services.Note)), N''), 4000) END AS note,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE CAST(claimed_services.Fee AS DECIMAL(18, 2)) END AS fee,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE claimed_services.ColorTreatment END AS color,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE TODATETIMEOFFSET(claimed_services.PostToAccDate, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) END AS posted_date,
+        CASE WHEN claimed_services.Operation = 2 THEN NULL ELSE CONVERT(BIT, ISNULL(claimed_services.PostToAcc, 0)) END AS is_posted,
+        COALESCE(TODATETIMEOFFSET(claimed_services.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())), SYSUTCDATETIME()) AS created_at,
+        TODATETIMEOFFSET(claimed_services.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at,
+        CASE WHEN claimed_services.Operation = 2 THEN SYSUTCDATETIME() ELSE NULL END AS deleted_at
+    FROM claimed_services
+    ORDER BY claimed_services.OutboxId;
 END;
 GO

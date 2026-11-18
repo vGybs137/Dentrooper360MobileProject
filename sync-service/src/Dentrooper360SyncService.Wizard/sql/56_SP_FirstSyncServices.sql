@@ -1,6 +1,7 @@
 /*
     Dentrooper360 — page services from Core for initial tenant load.
     Same readiness and hydrate projection as SP_ClaimPushServices (non-delete rows).
+    Limited to providers that are also operateurs, matching SP_FirstSyncProviders.
 */
 
 SET ANSI_NULLS ON;
@@ -46,10 +47,35 @@ BEGIN
     INNER JOIN dbo.TB_Patient AS patient ON patient.Patient_ID = src.Patient_ID
     WHERE src.Provider_ID IS NOT NULL
       AND src.Status IS NOT NULL
+      AND EXISTS
+      (
+          SELECT 1
+          FROM dbo.RT_Status AS serviceStatus
+          WHERE serviceStatus.Code = src.Status
+            AND NULLIF(LTRIM(RTRIM(serviceStatus.Name_En)), N'') IS NOT NULL
+      )
       AND src.Fee IS NOT NULL
       AND src.Datetreatment IS NOT NULL
       AND NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') IS NOT NULL
       AND COALESCE(NULLIF(LTRIM(RTRIM(src.Description)), N''), NULLIF(LTRIM(RTRIM(src.Procedure_Code)), N'')) IS NOT NULL
+      AND EXISTS
+      (
+          SELECT 1
+          FROM dbo.TB_Provider AS provider
+          INNER JOIN dbo.TB_Person AS person
+              ON person.Person_ID = provider.Person_ID
+          WHERE provider.Provider_ID = src.Provider_ID
+            AND NULLIF(LTRIM(RTRIM(person.SourceID)), N'') IS NOT NULL
+            AND EXISTS
+            (
+                SELECT 1
+                FROM dbo.TB_Operateur AS operateur
+                WHERE operateur.IsProvider = provider.Provider_ID
+                  AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                  AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                  AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+            )
+      )
     ORDER BY CONVERT(NVARCHAR(150), src.Detai_ID)
     OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
 END;

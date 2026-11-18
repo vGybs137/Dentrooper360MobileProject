@@ -43,7 +43,7 @@ BEGIN
                     SELECT 1
                     FROM dbo.TB_Recall AS src
                     INNER JOIN dbo.TB_Patient AS patient ON patient.Patient_ID = src.RC_Patient_ID
-                    WHERE CONVERT(NVARCHAR(150), src.RC_ID) = o.CoreId
+                    WHERE src.RC_ID = TRY_CONVERT(INT, o.CoreId)
                       AND src.RC_Provider IS NOT NULL
                       AND COALESCE(src.RC_Interval, src.RC_IntervalInDay) IS NOT NULL
                       AND src.RC_ReminderInterval IS NOT NULL
@@ -51,6 +51,24 @@ BEGIN
                       AND src.RC_Due_Date IS NOT NULL
                       AND NULLIF(LTRIM(RTRIM(src.RC_ServiceDesc_En)), N'') IS NOT NULL
                       AND NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') IS NOT NULL
+                      AND EXISTS
+                      (
+                          SELECT 1
+                          FROM dbo.TB_Provider AS provider
+                          INNER JOIN dbo.TB_Person AS person
+                              ON person.Person_ID = provider.Person_ID
+                          WHERE provider.Provider_ID = src.RC_Provider
+                            AND NULLIF(LTRIM(RTRIM(person.SourceID)), N'') IS NOT NULL
+                            AND EXISTS
+                            (
+                                SELECT 1
+                                FROM dbo.TB_Operateur AS operateur
+                                WHERE operateur.IsProvider = provider.Provider_ID
+                                  AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+                            )
+                      )
                 )
           )
         ORDER BY o.OutboxId
@@ -83,7 +101,7 @@ BEGIN
         TODATETIMEOFFSET(src.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at,
         CASE WHEN c.Operation = 2 THEN SYSUTCDATETIME() ELSE NULL END AS deleted_at
     FROM @Claimed AS c
-    LEFT JOIN dbo.TB_Recall AS src ON CONVERT(NVARCHAR(150), src.RC_ID) = c.CoreId
+    LEFT JOIN dbo.TB_Recall AS src ON src.RC_ID = TRY_CONVERT(INT, c.CoreId)
     LEFT JOIN dbo.TB_Patient AS patient ON patient.Patient_ID = src.RC_Patient_ID
     LEFT JOIN dbo.TB_Appointments AS appointment ON appointment.AppointmentsID = src.RC_AppointmentID
     ORDER BY c.OutboxId;

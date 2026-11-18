@@ -17,10 +17,10 @@
     One result row per call.
 
     Date/time assumptions:
-    - @StartTime and @EndTime are already normalized to the clinic's
-      local wall-clock time, carried with an offset.
-    - Converting to legacy DATETIME preserves the supplied wall clock.
-    - The Sync Service must ensure correct timezone conversion.
+    - @StartTime and @EndTime are an instant, carried with an offset.
+    - Core stores StartDateTime and EndDateTime as the clinic wall clock.
+    - The clinic offset is the Core SQL Server offset, the same offset
+      core-to-mobile attaches with SYSDATETIMEOFFSET().
 
     Core references:
     - LocationId is the numeric Core TB_Location.Location_ID as a string,
@@ -81,8 +81,8 @@ BEGIN
         @CoreProviderId                 INT = TRY_CONVERT(INT, NULLIF(LTRIM(RTRIM(@ProviderId)), N'')),
         @CoreAppointmentTypeId          INT = TRY_CONVERT(INT, NULLIF(LTRIM(RTRIM(@TypeId)), N'')),
         @CoreLocationId                 INT = TRY_CONVERT(INT, NULLIF(LTRIM(RTRIM(@LocationId)), N'')),
-        @AppointmentStartDate           DATETIME = TRY_CONVERT(DATETIME, @StartTime),
-        @AppointmentEndDate             DATETIME = TRY_CONVERT(DATETIME, @EndTime),
+        @AppointmentStartDate           DATETIME = TRY_CONVERT(DATETIME, SWITCHOFFSET(@StartTime, DATEPART(TZOFFSET, SYSDATETIMEOFFSET()))),
+        @AppointmentEndDate             DATETIME = TRY_CONVERT(DATETIME, SWITCHOFFSET(@EndTime, DATEPART(TZOFFSET, SYSDATETIMEOFFSET()))),
         @CoreServerDate                 DATETIME = DATEADD(DAY, DATEDIFF(DAY, 0, GETDATE()), 0),
         @CreatedDate                    DATETIME,
         @CoreAppointmentId              INT,

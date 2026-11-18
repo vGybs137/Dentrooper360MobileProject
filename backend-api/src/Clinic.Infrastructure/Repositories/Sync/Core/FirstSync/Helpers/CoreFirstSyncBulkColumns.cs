@@ -65,7 +65,7 @@ public static class CoreFirstSyncBulkColumns
         Col("core_id", typeof(string), 150),
         Col("customer_id", typeof(Guid)),
         Col("symbol", typeof(string), 20),
-        Col("decimals", typeof(byte)),
+        Col("decimals", typeof(int)),
         .. Audit
     ];
 
@@ -77,7 +77,7 @@ public static class CoreFirstSyncBulkColumns
         Col("name_en", typeof(string), 50),
         Col("name_ar", typeof(string), 50),
         Col("name_fr", typeof(string), 50),
-        Col("color", typeof(string), 20),
+        Col("color", typeof(int)),
         .. Audit
     ];
 
@@ -89,7 +89,7 @@ public static class CoreFirstSyncBulkColumns
         Col("name_en", typeof(string), 50),
         Col("name_ar", typeof(string), 50),
         Col("name_fr", typeof(string), 50),
-        Col("color", typeof(string), 20),
+        Col("color", typeof(int)),
         .. Audit
     ];
 

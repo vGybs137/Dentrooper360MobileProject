@@ -111,7 +111,8 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
             }
             """);
 
-        Assert.Contains("CORE_PUSH_DUPLICATE_CORE_ID", CorePushHttp.ErrorCodes(body));
+        Assert.Contains("CORE_PUSH_DUPLICATE_CORE_ID", CorePushHttp.WarningCodes(body));
+        Assert.Empty(CorePushHttp.ErrorCodes(body));
         Assert.Equal(1, DataInt(body, "deletedCount"));
         Assert.Equal(0, DataInt(body, "createdCount"));
         Assert.Equal(0, DataInt(body, "updatedCount"));

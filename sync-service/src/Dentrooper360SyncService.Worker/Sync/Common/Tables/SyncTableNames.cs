@@ -79,5 +79,15 @@ public static class SyncTableNames
 
     public const int CorePushLimit = 250;
 
+    /// <summary>
+    /// One table cannot fill a push batch. Later tables, including payments, are claimed in the same cycle.
+    /// </summary>
+    public const int CorePushPerTableLimit = 100;
+
+    /// <summary>
+    /// Slots held back from tables that run before payments so a new payment is not left pending.
+    /// </summary>
+    public const int CorePushPaymentReserve = 50;
+
     public const int CoreFirstSyncLimit = 1000;
 }

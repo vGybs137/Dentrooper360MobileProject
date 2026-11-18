@@ -99,11 +99,35 @@ public class CorePushSyncOrchestratorTests
         var result = await orchestrator.HandleAsync(CustomerId, CancellationToken.None);
 
         Assert.True(result.Succeeded);
-        Assert.Equal(SyncTableNames.CorePushLimit, result.ClaimedCount);
-        Assert.Equal(SyncTableNames.CorePushLimit, locations.LastLimit);
-        Assert.Null(persons.LastLimit);
-        Assert.Equal(0, persons.ClaimCount);
-        Assert.Equal(SyncTableNames.CorePushLimit, CountChanges(api.LastRequest!.Changes!));
+        Assert.Equal(SyncTableNames.CorePushLimit + 1, result.ClaimedCount);
+        Assert.Contains(api.Requests, request =>
+            request.Changes!.ContainsKey(SyncTableNames.Persons)
+            && request.Changes[SyncTableNames.Persons].Created.Count == 1);
+    }
+
+    [Fact]
+    public async Task HandleAsync_claims_payments_while_an_earlier_table_has_a_backlog()
+    {
+        var api = new FakeClinicApi();
+        var ack = new FakeOutboxAck();
+        var locations = new FakePushHandler(SyncTableNames.Locations)
+        {
+            Rows = Enumerable.Range(1, SyncTableNames.CorePushLimit)
+                .Select(id => Change(0, $$"""{"core_id":"{{id}}"}"""))
+                .ToArray(),
+        };
+        var payments = new FakePushHandler(SyncTableNames.Payments)
+        {
+            Rows = [Change(0, """{"core_id":"5188"}""")],
+        };
+
+        var orchestrator = CreateOrchestrator(api, ack, locations, payments);
+        var result = await orchestrator.HandleAsync(CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Contains(api.Requests, request =>
+            request.Changes!.ContainsKey(SyncTableNames.Payments)
+            && request.Changes[SyncTableNames.Payments].Created.Count == 1);
     }
 
     [Fact]
@@ -201,6 +225,8 @@ public class CorePushSyncOrchestratorTests
 
         public int LastClaimOrder { get; private set; }
 
+        private Queue<CorePushClaimedChange>? _pending;
+
         public Task<IReadOnlyList<CorePushClaimedChange>> ClaimAsync(
             Guid batchId,
             int limit,
@@ -209,7 +235,15 @@ public class CorePushSyncOrchestratorTests
             ClaimCount++;
             LastLimit = limit;
             LastClaimOrder = Interlocked.Increment(ref s_claimSequence);
-            return Task.FromResult<IReadOnlyList<CorePushClaimedChange>>(Rows.Take(limit).ToArray());
+            _pending ??= new Queue<CorePushClaimedChange>(Rows);
+
+            var taken = new List<CorePushClaimedChange>();
+            while (taken.Count < limit && _pending.Count > 0)
+            {
+                taken.Add(_pending.Dequeue());
+            }
+
+            return Task.FromResult<IReadOnlyList<CorePushClaimedChange>>(taken);
         }
     }
 
@@ -236,6 +270,8 @@ public class CorePushSyncOrchestratorTests
 
         public CorePushRequest? LastRequest { get; private set; }
 
+        public List<CorePushRequest> Requests { get; } = [];
+
         public Task<ClinicHttpResult<CorePullResponse>> PullAsync(
             CorePullRequest request,
             CancellationToken cancellationToken) =>
@@ -247,6 +283,7 @@ public class CorePushSyncOrchestratorTests
         {
             PushCount++;
             LastRequest = request;
+            Requests.Add(request);
             return Task.FromResult(PushResult);
         }
 

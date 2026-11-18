@@ -16,6 +16,22 @@ public sealed partial class ProviderPasswordProtector(IPasswordHasher passwordHa
             ?? throw new ArgumentException("Core password must be a 64-character SHA-256 hex digest.", nameof(sha256Hex));
     }
 
+    public string NormalizeCorePassword(string corePassword)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(corePassword);
+
+        string? sha256Hex = NormalizeSha256Hex(corePassword);
+        if (sha256Hex is not null)
+            return sha256Hex;
+
+        if (DesktopOperateurPassword.TryNormalize(corePassword, out string desktopHash))
+            return desktopHash;
+
+        throw new ArgumentException(
+            "Core password must be a 64-character SHA-256 hex digest or a desktop password hash.",
+            nameof(corePassword));
+    }
+
     public bool VerifyPlaintext(string plaintextPassword, string storedPassword)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(plaintextPassword);
@@ -29,6 +45,9 @@ public sealed partial class ProviderPasswordProtector(IPasswordHasher passwordHa
                 Encoding.UTF8.GetBytes(sha256Hex),
                 Encoding.UTF8.GetBytes(storedHex));
         }
+
+        if (DesktopOperateurPassword.Verify(plaintextPassword, storedPassword))
+            return true;
 
         return _passwordHasher.Verify(sha256Hex, storedPassword);
     }

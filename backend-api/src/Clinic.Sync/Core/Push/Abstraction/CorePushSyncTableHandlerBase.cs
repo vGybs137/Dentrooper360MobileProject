@@ -254,7 +254,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
 
             if (duplicateReported.Add(identityKey))
             {
-                context.Results.AddError(new ResponseError
+                context.Results.AddWarning(new ResponseError
                 {
                     Code = "CORE_PUSH_DUPLICATE_CORE_ID",
                     Message = $"{TableName} identity '{identityKey}' appears more than once in the same batch. " +

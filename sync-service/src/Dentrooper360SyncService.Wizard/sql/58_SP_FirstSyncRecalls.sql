@@ -1,6 +1,7 @@
 /*
     Dentrooper360 — page recalls from Core for initial tenant load.
     Same readiness and hydrate projection as SP_ClaimPushRecalls (non-delete rows).
+    Limited to providers that are also operateurs, matching SP_FirstSyncProviders.
 */
 
 SET ANSI_NULLS ON;
@@ -52,6 +53,24 @@ BEGIN
       AND src.RC_Due_Date IS NOT NULL
       AND NULLIF(LTRIM(RTRIM(src.RC_ServiceDesc_En)), N'') IS NOT NULL
       AND NULLIF(LTRIM(RTRIM(patient.SourceID)), N'') IS NOT NULL
+      AND EXISTS
+      (
+          SELECT 1
+          FROM dbo.TB_Provider AS provider
+          INNER JOIN dbo.TB_Person AS person
+              ON person.Person_ID = provider.Person_ID
+          WHERE provider.Provider_ID = src.RC_Provider
+            AND NULLIF(LTRIM(RTRIM(person.SourceID)), N'') IS NOT NULL
+            AND EXISTS
+            (
+                SELECT 1
+                FROM dbo.TB_Operateur AS operateur
+                WHERE operateur.IsProvider = provider.Provider_ID
+                  AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
+                  AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                  AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+            )
+      )
     ORDER BY CONVERT(NVARCHAR(150), src.RC_ID)
     OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
 END;

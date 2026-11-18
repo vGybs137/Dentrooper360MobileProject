@@ -2,8 +2,10 @@
     Dentrooper360 — claim pending provider push rows.
     person_id is the linked person's SourceID.
     username and role_id come from the operator whose IsProvider equals Provider_ID.
-    Password is not selected. TB_Operateur.Password is a Desktop hash, and the
-    Clinic API hashes the password value itself.
+    password is TB_Operateur.Password (salted MD5, Base64).
+    role_id is reception, admit, admin, or provider; any other Core ROL_ID
+    is sent as provider. A create or update waits until that operateur also
+    has a login, a role, and a password.
 */
 
 SET ANSI_NULLS ON;
@@ -69,6 +71,7 @@ BEGIN
                           WHERE operateur.IsProvider = provider.Provider_ID
                             AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
                             AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+                            AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
                       )
                 )
           )
@@ -100,11 +103,16 @@ BEGIN
             WHEN c.Operation = 2 THEN NULL
             ELSE LEFT(NULLIF(LTRIM(RTRIM(account.Loginname)), N''), 15)
         END AS username,
-        CAST(NULL AS NVARCHAR(150)) AS password,
+        CASE
+            WHEN c.Operation = 2 THEN NULL
+            ELSE NULLIF(LTRIM(RTRIM(account.Password)), N'')
+        END AS password,
         CASE WHEN c.Operation = 2 THEN NULL ELSE provider.ColorInSchedule END AS color,
         CASE
             WHEN c.Operation = 2 THEN NULL
-            ELSE NULLIF(LTRIM(RTRIM(account.ROL_ID)), N'')
+            WHEN LOWER(LTRIM(RTRIM(account.ROL_ID))) IN (N'reception', N'admit', N'admin', N'provider')
+                THEN LOWER(LTRIM(RTRIM(account.ROL_ID)))
+            ELSE N'provider'
         END AS role_id,
         SYSUTCDATETIME() AS created_at,
         CAST(NULL AS DATETIMEOFFSET(7)) AS updated_at,
@@ -118,11 +126,13 @@ BEGIN
     (
         SELECT TOP (1)
             operateur.Loginname,
-            operateur.ROL_ID
+            operateur.ROL_ID,
+            operateur.Password
         FROM dbo.TB_Operateur AS operateur
         WHERE operateur.IsProvider = provider.Provider_ID
           AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
           AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
+          AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
         ORDER BY CASE WHEN ISNULL(operateur.Active, 1) = 1 THEN 0 ELSE 1 END, operateur.CodeOperateur
     ) AS account
     ORDER BY c.OutboxId;
