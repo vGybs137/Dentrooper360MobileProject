@@ -37,6 +37,15 @@ public sealed class ClinicApiClient(
             request,
             cancellationToken);
 
+    public Task<ClinicHttpResult<CoreFirstSyncResponse>> FirstSyncAsync(
+        CoreFirstSyncRequest request,
+        CancellationToken cancellationToken) =>
+        SendAuthenticatedJsonAsync<CoreFirstSyncRequest, CoreFirstSyncResponse>(
+            HttpMethod.Post,
+            "api/sync/core/first-sync",
+            request,
+            cancellationToken);
+
     public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
         SendAuthenticatedJsonAsync<CoreAckRequest, CoreAckResponse>(
             HttpMethod.Post,

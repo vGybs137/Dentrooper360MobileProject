@@ -249,6 +249,11 @@ public class TenantResourceTests
         public Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task<ClinicHttpResult<CoreFirstSyncResponse>> FirstSyncAsync(
+            CoreFirstSyncRequest request,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

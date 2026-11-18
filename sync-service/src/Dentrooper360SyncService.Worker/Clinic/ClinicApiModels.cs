@@ -93,6 +93,38 @@ public sealed class CorePushResponse
     public IReadOnlyList<ClinicApiError>? Warnings { get; init; }
 }
 
+public sealed class CoreFirstSyncRequest
+{
+    [JsonPropertyName("customer_id")]
+    public string? CustomerId { get; init; }
+
+    [JsonPropertyName("batch_id")]
+    public string? BatchId { get; init; }
+
+    /// <summary>
+    /// Flat table → records map (no created/updated/deleted wrappers).
+    /// </summary>
+    [JsonPropertyName("changes")]
+    public Dictionary<string, List<JsonElement>>? Changes { get; init; }
+}
+
+public sealed class CoreFirstSyncResponse
+{
+    public Guid CustomerId { get; init; }
+
+    public Guid BatchId { get; init; }
+
+    public DateTimeOffset SyncTimestamp { get; init; }
+
+    public int CreatedCount { get; init; }
+
+    public int UpdatedCount { get; init; }
+
+    public IReadOnlyList<ClinicApiError>? Errors { get; init; }
+
+    public IReadOnlyList<ClinicApiError>? Warnings { get; init; }
+}
+
 public sealed class CoreAckRequest
 {
     [JsonPropertyName("customer_id")]

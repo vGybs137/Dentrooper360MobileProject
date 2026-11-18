@@ -12,6 +12,7 @@ public static class TenantLayout
     public const string RuntimeSqlSecretFileName = "runtime-sql-secret.bin";
     public const string ClinicApiSecretFileName = "clinic-api-secret.bin";
     public const string ClinicRefreshTokenFileName = "clinic-core-refresh.bin";
+    public const string FirstSyncStateFileName = "first-sync.state.json";
 
     public static string TenantsDirectory(string rootDirectory) =>
         Path.Combine(rootDirectory, TenantsDirectoryName);
@@ -24,6 +25,9 @@ public static class TenantLayout
 
     public static string TenantConfigPath(string tenantDirectory) =>
         Path.Combine(tenantDirectory, TenantConfigFileName);
+
+    public static string FirstSyncStatePath(string tenantDirectory) =>
+        Path.Combine(tenantDirectory, FirstSyncStateFileName);
 
     /// <summary>
     /// Creates an empty cloud tenant registry layout under <paramref name="rootDirectory"/>.

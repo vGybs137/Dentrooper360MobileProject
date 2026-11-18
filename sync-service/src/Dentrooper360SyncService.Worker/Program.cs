@@ -17,6 +17,10 @@ using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
 using Dentrooper360SyncService.Sync.Common.Tables;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Sql;
+using Dentrooper360SyncService.Sync.Core.FirstSync.State;
 using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
 using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Push.Sql;
@@ -104,6 +108,18 @@ builder.Services.AddSingleton<ICorePushTableHandler>(services =>
 builder.Services.AddSingleton<ICorePushTableHandler>(services =>
     new SqlCorePushTableHandler(services.GetRequiredService<ICoreDatabase>(), SyncTableNames.Appointments, "SP_ClaimPushAppointments"));
 builder.Services.AddSingleton<ICorePushSyncOrchestrator, CorePushSyncOrchestrator>();
+builder.Services.AddSingleton<ICoreFirstSyncStateStore, FileCoreFirstSyncStateStore>();
+foreach (var (tableName, procedureName) in CoreFirstSyncTableHandlers.Registrations)
+{
+    var capturedTableName = tableName;
+    var capturedProcedureName = procedureName;
+    builder.Services.AddSingleton<ICoreFirstSyncTableHandler>(services =>
+        new SqlCoreFirstSyncTableHandler(
+            services.GetRequiredService<ICoreDatabase>(),
+            capturedTableName,
+            capturedProcedureName));
+}
+builder.Services.AddSingleton<ICoreFirstSyncSyncOrchestrator, CoreFirstSyncSyncOrchestrator>();
 builder.Services.AddSingleton<ISyncEngine, ClinicPullSyncEngine>();
 builder.Services.AddSingleton<TenantExecutionLock>();
 builder.Services.AddSingleton<TenantSyncCoordinator>();

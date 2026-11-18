@@ -250,6 +250,11 @@ public class CorePushSyncOrchestratorTests
             return Task.FromResult(PushResult);
         }
 
+        public Task<ClinicHttpResult<CoreFirstSyncResponse>> FirstSyncAsync(
+            CoreFirstSyncRequest request,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(
             CoreAckRequest request,
             CancellationToken cancellationToken) =>

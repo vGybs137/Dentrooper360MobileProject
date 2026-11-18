@@ -4,6 +4,9 @@ using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync.Core.Ack.Context;
 using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Context;
 using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Push.Context;
@@ -22,6 +25,8 @@ public sealed class ClinicPullSyncEngine(
     ITenantCoreDatabaseFactory databaseFactory,
     ITenantAuthSessionProvider authSessionProvider,
     ITenantRuntimeAccessor runtimeAccessor,
+    ICoreFirstSyncStateStore firstSyncStateStore,
+    ICoreFirstSyncSyncOrchestrator firstSyncOrchestrator,
     ICorePullSyncOrchestrator pullOrchestrator,
     ICoreAckSyncOrchestrator ackOrchestrator,
     ICorePushSyncOrchestrator pushOrchestrator,
@@ -116,8 +121,51 @@ public sealed class ClinicPullSyncEngine(
 
         using (runtimeAccessor.Begin(new TenantRuntime(registration, clinic, database, authSession)))
         {
-            return await RunPullAckThenPushAsync(context, customerId.Value, startedAt, cancellationToken);
+            return await RunFirstSyncThenPullAckPushAsync(
+                context,
+                registration,
+                customerId.Value,
+                startedAt,
+                cancellationToken);
         }
+    }
+
+    private async Task<SyncRunResult> RunFirstSyncThenPullAckPushAsync(
+        TenantSyncContext context,
+        TenantRegistration registration,
+        Guid customerId,
+        DateTimeOffset startedAt,
+        CancellationToken cancellationToken)
+    {
+        if (!firstSyncStateStore.IsCompleted(registration))
+        {
+            var firstSync = await firstSyncOrchestrator.HandleAsync(registration, customerId, cancellationToken);
+            if (!firstSync.Succeeded)
+            {
+                logger.LogWarning(
+                    "Core first sync failed for sync run {SyncRunId}. {ErrorMessage}",
+                    context.SyncRunId,
+                    firstSync.ErrorMessage);
+
+                return Completed(
+                    context,
+                    startedAt,
+                    SyncRunStatus.Failed,
+                    firstSync.ErrorMessage ?? "Core first sync failed.",
+                    firstSync.LastResponse?.CreatedCount ?? 0,
+                    firstSync.LastResponse?.UpdatedCount ?? 0,
+                    deletedCount: 0,
+                    failedCount: Math.Max(firstSync.LastResponse?.Errors?.Count ?? 0, 1));
+            }
+
+            logger.LogInformation(
+                "Core first sync for sync run {SyncRunId} finished. Posted={PostedCount}, HasChanges={HasChanges}.",
+                context.SyncRunId,
+                firstSync.PostedCount,
+                firstSync.HasChanges);
+        }
+
+        return await RunPullAckThenPushAsync(context, customerId, startedAt, cancellationToken);
     }
 
     private async Task<SyncRunResult> RunPullAckThenPushAsync(

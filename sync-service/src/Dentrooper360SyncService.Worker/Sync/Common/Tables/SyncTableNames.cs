@@ -50,7 +50,34 @@ public static class SyncTableNames
         Recalls,
     ];
 
+    /// <summary>
+    /// Tables drained by first sync (direct Core reads). Excludes customer_default_currencies
+    /// until a Core source procedure exists.
+    /// </summary>
+    public static readonly string[] CoreFirstSync =
+    [
+        BloodTypes,
+        Genders,
+        Locations,
+        Currencies,
+        Titles,
+        AppointmentTypes,
+        ServiceStatuses,
+        PaymentMethods,
+        PaymentTypes,
+        Persons,
+        Providers,
+        ProviderWorkingHours,
+        Patients,
+        Appointments,
+        Services,
+        Payments,
+        Recalls,
+    ];
+
     public const int CorePullLimit = 250;
 
     public const int CorePushLimit = 250;
+
+    public const int CoreFirstSyncLimit = 1000;
 }

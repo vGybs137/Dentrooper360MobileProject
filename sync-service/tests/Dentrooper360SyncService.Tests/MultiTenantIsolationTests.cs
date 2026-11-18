@@ -6,6 +6,9 @@ using Dentrooper360SyncService.Configuration.Tenant;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync;
 using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
 using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
@@ -255,10 +258,31 @@ public class MultiTenantIsolationTests
             new StubDatabaseFactory(),
             new StubAuthSessionProvider(),
             runtime ?? new TenantRuntimeAccessor(),
+            new CompletedFirstSyncStateStore(),
+            new NoOpFirstSyncOrchestrator(),
             new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
             new NoOpPushOrchestrator(),
             NullLogger<ClinicPullSyncEngine>.Instance);
+    }
+
+    private sealed class CompletedFirstSyncStateStore : ICoreFirstSyncStateStore
+    {
+        public CoreFirstSyncState Read(TenantRegistration registration) =>
+            new() { Status = CoreFirstSyncStatus.Completed };
+
+        public void Write(TenantRegistration registration, CoreFirstSyncState state)
+        {
+        }
+    }
+
+    private sealed class NoOpFirstSyncOrchestrator : ICoreFirstSyncSyncOrchestrator
+    {
+        public Task<CoreFirstSyncSyncResult> HandleAsync(
+            TenantRegistration registration,
+            Guid customerId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new CoreFirstSyncSyncResult(true, false, 0, null, null));
     }
 
     private sealed class NoOpPushOrchestrator : ICorePushSyncOrchestrator
@@ -427,6 +451,11 @@ public class MultiTenantIsolationTests
             PullCount++;
             return Task.FromResult(PullResult);
         }
+
+        public Task<ClinicHttpResult<CoreFirstSyncResponse>> FirstSyncAsync(
+            CoreFirstSyncRequest request,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new ClinicHttpResult<CoreFirstSyncResponse>(true, 200, new CoreFirstSyncResponse(), null));
 
         public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(new ClinicHttpResult<CoreAckResponse>(true, 200, new CoreAckResponse(), null));
