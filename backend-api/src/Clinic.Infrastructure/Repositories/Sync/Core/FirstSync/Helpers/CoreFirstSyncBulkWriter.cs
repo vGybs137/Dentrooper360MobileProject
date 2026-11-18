@@ -8,12 +8,14 @@ namespace Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 
 public static class CoreFirstSyncBulkWriter
 {
+    public const int CrossTenantIdConflictErrorNumber = 50001;
+
     public sealed record Column(string Name, Type ClrType, int? Size = null);
 
     public static bool CanUseSqlBulkCopy(ClinicDbContext db) => db.Database.IsSqlServer();
 
     /// <summary>
-    /// SQL Server: staging table + SqlBulkCopy + MERGE.
+    /// SQL Server: staging table + SqlBulkCopy + tenant-safe MERGE.
     /// Other providers: assumes callers already attached/mutated EF entities; SaveChanges only.
     /// </summary>
     public static async Task PersistAsync<TEntity>(
@@ -57,6 +59,8 @@ public static class CoreFirstSyncBulkWriter
         Func<TEntity, object?[]> valuesSelector,
         CancellationToken cancellationToken)
     {
+        EnsureTenantKeyColumns(columns);
+
         var connection = (SqlConnection)db.Database.GetDbConnection();
         if (connection.State != ConnectionState.Open)
             await db.Database.OpenConnectionAsync(cancellationToken);
@@ -81,6 +85,14 @@ public static class CoreFirstSyncBulkWriter
                 bulkCopy.ColumnMappings.Add(column.Name, column.Name);
 
             await bulkCopy.WriteToServerAsync(dataTable, cancellationToken);
+        }
+
+        await using (var guardCommand = CreateCommand(
+                         connection,
+                         transaction,
+                         BuildCrossTenantGuardSql(tableName, stagingTable)))
+        {
+            await guardCommand.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await using (var mergeCommand = CreateCommand(
@@ -150,15 +162,50 @@ public static class CoreFirstSyncBulkWriter
             """;
     }
 
-    private static string BuildMergeSql(string tableName, string stagingTable, IReadOnlyList<Column> columns)
+    /// <summary>
+    /// Rejects staging rows whose primary key already belongs to a different customer.
+    /// Without this, a tenant-scoped "create" can MERGE-match on id alone and overwrite foreign PHI.
+    /// </summary>
+    internal static string BuildCrossTenantGuardSql(string tableName, string stagingTable)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(stagingTable);
+
+        return $"""
+            IF EXISTS
+            (
+              SELECT 1
+              FROM {stagingTable} AS S
+              INNER JOIN [{tableName}] AS T
+                ON T.[id] = S.[id]
+               AND T.[customer_id] <> S.[customer_id]
+            )
+            BEGIN
+              THROW {CrossTenantIdConflictErrorNumber}, 'Core bulk upsert rejected one or more rows whose id belongs to another customer.', 1;
+            END
+            """;
+    }
+
+    /// <summary>
+    /// Tenant-safe upsert: match on id + customer_id, never rewrite customer_id on update.
+    /// </summary>
+    internal static string BuildMergeSql(string tableName, string stagingTable, IReadOnlyList<Column> columns)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(stagingTable);
+        ArgumentNullException.ThrowIfNull(columns);
+        EnsureTenantKeyColumns(columns);
+
         const string keyColumn = "id";
+        const string tenantColumn = "customer_id";
+
         string[] updatable =
         [
             .. columns
                 .Select(column => column.Name)
                 .Where(name =>
                     !string.Equals(name, keyColumn, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(name, tenantColumn, StringComparison.OrdinalIgnoreCase) &&
                     !string.Equals(name, "created_at", StringComparison.OrdinalIgnoreCase) &&
                     !string.Equals(name, "created_by_provider_id", StringComparison.OrdinalIgnoreCase))
         ];
@@ -174,11 +221,26 @@ public static class CoreFirstSyncBulkWriter
             MERGE [{tableName}] WITH (HOLDLOCK) AS T
             USING {stagingTable} AS S
             ON T.[{keyColumn}] = S.[{keyColumn}]
+             AND T.[{tenantColumn}] = S.[{tenantColumn}]
             WHEN MATCHED THEN UPDATE SET
               {updateSet}
             WHEN NOT MATCHED THEN INSERT ({insertColumns})
             VALUES ({insertValues});
             """;
+    }
+
+    private static void EnsureTenantKeyColumns(IReadOnlyList<Column> columns)
+    {
+        bool hasId = columns.Any(column =>
+            string.Equals(column.Name, "id", StringComparison.OrdinalIgnoreCase));
+        bool hasCustomerId = columns.Any(column =>
+            string.Equals(column.Name, "customer_id", StringComparison.OrdinalIgnoreCase));
+
+        if (!hasId || !hasCustomerId)
+        {
+            throw new InvalidOperationException(
+                "Bulk upsert requires both 'id' and 'customer_id' columns for tenant-safe MERGE.");
+        }
     }
 
     private static string ToSqlType(Column column)
