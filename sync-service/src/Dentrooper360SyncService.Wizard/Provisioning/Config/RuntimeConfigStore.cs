@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
+using Dentrooper360SyncService.Sync.FirstSync;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;
 
@@ -34,10 +35,16 @@ internal static class RuntimeConfigStore
         {
             TenantLayout.EnsureCloudLayout(CoreSql.ConfigDirectory);
         }
+        else
+        {
+            // On-premise uses the host config directory as the single tenant root.
+            CoreFirstSyncStateFiles.MarkPending(CoreSql.ConfigDirectory);
+        }
 
         Protect(CoreSql.ConfigDirectory, isDirectory: true);
         Protect(configPath, isDirectory: false);
         Protect(secretPath, isDirectory: false);
+        ProtectIfExists(TenantLayout.FirstSyncStatePath(CoreSql.ConfigDirectory), isDirectory: false);
         Protect(CoreSql.LogDirectory, isDirectory: true);
         EnsureServiceLogDirectory();
         ProtectCloudTenantLayoutIfPresent();
@@ -97,6 +104,7 @@ internal static class RuntimeConfigStore
         {
             DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "service-config.json"));
             DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin"));
+            DeleteIfExists(TenantLayout.FirstSyncStatePath(CoreSql.ConfigDirectory));
             DeleteIfExists(TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory));
             DeleteDirectoryIfExists(TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory));
             return true;

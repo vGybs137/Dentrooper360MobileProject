@@ -2,6 +2,7 @@ using System.Text.Json;
 using Dentrooper360SyncService.Management.Configuration.Host;
 using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Management.Configuration.Security;
+using Dentrooper360SyncService.Sync.FirstSync;
 using Dentrooper360SyncService.Sync.Registry;
 
 namespace Dentrooper360SyncService.Management.Configuration.Tenant;
@@ -133,7 +134,8 @@ public sealed class TenantRegistryStore
         ArgumentNullException.ThrowIfNull(request);
 
         var customerId = RequireCustomerId(request.CustomerId);
-        ValidateUpsert(request, isNew: !IndexContains(customerId));
+        var isNew = !IndexContains(customerId);
+        ValidateUpsert(request, isNew: isNew);
 
         var directoryName = NullIfWhiteSpace(request.Directory) ?? customerId;
         var tenantDirectory = ResolveTenantDirectory(directoryName);
@@ -181,6 +183,11 @@ public sealed class TenantRegistryStore
             ProductId = NullIfWhiteSpace(request.ProductId),
         });
 
+        if (isNew)
+        {
+            CoreFirstSyncStateFiles.MarkPending(tenantDirectory);
+        }
+
         if (_applyAcl)
         {
             ProgramDataAcl.Protect(SyncServicePaths.TenantsDirectory(_rootDirectory), isDirectory: true, _serviceName);
@@ -188,6 +195,7 @@ public sealed class TenantRegistryStore
             ProgramDataAcl.Protect(configPath, isDirectory: false, _serviceName);
             ProgramDataAcl.ProtectIfExists(SyncServicePaths.RuntimeSqlSecretPath(tenantDirectory), isDirectory: false, _serviceName);
             ProgramDataAcl.ProtectIfExists(SyncServicePaths.ClinicApiSecretPath(tenantDirectory), isDirectory: false, _serviceName);
+            ProgramDataAcl.ProtectIfExists(SyncServicePaths.FirstSyncStatePath(tenantDirectory), isDirectory: false, _serviceName);
         }
 
         return List().Single(tenant =>

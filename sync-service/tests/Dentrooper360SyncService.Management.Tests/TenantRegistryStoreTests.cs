@@ -1,7 +1,9 @@
+using System.Text.Json;
 using Dentrooper360SyncService.Management.Configuration.Host;
 using Dentrooper360SyncService.Management.Configuration.Paths;
 using Dentrooper360SyncService.Management.Configuration.Security;
 using Dentrooper360SyncService.Management.Configuration.Tenant;
+using Dentrooper360SyncService.Sync.FirstSync;
 using Dentrooper360SyncService.Sync.Registry;
 using Xunit;
 
@@ -34,6 +36,11 @@ public sealed class TenantRegistryStoreTests
         Assert.True(created.RuntimeSqlSecretPresent);
         Assert.True(created.ClinicApiSecretPresent);
         Assert.True(File.Exists(SyncServicePaths.TenantConfigPath(created.TenantDirectory)));
+        Assert.True(CoreFirstSyncStateFiles.Exists(created.TenantDirectory));
+        using (var state = JsonDocument.Parse(File.ReadAllText(SyncServicePaths.FirstSyncStatePath(created.TenantDirectory))))
+        {
+            Assert.Equal("pending", state.RootElement.GetProperty("status").GetString());
+        }
 
         store.SetEnabled(customerId, enabled: false);
         var listed = Assert.Single(store.List());
@@ -54,6 +61,25 @@ public sealed class TenantRegistryStoreTests
         Assert.Equal("ClinicCore2", updated.Config.Database);
         Assert.Equal("https://clinic.example/v2/", updated.Config.ClinicApiUrl);
         Assert.Equal("sql-password", DpapiSecretStore.ReadRuntimeSqlPassword(updated.TenantDirectory));
+
+        // Existing-tenant upsert must not rewrite first-sync state if already completed.
+        File.WriteAllText(
+            SyncServicePaths.FirstSyncStatePath(updated.TenantDirectory),
+            """{"status":"completed","updated_at":"2026-01-01T00:00:00+00:00"}""" + Environment.NewLine);
+        store.Upsert(new TenantUpsertRequest
+        {
+            CustomerId = customerId,
+            Enabled = true,
+            ProductId = "dentrooper360",
+            Server = "sql.example",
+            Database = "ClinicCore2",
+            RuntimeSqlLogin = updated.Config.RuntimeSqlLogin,
+            ClinicApiUrl = "https://clinic.example/v2/",
+        });
+        using (var state = JsonDocument.Parse(File.ReadAllText(SyncServicePaths.FirstSyncStatePath(updated.TenantDirectory))))
+        {
+            Assert.Equal("completed", state.RootElement.GetProperty("status").GetString());
+        }
 
         store.Remove(customerId, deleteFiles: true);
         Assert.Empty(store.List());

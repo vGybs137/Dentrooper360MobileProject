@@ -38,4 +38,7 @@ public static class SyncServicePaths
 
     public static string TenantConfigPath(string tenantDirectory) =>
         TenantLayout.TenantConfigPath(tenantDirectory);
+
+    public static string FirstSyncStatePath(string tenantDirectory) =>
+        TenantLayout.FirstSyncStatePath(tenantDirectory);
 }
