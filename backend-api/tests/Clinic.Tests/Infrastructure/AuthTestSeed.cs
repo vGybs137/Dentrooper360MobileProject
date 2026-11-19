@@ -11,7 +11,7 @@ public static class AuthTestSeed
     public const string Username = "ada";
     public const string Password = "secret";
 
-    /// <summary>Core sync sends unsalted SHA-256 hex of the plaintext password.</summary>
+    /// <summary>Core sync may send unsalted SHA-256 hex of the plaintext password.</summary>
     public const string CorePasswordSha256Hex = "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b";
 
     private static readonly IProviderPasswordProtector PasswordProtector = new ProviderPasswordProtector();

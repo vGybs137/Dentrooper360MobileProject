@@ -60,7 +60,7 @@ public static class DependencyInjection
                 "Crm:ApiKey is required and must be at least 16 characters. Store it in user secrets or environment variables.")
             .ValidateOnStart();
 
-        // Provider passwords stay as Core SHA-256 hex for desktop/mobile interchangeability.
+        // Provider passwords stay as the Core hash for desktop/mobile interchangeability.
         services.AddSingleton<SecurityCrypto.IProviderPasswordProtector, SecurityCrypto.ProviderPasswordProtector>();
 
         services.AddSingleton<IJwtTokenService, JwtTokenService>();

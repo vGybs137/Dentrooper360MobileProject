@@ -21,13 +21,40 @@ public sealed class ProviderPasswordProtectorTests
     }
 
     [Fact]
-    public void NormalizeCoreSha256Hex_RejectsNonHexDigest()
+    public void NormalizeCoreSha256Hex_RejectsNonCoreHash()
     {
         Assert.Throws<ArgumentException>(() => _protector.NormalizeCoreSha256Hex("not-a-sha256-digest"));
     }
 
     [Fact]
-    public void VerifyPlaintext_RejectsNonSha256StoredValues()
+    public void NormalizeCoreSha256Hex_AcceptsSaltedCoreHash()
+    {
+        const string stored = "/UFh+uApAV4pP3Fodwa6X1AVpvshxA==";
+
+        Assert.Equal(stored, _protector.NormalizeCoreSha256Hex(stored));
+    }
+
+    [Theory]
+    [InlineData("123", "wRwkNLAzOSfyoD6HoK/HL0coxy7JJvJqcDWD02mCJ+wBAgME")]
+    [InlineData("123", "LDZI5+5LQ5Ya6q1Zz9WSmDl/zd4BAgME")]
+    [InlineData("123", "8IMgGRgn+D0EdrR7I8ynWwECAwQ=")]
+    [InlineData("123", "/UFh+uApAV4pP3Fodwa6X1AVpvshxA==")]
+    public void VerifyPlaintext_AcceptsSaltedCoreHash(string password, string stored)
+    {
+        Assert.True(_protector.VerifyPlaintext(password, stored));
+        Assert.False(_protector.VerifyPlaintext("wrong", stored));
+    }
+
+    [Fact]
+    public void VerifyPlaintext_RejectsUppercaseSha256Hex()
+    {
+        Assert.False(_protector.VerifyPlaintext(
+            "server",
+            "B3EACD33433B31B5252351032C9B3E7A2E7AA7738D5DECDF0DD6C62680853C06"));
+    }
+
+    [Fact]
+    public void VerifyPlaintext_RejectsArgon2StoredValues()
     {
         Assert.False(_protector.VerifyPlaintext(
             "secret",

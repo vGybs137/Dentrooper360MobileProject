@@ -2,8 +2,8 @@
     Dentrooper360 — claim pending provider push rows.
     person_id is the linked person's SourceID.
     username, password, and role_id come from the operator whose IsProvider
-    equals Provider_ID. Password is the Core SHA-256 hex digest, stored
-    unchanged in the Clinic API so desktop and mobile share the same credential.
+    equals Provider_ID. Password is the Core hash (salted base64 digest, or
+    unsalted SHA-256 hex), stored unchanged so desktop and mobile share it.
 */
 
 SET ANSI_NULLS ON;

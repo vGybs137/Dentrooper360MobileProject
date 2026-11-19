@@ -81,7 +81,7 @@ public sealed class CorePushSyncProviderRepository(
                     context.Results.AddError(new ResponseError
                     {
                         Code = "CORE_PUSH_PROVIDER_PASSWORD_INVALID",
-                        Message = $"Provider with core_id '{entity.CoreId}' has a password that is not a valid SHA-256 hex digest."
+                        Message = $"Provider with core_id '{entity.CoreId}' has a password that is not a valid Core hash."
                     });
                     continue;
                 }

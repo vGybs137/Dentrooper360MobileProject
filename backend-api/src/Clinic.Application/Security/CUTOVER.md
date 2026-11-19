@@ -2,7 +2,7 @@
 
 Schema changes for the rework are EF migrations (already in the repo):
 
-- Provider passwords stored as Core SHA-256 hex (no Argon2id wrap — keeps desktop/mobile interchangeable)
+- Provider passwords stored as the Core hash (salted base64 digest or unsalted SHA-256 hex; no Argon2id wrap — keeps desktop/mobile interchangeable)
 - Refresh token `family_id` / `device_id`
 - Device pairing registration + rotated keys
 - `auth_audit_logs`
