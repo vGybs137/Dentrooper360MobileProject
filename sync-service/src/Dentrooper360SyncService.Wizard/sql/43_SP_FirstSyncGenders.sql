@@ -14,16 +14,20 @@ IF OBJECT_ID(N'[dbo].[SP_FirstSyncGenders]', N'P') IS NULL
 GO
 
 ALTER PROCEDURE dbo.SP_FirstSyncGenders
-    @Offset INT,
-    @Limit  INT
+    @AfterKey NVARCHAR(150) = NULL,
+    @Limit    INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
 
-    IF @Offset IS NULL OR @Offset < 0 OR @Limit IS NULL OR @Limit <= 0
-        THROW 55211, 'Offset (>= 0) and a positive Limit are required.', 1;
+    IF @Limit IS NULL OR @Limit <= 0
+        THROW 55211, 'A positive Limit is required.', 1;
+
+    DECLARE @AfterId INT = TRY_CONVERT(INT, @AfterKey);
+    IF @AfterKey IS NOT NULL AND @AfterId IS NULL
+        THROW 55211, 'AfterKey must be the previous core_id.', 1;
 
     SELECT
         CONVERT(NVARCHAR(150), src.Code) AS core_id,
@@ -34,7 +38,8 @@ BEGIN
         CAST(NULL AS DATETIMEOFFSET(7)) AS updated_at
     FROM dbo.RT_Gender AS src
     WHERE NULLIF(LTRIM(RTRIM(src.Name_En)), N'') IS NOT NULL
-    ORDER BY CONVERT(NVARCHAR(150), src.Code)
-    OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
+    AND (@AfterId IS NULL OR src.Code > @AfterId)
+    ORDER BY src.Code
+    OFFSET 0 ROWS FETCH NEXT @Limit ROWS ONLY;
 END;
 GO

@@ -114,7 +114,8 @@ public class CoreFirstSyncSyncOrchestratorTests
         Assert.Equal(1, api.FirstSyncCount);
         Assert.Equal(CoreFirstSyncStatus.Failed, store.State.Status);
         Assert.Equal(SyncTableNames.Persons, store.State.LastTable);
-        Assert.Equal(0, store.State.LastOffset);
+        Assert.Null(store.State.LastKey);
+        Assert.Null(store.State.LastOffset);
         Assert.Contains("500", store.State.LastError, StringComparison.Ordinal);
     }
 
@@ -199,7 +200,7 @@ public class CoreFirstSyncSyncOrchestratorTests
         var api = new FakeClinicApi();
         var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Failed);
         store.State.LastTable = SyncTableNames.Providers;
-        store.State.LastOffset = 40;
+        store.State.LastKey = "40";
         var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
         {
             Pages = [[Row("""{"core_id":"person-1"}""")]],
@@ -214,7 +215,7 @@ public class CoreFirstSyncSyncOrchestratorTests
 
         Assert.True(result.Succeeded);
         Assert.Equal(0, persons.ReadCount);
-        Assert.Equal([40], providers.Offsets);
+        Assert.Equal(["40"], providers.AfterKeys);
         Assert.Equal([SyncTableNames.Providers], Assert.Single(api.Requests).Changes!.Keys.ToArray());
     }
 
@@ -225,10 +226,11 @@ public class CoreFirstSyncSyncOrchestratorTests
         api.ScriptedResults.Enqueue(new ClinicHttpResult<CoreFirstSyncResponse>(true, 200, new CoreFirstSyncResponse(), null));
         api.ScriptedResults.Enqueue(new ClinicHttpResult<CoreFirstSyncResponse>(false, 500, null, "Clinic API returned 500."));
         var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
-        JsonElement[] fullPage = [.. Enumerable.Range(1, SyncTableNames.CoreFirstSyncLimit).Select(i => Row($$"""{"core_id":"{{i}}"}"""))];
+        JsonElement[] firstPage = [.. Enumerable.Range(1, SyncTableNames.CoreFirstSyncLimit).Select(i => Row($$"""{"core_id":"{{i}}"}"""))];
+        JsonElement[] secondPage = [.. Enumerable.Range(SyncTableNames.CoreFirstSyncLimit + 1, SyncTableNames.CoreFirstSyncLimit).Select(i => Row($$"""{"core_id":"{{i}}"}"""))];
         var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
         {
-            Pages = [fullPage, fullPage, [Row("""{"core_id":"tail"}""")]],
+            Pages = [firstPage, secondPage, [Row("""{"core_id":"tail"}""")]],
         };
         var orchestrator = CreateOrchestrator(api, store, persons);
 
@@ -237,8 +239,10 @@ public class CoreFirstSyncSyncOrchestratorTests
         Assert.False(failed.Succeeded);
         Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget, failed.PostedCount);
         Assert.Equal(SyncTableNames.Persons, store.State.LastTable);
-        Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget, store.State.LastOffset);
-        Assert.Equal([0, SyncTableNames.CoreFirstSyncLimit, SyncTableNames.CoreFirstSyncRowBudget], persons.Offsets);
+        Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget.ToString(), store.State.LastKey);
+        Assert.Equal(
+            [null, SyncTableNames.CoreFirstSyncLimit.ToString(), SyncTableNames.CoreFirstSyncRowBudget.ToString()],
+            persons.AfterKeys);
 
         var resumedPersons = new FakeFirstSyncHandler(SyncTableNames.Persons)
         {
@@ -250,7 +254,7 @@ public class CoreFirstSyncSyncOrchestratorTests
         var result = await resumed.HandleAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.True(result.Succeeded);
-        Assert.Equal([SyncTableNames.CoreFirstSyncRowBudget], resumedPersons.Offsets);
+        Assert.Equal([SyncTableNames.CoreFirstSyncRowBudget.ToString()], resumedPersons.AfterKeys);
     }
 
     private static CoreFirstSyncSyncOrchestrator CreateOrchestrator(
@@ -285,15 +289,15 @@ public class CoreFirstSyncSyncOrchestratorTests
 
         public int ReadCount { get; private set; }
 
-        public List<int> Offsets { get; } = [];
+        public List<string?> AfterKeys { get; } = [];
 
         public Task<IReadOnlyList<JsonElement>> ReadPageAsync(
-            int offset,
+            string? afterKey,
             int limit,
             CancellationToken cancellationToken)
         {
             ReadCount++;
-            Offsets.Add(offset);
+            AfterKeys.Add(afterKey);
             if (ReadCount - 1 < Pages.Count)
             {
                 return Task.FromResult(Pages[ReadCount - 1]);

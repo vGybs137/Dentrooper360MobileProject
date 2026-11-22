@@ -15,16 +15,20 @@ IF OBJECT_ID(N'[dbo].[SP_FirstSyncPersons]', N'P') IS NULL
 GO
 
 ALTER PROCEDURE dbo.SP_FirstSyncPersons
-    @Offset INT,
-    @Limit  INT
+    @AfterKey NVARCHAR(150) = NULL,
+    @Limit    INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
 
-    IF @Offset IS NULL OR @Offset < 0 OR @Limit IS NULL OR @Limit <= 0
-        THROW 55219, 'Offset (>= 0) and a positive Limit are required.', 1;
+    IF @Limit IS NULL OR @Limit <= 0
+        THROW 55219, 'A positive Limit is required.', 1;
+
+    DECLARE @AfterId INT = TRY_CONVERT(INT, @AfterKey);
+    IF @AfterKey IS NOT NULL AND @AfterId IS NULL
+        THROW 55219, 'AfterKey must be the previous core_id.', 1;
 
     DECLARE @Page TABLE (Person_ID INT NOT NULL PRIMARY KEY);
 
@@ -33,8 +37,9 @@ BEGIN
     INSERT INTO @Page (Person_ID)
     SELECT p.Person_ID
     FROM dbo.TB_Person AS p
-    ORDER BY CONVERT(NVARCHAR(150), p.Person_ID)
-    OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
+    WHERE @AfterId IS NULL OR p.Person_ID > @AfterId
+    ORDER BY p.Person_ID
+    OFFSET 0 ROWS FETCH NEXT @Limit ROWS ONLY;
 
     EXEC sys.sp_set_session_context @key = N'sync.suppress_outbox', @value = 1;
 
@@ -77,6 +82,6 @@ BEGIN
         TODATETIMEOFFSET(p.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at
     FROM @Page AS x
     INNER JOIN dbo.TB_Person AS p ON p.Person_ID = x.Person_ID
-    ORDER BY CONVERT(NVARCHAR(150), p.Person_ID);
+    ORDER BY p.Person_ID;
 END;
 GO

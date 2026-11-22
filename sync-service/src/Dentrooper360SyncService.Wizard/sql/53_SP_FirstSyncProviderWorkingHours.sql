@@ -17,16 +17,30 @@ IF OBJECT_ID(N'[dbo].[SP_FirstSyncProviderWorkingHours]', N'P') IS NULL
 GO
 
 ALTER PROCEDURE dbo.SP_FirstSyncProviderWorkingHours
-    @Offset INT,
-    @Limit  INT
+    @AfterKey NVARCHAR(150) = NULL,
+    @Limit    INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
 
-    IF @Offset IS NULL OR @Offset < 0 OR @Limit IS NULL OR @Limit <= 0
-        THROW 55221, 'Offset (>= 0) and a positive Limit are required.', 1;
+    IF @Limit IS NULL OR @Limit <= 0
+        THROW 55221, 'A positive Limit is required.', 1;
+
+    DECLARE @Hyphen INT = NULLIF(CHARINDEX(N'-', @AfterKey), 0);
+    DECLARE @AfterProviderId INT = CASE
+        WHEN @Hyphen IS NULL THEN NULL
+        ELSE TRY_CONVERT(INT, LEFT(@AfterKey, @Hyphen - 1))
+    END;
+    DECLARE @AfterDayName NVARCHAR(3) = CASE
+        WHEN @Hyphen IS NULL THEN NULL
+        ELSE SUBSTRING(@AfterKey, @Hyphen + 1, 3)
+    END;
+    IF @AfterKey IS NOT NULL
+       AND (@AfterProviderId IS NULL
+            OR @AfterDayName NOT IN (N'Sun', N'Mon', N'Tue', N'Wed', N'Thu', N'Fri', N'Sat'))
+        THROW 55221, 'AfterKey must be the previous core_id.', 1;
 
     ;WITH eligible AS
     (
@@ -110,7 +124,10 @@ BEGIN
         COALESCE(TODATETIMEOFFSET(winners.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())), SYSUTCDATETIME()) AS created_at,
         TODATETIMEOFFSET(winners.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at
     FROM winners
+    WHERE @AfterKey IS NULL
+       OR winners.Provider_ID > @AfterProviderId
+       OR (winners.Provider_ID = @AfterProviderId AND winners.DayName > @AfterDayName)
     ORDER BY winners.Provider_ID, winners.DayName
-    OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
+    OFFSET 0 ROWS FETCH NEXT @Limit ROWS ONLY;
 END;
 GO

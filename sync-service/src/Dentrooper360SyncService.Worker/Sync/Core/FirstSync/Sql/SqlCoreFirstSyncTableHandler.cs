@@ -23,29 +23,24 @@ public sealed class SqlCoreFirstSyncTableHandler(
     public string ProcedureName { get; } = procedureName;
 
     public Task<IReadOnlyList<JsonElement>> ReadPageAsync(
-        int offset,
+        string? afterKey,
         int limit,
         CancellationToken cancellationToken)
     {
-        if (offset < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(offset), "Offset must be >= 0.");
-        }
-
         if (limit <= 0)
         {
             return Task.FromResult<IReadOnlyList<JsonElement>>([]);
         }
 
         return database.ExecuteAsync(
-            (connection, token) => ReadPageAsync(connection, ProcedureName, offset, limit, token),
+            (connection, token) => ReadPageAsync(connection, ProcedureName, afterKey, limit, token),
             cancellationToken);
     }
 
     internal static async Task<IReadOnlyList<JsonElement>> ReadPageAsync(
         SqlConnection connection,
         string procedureName,
-        int offset,
+        string? afterKey,
         int limit,
         CancellationToken cancellationToken)
     {
@@ -53,7 +48,8 @@ public sealed class SqlCoreFirstSyncTableHandler(
         {
             CommandType = CommandType.StoredProcedure,
         };
-        command.Parameters.Add("@Offset", SqlDbType.Int).Value = offset;
+        command.Parameters.Add("@AfterKey", SqlDbType.NVarChar, 150).Value =
+            string.IsNullOrWhiteSpace(afterKey) ? DBNull.Value : afterKey;
         command.Parameters.Add("@Limit", SqlDbType.Int).Value = limit;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

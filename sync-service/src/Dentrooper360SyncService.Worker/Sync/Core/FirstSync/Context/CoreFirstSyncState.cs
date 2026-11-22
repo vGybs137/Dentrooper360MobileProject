@@ -24,6 +24,14 @@ public sealed class CoreFirstSyncState
     [JsonPropertyName("last_table")]
     public string? LastTable { get; set; }
 
+    /// <summary>
+    /// core_id of the last row committed for <see cref="LastTable"/>. The next read seeks after this key.
+    /// Null starts at the first row of that table. Older files stored a row count in <see cref="LastOffset"/>;
+    /// that count is not a key, so a missing last_key restarts the current table.
+    /// </summary>
+    [JsonPropertyName("last_key")]
+    public string? LastKey { get; set; }
+
     [JsonPropertyName("last_offset")]
     public int? LastOffset { get; set; }
 }

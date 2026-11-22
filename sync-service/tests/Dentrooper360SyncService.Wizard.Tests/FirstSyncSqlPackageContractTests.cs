@@ -31,9 +31,10 @@ public class FirstSyncSqlPackageContractTests
     {
         var sql = File.ReadAllText(Path.Combine(ShippedSqlDirectory(), fileName));
 
-        Assert.Contains("@Offset INT", sql, StringComparison.Ordinal);
-        Assert.Contains("@Limit  INT", sql, StringComparison.Ordinal);
-        Assert.Contains("OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY", sql, StringComparison.Ordinal);
+        Assert.Contains("@AfterKey NVARCHAR(150) = NULL", sql, StringComparison.Ordinal);
+        Assert.Contains("@Limit    INT", sql, StringComparison.Ordinal);
+        Assert.Contains("OFFSET 0 ROWS FETCH NEXT @Limit ROWS ONLY", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("@Offset", sql, StringComparison.Ordinal);
     }
 
     [Theory]

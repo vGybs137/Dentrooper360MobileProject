@@ -18,16 +18,20 @@ IF OBJECT_ID(N'[dbo].[SP_FirstSyncProviders]', N'P') IS NULL
 GO
 
 ALTER PROCEDURE dbo.SP_FirstSyncProviders
-    @Offset INT,
-    @Limit  INT
+    @AfterKey NVARCHAR(150) = NULL,
+    @Limit    INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
 
-    IF @Offset IS NULL OR @Offset < 0 OR @Limit IS NULL OR @Limit <= 0
-        THROW 55220, 'Offset (>= 0) and a positive Limit are required.', 1;
+    IF @Limit IS NULL OR @Limit <= 0
+        THROW 55220, 'A positive Limit is required.', 1;
+
+    DECLARE @AfterId INT = TRY_CONVERT(INT, @AfterKey);
+    IF @AfterKey IS NOT NULL AND @AfterId IS NULL
+        THROW 55220, 'AfterKey must be the previous core_id.', 1;
 
     SELECT
         CONVERT(NVARCHAR(150), provider.Provider_ID) AS core_id,
@@ -68,7 +72,8 @@ BEGIN
             AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
             AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
       )
-    ORDER BY CONVERT(NVARCHAR(150), provider.Provider_ID)
-    OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
+    AND (@AfterId IS NULL OR provider.Provider_ID > @AfterId)
+    ORDER BY provider.Provider_ID
+    OFFSET 0 ROWS FETCH NEXT @Limit ROWS ONLY;
 END;
 GO

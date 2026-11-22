@@ -8,8 +8,11 @@ public interface ICoreFirstSyncTableHandler
 
     string ProcedureName { get; }
 
+    /// <summary>
+    /// Reads the next page after <paramref name="afterKey"/>. A null key starts at the first row.
+    /// </summary>
     Task<IReadOnlyList<JsonElement>> ReadPageAsync(
-        int offset,
+        string? afterKey,
         int limit,
         CancellationToken cancellationToken);
 }

@@ -16,16 +16,20 @@ IF OBJECT_ID(N'[dbo].[SP_FirstSyncAppointments]', N'P') IS NULL
 GO
 
 ALTER PROCEDURE dbo.SP_FirstSyncAppointments
-    @Offset INT,
-    @Limit  INT
+    @AfterKey NVARCHAR(150) = NULL,
+    @Limit    INT
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
 
-    IF @Offset IS NULL OR @Offset < 0 OR @Limit IS NULL OR @Limit <= 0
-        THROW 55223, 'Offset (>= 0) and a positive Limit are required.', 1;
+    IF @Limit IS NULL OR @Limit <= 0
+        THROW 55223, 'A positive Limit is required.', 1;
+
+    DECLARE @AfterId INT = TRY_CONVERT(INT, @AfterKey);
+    IF @AfterKey IS NOT NULL AND @AfterId IS NULL
+        THROW 55223, 'AfterKey must be the previous core_id.', 1;
 
     DECLARE @Page TABLE (AppointmentsID INT NOT NULL PRIMARY KEY);
 
@@ -53,8 +57,9 @@ BEGIN
                   AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
             )
       )
-    ORDER BY CONVERT(NVARCHAR(150), a.AppointmentsID)
-    OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
+      AND (@AfterId IS NULL OR a.AppointmentsID > @AfterId)
+    ORDER BY a.AppointmentsID
+    OFFSET 0 ROWS FETCH NEXT @Limit ROWS ONLY;
 
     EXEC sys.sp_set_session_context @key = N'sync.suppress_outbox', @value = 1;
 
@@ -85,6 +90,6 @@ BEGIN
     FROM @Page AS x
     INNER JOIN dbo.TB_Appointments AS a ON a.AppointmentsID = x.AppointmentsID
     LEFT JOIN dbo.TB_Patient AS patient ON patient.Patient_ID = a.Patient_ID
-    ORDER BY CONVERT(NVARCHAR(150), a.AppointmentsID);
+    ORDER BY a.AppointmentsID;
 END;
 GO
