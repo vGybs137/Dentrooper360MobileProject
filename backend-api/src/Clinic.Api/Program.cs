@@ -16,6 +16,12 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+const long MaxRequestBodyBytes = 16 * 1024 * 1024;
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = MaxRequestBodyBytes;
+});
+
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();

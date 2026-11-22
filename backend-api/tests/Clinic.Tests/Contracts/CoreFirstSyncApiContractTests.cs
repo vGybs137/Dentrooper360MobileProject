@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Clinic.Sync.Core.FirstSync.Validation;
 using Clinic.Tests.Infrastructure;
 using Xunit;
 
@@ -82,6 +83,56 @@ public sealed class CoreFirstSyncApiContractTests : IClassFixture<CorePushWebApp
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Contains("FIRST_SYNC_CHANGES_EMPTY", CorePushHttp.ErrorCodes(body));
+    }
+
+    [Fact]
+    public async Task FirstSync_OverRowBudget_Returns422()
+    {
+        string records = string.Join(
+            ",",
+            Enumerable.Range(0, CoreFirstSyncRequestPayloadValidator.MaxRecordCount + 1)
+                .Select(index => $$"""{"core_id":"{{index}}","created_at":"2026-01-01T00:00:00Z","name_en":"n"}"""));
+        var json = CorePushHttp.FirstSyncRequest(Guid.NewGuid(), Guid.NewGuid(), $$"""{ "titles": [{{records}}] }""");
+
+        var (response, body) = await CorePushHttp.PostFirstSyncAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains("FIRST_SYNC_CHANGES_TOO_LARGE", CorePushHttp.ErrorCodes(body));
+    }
+
+    [Fact]
+    public async Task FirstSync_PersonAndPatientInOneRequest_CommitsBoth()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        Guid patientId = Guid.NewGuid();
+        var json = CorePushHttp.FirstSyncRequest(customerId, Guid.NewGuid(), $$"""
+            {
+              "persons": [
+                {
+                  "mobile_id": "{{personId}}",
+                  "core_id": "{{personId.ToString("N")[..8]}}",
+                  "created_at": "2026-01-01T00:00:00Z",
+                  "first_name": "pat"
+                }
+              ],
+              "patients": [
+                {
+                  "mobile_id": "{{patientId}}",
+                  "core_id": "{{patientId.ToString("N")[..8]}}",
+                  "created_at": "2026-01-01T00:00:00Z",
+                  "person_id": "{{personId}}"
+                }
+              ]
+            }
+            """);
+
+        var (response, body) = await CorePushHttp.PostFirstSyncAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(CorePushHttp.ErrorCodes(body));
+        var data = CorePushHttp.Data(body);
+        Assert.Equal(2, data.GetProperty("createdCount").GetInt32());
     }
 
     [Fact]

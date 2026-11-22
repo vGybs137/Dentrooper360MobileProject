@@ -17,6 +17,11 @@ public sealed class ClinicApiClient(
     public const string HttpClientName = "ClinicApi";
     public const string ApiKeyHeaderName = "X-Api-Key";
 
+    /// <summary>
+    /// Stays above the 120-second bulk MERGE timeout so a slow first-sync page is not abandoned while SQL is committing.
+    /// </summary>
+    public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,

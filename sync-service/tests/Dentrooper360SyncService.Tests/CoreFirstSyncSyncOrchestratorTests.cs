@@ -193,6 +193,66 @@ public class CoreFirstSyncSyncOrchestratorTests
         Assert.Equal([SyncTableNames.Patients], api.Requests[1].Changes!.Keys.ToArray());
     }
 
+    [Fact]
+    public async Task HandleAsync_resumes_at_the_checkpoint_and_skips_earlier_tables()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Failed);
+        store.State.LastTable = SyncTableNames.Providers;
+        store.State.LastOffset = 40;
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [[Row("""{"core_id":"person-1"}""")]],
+        };
+        var providers = new FakeFirstSyncHandler(SyncTableNames.Providers)
+        {
+            Pages = [[Row("""{"core_id":"provider-1"}""")]],
+        };
+        var orchestrator = CreateOrchestrator(api, store, persons, providers);
+
+        var result = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, persons.ReadCount);
+        Assert.Equal([40], providers.Offsets);
+        Assert.Equal([SyncTableNames.Providers], Assert.Single(api.Requests).Changes!.Keys.ToArray());
+    }
+
+    [Fact]
+    public async Task HandleAsync_after_a_failed_page_continues_at_that_offset()
+    {
+        var api = new FakeClinicApi();
+        api.ScriptedResults.Enqueue(new ClinicHttpResult<CoreFirstSyncResponse>(true, 200, new CoreFirstSyncResponse(), null));
+        api.ScriptedResults.Enqueue(new ClinicHttpResult<CoreFirstSyncResponse>(false, 500, null, "Clinic API returned 500."));
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        JsonElement[] fullPage = [.. Enumerable.Range(1, SyncTableNames.CoreFirstSyncLimit).Select(i => Row($$"""{"core_id":"{{i}}"}"""))];
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [fullPage, fullPage, [Row("""{"core_id":"tail"}""")]],
+        };
+        var orchestrator = CreateOrchestrator(api, store, persons);
+
+        var failed = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.False(failed.Succeeded);
+        Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget, failed.PostedCount);
+        Assert.Equal(SyncTableNames.Persons, store.State.LastTable);
+        Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget, store.State.LastOffset);
+        Assert.Equal([0, SyncTableNames.CoreFirstSyncLimit, SyncTableNames.CoreFirstSyncRowBudget], persons.Offsets);
+
+        var resumedPersons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [[Row("""{"core_id":"tail"}""")]],
+        };
+        var resumedApi = new FakeClinicApi();
+        var resumed = CreateOrchestrator(resumedApi, store, resumedPersons);
+
+        var result = await resumed.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal([SyncTableNames.CoreFirstSyncRowBudget], resumedPersons.Offsets);
+    }
+
     private static CoreFirstSyncSyncOrchestrator CreateOrchestrator(
         IClinicApiClient api,
         ICoreFirstSyncStateStore store,
@@ -225,12 +285,15 @@ public class CoreFirstSyncSyncOrchestratorTests
 
         public int ReadCount { get; private set; }
 
+        public List<int> Offsets { get; } = [];
+
         public Task<IReadOnlyList<JsonElement>> ReadPageAsync(
             int offset,
             int limit,
             CancellationToken cancellationToken)
         {
             ReadCount++;
+            Offsets.Add(offset);
             if (ReadCount - 1 < Pages.Count)
             {
                 return Task.FromResult(Pages[ReadCount - 1]);
@@ -249,6 +312,8 @@ public class CoreFirstSyncSyncOrchestratorTests
 
         public List<CoreFirstSyncRequest> Requests { get; } = [];
 
+        public Queue<ClinicHttpResult<CoreFirstSyncResponse>> ScriptedResults { get; } = new();
+
         public Task<ClinicHttpResult<CorePullResponse>> PullAsync(
             CorePullRequest request,
             CancellationToken cancellationToken) =>
@@ -265,6 +330,9 @@ public class CoreFirstSyncSyncOrchestratorTests
         {
             FirstSyncCount++;
             Requests.Add(request);
+            if (ScriptedResults.Count > 0)
+                return Task.FromResult(ScriptedResults.Dequeue());
+
             return Task.FromResult(FirstSyncResult);
         }
 

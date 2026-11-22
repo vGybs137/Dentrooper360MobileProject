@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Clinic.Sync.Common.Records;
 using Clinic.Sync.Common.Tables;
+using Clinic.Sync.Core.FirstSync.Validation;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Tables.Titles;
@@ -22,6 +23,7 @@ public sealed class CorePushFlushSizeTests
     public async Task FirstSync_FlushesAtMeasuredBulkSize()
     {
         int bulk = CorePushSyncTableHandlerBase<CorePushTitlePayload, CorePushTitleSyncEntity>.FirstSyncFlushSize;
+        Assert.Equal(CoreFirstSyncRequestPayloadValidator.MaxRecordCount, bulk);
 
         int[] withinOneFlush = await FlushTitlesAsync(rowCount: bulk, preferBulkPersist: true);
         int[] spillsOneRow = await FlushTitlesAsync(rowCount: bulk + 1, preferBulkPersist: true);

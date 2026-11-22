@@ -38,9 +38,11 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         var batch = new CoreFirstSyncRequestBatch();
         string? batchTable = null;
         var batchOffset = 0;
-        var offset = 0;
+        var (tableIndex, offset) = ResumePosition(state);
+        string? nextTable;
+        int nextOffset;
 
-        for (var tableIndex = 0; tableIndex < SyncTableNames.CoreFirstSync.Length;)
+        for (; tableIndex < SyncTableNames.CoreFirstSync.Length;)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var tableName = SyncTableNames.CoreFirstSync[tableIndex];
@@ -52,6 +54,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
                 if (batch.HasRows)
                 {
+                    (nextTable, nextOffset) = Continuation(tableIndex, offset);
                     var flushed = await PostAsync(
                         registration,
                         state,
@@ -59,6 +62,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                         batch,
                         batchTable!,
                         batchOffset,
+                        nextTable,
+                        nextOffset,
                         postedCount,
                         lastResponse,
                         cancellationToken);
@@ -79,6 +84,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             int room = SyncTableNames.CoreFirstSyncRowBudget - batch.RowCount;
             if (room <= 0)
             {
+                (nextTable, nextOffset) = Continuation(tableIndex, offset);
                 var flushed = await PostAsync(
                     registration,
                     state,
@@ -86,6 +92,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     batch,
                     batchTable!,
                     batchOffset,
+                    nextTable,
+                    nextOffset,
                     postedCount,
                     lastResponse,
                     cancellationToken);
@@ -141,6 +149,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
             if (taken == 0)
             {
+                (nextTable, nextOffset) = Continuation(tableIndex, offset);
                 var flushed = await PostAsync(
                     registration,
                     state,
@@ -148,6 +157,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     batch,
                     batchTable!,
                     batchOffset,
+                    nextTable,
+                    nextOffset,
                     postedCount,
                     lastResponse,
                     cancellationToken);
@@ -173,6 +184,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             if (!budgetFull && tableIndex < SyncTableNames.CoreFirstSync.Length)
                 continue;
 
+            (nextTable, nextOffset) = Continuation(tableIndex, offset);
             var posted = await PostAsync(
                 registration,
                 state,
@@ -180,6 +192,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 batch,
                 batchTable!,
                 batchOffset,
+                nextTable,
+                nextOffset,
                 postedCount,
                 lastResponse,
                 cancellationToken);
@@ -194,6 +208,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
         if (batch.HasRows)
         {
+            (nextTable, nextOffset) = Continuation(tableIndex, offset);
             var posted = await PostAsync(
                 registration,
                 state,
@@ -201,6 +216,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 batch,
                 batchTable!,
                 batchOffset,
+                nextTable,
+                nextOffset,
                 postedCount,
                 lastResponse,
                 cancellationToken);
@@ -232,6 +249,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         CoreFirstSyncRequestBatch batch,
         string tableName,
         int offset,
+        string? nextTable,
+        int nextOffset,
         int postedCount,
         CoreFirstSyncResponse? lastResponse,
         CancellationToken cancellationToken)
@@ -295,10 +314,33 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         }
 
         postedCount += batch.RowCount;
-        state.LastTable = batch.LastTable ?? tableName;
-        state.LastOffset = offset;
+        state.LastTable = nextTable;
+        state.LastOffset = nextOffset;
         stateStore.Write(registration, state);
         return (null, postedCount, lastResponse);
+    }
+
+    private static (int TableIndex, int Offset) ResumePosition(CoreFirstSyncState state)
+    {
+        if (string.IsNullOrWhiteSpace(state.LastTable))
+            return (0, 0);
+
+        int index = Array.FindIndex(
+            SyncTableNames.CoreFirstSync,
+            name => string.Equals(name, state.LastTable, StringComparison.OrdinalIgnoreCase));
+        if (index < 0)
+            return (0, 0);
+
+        int offset = state.LastOffset.GetValueOrDefault();
+        return (index, offset < 0 ? 0 : offset);
+    }
+
+    private static (string? Table, int Offset) Continuation(int tableIndex, int offset)
+    {
+        if ((uint)tableIndex >= (uint)SyncTableNames.CoreFirstSync.Length)
+            return (null, 0);
+
+        return (SyncTableNames.CoreFirstSync[tableIndex], offset);
     }
 
     private CoreFirstSyncSyncResult Fail(

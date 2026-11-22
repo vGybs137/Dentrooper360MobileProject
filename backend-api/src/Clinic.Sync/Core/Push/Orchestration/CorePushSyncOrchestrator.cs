@@ -1,4 +1,5 @@
 using Clinic.Contracts.Common;
+using Clinic.Sync.Common.Records;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 
@@ -40,6 +41,7 @@ public sealed class CorePushSyncOrchestrator : ICorePushSyncOrchestrator
             try
             {
                 await handler.ProcessAsync(context, cancellationToken);
+                ReleasePersistedPayload(context, table.Definition.TableName);
             }
             catch (OperationCanceledException)
             {
@@ -56,5 +58,18 @@ public sealed class CorePushSyncOrchestrator : ICorePushSyncOrchestrator
                 throw;
             }
         }
+    }
+
+    private static void ReleasePersistedPayload(CorePushSyncContext context, string tableName)
+    {
+        if (!context.PreferBulkPersist)
+            return;
+
+        if (!context.Changes.TryGetValue(tableName, out SyncTableChanges? changes))
+            return;
+
+        changes.Created.Clear();
+        changes.Updated.Clear();
+        changes.Deleted.Clear();
     }
 }

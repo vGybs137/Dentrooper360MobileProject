@@ -7,6 +7,11 @@ namespace Clinic.Sync.Core.FirstSync.Validation;
 
 public sealed class CoreFirstSyncRequestPayloadValidator : AbstractValidator<CoreFirstSyncRequestPayload>
 {
+    /// <summary>
+    /// Matches the measured first-sync flush. A larger body cannot be persisted in one Contains lookup.
+    /// </summary>
+    public const int MaxRecordCount = 2000;
+
     public CoreFirstSyncRequestPayloadValidator()
     {
         RuleFor(payload => payload.CustomerId)
@@ -31,7 +36,10 @@ public sealed class CoreFirstSyncRequestPayloadValidator : AbstractValidator<Cor
             .WithMessage("changes is required.")
             .Must(HasAtLeastOneRecord)
             .WithErrorCode("FIRST_SYNC_CHANGES_EMPTY")
-            .WithMessage("changes must contain at least one table with records.");
+            .WithMessage("changes must contain at least one table with records.")
+            .Must(changes => CountRecords(changes) <= MaxRecordCount)
+            .WithErrorCode("FIRST_SYNC_CHANGES_TOO_LARGE")
+            .WithMessage($"changes must contain at most {MaxRecordCount} records.");
 
         RuleForEach(payload => payload.Changes!)
             .OverrideIndexer((payload, collection, element, index) => element.Key)
@@ -51,5 +59,17 @@ public sealed class CoreFirstSyncRequestPayloadValidator : AbstractValidator<Cor
             return false;
 
         return changes.Values.Any(records => records is { Count: > 0 });
+    }
+
+    private static int CountRecords(Dictionary<string, List<JsonElement>>? changes)
+    {
+        if (changes is null)
+            return 0;
+
+        var count = 0;
+        foreach (List<JsonElement> records in changes.Values)
+            count += records?.Count ?? 0;
+
+        return count;
     }
 }

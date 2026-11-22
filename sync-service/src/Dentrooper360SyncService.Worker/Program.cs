@@ -81,7 +81,8 @@ builder.Services.AddSingleton<ITenantRegistry>(services =>
         services.GetRequiredService<ILoggerFactory>()));
 builder.Services.AddSingleton<ITenantAuthSessionProvider, TenantAuthSessionProvider>();
 builder.Services.AddSingleton<ITenantSyncEligibility, TenantLicenseSyncEligibility>();
-builder.Services.AddHttpClient(ClinicApiClient.HttpClientName);
+builder.Services.AddHttpClient(ClinicApiClient.HttpClientName)
+    .ConfigureHttpClient(client => client.Timeout = ClinicApiClient.Timeout);
 builder.Services.AddSingleton<IClinicApiClient, ClinicApiClient>();
 builder.Services.AddSingleton<ICoreAuthRefreshTokenStore, DpapiCoreAuthRefreshTokenStore>();
 builder.Services.AddSingleton<ICoreAuthSessionService, CoreAuthSessionService>();
