@@ -16,6 +16,28 @@ public sealed class CoreFirstSyncBulkWriterTests
     ];
 
     [Fact]
+    public void StagingTableName_IsStableForPlanReuse()
+    {
+        Assert.Equal("#stg_patients", CoreFirstSyncBulkWriter.StagingTableName("patients"));
+        Assert.Equal(
+            CoreFirstSyncBulkWriter.StagingTableName("provider_working_hours"),
+            CoreFirstSyncBulkWriter.StagingTableName("provider_working_hours"));
+        Assert.Equal(120, CoreFirstSyncBulkWriter.BulkCommandTimeoutSeconds);
+        Assert.Throws<ArgumentException>(() => CoreFirstSyncBulkWriter.StagingTableName("patients;drop"));
+    }
+
+    [Fact]
+    public void BuildMergeSql_IsIdenticalWhenTheStagingNameDoesNotChange()
+    {
+        string staging = CoreFirstSyncBulkWriter.StagingTableName("patients");
+        string first = CoreFirstSyncBulkWriter.BuildMergeSql("patients", staging, SampleColumns);
+        string second = CoreFirstSyncBulkWriter.BuildMergeSql("patients", staging, SampleColumns);
+
+        Assert.Equal(first, second);
+        Assert.Contains("USING #stg_patients AS S", first, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void BuildMergeSql_MatchesOnIdAndCustomerId()
     {
         string sql = CoreFirstSyncBulkWriter.BuildMergeSql("patients", "#stg_patients", SampleColumns);

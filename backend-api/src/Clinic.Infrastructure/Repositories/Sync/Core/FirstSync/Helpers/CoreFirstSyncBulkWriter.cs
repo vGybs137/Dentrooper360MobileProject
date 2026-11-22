@@ -10,6 +10,11 @@ public static class CoreFirstSyncBulkWriter
 {
     public const int CrossTenantIdConflictErrorNumber = 50001;
 
+    /// <summary>
+    /// Bulk copy and MERGE timeout. The EF default of 30 seconds is too short for a cold flush of a few thousand wide rows.
+    /// </summary>
+    public const int BulkCommandTimeoutSeconds = 120;
+
     public sealed record Column(string Name, Type ClrType, int? Size = null);
 
     public static bool CanUseSqlBulkCopy(ClinicDbContext db) => db.Database.IsSqlServer();
@@ -66,49 +71,93 @@ public static class CoreFirstSyncBulkWriter
             await db.Database.OpenConnectionAsync(cancellationToken);
 
         var transaction = db.Database.CurrentTransaction?.GetDbTransaction() as SqlTransaction;
-        string stagingTable = $"#stg_{tableName}_{Guid.NewGuid():N}";
+        string stagingTable = StagingTableName(tableName);
+        bool stagingCreated = false;
 
-        await using (var createCommand = CreateCommand(
-                         connection,
-                         transaction,
-                         BuildCreateStagingSql(stagingTable, columns)))
+        try
         {
-            await createCommand.ExecuteNonQueryAsync(cancellationToken);
+            await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
+            await ExecuteNonQueryAsync(
+                connection,
+                transaction,
+                BuildCreateStagingSql(stagingTable, columns),
+                cancellationToken);
+            stagingCreated = true;
+
+            using (var dataTable = ToDataTable(columns, rows, valuesSelector))
+            using (var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction))
+            {
+                bulkCopy.DestinationTableName = stagingTable;
+                bulkCopy.BulkCopyTimeout = BulkCommandTimeoutSeconds;
+                bulkCopy.BatchSize = Math.Max(rows.Count, 1);
+                foreach (Column column in columns)
+                    bulkCopy.ColumnMappings.Add(column.Name, column.Name);
+
+                await bulkCopy.WriteToServerAsync(dataTable, cancellationToken);
+            }
+
+            await ExecuteNonQueryAsync(
+                connection,
+                transaction,
+                BuildCrossTenantGuardSql(tableName, stagingTable),
+                cancellationToken);
+            await ExecuteNonQueryAsync(
+                connection,
+                transaction,
+                BuildMergeSql(tableName, stagingTable, columns),
+                cancellationToken);
+            await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
+            stagingCreated = false;
+        }
+        finally
+        {
+            if (stagingCreated)
+                await TryDropStagingAsync(connection, transaction, stagingTable, CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// Same name on every flush so CREATE and MERGE text stay in the plan cache.
+    /// </summary>
+    internal static string StagingTableName(string tableName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tableName);
+        if (!tableName.All(character => char.IsAsciiLetterOrDigit(character) || character == '_'))
+        {
+            throw new ArgumentException(
+                "Bulk table name must contain only letters, digits, and underscores.",
+                nameof(tableName));
         }
 
-        using (var dataTable = ToDataTable(columns, rows, valuesSelector))
-        using (var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction))
-        {
-            bulkCopy.DestinationTableName = stagingTable;
-            bulkCopy.BatchSize = Math.Max(rows.Count, 1);
-            foreach (Column column in columns)
-                bulkCopy.ColumnMappings.Add(column.Name, column.Name);
+        return $"#stg_{tableName}";
+    }
 
-            await bulkCopy.WriteToServerAsync(dataTable, cancellationToken);
+    private static string DropStagingSql(string stagingTable) =>
+        $"DROP TABLE IF EXISTS {stagingTable};";
+
+    private static async Task ExecuteNonQueryAsync(
+        SqlConnection connection,
+        SqlTransaction? transaction,
+        string sql,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction, sql);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task TryDropStagingAsync(
+        SqlConnection connection,
+        SqlTransaction? transaction,
+        string stagingTable,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
         }
-
-        await using (var guardCommand = CreateCommand(
-                         connection,
-                         transaction,
-                         BuildCrossTenantGuardSql(tableName, stagingTable)))
+        catch (SqlException)
         {
-            await guardCommand.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        await using (var mergeCommand = CreateCommand(
-                         connection,
-                         transaction,
-                         BuildMergeSql(tableName, stagingTable, columns)))
-        {
-            await mergeCommand.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        await using (var dropCommand = CreateCommand(
-                         connection,
-                         transaction,
-                         $"DROP TABLE {stagingTable};"))
-        {
-            await dropCommand.ExecuteNonQueryAsync(cancellationToken);
+            // The failing statement may have doomed the transaction. The next flush drops this table before creating it.
         }
     }
 
@@ -117,6 +166,7 @@ public static class CoreFirstSyncBulkWriter
         var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = sql;
+        command.CommandTimeout = BulkCommandTimeoutSeconds;
         return command;
     }
 
