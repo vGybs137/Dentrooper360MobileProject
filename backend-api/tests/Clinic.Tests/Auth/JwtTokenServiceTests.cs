@@ -1,10 +1,14 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Options;
+using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
 namespace Clinic.Tests.Auth;
@@ -112,6 +116,145 @@ public sealed class JwtTokenServiceTests
         Assert.Equal(session.SessionId, rotated.SessionId);
         Assert.Null(service.TryRefreshCoreSession(session.AccessToken, issuedAt.AddMinutes(1)));
     }
+
+    [Fact]
+    public void GenerateDeviceSession_BindsCustomerProductAndDeviceAndRoundTripsRefresh()
+    {
+        JwtOptions options = CreateOptions();
+        JwtTokenService service = new(Options.Create(options));
+        DateTimeOffset issuedAt = DateTimeOffset.UtcNow;
+        Guid customerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        Guid deviceId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        const string productId = "dentrooper360";
+
+        DeviceSessionTokens session = service.GenerateDeviceSession(customerId, productId, deviceId, issuedAt);
+        JwtSecurityTokenHandler handler = new();
+        JwtSecurityToken access = handler.ReadJwtToken(session.AccessToken);
+        JwtSecurityToken refresh = handler.ReadJwtToken(session.RefreshToken);
+
+        Assert.Equal(issuedAt.AddMinutes(options.AccessTokenLifetimeMinutes), session.ExpiresAt);
+        Assert.Equal(customerId.ToString("D"), session.CustomerId);
+        Assert.Equal(productId, session.ProductId);
+        Assert.Equal(deviceId.ToString("D"), session.DeviceId);
+        Assert.Equal(customerId.ToString("D"), access.Subject);
+        Assert.Equal(AuthTokenKinds.Device, access.Claims.Single(claim => claim.Type == SecurityClaimTypes.TokenKind).Value);
+        Assert.Equal(AuthTokenKinds.DeviceRefresh, refresh.Claims.Single(claim => claim.Type == SecurityClaimTypes.TokenKind).Value);
+        Assert.Equal(customerId.ToString("D"), access.Claims.Single(claim => claim.Type == SecurityClaimTypes.CustomerId).Value);
+        Assert.Equal(productId, access.Claims.Single(claim => claim.Type == SecurityClaimTypes.ProductId).Value);
+        Assert.Equal(deviceId.ToString("D"), access.Claims.Single(claim => claim.Type == SecurityClaimTypes.DeviceId).Value);
+        Assert.Equal(session.SessionId.ToString(), access.Claims.Single(claim => claim.Type == SecurityClaimTypes.SessionId).Value);
+        Assert.DoesNotContain(access.Claims, claim => claim.Type is SecurityClaimTypes.Role or SecurityClaimTypes.SyncScope or SecurityClaimTypes.PersonId);
+
+        handler.ValidateToken(session.AccessToken, CreateAppValidationParameters(options), out _);
+        Assert.ThrowsAny<SecurityTokenException>(() =>
+            handler.ValidateToken(
+                session.AccessToken,
+                CreateCoreValidationParameters(options, customerId.ToString("D"), productId),
+                out _));
+
+        DeviceSessionTokens? rotated = service.TryRefreshDeviceSession(session.RefreshToken, issuedAt.AddMinutes(1));
+        Assert.NotNull(rotated);
+        Assert.NotEqual(session.AccessToken, rotated.AccessToken);
+        Assert.NotEqual(session.RefreshToken, rotated.RefreshToken);
+        Assert.Equal(session.SessionId, rotated.SessionId);
+        Assert.Equal(session.CustomerId, rotated.CustomerId);
+        Assert.Equal(session.ProductId, rotated.ProductId);
+        Assert.Equal(session.DeviceId, rotated.DeviceId);
+        Assert.Null(service.TryRefreshDeviceSession(session.AccessToken, issuedAt.AddMinutes(1)));
+        Assert.Null(service.TryRefreshCoreSession(session.RefreshToken, issuedAt.AddMinutes(1)));
+
+        CoreSessionTokens core = service.GenerateCoreSession(customerId, productId, issuedAt);
+        Assert.Null(service.TryRefreshDeviceSession(core.RefreshToken, issuedAt.AddMinutes(1)));
+    }
+
+    [Fact]
+    public void TryRefreshDeviceSession_RejectsExpiredOrForeignSignature()
+    {
+        JwtOptions options = CreateOptions();
+        JwtTokenService service = new(Options.Create(options));
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Guid customerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        Guid deviceId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+        string expired = WriteDeviceRefresh(
+            options.Secret,
+            options,
+            customerId,
+            deviceId,
+            now.AddDays(-2),
+            now.AddMinutes(-1));
+        string foreign = WriteDeviceRefresh(
+            "another-jwt-secret-at-least-32-characters",
+            options,
+            customerId,
+            deviceId,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow.AddDays(7));
+
+        Assert.Null(service.TryRefreshDeviceSession(expired, DateTimeOffset.UtcNow));
+        Assert.Null(service.TryRefreshDeviceSession(foreign, DateTimeOffset.UtcNow));
+        Assert.Null(service.TryRefreshDeviceSession("not-a-jwt", DateTimeOffset.UtcNow));
+    }
+
+    private static string WriteDeviceRefresh(
+        string secret,
+        JwtOptions options,
+        Guid customerId,
+        Guid deviceId,
+        DateTimeOffset notBefore,
+        DateTimeOffset expires)
+    {
+        Claim[] claims =
+        [
+            new(JwtRegisteredClaimNames.Sub, customerId.ToString("D")),
+            new(SecurityClaimTypes.CustomerId, customerId.ToString("D")),
+            new(SecurityClaimTypes.ProductId, "dentrooper360"),
+            new(SecurityClaimTypes.DeviceId, deviceId.ToString("D")),
+            new(SecurityClaimTypes.TokenKind, AuthTokenKinds.DeviceRefresh),
+            new(SecurityClaimTypes.SessionId, Guid.NewGuid().ToString())
+        ];
+
+        JwtSecurityToken token = new(
+            issuer: options.Issuer,
+            audience: options.Audience,
+            claims: claims,
+            notBefore: notBefore.UtcDateTime,
+            expires: expires.UtcDateTime,
+            signingCredentials: new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
+                SecurityAlgorithms.HmacSha256));
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private static TokenValidationParameters CreateAppValidationParameters(JwtOptions options) =>
+        new()
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = options.Issuer,
+            ValidAudience = options.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Secret)),
+            ClockSkew = TimeSpan.Zero
+        };
+
+    private static TokenValidationParameters CreateCoreValidationParameters(
+        JwtOptions options,
+        string customerId,
+        string productId) =>
+        new()
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = options.Issuer,
+            ValidAudience = options.Audience,
+            IssuerSigningKey = CoreJwtKeyDeriver.CreateSecurityKey(options.Secret, customerId, productId),
+            ClockSkew = TimeSpan.Zero
+        };
 
     private static JwtOptions CreateOptions() =>
         new()

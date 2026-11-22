@@ -379,6 +379,25 @@ public sealed class AuthServiceTests
             };
 
         public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now) => null;
+
+        public DeviceSessionTokens GenerateDeviceSession(
+            Guid customerId,
+            string productId,
+            Guid deviceId,
+            DateTimeOffset issuedAt,
+            Guid? sessionId = null) =>
+            new()
+            {
+                AccessToken = "device-access-token",
+                RefreshToken = "device-refresh-token",
+                ExpiresAt = issuedAt.AddMinutes(10),
+                CustomerId = customerId.ToString("D"),
+                ProductId = productId,
+                DeviceId = deviceId.ToString("D"),
+                SessionId = sessionId ?? Guid.NewGuid()
+            };
+
+        public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now) => null;
     }
 
     private sealed class FakeRefreshTokenService(AuthProviderRecord provider, bool rotateSuccessfully) : IRefreshTokenService
