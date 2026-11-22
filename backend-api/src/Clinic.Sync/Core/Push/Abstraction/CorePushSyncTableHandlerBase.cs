@@ -14,7 +14,14 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
     ICorePushSyncTableRepository<TSyncEntity> repository) : ICorePushSyncTableHandler
     where TPayload : class, ICorePushSyncTablePayload
 {
-    private const int FlushSize = 250;
+    /// <summary>Incremental push claims at most this many rows, so one push request is one flush.</summary>
+    public const int IncrementalFlushSize = 250;
+
+    /// <summary>
+    /// First-sync bulk flush. Measured at 2,000 wide rows on SQL Server; also the ceiling of EF Contains lookups.
+    /// </summary>
+    public const int FirstSyncFlushSize = 2000;
+
     private readonly IValidator<TPayload> _validator = validator;
     private readonly ICorePushSyncTableRepository<TSyncEntity> _repository = repository;
 
@@ -65,7 +72,8 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
         if (processableRecords.Count == 0)
             return;
 
-        List<TSyncEntity> syncEntities = new(Math.Min(processableRecords.Count, FlushSize));
+        int flushSize = context.PreferBulkPersist ? FirstSyncFlushSize : IncrementalFlushSize;
+        List<TSyncEntity> syncEntities = new(Math.Min(processableRecords.Count, flushSize));
 
         foreach (var record in processableRecords)
         {
@@ -88,7 +96,7 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
                 });
             }
 
-            if (syncEntities.Count >= FlushSize)
+            if (syncEntities.Count >= flushSize)
             {
                 await PersistAndCleanAsync(context, syncEntities, cancellationToken);
             }
