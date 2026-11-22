@@ -118,6 +118,81 @@ public class CoreFirstSyncSyncOrchestratorTests
         Assert.Contains("500", store.State.LastError, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task HandleAsync_packs_a_short_page_with_the_next_table()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [[Row("""{"core_id":"person-1"}""")]],
+        };
+        var providers = new FakeFirstSyncHandler(SyncTableNames.Providers)
+        {
+            Pages = [[Row("""{"core_id":"provider-1"}""")]],
+        };
+        var orchestrator = CreateOrchestrator(api, store, persons, providers);
+
+        var result = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(2, result.PostedCount);
+        var request = Assert.Single(api.Requests);
+        Assert.Equal(
+            [SyncTableNames.Persons, SyncTableNames.Providers],
+            request.Changes!.Keys.ToArray());
+        Assert.Equal(1, providers.ReadCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_does_not_start_the_next_table_while_the_current_page_is_full()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        JsonElement[] fullPage = [.. Enumerable.Range(1, SyncTableNames.CoreFirstSyncLimit).Select(i => Row($$"""{"core_id":"{{i}}"}"""))];
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [fullPage, fullPage],
+        };
+        var providers = new FakeFirstSyncHandler(SyncTableNames.Providers)
+        {
+            Pages = [[Row("""{"core_id":"provider-1"}""")]],
+        };
+        var orchestrator = CreateOrchestrator(api, store, persons, providers);
+
+        var result = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget + 1, result.PostedCount);
+        Assert.Equal(2, api.FirstSyncCount);
+        Assert.Equal([SyncTableNames.Persons], api.Requests[0].Changes!.Keys.ToArray());
+        Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget, api.Requests[0].Changes![SyncTableNames.Persons].Count);
+        Assert.Equal([SyncTableNames.Providers], api.Requests[1].Changes!.Keys.ToArray());
+    }
+
+    [Fact]
+    public async Task HandleAsync_does_not_pack_across_a_table_with_no_handler()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [[Row("""{"core_id":"person-1"}""")]],
+        };
+        var patients = new FakeFirstSyncHandler(SyncTableNames.Patients)
+        {
+            Pages = [[Row("""{"core_id":"patient-1"}""")]],
+        };
+        var orchestrator = CreateOrchestrator(api, store, persons, patients);
+
+        var result = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(2, api.FirstSyncCount);
+        Assert.Equal([SyncTableNames.Persons], api.Requests[0].Changes!.Keys.ToArray());
+        Assert.Equal([SyncTableNames.Patients], api.Requests[1].Changes!.Keys.ToArray());
+    }
+
     private static CoreFirstSyncSyncOrchestrator CreateOrchestrator(
         IClinicApiClient api,
         ICoreFirstSyncStateStore store,

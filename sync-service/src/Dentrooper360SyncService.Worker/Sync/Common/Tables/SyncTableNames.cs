@@ -89,5 +89,12 @@ public static class SyncTableNames
     /// </summary>
     public const int CorePushPaymentReserve = 50;
 
+    /// <summary>Rows fetched from Core in one first-sync read.</summary>
     public const int CoreFirstSyncLimit = 1000;
+
+    /// <summary>Maximum rows posted in one first-sync request. Matches the measured bulk flush.</summary>
+    public const int CoreFirstSyncRowBudget = 2000;
+
+    /// <summary>Maximum UTF-8 JSON size of one first-sync request, including a small envelope allowance.</summary>
+    public const int CoreFirstSyncByteBudget = 8 * 1024 * 1024;
 }

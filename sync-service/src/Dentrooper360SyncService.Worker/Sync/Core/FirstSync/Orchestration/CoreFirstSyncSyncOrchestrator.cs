@@ -35,114 +35,180 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
         var postedCount = 0;
         CoreFirstSyncResponse? lastResponse = null;
+        var batch = new CoreFirstSyncRequestBatch();
+        string? batchTable = null;
+        var batchOffset = 0;
+        var offset = 0;
 
-        foreach (var tableName in SyncTableNames.CoreFirstSync)
+        for (var tableIndex = 0; tableIndex < SyncTableNames.CoreFirstSync.Length;)
         {
             cancellationToken.ThrowIfCancellationRequested();
-
+            var tableName = SyncTableNames.CoreFirstSync[tableIndex];
             if (!handlersByTable.TryGetValue(tableName, out var handler))
             {
                 logger.LogWarning(
                     "No first-sync handler registered for table {TableName}; skipping.",
                     tableName);
+
+                if (batch.HasRows)
+                {
+                    var flushed = await PostAsync(
+                        registration,
+                        state,
+                        customerId,
+                        batch,
+                        batchTable!,
+                        batchOffset,
+                        postedCount,
+                        lastResponse,
+                        cancellationToken);
+                    if (flushed.Failure is not null)
+                        return flushed.Failure;
+
+                    postedCount = flushed.PostedCount;
+                    lastResponse = flushed.Response;
+                    batch = new CoreFirstSyncRequestBatch();
+                    batchTable = null;
+                }
+
+                tableIndex++;
+                offset = 0;
                 continue;
             }
 
-            var offset = 0;
-            while (true)
+            int room = SyncTableNames.CoreFirstSyncRowBudget - batch.RowCount;
+            if (room <= 0)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                var flushed = await PostAsync(
+                    registration,
+                    state,
+                    customerId,
+                    batch,
+                    batchTable!,
+                    batchOffset,
+                    postedCount,
+                    lastResponse,
+                    cancellationToken);
+                if (flushed.Failure is not null)
+                    return flushed.Failure;
 
-                IReadOnlyList<JsonElement> page;
-                try
-                {
-                    page = await handler.ReadPageAsync(
-                        offset,
-                        SyncTableNames.CoreFirstSyncLimit,
-                        cancellationToken);
-                }
-                catch (Exception exception) when (exception is not OperationCanceledException)
-                {
-                    return Fail(
-                        registration,
-                        state,
-                        tableName,
-                        offset,
-                        postedCount,
-                        lastResponse,
-                        $"First sync read failed for table {tableName}: {exception.Message}");
-                }
-
-                if (page.Count == 0)
-                {
-                    break;
-                }
-
-                var batchId = Guid.NewGuid();
-                var request = new CoreFirstSyncRequest
-                {
-                    CustomerId = customerId.ToString("D"),
-                    BatchId = batchId.ToString("D"),
-                    Changes = new Dictionary<string, List<JsonElement>>(StringComparer.OrdinalIgnoreCase)
-                    {
-                        [tableName] = [.. page],
-                    },
-                };
-
-                ClinicHttpResult<CoreFirstSyncResponse> response;
-                try
-                {
-                    response = await clinicApi.FirstSyncAsync(request, cancellationToken);
-                }
-                catch (Exception exception) when (exception is not OperationCanceledException)
-                {
-                    return Fail(
-                        registration,
-                        state,
-                        tableName,
-                        offset,
-                        postedCount,
-                        lastResponse,
-                        $"First sync API call failed for table {tableName}: {exception.Message}");
-                }
-
-                lastResponse = response.Data;
-                if (!response.Succeeded || response.Data is null)
-                {
-                    return Fail(
-                        registration,
-                        state,
-                        tableName,
-                        offset,
-                        postedCount,
-                        lastResponse,
-                        response.ErrorMessage ?? $"Clinic API first-sync failed for table {tableName}.");
-                }
-
-                if (response.Data.Errors is { Count: > 0 })
-                {
-                    return Fail(
-                        registration,
-                        state,
-                        tableName,
-                        offset,
-                        postedCount,
-                        lastResponse,
-                        response.Data.Errors[0].Message ?? "Clinic first-sync returned row errors.");
-                }
-
-                postedCount += page.Count;
-                state.LastTable = tableName;
-                state.LastOffset = offset;
-                stateStore.Write(registration, state);
-
-                if (page.Count < SyncTableNames.CoreFirstSyncLimit)
-                {
-                    break;
-                }
-
-                offset += page.Count;
+                postedCount = flushed.PostedCount;
+                lastResponse = flushed.Response;
+                batch = new CoreFirstSyncRequestBatch();
+                batchTable = null;
+                continue;
             }
+
+            int limit = Math.Min(room, SyncTableNames.CoreFirstSyncLimit);
+            IReadOnlyList<JsonElement> page;
+            try
+            {
+                page = await handler.ReadPageAsync(offset, limit, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                return Fail(
+                    registration,
+                    state,
+                    tableName,
+                    offset,
+                    postedCount,
+                    lastResponse,
+                    $"First sync read failed for table {tableName}: {exception.Message}");
+            }
+
+            if (page.Count == 0)
+            {
+                tableIndex++;
+                offset = 0;
+                continue;
+            }
+
+            if (!batch.HasRows)
+            {
+                batchTable = tableName;
+                batchOffset = offset;
+            }
+
+            var taken = 0;
+            foreach (JsonElement row in page)
+            {
+                if (!batch.TryAdd(tableName, row))
+                    break;
+
+                taken++;
+            }
+
+            if (taken == 0)
+            {
+                var flushed = await PostAsync(
+                    registration,
+                    state,
+                    customerId,
+                    batch,
+                    batchTable!,
+                    batchOffset,
+                    postedCount,
+                    lastResponse,
+                    cancellationToken);
+                if (flushed.Failure is not null)
+                    return flushed.Failure;
+
+                postedCount = flushed.PostedCount;
+                lastResponse = flushed.Response;
+                batch = new CoreFirstSyncRequestBatch();
+                batchTable = null;
+                continue;
+            }
+
+            offset += taken;
+            bool tableExhausted = taken == page.Count && page.Count < limit;
+            bool budgetFull = batch.RowCount >= SyncTableNames.CoreFirstSyncRowBudget || taken < page.Count;
+            if (tableExhausted)
+            {
+                tableIndex++;
+                offset = 0;
+            }
+
+            if (!budgetFull && tableIndex < SyncTableNames.CoreFirstSync.Length)
+                continue;
+
+            var posted = await PostAsync(
+                registration,
+                state,
+                customerId,
+                batch,
+                batchTable!,
+                batchOffset,
+                postedCount,
+                lastResponse,
+                cancellationToken);
+            if (posted.Failure is not null)
+                return posted.Failure;
+
+            postedCount = posted.PostedCount;
+            lastResponse = posted.Response;
+            batch = new CoreFirstSyncRequestBatch();
+            batchTable = null;
+        }
+
+        if (batch.HasRows)
+        {
+            var posted = await PostAsync(
+                registration,
+                state,
+                customerId,
+                batch,
+                batchTable!,
+                batchOffset,
+                postedCount,
+                lastResponse,
+                cancellationToken);
+            if (posted.Failure is not null)
+                return posted.Failure;
+
+            postedCount = posted.PostedCount;
+            lastResponse = posted.Response;
         }
 
         state.Status = CoreFirstSyncStatus.Completed;
@@ -157,6 +223,82 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             postedCount);
 
         return new CoreFirstSyncSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
+    }
+
+    private async Task<(CoreFirstSyncSyncResult? Failure, int PostedCount, CoreFirstSyncResponse? Response)> PostAsync(
+        TenantRegistration registration,
+        CoreFirstSyncState state,
+        Guid customerId,
+        CoreFirstSyncRequestBatch batch,
+        string tableName,
+        int offset,
+        int postedCount,
+        CoreFirstSyncResponse? lastResponse,
+        CancellationToken cancellationToken)
+    {
+        var request = new CoreFirstSyncRequest
+        {
+            CustomerId = customerId.ToString("D"),
+            BatchId = Guid.NewGuid().ToString("D"),
+            Changes = batch.CopyChanges(),
+        };
+
+        ClinicHttpResult<CoreFirstSyncResponse> response;
+        try
+        {
+            response = await clinicApi.FirstSyncAsync(request, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return (
+                Fail(
+                    registration,
+                    state,
+                    tableName,
+                    offset,
+                    postedCount,
+                    lastResponse,
+                    $"First sync API call failed for table {tableName}: {exception.Message}"),
+                postedCount,
+                lastResponse);
+        }
+
+        lastResponse = response.Data;
+        if (!response.Succeeded || response.Data is null)
+        {
+            return (
+                Fail(
+                    registration,
+                    state,
+                    tableName,
+                    offset,
+                    postedCount,
+                    lastResponse,
+                    response.ErrorMessage ?? $"Clinic API first-sync failed for table {tableName}."),
+                postedCount,
+                lastResponse);
+        }
+
+        if (response.Data.Errors is { Count: > 0 })
+        {
+            return (
+                Fail(
+                    registration,
+                    state,
+                    tableName,
+                    offset,
+                    postedCount,
+                    lastResponse,
+                    response.Data.Errors[0].Message ?? "Clinic first-sync returned row errors."),
+                postedCount,
+                lastResponse);
+        }
+
+        postedCount += batch.RowCount;
+        state.LastTable = batch.LastTable ?? tableName;
+        state.LastOffset = offset;
+        stateStore.Write(registration, state);
+        return (null, postedCount, lastResponse);
     }
 
     private CoreFirstSyncSyncResult Fail(
