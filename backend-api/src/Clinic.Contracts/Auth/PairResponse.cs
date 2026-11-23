@@ -20,9 +20,17 @@ public sealed class PairResponse
     public required string PairKind { get; init; }
 
     /// <summary>
-    /// Rotated device API key returned once. Use for pairing-authenticated calls
-    /// (e.g. core sync / bootstrap). The QR registration key is not the long-term key.
+    /// Rotated device API key returned once. The session credential is the device JWT.
     /// </summary>
     [JsonPropertyName("device_api_key")]
     public required string DeviceApiKey { get; init; }
+
+    [JsonPropertyName("access_token")]
+    public required string AccessToken { get; init; }
+
+    [JsonPropertyName("refresh_token")]
+    public required string RefreshToken { get; init; }
+
+    [JsonPropertyName("expires_at")]
+    public required DateTimeOffset ExpiresAt { get; init; }
 }

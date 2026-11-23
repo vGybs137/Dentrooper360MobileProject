@@ -1,5 +1,7 @@
 using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Crm;
 using Clinic.Application.Auth.Security;
+using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Validation;
@@ -10,9 +12,13 @@ namespace Clinic.Application.Auth.Services;
 
 public sealed class DevicePairingService(
     IDevicePairingRepository pairings,
+    ICrmCustomerValidationClient crm,
+    IJwtTokenService jwtTokens,
     IAuthAuditService audit) : IDevicePairingService
 {
     private readonly IDevicePairingRepository _pairings = pairings;
+    private readonly ICrmCustomerValidationClient _crm = crm;
+    private readonly IJwtTokenService _jwtTokens = jwtTokens;
     private readonly IAuthAuditService _audit = audit;
 
     public async Task<ServiceResponse<PairResponse>> PairAsync(
@@ -20,7 +26,6 @@ public sealed class DevicePairingService(
         CancellationToken cancellationToken)
     {
         if (!GuidValidator.BeValidNonEmptyGuid(request.DeviceId) ||
-            !GuidValidator.BeValidNonEmptyGuid(request.XApiKey) ||
             string.IsNullOrWhiteSpace(request.ProductId) ||
             string.IsNullOrWhiteSpace(request.DeviceName) ||
             string.IsNullOrWhiteSpace(request.Platform) ||
@@ -37,8 +42,7 @@ public sealed class DevicePairingService(
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
         Guid deviceId = Guid.Parse(request.DeviceId!);
-        string registrationKeyHash = ApiKeyHasher.Hash(request.XApiKey!);
-        DevicePairingRecord incoming = CreateIncoming(request, deviceId, registrationKeyHash);
+        DevicePairingRecord incoming = CreateIncoming(request, deviceId);
         IReadOnlyList<DevicePairingRecord> devicePairings =
             await _pairings.ListByDeviceIdAsync(deviceId, cancellationToken);
 
@@ -69,17 +73,22 @@ public sealed class DevicePairingService(
             return IsCurrentlyLocked(failed, now) ? DeviceLocked() : PairingFailed();
         }
 
-        DevicePairingRecord? byRegistrationKey =
-            await _pairings.GetByRegistrationKeyHashAsync(registrationKeyHash, cancellationToken);
-        if (byRegistrationKey is not null && byRegistrationKey.DeviceId != deviceId)
+        string productId = request.ProductId.Trim();
+        CrmCustomerValidationResult crmResult = await _crm.ValidateAsync(
+            customerId.Value.ToString("D"),
+            productId,
+            cancellationToken);
+
+        if (!crmResult.IsValid)
         {
             return await RecordBusinessFailureAsync(
                 incoming,
                 now,
                 deviceId,
                 customerId,
-                AuthErrorCodes.ApiKeyAlreadyInUse,
-                "The API key is already registered to a different device.",
+                AuthErrorCodes.CustomerInvalid,
+                "The customer is not valid for this product.",
+                403,
                 cancellationToken);
         }
 
@@ -104,6 +113,7 @@ public sealed class DevicePairingService(
                     customerId,
                     AuthErrorCodes.MaxCustomersReached,
                     "This device has reached the maximum number of paired customers.",
+                    409,
                     cancellationToken);
             }
         }
@@ -121,6 +131,7 @@ public sealed class DevicePairingService(
                 customerId,
                 AuthErrorCodes.MaxDevicesReached,
                 "The maximum number of devices for this customer has been reached.",
+                409,
                 cancellationToken);
         }
 
@@ -134,12 +145,12 @@ public sealed class DevicePairingService(
                 Id = incoming.Id,
                 CustomerId = customerId.Value,
                 DeviceId = incoming.DeviceId,
-                ProductId = incoming.ProductId,
+                ProductId = productId,
                 DeviceName = incoming.DeviceName,
                 Platform = incoming.Platform,
                 Version = incoming.Version,
                 ApiKeyHash = deviceApiKeyHash,
-                RegistrationKeyHash = registrationKeyHash
+                RegistrationKeyHash = null
             },
             now,
             cancellationToken);
@@ -156,10 +167,17 @@ public sealed class DevicePairingService(
                 Succeeded = true,
                 Metadata = new Dictionary<string, string>
                 {
-                    ["pair_kind"] = pairKind
+                    ["pair_kind"] = pairKind,
+                    ["product_id"] = productId
                 }
             },
             cancellationToken);
+
+        DeviceSessionTokens session = _jwtTokens.GenerateDeviceSession(
+            customerId.Value,
+            productId,
+            deviceId,
+            now);
 
         return ServiceResponse.Success(
             new PairResponse
@@ -168,7 +186,10 @@ public sealed class DevicePairingService(
                 CustomerId = saved.CustomerId!.Value.ToString(),
                 PairedAt = saved.PairedAt!.Value,
                 PairKind = pairKind,
-                DeviceApiKey = deviceApiKey.ToString()
+                DeviceApiKey = deviceApiKey.ToString(),
+                AccessToken = session.AccessToken,
+                RefreshToken = session.RefreshToken,
+                ExpiresAt = session.ExpiresAt
             },
             200);
     }
@@ -180,6 +201,7 @@ public sealed class DevicePairingService(
         Guid? customerId,
         string code,
         string message,
+        int statusCode,
         CancellationToken cancellationToken)
     {
         DevicePairingRecord failed = await _pairings.RecordFailureAsync(incoming, now, cancellationToken);
@@ -193,7 +215,7 @@ public sealed class DevicePairingService(
 
         return IsCurrentlyLocked(failed, now)
             ? DeviceLocked()
-            : Fail(code, message, 409);
+            : Fail(code, message, statusCode);
     }
 
     private Task AuditFailureAsync(
@@ -214,10 +236,7 @@ public sealed class DevicePairingService(
             },
             cancellationToken);
 
-    private static DevicePairingRecord CreateIncoming(
-        PairRequest request,
-        Guid deviceId,
-        string registrationKeyHash) =>
+    private static DevicePairingRecord CreateIncoming(PairRequest request, Guid deviceId) =>
         new()
         {
             DeviceId = deviceId,
@@ -225,8 +244,8 @@ public sealed class DevicePairingService(
             DeviceName = request.DeviceName!.Trim(),
             Platform = request.Platform!.Trim(),
             Version = request.Version!.Trim(),
-            ApiKeyHash = registrationKeyHash,
-            RegistrationKeyHash = registrationKeyHash
+            ApiKeyHash = ApiKeyHasher.Hash(Guid.NewGuid().ToString()),
+            RegistrationKeyHash = null
         };
 
     private static Guid? ParseOptionalCustomerId(string? customerId)

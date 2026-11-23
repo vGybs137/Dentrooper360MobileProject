@@ -221,7 +221,6 @@ public static class CorePushHttp
 
     public static string PairRequest(
         Guid deviceId,
-        Guid apiKey,
         Guid? customerId,
         string deviceName = "Clinic Tablet",
         string platform = "android",
@@ -239,8 +238,7 @@ public static class CorePushHttp
               "device_id": "{{deviceId}}",
               "device_name": "{{deviceName}}",
               "platform": "{{platform}}",
-              "version": "{{version}}",
-              "x_api_key": "{{apiKey}}"
+              "version": "{{version}}"
             }
             """;
     }

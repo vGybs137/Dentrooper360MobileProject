@@ -1,5 +1,7 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Text.Json;
+using Clinic.Application.Security;
 using Clinic.Application.Auth;
 using Clinic.Application.Auth.Security;
 using Clinic.Application.Security.Audit;
@@ -29,11 +31,10 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     {
         Guid customerId = Guid.NewGuid();
         Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
 
         var (response, body) = await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(deviceId, apiKey, customerId));
+            CorePushHttp.PairRequest(deviceId, customerId));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(body.RootElement.GetProperty("success").GetBoolean());
@@ -45,13 +46,13 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         Assert.True(data.GetProperty("paired_at").GetDateTimeOffset() <= DateTimeOffset.UtcNow);
 
         Guid deviceApiKey = data.GetProperty("device_api_key").GetGuid();
-        Assert.NotEqual(apiKey, deviceApiKey);
+        AssertDeviceSession(data, customerId, deviceId);
 
         DevicePairing pairing = GetPairing(deviceId);
         Assert.Equal(customerId, pairing.CustomerId);
         Assert.Equal(ApiKeyHasher.Hash(deviceApiKey.ToString()), pairing.ApiKeyHash);
-        Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), pairing.RegistrationKeyHash);
-        Assert.NotEqual(apiKey.ToString(), pairing.ApiKeyHash);
+        Assert.Null(pairing.RegistrationKeyHash);
+        Assert.False(string.IsNullOrWhiteSpace(pairing.ApiKeyHash));
         Assert.Equal(0, pairing.FailedAttempts);
         Assert.False(pairing.IsLocked);
 
@@ -67,11 +68,10 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     public async Task Pair_NullCustomerId_RegistersDeviceWithOneFailedAttempt()
     {
         Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
 
         var (response, body) = await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(deviceId, apiKey, customerId: null));
+            CorePushHttp.PairRequest(deviceId, customerId: null));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Contains(AuthErrorCodes.PairingFailed, CorePushHttp.ErrorCodes(body));
@@ -79,16 +79,15 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         DevicePairing pairing = GetPairing(deviceId);
         Assert.Null(pairing.CustomerId);
         Assert.Equal(1, pairing.FailedAttempts);
-        Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), pairing.ApiKeyHash);
-        Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), pairing.RegistrationKeyHash);
+        Assert.False(string.IsNullOrWhiteSpace(pairing.ApiKeyHash));
+        Assert.Null(pairing.RegistrationKeyHash);
     }
 
     [Fact]
     public async Task Pair_SecondNullCustomerId_IncrementsFailedAttempts()
     {
         Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
-        string json = CorePushHttp.PairRequest(deviceId, apiKey, customerId: null);
+        string json = CorePushHttp.PairRequest(deviceId, customerId: null);
 
         await CorePushHttp.PostPairAsync(_client, json);
         var (response, body) = await CorePushHttp.PostPairAsync(_client, json);
@@ -103,8 +102,7 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     public async Task Pair_MaxFailedAttempts_LocksDevice()
     {
         Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
-        string json = CorePushHttp.PairRequest(deviceId, apiKey, customerId: null);
+        string json = CorePushHttp.PairRequest(deviceId, customerId: null);
 
         HttpResponseMessage? response = null;
         JsonDocument? body = null;
@@ -125,18 +123,17 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     {
         Guid customerId = Guid.NewGuid();
         Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
 
         await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(deviceId, apiKey, customerId: null));
+            CorePushHttp.PairRequest(deviceId, customerId: null));
         await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(deviceId, apiKey, customerId: null));
+            CorePushHttp.PairRequest(deviceId, customerId: null));
 
         var (response, body) = await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(deviceId, apiKey, customerId));
+            CorePushHttp.PairRequest(deviceId, customerId));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(customerId, CorePushHttp.Data(body).GetProperty("customer_id").GetGuid());
@@ -152,18 +149,17 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     public async Task Pair_SecondDistinctCustomerOnSameDevice_Succeeds()
     {
         Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
         Guid customerA = Guid.NewGuid();
         Guid customerB = Guid.NewGuid();
 
         var (firstResponse, _) = await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(deviceId, apiKey, customerA));
+            CorePushHttp.PairRequest(deviceId, customerA));
         Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
 
         var (secondResponse, secondBody) = await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(deviceId, apiKey, customerB));
+            CorePushHttp.PairRequest(deviceId, customerB));
 
         Assert.Equal(HttpStatusCode.OK, secondResponse.StatusCode);
         Assert.Equal(customerB, CorePushHttp.Data(secondBody).GetProperty("customer_id").GetGuid());
@@ -173,7 +169,7 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         Assert.Equal(2, pairings.Count);
         Assert.Contains(pairings, item => item.CustomerId == customerA);
         Assert.Contains(pairings, item => item.CustomerId == customerB);
-        Assert.All(pairings, item => Assert.Equal(ApiKeyHasher.Hash(apiKey.ToString()), item.RegistrationKeyHash));
+        Assert.All(pairings, item => Assert.Null(item.RegistrationKeyHash));
 
         AuthAuditLog additional = AuthAuditTestHelpers.AssertLatestEvent(
             _factory,
@@ -187,9 +183,8 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     public async Task Pair_SameCustomerTwice_DoesNotCreateDuplicateRow()
     {
         Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
         Guid customerId = Guid.NewGuid();
-        string json = CorePushHttp.PairRequest(deviceId, apiKey, customerId);
+        string json = CorePushHttp.PairRequest(deviceId, customerId);
 
         var (firstResponse, _) = await CorePushHttp.PostPairAsync(_client, json);
         var (secondResponse, _) = await CorePushHttp.PostPairAsync(_client, json);
@@ -203,19 +198,18 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
     public async Task Pair_ThirdDistinctCustomerOnSameDevice_ReturnsMaxCustomersReached()
     {
         Guid deviceId = Guid.NewGuid();
-        Guid apiKey = Guid.NewGuid();
 
         for (int i = 0; i < DevicePairingDefaults.MaxCustomersPerDevice; i++)
         {
             var (response, _) = await CorePushHttp.PostPairAsync(
                 _client,
-                CorePushHttp.PairRequest(deviceId, apiKey, Guid.NewGuid()));
+                CorePushHttp.PairRequest(deviceId, Guid.NewGuid()));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
         var (failedResponse, failedBody) = await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(deviceId, apiKey, Guid.NewGuid()));
+            CorePushHttp.PairRequest(deviceId, Guid.NewGuid()));
 
         Assert.Equal(HttpStatusCode.Conflict, failedResponse.StatusCode);
         Assert.Contains(AuthErrorCodes.MaxCustomersReached, CorePushHttp.ErrorCodes(failedBody));
@@ -231,14 +225,14 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         {
             var (response, _) = await CorePushHttp.PostPairAsync(
                 _client,
-                CorePushHttp.PairRequest(Guid.NewGuid(), Guid.NewGuid(), customerId));
+                CorePushHttp.PairRequest(Guid.NewGuid(), customerId));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
         Guid fourthDeviceId = Guid.NewGuid();
         var (failedResponse, failedBody) = await CorePushHttp.PostPairAsync(
             _client,
-            CorePushHttp.PairRequest(fourthDeviceId, Guid.NewGuid(), customerId));
+            CorePushHttp.PairRequest(fourthDeviceId, customerId));
 
         Assert.Equal(HttpStatusCode.Conflict, failedResponse.StatusCode);
         Assert.Contains(AuthErrorCodes.MaxDevicesReached, CorePushHttp.ErrorCodes(failedBody));
@@ -293,6 +287,45 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Pair_WhenCrmRejectsCustomer_Returns403AndDoesNotPair()
+    {
+        Guid deviceId = Guid.NewGuid();
+
+        var (response, body) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, FakeCrmCustomerValidationClient.InvalidCustomerId));
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.CustomerInvalid, CorePushHttp.ErrorCodes(body));
+
+        DevicePairing pairing = GetPairing(deviceId);
+        Assert.Null(pairing.CustomerId);
+        Assert.Null(pairing.PairedAt);
+        Assert.Equal(1, pairing.FailedAttempts);
+        Assert.Null(pairing.RegistrationKeyHash);
+    }
+
+    private static void AssertDeviceSession(JsonElement data, Guid customerId, Guid deviceId)
+    {
+        string? accessToken = data.GetProperty("access_token").GetString();
+        string? refreshToken = data.GetProperty("refresh_token").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(accessToken));
+        Assert.False(string.IsNullOrWhiteSpace(refreshToken));
+        Assert.True(data.GetProperty("expires_at").GetDateTimeOffset() > DateTimeOffset.UtcNow);
+
+        JwtSecurityToken access = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
+        JwtSecurityToken refresh = new JwtSecurityTokenHandler().ReadJwtToken(refreshToken);
+        Assert.Equal(AuthTokenKinds.Device, Claim(access, SecurityClaimTypes.TokenKind));
+        Assert.Equal(AuthTokenKinds.DeviceRefresh, Claim(refresh, SecurityClaimTypes.TokenKind));
+        Assert.Equal(customerId.ToString("D"), Claim(access, SecurityClaimTypes.CustomerId));
+        Assert.Equal("dentrooper360", Claim(access, SecurityClaimTypes.ProductId));
+        Assert.Equal(deviceId.ToString("D"), Claim(access, SecurityClaimTypes.DeviceId));
+    }
+
+    private static string Claim(JwtSecurityToken token, string type) =>
+        token.Claims.Single(claim => claim.Type == type).Value;
 
     private DevicePairing GetPairing(Guid deviceId)
     {
