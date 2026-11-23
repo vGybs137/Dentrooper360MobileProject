@@ -33,7 +33,8 @@ public sealed class AuthService(
     private readonly IRefreshTokenService _refreshTokens = refreshTokens;
     private readonly IAuthAuditService _audit = audit;
 
-    public async Task<ServiceResponse<LoginResponse>> LoginAsync(
+    public async Task<ServiceResponse<AuthUserResponse>> LoginAsync(
+        ClaimsPrincipal principal,
         LoginRequest request,
         CancellationToken cancellationToken)
     {
@@ -43,37 +44,65 @@ public sealed class AuthService(
             ? Guid.Parse(request.CustomerId!)
             : null;
 
-        if (customerId is null ||
-            string.IsNullOrWhiteSpace(request.Username) ||
-            string.IsNullOrWhiteSpace(request.Password))
+        if (!TryGetDeviceSession(principal, out Guid sessionCustomerId, out Guid sessionDeviceId))
         {
             await AuditLoginFailedAsync(
                 customerId,
                 providerId: null,
                 deviceId,
-                AuthErrorCodes.InvalidCredentials,
+                AuthErrorCodes.DeviceSessionRequired,
                 cancellationToken);
-            return InvalidCredentials<LoginResponse>();
+            return Fail<AuthUserResponse>(
+                AuthErrorCodes.DeviceSessionRequired,
+                "A device session is required.",
+                401);
         }
 
-        if (deviceId is not null)
+        if (customerId != sessionCustomerId ||
+            !Guid.TryParse(deviceId, out Guid requestDeviceId) ||
+            requestDeviceId != sessionDeviceId)
         {
-            ServiceResponse<LoginResponse>? pairingFailure =
-                await EnsureDevicePairedAsync<LoginResponse>(deviceId, customerId.Value, now, cancellationToken);
-            if (pairingFailure is not null)
-            {
-                await AuditLoginFailedAsync(
-                    customerId,
-                    providerId: null,
-                    deviceId,
-                    AuthErrorCodes.DeviceNotPaired,
-                    cancellationToken);
-                return pairingFailure;
-            }
+            await AuditLoginFailedAsync(
+                customerId,
+                providerId: null,
+                sessionDeviceId.ToString(),
+                AuthErrorCodes.DeviceSessionMismatch,
+                cancellationToken);
+            return Fail<AuthUserResponse>(
+                AuthErrorCodes.DeviceSessionMismatch,
+                "The device session does not match this login.",
+                403);
+        }
+
+        deviceId = sessionDeviceId.ToString();
+
+        if (string.IsNullOrWhiteSpace(request.Username) ||
+            string.IsNullOrWhiteSpace(request.Password))
+        {
+            await AuditLoginFailedAsync(
+                sessionCustomerId,
+                providerId: null,
+                deviceId,
+                AuthErrorCodes.InvalidCredentials,
+                cancellationToken);
+            return InvalidCredentials<AuthUserResponse>();
+        }
+
+        ServiceResponse<AuthUserResponse>? pairingFailure =
+            await EnsureDevicePairedAsync<AuthUserResponse>(deviceId, sessionCustomerId, now, cancellationToken);
+        if (pairingFailure is not null)
+        {
+            await AuditLoginFailedAsync(
+                sessionCustomerId,
+                providerId: null,
+                deviceId,
+                AuthErrorCodes.DeviceNotPaired,
+                cancellationToken);
+            return pairingFailure;
         }
 
         AuthProviderRecord? provider = await _providers.GetByUsernameAsync(
-            customerId.Value,
+            sessionCustomerId,
             request.Username,
             cancellationToken);
 
@@ -85,13 +114,13 @@ public sealed class AuthService(
                 deviceId,
                 AuthErrorCodes.InvalidCredentials,
                 cancellationToken);
-            return InvalidCredentials<LoginResponse>();
+            return InvalidCredentials<AuthUserResponse>();
         }
 
         if (IsCurrentlyLocked(provider, now))
         {
             await AuditAccountLockedAsync(provider, deviceId, cancellationToken);
-            return AccountLocked<LoginResponse>();
+            return AccountLocked<AuthUserResponse>();
         }
 
         if (!_passwordProtector.VerifyPlaintext(request.Password, provider.Password))
@@ -100,7 +129,7 @@ public sealed class AuthService(
             if (WillLockAfterFailure(provider, now))
             {
                 await AuditAccountLockedAsync(provider, deviceId, cancellationToken);
-                return AccountLocked<LoginResponse>();
+                return AccountLocked<AuthUserResponse>();
             }
 
             await AuditLoginFailedAsync(
@@ -109,11 +138,11 @@ public sealed class AuthService(
                 deviceId,
                 AuthErrorCodes.InvalidCredentials,
                 cancellationToken);
-            return InvalidCredentials<LoginResponse>();
+            return InvalidCredentials<AuthUserResponse>();
         }
 
         await _providers.UpdateLoginSuccessAsync(provider.Id, now, cancellationToken);
-        LoginResponse response = await CreateLoginResponseAsync(provider, now, deviceId, cancellationToken);
+        AuthUserResponse response = await MapUserAsync(provider, cancellationToken);
         await _audit.RecordAsync(
             new AuthAuditEvent
             {
@@ -677,37 +706,30 @@ public sealed class AuthService(
         };
     }
 
-    private async Task<LoginResponse> CreateLoginResponseAsync(
-        AuthProviderRecord provider,
-        DateTimeOffset now,
-        string? deviceId,
-        CancellationToken cancellationToken)
+    private static bool TryGetDeviceSession(
+        ClaimsPrincipal principal,
+        out Guid customerId,
+        out Guid deviceId)
     {
-        Guid sessionId = Guid.NewGuid();
-        AccessTokenResult accessToken = _jwtTokens.GenerateAccessToken(
-            provider,
-            now,
-            new AccessTokenContext
-            {
-                DeviceId = deviceId,
-                SessionId = sessionId
-            });
+        customerId = Guid.Empty;
+        deviceId = Guid.Empty;
+        if (principal.Identity?.IsAuthenticated != true)
+            return false;
 
-        IssuedRefreshToken refreshToken = await _refreshTokens.IssueAsync(
-            provider.Id,
-            provider.CustomerId,
-            now,
-            cancellationToken,
-            familyId: sessionId,
-            deviceId: deviceId);
-
-        return new LoginResponse
+        if (!string.Equals(
+                principal.FindFirst(SecurityClaimTypes.TokenKind)?.Value,
+                AuthTokenKinds.Device,
+                StringComparison.Ordinal))
         {
-            AccessToken = accessToken.Token,
-            RefreshToken = refreshToken.RawToken,
-            ExpiresAt = accessToken.ExpiresAt,
-            User = await MapUserAsync(provider, cancellationToken)
-        };
+            return false;
+        }
+
+        string? customerValue = principal.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
+        string? deviceValue = principal.FindFirst(SecurityClaimTypes.DeviceId)?.Value;
+        return Guid.TryParse(customerValue, out customerId) &&
+               customerId != Guid.Empty &&
+               Guid.TryParse(deviceValue, out deviceId) &&
+               deviceId != Guid.Empty;
     }
 
     private async Task<AuthUserResponse> MapUserAsync(

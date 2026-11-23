@@ -286,41 +286,9 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
         return (clinicA, clinicB);
     }
 
-    private async Task<string> LoginAccessTokenAsync(Guid customerId, Guid? deviceId = null)
-    {
-        var (_, body) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/login",
-            LoginJson(customerId, deviceId));
+    private Task<string> LoginAccessTokenAsync(Guid customerId, Guid? deviceId = null) =>
+        AuthTestSeed.IssueProviderAccessTokenAsync(_factory, customerId, deviceId);
 
-        return CorePushHttp.Data(body).GetProperty("access_token").GetString()!;
-    }
-
-    private async Task<string> LoginRefreshTokenAsync(Guid customerId, Guid? deviceId = null)
-    {
-        var (_, body) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/login",
-            LoginJson(customerId, deviceId));
-
-        return CorePushHttp.Data(body).GetProperty("refresh_token").GetString()!;
-    }
-
-    private static string LoginJson(Guid customerId, Guid? deviceId) =>
-        deviceId is { } id
-            ? $$"""
-            {
-              "customer_id": "{{customerId}}",
-              "username": "{{AuthTestSeed.Username}}",
-              "password": "{{AuthTestSeed.Password}}",
-              "device_id": "{{id}}"
-            }
-            """
-            : $$"""
-            {
-              "customer_id": "{{customerId}}",
-              "username": "{{AuthTestSeed.Username}}",
-              "password": "{{AuthTestSeed.Password}}"
-            }
-            """;
+    private Task<string> LoginRefreshTokenAsync(Guid customerId, Guid? deviceId = null) =>
+        AuthTestSeed.IssueProviderRefreshTokenAsync(_factory, customerId, deviceId);
 }

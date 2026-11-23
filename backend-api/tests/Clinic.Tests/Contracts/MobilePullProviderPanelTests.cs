@@ -294,21 +294,8 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
         db.SaveChanges();
     }
 
-    private async Task<string> LoginAccessTokenAsync(Guid customerId)
-    {
-        var (_, body) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/login",
-            $$"""
-            {
-              "customer_id": "{{customerId}}",
-              "username": "{{AuthTestSeed.Username}}",
-              "password": "{{AuthTestSeed.Password}}"
-            }
-            """);
-
-        return CorePushHttp.Data(body).GetProperty("access_token").GetString()!;
-    }
+    private Task<string> LoginAccessTokenAsync(Guid customerId) =>
+        AuthTestSeed.IssueProviderAccessTokenAsync(_factory, customerId);
 
     private static HashSet<string> CollectRowIds(JsonElement changes, string table)
     {
