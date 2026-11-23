@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { listClinics, switchClinicSession } from "@/api/functions/auth";
+import { switchClinicSession } from "@/api/functions/auth";
 import { httpClient } from "@/api/httpClient";
 import { AUTH_REFRESH_PATH } from "@/constants/auth";
 import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
@@ -19,6 +19,7 @@ import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
 import { toDayKey, todayCalendarDate } from "@/helpers/schedule/calendar";
 import { clearScheduleAppointmentsPrefetch } from "@/helpers/schedule/prefetchScheduleAppointments";
 import { t } from "@/i18n";
+import { ApiError } from "@/types/api";
 import {
   persistClinicRefreshToken,
   readClinicRefreshToken,
@@ -207,9 +208,9 @@ export async function activateClinicFromStoredRefresh({
 
 /**
  * Ordered clinic switch / account activate protocol.
- * Prefer membership switch; otherwise restore a stored per-clinic session.
- * The switching overlay ends as soon as the target DB is active so the UI can
- * settle; post-switch sync continues without blocking that overlay.
+ * The device session switches to a clinic this device is already paired to.
+ * A clinic that is not paired falls back to its stored refresh token.
+ * The provider for the new clinic is saved by a later login.
  */
 export async function switchClinic({
   targetCustomerId,
@@ -240,31 +241,26 @@ export async function switchClinic({
   stopConnectivitySync();
 
   try {
-    const memberships = await listClinics();
-    const allowed = memberships.clinics.some(
-      (clinic) =>
-        sameCustomerId(clinic.customerId, targetId) && clinic.isActive,
-    );
-
+    await drainActiveClinic(activeCustomerId);
+    const deviceId = await getOrCreateDeviceId();
     let shouldSync = false;
 
-    if (allowed) {
-      await drainActiveClinic(activeCustomerId);
-
-      const deviceId = await getOrCreateDeviceId();
+    try {
       const session = await switchClinicSession({
         customerId: targetId,
-        refreshToken,
         deviceId,
       });
-
       ({ shouldSync } = await finishClinicHandoff(
         targetId,
         session,
         queryClient,
         skipSync,
       ));
-    } else {
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) {
+        throw error;
+      }
+
       const restored = await restoreClinicFromStoredRefresh(
         targetId,
         activeCustomerId,
@@ -273,7 +269,7 @@ export async function switchClinic({
         skipSync,
       );
       if (!restored.restored) {
-        throw new ClinicSwitchError(t("settings:clinics.error.sessionRequired"));
+        throw error;
       }
       shouldSync = restored.shouldSync;
     }

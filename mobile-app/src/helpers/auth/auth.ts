@@ -1,4 +1,5 @@
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
+import { userForDeviceSession } from "@/helpers/auth/sessionUser";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
 import type {
   AuthSession,
@@ -26,11 +27,11 @@ export type WireAuthSession = {
   access_token: string;
   refresh_token: string;
   expires_at: string;
-  user: WireAuthUser;
+  user?: WireAuthUser | null;
 };
 
 export type { WirePairResponse } from "./pairPayload";
-export { mapPairResponse, toPairPayload } from "./pairPayload";
+export { mapPairResponse, mapPairSession, toPairPayload } from "./pairPayload";
 
 export type WireClinicMembership = {
   customer_id: string;
@@ -66,7 +67,7 @@ export function mapAuthSession(session: WireAuthSession): AuthSession {
     accessToken: session.access_token,
     refreshToken: session.refresh_token,
     expiresAt: new Date(session.expires_at),
-    user: mapAuthUser(session.user),
+    user: session.user ? mapAuthUser(session.user) : null,
   };
 }
 
@@ -121,22 +122,26 @@ export function toUnpairClinicPayload(request: UnpairClinicRequest) {
 export async function persistSession(
   session: AuthSession,
   customerId?: string | null,
-): Promise<void> {
+): Promise<AuthSession> {
   await hydrateAuthStore();
 
   const store = useAuthStore.getState();
   const previousCustomerId = store.customerId;
   const previousRefresh = store.refreshToken;
   const resolvedCustomerId =
-    canonicalCustomerId(session.user.customerId) ??
+    canonicalCustomerId(session.user?.customerId) ??
     canonicalCustomerId(customerId);
-
-  if (
+  const customerChanged = Boolean(
     previousCustomerId &&
-    previousRefresh &&
-    resolvedCustomerId &&
-    !sameCustomerId(previousCustomerId, resolvedCustomerId)
-  ) {
+      resolvedCustomerId &&
+      !sameCustomerId(previousCustomerId, resolvedCustomerId),
+  );
+  const merged: AuthSession = {
+    ...session,
+    user: userForDeviceSession(session.user, store.user, customerChanged),
+  };
+
+  if (customerChanged && previousCustomerId && previousRefresh) {
     const { persistClinicRefreshToken } = await import(
       "@/security/vault/clinicRefreshTokenVault"
     );
@@ -149,27 +154,29 @@ export async function persistSession(
     store.setCustomerId(customerId);
   }
 
-  store.setSession(session);
+  store.setSession(merged);
 
-  if (resolvedCustomerId && session.user) {
+  if (resolvedCustomerId && merged.user) {
     const { rememberClinicUserProfile } = await import(
       "@/database/ClinicRegistry"
     );
     await rememberClinicUserProfile(resolvedCustomerId, {
-      fullName: session.user.fullName,
-      email: session.user.email,
+      fullName: merged.user.fullName,
+      email: merged.user.email,
     });
   }
 
   const { persistRefreshTokenSecurely } = await import(
     "@/security/vault/refreshTokenVault"
   );
-  await persistRefreshTokenSecurely(session.refreshToken);
+  await persistRefreshTokenSecurely(merged.refreshToken);
 
   if (resolvedCustomerId) {
     const { persistClinicRefreshToken } = await import(
       "@/security/vault/clinicRefreshTokenVault"
     );
-    await persistClinicRefreshToken(resolvedCustomerId, session.refreshToken);
+    await persistClinicRefreshToken(resolvedCustomerId, merged.refreshToken);
   }
+
+  return merged;
 }

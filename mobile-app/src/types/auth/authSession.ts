@@ -4,5 +4,6 @@ export type AuthSession = {
   accessToken: string;
   refreshToken: string;
   expiresAt: Date;
-  user: AuthUser;
+  /** Present after password login. Pairing and refresh carry the device session only. */
+  user: AuthUser | null;
 };
