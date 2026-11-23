@@ -97,7 +97,7 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             _client,
             "/api/sync/mobile/pull",
             json,
-            bearerToken: TestJwt.Create(claimCustomerId.ToString()));
+            bearerToken: TestJwt.CreateDevice(claimCustomerId, Guid.NewGuid()));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -118,7 +118,7 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             _client,
             "/api/sync/mobile/pull",
             json,
-            bearerToken: TestJwt.Create(claimCustomerId.ToString()));
+            bearerToken: TestJwt.CreateDevice(claimCustomerId, Guid.NewGuid()));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -157,7 +157,7 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             _client,
             "/api/sync/mobile/push",
             json,
-            bearerToken: TestJwt.Create(claimCustomerId.ToString()));
+            bearerToken: TestJwt.CreateDevice(claimCustomerId, Guid.NewGuid()));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
 
@@ -207,7 +207,7 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             _client,
             json,
             attachCoreAuth: false,
-            bearerToken: TestJwt.Create(customerId.ToString()));
+            bearerToken: TestJwt.CreateDevice(customerId, Guid.NewGuid()));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }

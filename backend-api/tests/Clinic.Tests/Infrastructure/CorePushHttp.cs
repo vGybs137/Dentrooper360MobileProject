@@ -201,7 +201,7 @@ public static class CorePushHttp
             if (string.IsNullOrWhiteSpace(customerId))
                 return false;
 
-            token = TestJwt.Create(customerId);
+            token = TestJwt.CreateDevice(Guid.Parse(customerId), Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
             return true;
         }
         catch (JsonException)

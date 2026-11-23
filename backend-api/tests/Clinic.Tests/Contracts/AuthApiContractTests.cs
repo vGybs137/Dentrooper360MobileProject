@@ -1,9 +1,13 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Text.Json;
+using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
+using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Clinic.Tests.Contracts;
@@ -210,6 +214,49 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
 
         Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
         Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(refreshBody));
+    }
+
+    [Fact]
+    public async Task Refresh_DeviceSession_RotatesTokenWhileDeviceStaysPaired()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid deviceId = Guid.NewGuid();
+        var (pairResponse, pairBody) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, customerId));
+
+        Assert.Equal(HttpStatusCode.OK, pairResponse.StatusCode);
+        string originalRefresh = CorePushHttp.Data(pairBody).GetProperty("refresh_token").GetString()!;
+
+        var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}", "device_id": "{{deviceId}}" }""");
+
+        Assert.Equal(HttpStatusCode.OK, refreshResponse.StatusCode);
+        JsonElement data = CorePushHttp.Data(refreshBody);
+        string rotatedRefresh = data.GetProperty("refresh_token").GetString()!;
+        Assert.NotEqual(originalRefresh, rotatedRefresh);
+        JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(data.GetProperty("access_token").GetString());
+        Assert.Equal(AuthTokenKinds.Device, jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.TokenKind).Value);
+        Assert.Equal(customerId.ToString("D"), jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.CustomerId).Value);
+        Assert.Equal(deviceId.ToString("D"), jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.DeviceId).Value);
+
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            DevicePairing pairing = db.DevicePairings.Single(item => item.DeviceId == deviceId);
+            db.DevicePairings.Remove(pairing);
+            db.SaveChanges();
+        }
+
+        var (deniedResponse, deniedBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{rotatedRefresh}}" }""");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, deniedResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.DeviceNotPaired, CorePushHttp.ErrorCodes(deniedBody));
     }
 
     [Fact]

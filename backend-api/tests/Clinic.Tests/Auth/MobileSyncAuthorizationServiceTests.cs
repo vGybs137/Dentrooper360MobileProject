@@ -22,15 +22,10 @@ public sealed class MobileSyncAuthorizationServiceTests
     }
 
     [Fact]
-    public void EvaluateMobileSync_MatchingJwt_AllowsFullClinicalAndExposesClaims()
+    public void EvaluateMobileSync_MatchingDeviceJwt_AllowsClinicSession()
     {
         Guid customerId = Guid.NewGuid();
-        ClaimsPrincipal principal = CreatePrincipal(
-            customerId,
-            role: "PROVIDER",
-            syncScope: MobileSyncScopeCodes.ProviderPanel,
-            scopeVersion: 2,
-            providerId: "provider-1");
+        ClaimsPrincipal principal = CreateDevicePrincipal(customerId);
 
         SyncAuthorizationDecision decision = _service.EvaluateMobileSync(
             principal,
@@ -39,16 +34,27 @@ public sealed class MobileSyncAuthorizationServiceTests
 
         Assert.Equal(SyncAuthorizationStatus.Allowed, decision.Status);
         Assert.Equal(MobileSyncAuthMode.FullClinical, decision.Mode);
-        Assert.Equal("provider-1", decision.ProviderId);
-        Assert.Equal("PROVIDER", decision.ClaimedRole);
-        Assert.Equal(MobileSyncScopeCodes.ProviderPanel, decision.ClaimedSyncScope);
-        Assert.Equal(2, decision.ClaimedScopeVersion);
+        Assert.Null(decision.ProviderId);
+        Assert.Null(decision.ClaimedSyncScope);
+    }
+
+    [Fact]
+    public void EvaluateMobileSync_ProviderJwt_IsUnauthorized()
+    {
+        Guid customerId = Guid.NewGuid();
+
+        SyncAuthorizationDecision decision = _service.EvaluateMobileSync(
+            CreatePrincipal(customerId),
+            customerId,
+            lastPulledAt: 0);
+
+        Assert.Equal(SyncAuthorizationStatus.Unauthorized, decision.Status);
     }
 
     [Fact]
     public void EvaluateMobileSync_MismatchedCustomer_IsForbidden()
     {
-        ClaimsPrincipal principal = CreatePrincipal(Guid.NewGuid());
+        ClaimsPrincipal principal = CreateDevicePrincipal(Guid.NewGuid());
 
         SyncAuthorizationDecision decision = _service.EvaluateMobileSync(
             principal,
@@ -59,7 +65,7 @@ public sealed class MobileSyncAuthorizationServiceTests
     }
 
     [Fact]
-    public void EvaluateMobileSync_MissingSyncScopeClaim_IsForbidden()
+    public void EvaluateMobileSync_MissingDeviceKind_IsUnauthorized()
     {
         Guid customerId = Guid.NewGuid();
         ClaimsIdentity identity = new(
@@ -73,7 +79,7 @@ public sealed class MobileSyncAuthorizationServiceTests
             customerId,
             lastPulledAt: 0);
 
-        Assert.Equal(SyncAuthorizationStatus.Forbidden, decision.Status);
+        Assert.Equal(SyncAuthorizationStatus.Unauthorized, decision.Status);
     }
 
     [Fact]
@@ -134,6 +140,21 @@ public sealed class MobileSyncAuthorizationServiceTests
                 new Claim(SecurityClaimTypes.Role, role),
                 new Claim(SecurityClaimTypes.SyncScope, syncScope),
                 new Claim(SecurityClaimTypes.ScopeVersion, scopeVersion.ToString())
+            ],
+            authenticationType: "Bearer");
+
+        return new ClaimsPrincipal(identity);
+    }
+
+    private static ClaimsPrincipal CreateDevicePrincipal(Guid customerId)
+    {
+        ClaimsIdentity identity = new(
+            [
+                new Claim("sub", customerId.ToString()),
+                new Claim(SecurityClaimTypes.CustomerId, customerId.ToString()),
+                new Claim(SecurityClaimTypes.ProductId, "dentrooper360"),
+                new Claim(SecurityClaimTypes.DeviceId, Guid.NewGuid().ToString()),
+                new Claim(SecurityClaimTypes.TokenKind, AuthTokenKinds.Device)
             ],
             authenticationType: "Bearer");
 
