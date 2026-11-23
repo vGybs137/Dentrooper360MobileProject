@@ -1,3 +1,4 @@
+import type { AuthSession } from "../../types/auth/authSession";
 import type { PairRequest } from "../../types/auth/pairRequest";
 import type { PairResponse } from "../../types/auth/pairResponse";
 import { canonicalCustomerId } from "./customerId";
@@ -8,6 +9,9 @@ export type WirePairResponse = {
   paired_at: string;
   pair_kind: "first" | "additional";
   device_api_key?: string;
+  access_token: string;
+  refresh_token: string;
+  expires_at: string;
 };
 
 export function mapPairResponse(response: WirePairResponse): PairResponse {
@@ -17,6 +21,16 @@ export function mapPairResponse(response: WirePairResponse): PairResponse {
       canonicalCustomerId(response.customer_id) ?? response.customer_id,
     pairedAt: new Date(response.paired_at),
     pairKind: response.pair_kind,
+  };
+}
+
+/** Device JWT from pairing. The provider is stored later, by login. */
+export function mapPairSession(response: WirePairResponse): AuthSession {
+  return {
+    accessToken: response.access_token,
+    refreshToken: response.refresh_token,
+    expiresAt: new Date(response.expires_at),
+    user: null,
   };
 }
 

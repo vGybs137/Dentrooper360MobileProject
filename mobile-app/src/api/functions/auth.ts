@@ -20,6 +20,7 @@ import {
   mapAuthUser,
   mapClinicsResponse,
   mapPairResponse,
+  mapPairSession,
   persistSession,
   toLoginPayload,
   toPairPayload,
@@ -42,16 +43,38 @@ import {
   AUTH_UNPAIR_CLINIC_PATH,
 } from "@/constants/auth";
 
-export async function login(request: LoginRequest): Promise<AuthSession> {
-  const response = await httpClient.post<WireAuthSession>(
+export async function login(request: LoginRequest): Promise<AuthUser> {
+  await hydrateAuthStore();
+  if (!useAuthStore.getState().accessToken) {
+    const { restoreSavedSession } = await import(
+      "@/helpers/auth/sessionRefresh"
+    );
+    await restoreSavedSession();
+  }
+
+  const response = await httpClient.post<WireAuthUser>(
     AUTH_LOGIN_PATH,
     toLoginPayload(request),
-    { skipAuth: true },
   );
 
-  const session = mapAuthSession(response.data);
-  await persistSession(session, request.customerId);
-  return session;
+  const user = mapAuthUser({
+    ...response.data,
+    customer_id: response.data.customer_id ?? request.customerId,
+  });
+  useAuthStore.getState().setUser(user);
+
+  const customerId = user.customerId ?? request.customerId;
+  if (customerId) {
+    const { rememberClinicUserProfile } = await import(
+      "@/database/ClinicRegistry"
+    );
+    await rememberClinicUserProfile(customerId, {
+      fullName: user.fullName,
+      email: user.email,
+    });
+  }
+
+  return user;
 }
 
 export async function refreshSession(): Promise<AuthSession> {
@@ -71,8 +94,7 @@ export async function refreshSession(): Promise<AuthSession> {
   );
 
   const session = mapAuthSession(response.data);
-  await persistSession(session);
-  return session;
+  return persistSession(session);
 }
 
 export async function logout(): Promise<void> {
@@ -117,14 +139,22 @@ export async function pairDevice(
   );
 
   const pairResponse = mapPairResponse(response.data);
+  const deviceSession = mapPairSession(response.data);
 
   const activate = options?.activate !== false;
   if (activate) {
-    useAuthStore.getState().setCustomerId(pairResponse.customerId);
+    await persistSession(deviceSession, pairResponse.customerId);
     await clinicDatabaseManager.ensureActive(pairResponse.customerId);
   } else {
-    // Add-clinic: register local DB slot without clobbering the active session.
+    // Add-clinic: keep the active device session and vault this clinic's refresh token.
     await getOrCreateClinicRegistryEntry(pairResponse.customerId);
+    const { persistClinicRefreshToken } = await import(
+      "@/security/vault/clinicRefreshTokenVault"
+    );
+    await persistClinicRefreshToken(
+      pairResponse.customerId,
+      deviceSession.refreshToken,
+    );
   }
 
   return pairResponse;

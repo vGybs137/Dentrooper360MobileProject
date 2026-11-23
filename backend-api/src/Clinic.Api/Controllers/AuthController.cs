@@ -61,17 +61,17 @@ public class AuthController(
             cancellationToken);
     }
 
-    [AllowAnonymous]
+    [Authorize]
     [EnableRateLimiting("auth")]
     [HttpPost("login")]
-    public Task<ActionResult<ApiResponse<LoginResponse>>> Login(
+    public Task<ActionResult<ApiResponse<AuthUserResponse>>> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
         return ExecuteAsync(
             request,
             _loginValidator,
-            (payload, token) => _sessionService.LoginAsync(payload, token),
+            (payload, token) => _sessionService.LoginAsync(User, payload, token),
             cancellationToken);
     }
 

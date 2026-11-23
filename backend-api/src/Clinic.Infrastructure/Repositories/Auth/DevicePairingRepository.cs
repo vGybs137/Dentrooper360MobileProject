@@ -238,7 +238,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         entity.Platform = pairing.Platform;
         entity.Version = pairing.Version;
         entity.ApiKeyHash = pairing.ApiKeyHash;
-        entity.RegistrationKeyHash = pairing.RegistrationKeyHash ?? pairing.ApiKeyHash;
+        entity.RegistrationKeyHash = pairing.RegistrationKeyHash;
     }
 
     private static DevicePairingRecord Map(DevicePairing pairing) =>

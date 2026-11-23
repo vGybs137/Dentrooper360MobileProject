@@ -6,7 +6,10 @@ namespace Clinic.Application.Security.Sessions;
 
 public interface IAuthSessionService
 {
-    Task<ServiceResponse<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
+    Task<ServiceResponse<AuthUserResponse>> LoginAsync(
+        ClaimsPrincipal principal,
+        LoginRequest request,
+        CancellationToken cancellationToken);
 
     Task<ServiceResponse<RefreshResponse>> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken);
 

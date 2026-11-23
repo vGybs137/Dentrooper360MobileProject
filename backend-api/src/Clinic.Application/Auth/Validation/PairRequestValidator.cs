@@ -57,13 +57,5 @@ public sealed class PairRequestValidator : AbstractValidator<PairRequest>
             .MaximumLength(50)
             .WithErrorCode("AUTH_VERSION_INVALID")
             .WithMessage("version must be at most 50 characters.");
-
-        RuleFor(request => request.XApiKey)
-            .NotEmpty()
-            .WithErrorCode("AUTH_API_KEY_REQUIRED")
-            .WithMessage("x_api_key is required.")
-            .Must(GuidValidator.BeValidNonEmptyGuid)
-            .WithErrorCode("AUTH_API_KEY_INVALID")
-            .WithMessage("x_api_key must be a valid non-empty GUID.");
     }
 }

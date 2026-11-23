@@ -92,5 +92,16 @@ public sealed class CoreCustomerAuthServiceTests
             };
 
         public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now) => null;
+
+        public DeviceSessionTokens GenerateDeviceSession(
+            Guid customerId,
+            string productId,
+            Guid deviceId,
+            DateTimeOffset issuedAt,
+            Guid? sessionId = null) =>
+            throw new NotSupportedException();
+
+        public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now) =>
+            throw new NotSupportedException();
     }
 }

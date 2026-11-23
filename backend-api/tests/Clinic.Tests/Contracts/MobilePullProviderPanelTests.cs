@@ -21,10 +21,10 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
     }
 
     [Fact]
-    public async Task FirstPull_ProviderPanel_ReturnsOnlyOwnAppointments_ButAllPatients()
+    public async Task FirstPull_DeviceSession_ReturnsAllAppointmentsAndPatients()
     {
         SeededClinic clinic = SeedMultiProviderClinic(MobileSyncScope.ProviderPanel);
-        string accessToken = await LoginAccessTokenAsync(clinic.CustomerId);
+        string accessToken = LoginAccessToken(clinic.CustomerId);
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -39,14 +39,14 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement data = CorePushHttp.Data(body);
-        Assert.Equal("provider_panel", data.GetProperty("appliedSyncScope").GetString());
+        Assert.Equal("full_clinic", data.GetProperty("appliedSyncScope").GetString());
 
         JsonElement changes = data.GetProperty("changes");
         HashSet<string> appointmentIds = CollectRowIds(changes, "appointments");
         HashSet<string> patientIds = CollectRowIds(changes, "patients");
 
         Assert.Contains(clinic.OwnAppointmentId.ToString(), appointmentIds);
-        Assert.DoesNotContain(clinic.OtherAppointmentId.ToString(), appointmentIds);
+        Assert.Contains(clinic.OtherAppointmentId.ToString(), appointmentIds);
         Assert.Contains(clinic.OwnPatientId.ToString(), patientIds);
         Assert.Contains(clinic.OtherPatientId.ToString(), patientIds);
     }
@@ -55,7 +55,7 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
     public async Task FirstPull_FullClinic_ReturnsAllProvidersAppointments()
     {
         SeededClinic clinic = SeedMultiProviderClinic(MobileSyncScope.FullClinic);
-        string accessToken = await LoginAccessTokenAsync(clinic.CustomerId);
+        string accessToken = LoginAccessToken(clinic.CustomerId);
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -78,10 +78,10 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
     }
 
     [Fact]
-    public async Task IncrementalPull_ProviderPanel_DeletesReassignedAppointment()
+    public async Task IncrementalPull_DeviceSession_KeepsReassignedAppointment()
     {
         SeededClinic clinic = SeedMultiProviderClinic(MobileSyncScope.ProviderPanel);
-        string accessToken = await LoginAccessTokenAsync(clinic.CustomerId);
+        string accessToken = LoginAccessToken(clinic.CustomerId);
 
         var (firstResponse, firstBody) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -115,10 +115,13 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
 
         Assert.True(changes.TryGetProperty("appointments", out JsonElement appointments));
         HashSet<string> deleted = [];
-        foreach (JsonElement id in appointments.GetProperty("deleted").EnumerateArray())
-            deleted.Add(id.GetString()!);
+        if (appointments.TryGetProperty("deleted", out JsonElement appointmentDeletes))
+        {
+            foreach (JsonElement id in appointmentDeletes.EnumerateArray())
+                deleted.Add(id.GetString()!);
+        }
 
-        Assert.Contains(clinic.OwnAppointmentId.ToString(), deleted);
+        Assert.DoesNotContain(clinic.OwnAppointmentId.ToString(), deleted);
 
         // Patients remain full-clinic — reassignment must not purge the patient row.
         HashSet<string> patientDeleted = [];
@@ -294,21 +297,8 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
         db.SaveChanges();
     }
 
-    private async Task<string> LoginAccessTokenAsync(Guid customerId)
-    {
-        var (_, body) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/login",
-            $$"""
-            {
-              "customer_id": "{{customerId}}",
-              "username": "{{AuthTestSeed.Username}}",
-              "password": "{{AuthTestSeed.Password}}"
-            }
-            """);
-
-        return CorePushHttp.Data(body).GetProperty("access_token").GetString()!;
-    }
+    private static string LoginAccessToken(Guid customerId) =>
+        TestJwt.CreateDevice(customerId, Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
 
     private static HashSet<string> CollectRowIds(JsonElement changes, string table)
     {

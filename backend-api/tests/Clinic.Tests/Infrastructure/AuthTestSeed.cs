@@ -1,3 +1,5 @@
+using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security.Crypto;
 using Clinic.Domain.Auth;
 using Clinic.Infrastructure.Persistence;
@@ -151,6 +153,44 @@ public static class AuthTestSeed
         db.SaveChanges();
 
         return new DevicePairingSeed(customerId, resolvedDeviceId, resolvedApiKey);
+    }
+
+    public static async Task<string> IssueProviderAccessTokenAsync(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid? deviceId = null)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        IAuthProviderRepository providers = scope.ServiceProvider.GetRequiredService<IAuthProviderRepository>();
+        IJwtTokenService tokens = scope.ServiceProvider.GetRequiredService<IJwtTokenService>();
+        AuthProviderRecord provider = await providers.GetByUsernameAsync(customerId, Username, CancellationToken.None)
+            ?? throw new InvalidOperationException("Seeded provider was not found.");
+
+        AccessTokenResult access = tokens.GenerateAccessToken(
+            provider,
+            DateTimeOffset.UtcNow,
+            deviceId is null ? null : new AccessTokenContext { DeviceId = deviceId.Value.ToString() });
+        return access.Token;
+    }
+
+    public static async Task<string> IssueProviderRefreshTokenAsync(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid? deviceId = null)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        IAuthProviderRepository providers = scope.ServiceProvider.GetRequiredService<IAuthProviderRepository>();
+        IRefreshTokenService tokens = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
+        AuthProviderRecord provider = await providers.GetByUsernameAsync(customerId, Username, CancellationToken.None)
+            ?? throw new InvalidOperationException("Seeded provider was not found.");
+
+        IssuedRefreshToken issued = await tokens.IssueAsync(
+            provider.Id,
+            customerId,
+            DateTimeOffset.UtcNow,
+            CancellationToken.None,
+            deviceId: deviceId?.ToString());
+        return issued.RawToken;
     }
 }
 
