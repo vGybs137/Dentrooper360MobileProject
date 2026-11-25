@@ -1,11 +1,13 @@
 import "react-native-gesture-handler";
 import "react-native-get-random-values";
+import { navigationIntegration } from "@/observability/sentry";
 import "../../global.css";
 
 import { BottomSheetModalProvider } from "@gorhom/bottom-sheet";
+import * as Sentry from "@sentry/react-native";
 import { BlurTargetView } from "expo-blur";
-import { Stack } from "expo-router";
-import { useRef } from "react";
+import { Stack, useNavigationContainerRef } from "expo-router";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -30,12 +32,19 @@ import {
   ClinicSessionProvider,
   useClinicSession,
 } from "@/providers/ClinicSessionProvider";
+import { SentryRouteErrorBoundary } from "@/observability/SentryRouteErrorBoundary";
+import { useSentryScope } from "@/observability/useSentryScope";
 import { ThemeEffects, ThemeSwitchOverlay } from "@/theme";
 
 keepNativeSplashVisible();
 
 function RootLayout() {
   const blurTargetRef = useRef<View>(null);
+  const navigationRef = useNavigationContainerRef();
+  useEffect(() => {
+    navigationIntegration.registerNavigationContainer(navigationRef);
+  }, [navigationRef]);
+  useSentryScope();
   usePeriodicSync();
   useConnectivitySync();
   useTokenRefresh();
@@ -88,4 +97,6 @@ function ClinicReadySheets() {
   );
 }
 
-export default RootLayout;
+export { SentryRouteErrorBoundary as ErrorBoundary };
+
+export default Sentry.wrap(RootLayout);

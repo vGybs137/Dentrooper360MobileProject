@@ -76,6 +76,9 @@
     "thisPatient": "ce patient",
     "newPatient": "Nouveau patient"
   },
+  "errors": {
+    "unexpected": "Une erreur est survenue."
+  },
   "pleaseTryAgain": "Veuillez réessayer.",
   "days": {
     "oneDay": "1 jour",
