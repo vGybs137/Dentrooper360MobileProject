@@ -1,10 +1,10 @@
+using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security.Crypto;
-using Clinic.Application.Security.Options;
 using Clinic.Domain.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 namespace Clinic.Tests.Infrastructure;
 
@@ -13,11 +13,10 @@ public static class AuthTestSeed
     public const string Username = "ada";
     public const string Password = "secret";
 
-    /// <summary>Core sync sends unsalted SHA-256 hex of the plaintext password.</summary>
+    /// <summary>Core sync may send unsalted SHA-256 hex of the plaintext password.</summary>
     public const string CorePasswordSha256Hex = "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b";
 
-    private static readonly IProviderPasswordProtector PasswordProtector =
-        new ProviderPasswordProtector(new Argon2idPasswordHasher(Options.Create(new SecurityOptions())));
+    private static readonly IProviderPasswordProtector PasswordProtector = new ProviderPasswordProtector();
 
     public static AuthTestUser SeedProvider(
         CorePushWebApplicationFactory factory,
@@ -154,6 +153,44 @@ public static class AuthTestSeed
         db.SaveChanges();
 
         return new DevicePairingSeed(customerId, resolvedDeviceId, resolvedApiKey);
+    }
+
+    public static async Task<string> IssueProviderAccessTokenAsync(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid? deviceId = null)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        IAuthProviderRepository providers = scope.ServiceProvider.GetRequiredService<IAuthProviderRepository>();
+        IJwtTokenService tokens = scope.ServiceProvider.GetRequiredService<IJwtTokenService>();
+        AuthProviderRecord provider = await providers.GetByUsernameAsync(customerId, Username, CancellationToken.None)
+            ?? throw new InvalidOperationException("Seeded provider was not found.");
+
+        AccessTokenResult access = tokens.GenerateAccessToken(
+            provider,
+            DateTimeOffset.UtcNow,
+            deviceId is null ? null : new AccessTokenContext { DeviceId = deviceId.Value.ToString() });
+        return access.Token;
+    }
+
+    public static async Task<string> IssueProviderRefreshTokenAsync(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid? deviceId = null)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        IAuthProviderRepository providers = scope.ServiceProvider.GetRequiredService<IAuthProviderRepository>();
+        IRefreshTokenService tokens = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
+        AuthProviderRecord provider = await providers.GetByUsernameAsync(customerId, Username, CancellationToken.None)
+            ?? throw new InvalidOperationException("Seeded provider was not found.");
+
+        IssuedRefreshToken issued = await tokens.IssueAsync(
+            provider.Id,
+            customerId,
+            DateTimeOffset.UtcNow,
+            CancellationToken.None,
+            deviceId: deviceId?.ToString());
+        return issued.RawToken;
     }
 }
 

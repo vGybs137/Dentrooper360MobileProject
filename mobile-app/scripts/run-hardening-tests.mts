@@ -11,12 +11,14 @@ const tests = [
   "src/helpers/auth/customerId.test.ts",
   "src/helpers/auth/parseValidatedQrPayload.test.ts",
   "src/helpers/auth/pairPayload.test.ts",
+  "src/helpers/auth/sessionUser.test.ts",
   "src/database/sortClinicsByLru.test.ts",
   "src/constants/multiClinicFlags.test.ts",
   "src/security/biometric/shouldLockSession.test.ts",
   "src/security/gates/authGate.test.ts",
   "src/security/session/sessionVaultPersist.test.ts",
   "src/security/rbac/authRole.test.ts",
+  "src/observability/scrubSentryPayload.test.ts",
 ];
 
 let failed = false;

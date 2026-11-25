@@ -2,6 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Auth.Helpers;
+using Clinic.Application.Security;
+using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Helpers;
@@ -146,6 +148,14 @@ public sealed class MobileSyncService(
         ClaimsPrincipal? principal,
         CancellationToken cancellationToken)
     {
+        if (string.Equals(
+                principal?.FindFirst(SecurityClaimTypes.TokenKind)?.Value,
+                AuthTokenKinds.Device,
+                StringComparison.Ordinal))
+        {
+            return (MobileSyncScope.FullClinic, 1, null);
+        }
+
         string? providerId = principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
             ?? principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 

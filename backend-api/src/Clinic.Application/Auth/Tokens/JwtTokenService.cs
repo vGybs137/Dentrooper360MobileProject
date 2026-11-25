@@ -140,6 +140,92 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
         return CreateCoreSession(customerId, productId, now, sessionId);
     }
 
+    public DeviceSessionTokens GenerateDeviceSession(
+        Guid customerId,
+        string productId,
+        Guid deviceId,
+        DateTimeOffset issuedAt,
+        Guid? sessionId = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(productId);
+
+        if (customerId == Guid.Empty)
+            throw new ArgumentException("customerId must be a non-empty GUID.", nameof(customerId));
+
+        if (deviceId == Guid.Empty)
+            throw new ArgumentException("deviceId must be a non-empty GUID.", nameof(deviceId));
+
+        return CreateDeviceSession(
+            customerId.ToString("D"),
+            productId.Trim(),
+            deviceId.ToString("D"),
+            issuedAt,
+            sessionId ?? Guid.NewGuid());
+    }
+
+    public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken) || !LooksLikeJwt(refreshToken))
+            return null;
+
+        JwtSecurityTokenHandler handler = new();
+        JwtSecurityToken unverified;
+
+        try
+        {
+            unverified = handler.ReadJwtToken(refreshToken);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+        catch (SecurityTokenException)
+        {
+            return null;
+        }
+
+        string? tokenKind = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.TokenKind)?.Value;
+
+        if (tokenKind is not AuthTokenKinds.DeviceRefresh)
+            return null;
+
+        string? customerId = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.CustomerId)?.Value;
+        string? productId = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.ProductId)?.Value;
+        string? deviceId = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.DeviceId)?.Value;
+
+        if (!Guid.TryParse(customerId, out Guid customerGuid) ||
+            customerGuid == Guid.Empty ||
+            string.IsNullOrWhiteSpace(productId) ||
+            !Guid.TryParse(deviceId, out Guid deviceGuid) ||
+            deviceGuid == Guid.Empty)
+        {
+            return null;
+        }
+
+        try
+        {
+            handler.ValidateToken(refreshToken, CreateAppValidationParameters(), out _);
+        }
+        catch (SecurityTokenException)
+        {
+            return null;
+        }
+
+        Guid sessionId = Guid.TryParse(
+            unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.SessionId)?.Value,
+            out Guid parsedSession) &&
+            parsedSession != Guid.Empty
+            ? parsedSession
+            : Guid.NewGuid();
+
+        return CreateDeviceSession(
+            customerGuid.ToString("D"),
+            productId.Trim(),
+            deviceGuid.ToString("D"),
+            now,
+            sessionId);
+    }
+
     private CoreSessionTokens CreateCoreSession(
         string customerId,
         string productId,
@@ -210,6 +296,99 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+    private DeviceSessionTokens CreateDeviceSession(
+        string customerId,
+        string productId,
+        string deviceId,
+        DateTimeOffset issuedAt,
+        Guid sessionId)
+    {
+        DateTimeOffset accessExpiresAt = issuedAt.AddMinutes(_options.AccessTokenLifetimeMinutes);
+        DateTimeOffset refreshExpiresAt = issuedAt.AddDays(_options.RefreshTokenLifetimeDays);
+        SigningCredentials credentials = new(
+            CreateAppSigningKey(),
+            SecurityAlgorithms.HmacSha256);
+
+        string accessToken = WriteDeviceToken(
+            credentials,
+            customerId,
+            productId,
+            deviceId,
+            AuthTokenKinds.Device,
+            sessionId,
+            issuedAt,
+            accessExpiresAt);
+
+        string refreshToken = WriteDeviceToken(
+            credentials,
+            customerId,
+            productId,
+            deviceId,
+            AuthTokenKinds.DeviceRefresh,
+            sessionId,
+            issuedAt,
+            refreshExpiresAt);
+
+        return new DeviceSessionTokens
+        {
+            AccessToken = accessToken,
+            RefreshToken = refreshToken,
+            ExpiresAt = accessExpiresAt,
+            CustomerId = customerId,
+            ProductId = productId,
+            DeviceId = deviceId,
+            SessionId = sessionId
+        };
+    }
+
+    private string WriteDeviceToken(
+        SigningCredentials credentials,
+        string customerId,
+        string productId,
+        string deviceId,
+        string tokenKind,
+        Guid sessionId,
+        DateTimeOffset issuedAt,
+        DateTimeOffset expiresAt)
+    {
+        Claim[] claims =
+        [
+            new(JwtRegisteredClaimNames.Sub, customerId),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(SecurityClaimTypes.CustomerId, customerId),
+            new(SecurityClaimTypes.ProductId, productId),
+            new(SecurityClaimTypes.DeviceId, deviceId),
+            new(SecurityClaimTypes.TokenKind, tokenKind),
+            new(SecurityClaimTypes.SessionId, sessionId.ToString())
+        ];
+
+        JwtSecurityToken token = new(
+            issuer: _options.Issuer,
+            audience: _options.Audience,
+            claims: claims,
+            notBefore: issuedAt.UtcDateTime,
+            expires: expiresAt.UtcDateTime,
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    private SymmetricSecurityKey CreateAppSigningKey() =>
+        new(Encoding.UTF8.GetBytes(_options.Secret));
+
+    private TokenValidationParameters CreateAppValidationParameters() =>
+        new()
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = _options.Issuer,
+            ValidAudience = _options.Audience,
+            IssuerSigningKey = CreateAppSigningKey(),
+            ClockSkew = TimeSpan.Zero
+        };
 
     private TokenValidationParameters CreateCoreValidationParameters(string customerId, string productId) =>
         new()

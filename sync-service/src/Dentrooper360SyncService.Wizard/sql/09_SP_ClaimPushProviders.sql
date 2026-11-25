@@ -1,8 +1,9 @@
 /*
     Dentrooper360 — claim pending provider push rows.
     person_id is the linked person's SourceID.
-    username and role_id come from the operator whose IsProvider equals Provider_ID.
-    password is TB_Operateur.Password (salted MD5, Base64).
+    username, password, and role_id come from the operator whose IsProvider equals Provider_ID.
+    password is TB_Operateur.Password stored unchanged: a desktop salted-MD5 hash,
+    a salted Core hash, or an unsalted SHA-256 hex digest.
     role_id is reception, admit, admin, or provider; any other Core ROL_ID
     is sent as provider. A create or update waits until that operateur also
     has a login, a role, and a password.
@@ -70,8 +71,8 @@ BEGIN
                           FROM dbo.TB_Operateur AS operateur
                           WHERE operateur.IsProvider = provider.Provider_ID
                             AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
-                            AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
                             AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+                            AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
                       )
                 )
           )
@@ -126,13 +127,13 @@ BEGIN
     (
         SELECT TOP (1)
             operateur.Loginname,
-            operateur.ROL_ID,
-            operateur.Password
+            operateur.Password,
+            operateur.ROL_ID
         FROM dbo.TB_Operateur AS operateur
         WHERE operateur.IsProvider = provider.Provider_ID
           AND NULLIF(LTRIM(RTRIM(operateur.Loginname)), N'') IS NOT NULL
-          AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
           AND NULLIF(LTRIM(RTRIM(operateur.Password)), N'') IS NOT NULL
+          AND NULLIF(LTRIM(RTRIM(operateur.ROL_ID)), N'') IS NOT NULL
         ORDER BY CASE WHEN ISNULL(operateur.Active, 1) = 1 THEN 0 ELSE 1 END, operateur.CodeOperateur
     ) AS account
     ORDER BY c.OutboxId;

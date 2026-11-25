@@ -21,7 +21,4 @@ public sealed class PairRequest
 
     [JsonPropertyName("version")]
     public string? Version { get; init; }
-
-    [JsonPropertyName("x_api_key")]
-    public string? XApiKey { get; init; }
 }

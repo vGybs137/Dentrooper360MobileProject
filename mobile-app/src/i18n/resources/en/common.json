@@ -76,6 +76,9 @@
     "thisPatient": "this patient",
     "newPatient": "New patient"
   },
+  "errors": {
+    "unexpected": "Something went wrong."
+  },
   "pleaseTryAgain": "Please try again.",
   "days": {
     "oneDay": "1 day",

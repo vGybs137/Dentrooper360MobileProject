@@ -75,7 +75,6 @@ Configure via environment variables on the app pool/site, or a protected server-
 |---------|---------|
 | `ConnectionStrings__DefaultConnection` | `Server=localhost;Database=<DbName>;Trusted_Connection=True;TrustServerCertificate=True;` |
 | `Jwt__Secret` | ≥ 32 characters |
-| `Security__PasswordPepper` | if used by the app |
 | `Crm__ApiKey` | CRM API key |
 
 ### Windows auth + app pool identity

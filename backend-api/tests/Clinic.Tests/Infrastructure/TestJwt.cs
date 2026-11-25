@@ -45,6 +45,33 @@ public static class TestJwt
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
+    public static string CreateDevice(Guid customerId, Guid deviceId, string productId = "dentrooper360")
+    {
+        SigningCredentials credentials = new(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Secret)),
+            SecurityAlgorithms.HmacSha256);
+
+        Claim[] claims =
+        [
+            new(JwtRegisteredClaimNames.Sub, customerId.ToString("D")),
+            new(SecurityClaimTypes.CustomerId, customerId.ToString("D")),
+            new(SecurityClaimTypes.ProductId, productId),
+            new(SecurityClaimTypes.DeviceId, deviceId.ToString("D")),
+            new(SecurityClaimTypes.TokenKind, AuthTokenKinds.Device),
+            new(SecurityClaimTypes.SessionId, Guid.NewGuid().ToString())
+        ];
+
+        JwtSecurityToken token = new(
+            issuer: Issuer,
+            audience: Audience,
+            claims: claims,
+            notBefore: DateTime.UtcNow.AddMinutes(-1),
+            expires: DateTime.UtcNow.AddMinutes(15),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
     public static string CreateCore(
         string customerId,
         string productId = "dentrooper360",

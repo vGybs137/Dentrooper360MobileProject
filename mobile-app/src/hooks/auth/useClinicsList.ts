@@ -1,17 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { listClinics } from "@/api";
-import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
 import { queryKeys } from "@/constants/queryKeys";
-import { useIsAuthenticated } from "@/stores";
 
+/**
+ * Clinic list still resolves a provider from the JWT subject.
+ * The device session's subject is the customer, so this query stays off
+ * and settings use the local clinic registry instead.
+ */
 export function useClinicsList() {
-  const isAuthenticated = useIsAuthenticated();
-  const enabled = isAuthenticated && isClinicSwitchEnabled();
-
   return useQuery({
     queryKey: queryKeys.auth.clinics,
     queryFn: listClinics,
-    enabled,
+    enabled: false,
   });
 }

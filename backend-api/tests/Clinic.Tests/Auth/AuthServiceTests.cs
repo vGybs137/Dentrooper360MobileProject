@@ -5,10 +5,8 @@ using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Crypto;
-using Clinic.Application.Security.Options;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
-using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Clinic.Tests.Auth;
@@ -16,8 +14,8 @@ namespace Clinic.Tests.Auth;
 public sealed class AuthServiceTests
 {
     private static readonly Guid CustomerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-    private readonly IProviderPasswordProtector _passwordProtector =
-        new ProviderPasswordProtector(new Argon2idPasswordHasher(Options.Create(new SecurityOptions())));
+    private static readonly Guid DeviceId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    private readonly IProviderPasswordProtector _passwordProtector = new ProviderPasswordProtector();
 
     [Fact]
     public async Task LoginAsync_ReturnsSessionForValidCredentials()
@@ -25,22 +23,60 @@ public sealed class AuthServiceTests
         AuthProviderRecord provider = CreateProvider();
         AuthService service = CreateService(provider);
 
-        ServiceResponse<LoginResponse> response = await service.LoginAsync(
-            new LoginRequest
-            {
-                CustomerId = CustomerId.ToString(),
-                Username = "ada",
-                Password = "secret"
-            },
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(),
+            ValidLogin(),
             CancellationToken.None);
 
         Assert.True(response.Success);
         Assert.Equal(200, response.StatusCode);
-        Assert.Equal("access-token", response.Data!.AccessToken);
-        Assert.Equal("refresh-token", response.Data.RefreshToken);
-        Assert.Equal("Ada Lovelace", response.Data.User!.FullName);
-        Assert.Equal("ada@example.com", response.Data.User.Email);
-        Assert.Null(response.Data.User.CurrencySymbol);
+        Assert.Equal("provider-1", response.Data!.Id);
+        Assert.Equal("Ada Lovelace", response.Data.FullName);
+        Assert.Equal("ada@example.com", response.Data.Email);
+        Assert.Null(response.Data.CurrencySymbol);
+    }
+
+    [Fact]
+    public async Task LoginAsync_RejectsCallerWithoutDeviceSession()
+    {
+        AuthService service = CreateService(CreateProvider());
+        ClaimsPrincipal anonymous = new(new ClaimsIdentity());
+
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            anonymous,
+            ValidLogin(),
+            CancellationToken.None);
+
+        Assert.Equal(401, response.StatusCode);
+        Assert.Equal(AuthErrorCodes.DeviceSessionRequired, response.Errors![0].Code);
+    }
+
+    [Fact]
+    public async Task LoginAsync_RejectsMismatchedCustomer()
+    {
+        AuthService service = CreateService(CreateProvider());
+
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(customerId: Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc")),
+            ValidLogin(),
+            CancellationToken.None);
+
+        Assert.Equal(403, response.StatusCode);
+        Assert.Equal(AuthErrorCodes.DeviceSessionMismatch, response.Errors![0].Code);
+    }
+
+    [Fact]
+    public async Task LoginAsync_RejectsUnpairedDevice()
+    {
+        AuthService service = CreateService(CreateProvider(), devicePaired: false);
+
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(),
+            ValidLogin(),
+            CancellationToken.None);
+
+        Assert.Equal(401, response.StatusCode);
+        Assert.Equal(AuthErrorCodes.DeviceNotPaired, response.Errors![0].Code);
     }
 
     [Fact]
@@ -49,17 +85,13 @@ public sealed class AuthServiceTests
         AuthProviderRecord provider = CreateProvider();
         AuthService service = CreateService(provider, currencySymbol: "USD");
 
-        ServiceResponse<LoginResponse> response = await service.LoginAsync(
-            new LoginRequest
-            {
-                CustomerId = CustomerId.ToString(),
-                Username = "ada",
-                Password = "secret"
-            },
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(),
+            ValidLogin(),
             CancellationToken.None);
 
         Assert.True(response.Success);
-        Assert.Equal("USD", response.Data!.User!.CurrencySymbol);
+        Assert.Equal("USD", response.Data!.CurrencySymbol);
     }
 
     [Fact]
@@ -67,13 +99,9 @@ public sealed class AuthServiceTests
     {
         AuthService service = CreateService(CreateProvider());
 
-        ServiceResponse<LoginResponse> response = await service.LoginAsync(
-            new LoginRequest
-            {
-                CustomerId = CustomerId.ToString(),
-                Username = "ada",
-                Password = "wrong"
-            },
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(),
+            ValidLogin(password: "wrong"),
             CancellationToken.None);
 
         Assert.False(response.Success);
@@ -89,13 +117,9 @@ public sealed class AuthServiceTests
             lockedUntil: DateTimeOffset.UtcNow.AddMinutes(10));
         AuthService service = CreateService(provider);
 
-        ServiceResponse<LoginResponse> response = await service.LoginAsync(
-            new LoginRequest
-            {
-                CustomerId = CustomerId.ToString(),
-                Username = "ada",
-                Password = "secret"
-            },
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(),
+            ValidLogin(),
             CancellationToken.None);
 
         Assert.False(response.Success);
@@ -184,16 +208,34 @@ public sealed class AuthServiceTests
             EmailAddress = "ada@example.com"
         };
 
+    private static ClaimsPrincipal DevicePrincipal(Guid? customerId = null, Guid? deviceId = null) =>
+        new(new ClaimsIdentity(
+        [
+            new Claim(SecurityClaimTypes.TokenKind, AuthTokenKinds.Device),
+            new Claim(SecurityClaimTypes.CustomerId, (customerId ?? CustomerId).ToString()),
+            new Claim(SecurityClaimTypes.DeviceId, (deviceId ?? DeviceId).ToString())
+        ], authenticationType: "test"));
+
+    private static LoginRequest ValidLogin(string password = "secret") =>
+        new()
+        {
+            CustomerId = CustomerId.ToString(),
+            Username = "ada",
+            Password = password,
+            DeviceId = DeviceId.ToString()
+        };
+
     private AuthService CreateService(
         AuthProviderRecord provider,
         bool rotateSuccessfully = true,
         string? currencySymbol = null,
-        FakeAuthProviderRepository? repository = null) =>
+        FakeAuthProviderRepository? repository = null,
+        bool devicePaired = true) =>
         new(
             repository ?? new FakeAuthProviderRepository(provider),
             new FakeProviderClinicMembershipRepository(provider),
             new FakeCustomerDefaultCurrencyRepository(currencySymbol),
-            new FakeDevicePairingRepository(),
+            new FakeDevicePairingRepository(devicePaired),
             _passwordProtector,
             new FakeJwtTokenService(),
             new FakeRefreshTokenService(provider, rotateSuccessfully),
@@ -208,7 +250,7 @@ public sealed class AuthServiceTests
             Task.FromResult(currencySymbol);
     }
 
-    private sealed class FakeDevicePairingRepository : IDevicePairingRepository
+    private sealed class FakeDevicePairingRepository(bool isPaired) : IDevicePairingRepository
     {
         public Task<IReadOnlyList<DevicePairingRecord>> ListByDeviceIdAsync(
             Guid deviceId,
@@ -219,7 +261,20 @@ public sealed class AuthServiceTests
             Guid deviceId,
             Guid customerId,
             CancellationToken cancellationToken) =>
-            Task.FromResult<DevicePairingRecord?>(null);
+            Task.FromResult<DevicePairingRecord?>(isPaired
+                ? new DevicePairingRecord
+                {
+                    CustomerId = customerId,
+                    ProductId = "dentrooper360",
+                    DeviceId = deviceId,
+                    DeviceName = "Clinic Tablet",
+                    Platform = "android",
+                    Version = "1.0.0",
+                    ApiKeyHash = "hash",
+                    PairedAt = DateTimeOffset.UtcNow,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                }
+                : null);
 
         public Task<DevicePairingRecord?> GetByApiKeyHashAsync(
             string apiKeyHash,
@@ -382,6 +437,25 @@ public sealed class AuthServiceTests
             };
 
         public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now) => null;
+
+        public DeviceSessionTokens GenerateDeviceSession(
+            Guid customerId,
+            string productId,
+            Guid deviceId,
+            DateTimeOffset issuedAt,
+            Guid? sessionId = null) =>
+            new()
+            {
+                AccessToken = "device-access-token",
+                RefreshToken = "device-refresh-token",
+                ExpiresAt = issuedAt.AddMinutes(10),
+                CustomerId = customerId.ToString("D"),
+                ProductId = productId,
+                DeviceId = deviceId.ToString("D"),
+                SessionId = sessionId ?? Guid.NewGuid()
+            };
+
+        public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now) => null;
     }
 
     private sealed class FakeRefreshTokenService(AuthProviderRecord provider, bool rotateSuccessfully) : IRefreshTokenService

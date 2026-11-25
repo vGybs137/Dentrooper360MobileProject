@@ -76,6 +76,9 @@
     "thisPatient": "هذا المريض",
     "newPatient": "مريض جديد"
   },
+  "errors": {
+    "unexpected": "حدث خطأ ما."
+  },
   "pleaseTryAgain": "يرجى المحاولة مرة أخرى.",
   "days": {
     "oneDay": "يوم واحد",

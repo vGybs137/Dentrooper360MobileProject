@@ -77,16 +77,13 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
             pairing.DeviceId,
             pairing.ApiKey);
 
-        string accessToken = await LoginAccessTokenAsync(clinicA.CustomerId, pairing.DeviceId);
-        string refreshToken = await LoginRefreshTokenAsync(clinicA.CustomerId, pairing.DeviceId);
-
+        string accessToken = TestJwt.CreateDevice(clinicA.CustomerId, pairing.DeviceId);
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/auth/switch-clinic",
             $$"""
             {
               "customer_id": "{{clinicB.CustomerId}}",
-              "refresh_token": "{{refreshToken}}",
               "device_id": "{{pairing.DeviceId}}"
             }
             """,
@@ -94,15 +91,16 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement data = CorePushHttp.Data(body);
-        Assert.False(string.IsNullOrWhiteSpace(data.GetProperty("access_token").GetString()));
+        string accessTokenValue = data.GetProperty("access_token").GetString()!;
+        Assert.False(string.IsNullOrWhiteSpace(accessTokenValue));
         Assert.False(string.IsNullOrWhiteSpace(data.GetProperty("refresh_token").GetString()));
+        Assert.False(data.TryGetProperty("user", out _));
 
-        JsonElement user = data.GetProperty("user");
-        Assert.Equal(clinicB.ProviderId, user.GetProperty("id").GetString());
-        Assert.Equal(clinicB.CustomerId.ToString(), user.GetProperty("customer_id").GetString());
-        Assert.Equal("provider_panel", user.GetProperty("sync_scope").GetString());
-        Assert.Equal("PROVIDER", user.GetProperty("role_name").GetString());
-        Assert.Equal(2, user.GetProperty("scope_version").GetInt32());
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(accessTokenValue);
+        Assert.Equal(AuthTokenKinds.Device, jwt.Claims.Single(claim => claim.Type == "token_kind").Value);
+        Assert.Equal(clinicB.CustomerId.ToString("D"), jwt.Claims.Single(claim => claim.Type == "customer_id").Value);
+        Assert.Equal(pairing.DeviceId.ToString("D"), jwt.Claims.Single(claim => claim.Type == "device_id").Value);
+        Assert.Equal("dentrooper360", jwt.Claims.Single(claim => claim.Type == "product_id").Value);
 
         AuthAuditLog audit = AuthAuditTestHelpers.AssertLatestEvent(
             _factory,
@@ -118,7 +116,7 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
     {
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
         DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, user.CustomerId);
-        string accessToken = await LoginAccessTokenAsync(user.CustomerId, pairing.DeviceId);
+        string accessToken = TestJwt.CreateDevice(user.CustomerId, pairing.DeviceId);
         Guid unknownClinic = Guid.NewGuid();
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
@@ -167,7 +165,7 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
     {
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
         DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, user.CustomerId);
-        string accessToken = await LoginAccessTokenAsync(user.CustomerId, pairing.DeviceId);
+        string accessToken = TestJwt.CreateDevice(user.CustomerId, pairing.DeviceId);
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -215,10 +213,10 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
     }
 
     [Fact]
-    public async Task Pull_EchoesAppliedSyncScopeFromMembership()
+    public async Task Pull_DeviceSession_AppliesFullClinicScope()
     {
         (AuthTestUser clinicA, AuthTestUser clinicB) = SeedLinkedProviders();
-        string accessToken = await LoginAccessTokenAsync(clinicB.CustomerId);
+        string accessToken = TestJwt.CreateDevice(clinicB.CustomerId, Guid.NewGuid());
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -233,8 +231,8 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement data = CorePushHttp.Data(body);
-        Assert.Equal("provider_panel", data.GetProperty("appliedSyncScope").GetString());
-        Assert.Equal(2, data.GetProperty("scopeVersion").GetInt32());
+        Assert.Equal("full_clinic", data.GetProperty("appliedSyncScope").GetString());
+        Assert.Equal(1, data.GetProperty("scopeVersion").GetInt32());
         Assert.True(data.GetProperty("timestamp").GetInt64() > 0);
     }
 
@@ -286,41 +284,9 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
         return (clinicA, clinicB);
     }
 
-    private async Task<string> LoginAccessTokenAsync(Guid customerId, Guid? deviceId = null)
-    {
-        var (_, body) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/login",
-            LoginJson(customerId, deviceId));
+    private Task<string> LoginAccessTokenAsync(Guid customerId, Guid? deviceId = null) =>
+        AuthTestSeed.IssueProviderAccessTokenAsync(_factory, customerId, deviceId);
 
-        return CorePushHttp.Data(body).GetProperty("access_token").GetString()!;
-    }
-
-    private async Task<string> LoginRefreshTokenAsync(Guid customerId, Guid? deviceId = null)
-    {
-        var (_, body) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/login",
-            LoginJson(customerId, deviceId));
-
-        return CorePushHttp.Data(body).GetProperty("refresh_token").GetString()!;
-    }
-
-    private static string LoginJson(Guid customerId, Guid? deviceId) =>
-        deviceId is { } id
-            ? $$"""
-            {
-              "customer_id": "{{customerId}}",
-              "username": "{{AuthTestSeed.Username}}",
-              "password": "{{AuthTestSeed.Password}}",
-              "device_id": "{{id}}"
-            }
-            """
-            : $$"""
-            {
-              "customer_id": "{{customerId}}",
-              "username": "{{AuthTestSeed.Username}}",
-              "password": "{{AuthTestSeed.Password}}"
-            }
-            """;
+    private Task<string> LoginRefreshTokenAsync(Guid customerId, Guid? deviceId = null) =>
+        AuthTestSeed.IssueProviderRefreshTokenAsync(_factory, customerId, deviceId);
 }

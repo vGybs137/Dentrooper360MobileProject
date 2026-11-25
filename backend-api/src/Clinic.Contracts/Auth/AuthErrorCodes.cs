@@ -28,6 +28,10 @@ public static class AuthErrorCodes
 
     public const string DeviceNotPaired = "DEVICE_NOT_PAIRED";
 
+    public const string DeviceSessionRequired = "DEVICE_SESSION_REQUIRED";
+
+    public const string DeviceSessionMismatch = "DEVICE_SESSION_MISMATCH";
+
     public const string RefreshTokenReuseDetected = "REFRESH_TOKEN_REUSE_DETECTED";
 
     public const string ClinicNotPairedOnDevice = "CLINIC_NOT_PAIRED_ON_DEVICE";

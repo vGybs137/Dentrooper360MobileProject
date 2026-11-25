@@ -1,7 +1,9 @@
 using Clinic.Application.Auth;
 using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Auth.Crm;
 using Clinic.Application.Auth.Security;
 using Clinic.Application.Auth.Services;
+using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -13,14 +15,14 @@ public sealed class DevicePairingServiceTests
 {
     private static readonly Guid CustomerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid DeviceId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-    private static readonly Guid ApiKey = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
     [Fact]
     public async Task PairAsync_RotatesDeviceApiKeyAndAuditsFirstClinic()
     {
         FakeDevicePairingRepository repository = new();
         RecordingAuthAuditService audit = new();
-        DevicePairingService service = new(repository, audit);
+        StubCrm crm = new();
+        DevicePairingService service = CreateService(repository, audit, crm);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(CustomerId.ToString()),
@@ -28,12 +30,14 @@ public sealed class DevicePairingServiceTests
 
         Assert.True(response.Success);
         Assert.Equal(200, response.StatusCode);
+        Assert.Equal(1, crm.Calls);
         Assert.Equal(PairKinds.First, response.Data!.PairKind);
+        Assert.Equal("device-access", response.Data.AccessToken);
+        Assert.Equal("device-refresh", response.Data.RefreshToken);
         Assert.True(Guid.TryParse(response.Data.DeviceApiKey, out Guid rotated));
-        Assert.NotEqual(ApiKey, rotated);
         Assert.Equal(HashApiKey(rotated), repository.Items[0].ApiKeyHash);
-        Assert.Equal(HashApiKey(ApiKey), repository.Items[0].RegistrationKeyHash);
-        Assert.NotEqual(ApiKey.ToString(), repository.Items[0].ApiKeyHash);
+        Assert.Null(repository.Items[0].RegistrationKeyHash);
+        Assert.Equal(CustomerId, repository.Items[0].CustomerId);
         Assert.Contains(audit.Events, item =>
             item.EventType == AuthAuditEventType.PairFirstClinic && item.Succeeded);
     }
@@ -43,15 +47,18 @@ public sealed class DevicePairingServiceTests
     {
         FakeDevicePairingRepository repository = new();
         RecordingAuthAuditService audit = new();
-        DevicePairingService service = new(repository, audit);
+        StubCrm crm = new();
+        DevicePairingService service = CreateService(repository, audit, crm);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(customerId: null),
             CancellationToken.None);
 
         Assert.False(response.Success);
+        Assert.Equal(0, crm.Calls);
         Assert.Equal(401, response.StatusCode);
         Assert.Equal(AuthErrorCodes.PairingFailed, response.Errors![0].Code);
+        Assert.Null(repository.Items[0].RegistrationKeyHash);
         Assert.Single(repository.Items);
         Assert.Null(repository.Items[0].CustomerId);
         Assert.Equal(1, repository.Items[0].FailedAttempts);
@@ -63,7 +70,7 @@ public sealed class DevicePairingServiceTests
     public async Task PairAsync_LocksDeviceAfterMaxFailedAttempts()
     {
         FakeDevicePairingRepository repository = new();
-        DevicePairingService service = new(repository, new RecordingAuthAuditService());
+        DevicePairingService service = CreateService(repository);
         PairRequest failedRequest = CreateRequest(customerId: null);
 
         ServiceResponse<PairResponse>? response = null;
@@ -86,7 +93,7 @@ public sealed class DevicePairingServiceTests
             failedAttempts: DevicePairingDefaults.MaxFailedAttempts,
             isLocked: true,
             lockedUntil: DateTimeOffset.UtcNow.AddMinutes(10)));
-        DevicePairingService service = new(repository, new RecordingAuthAuditService());
+        DevicePairingService service = CreateService(repository);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(CustomerId.ToString()),
@@ -101,7 +108,7 @@ public sealed class DevicePairingServiceTests
     public async Task PairAsync_CompletesPairingAfterFailedAttemptsWhenCustomerIdIsPresent()
     {
         FakeDevicePairingRepository repository = new();
-        DevicePairingService service = new(repository, new RecordingAuthAuditService());
+        DevicePairingService service = CreateService(repository);
 
         await service.PairAsync(CreateRequest(customerId: null), CancellationToken.None);
         ServiceResponse<PairResponse> response = await service.PairAsync(
@@ -121,7 +128,7 @@ public sealed class DevicePairingServiceTests
         repository.Items.Add(CreateStoredPairing(Guid.NewGuid(), CustomerId));
         repository.Items.Add(CreateStoredPairing(Guid.NewGuid(), CustomerId));
         repository.Items.Add(CreateStoredPairing(Guid.NewGuid(), CustomerId));
-        DevicePairingService service = new(repository, new RecordingAuthAuditService());
+        DevicePairingService service = CreateService(repository);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(CustomerId.ToString()),
@@ -137,9 +144,9 @@ public sealed class DevicePairingServiceTests
     {
         Guid otherCustomerId = Guid.Parse("44444444-4444-4444-4444-444444444444");
         FakeDevicePairingRepository repository = new();
-        repository.Items.Add(CreateStoredPairing(DeviceId, otherCustomerId, ApiKey));
+        repository.Items.Add(CreateStoredPairing(DeviceId, otherCustomerId));
         RecordingAuthAuditService audit = new();
-        DevicePairingService service = new(repository, audit);
+        DevicePairingService service = CreateService(repository, audit);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(CustomerId.ToString()),
@@ -156,9 +163,9 @@ public sealed class DevicePairingServiceTests
     public async Task PairAsync_RePairingSameCustomer_RotatesDeviceApiKey()
     {
         FakeDevicePairingRepository repository = new();
-        repository.Items.Add(CreateStoredPairing(DeviceId, CustomerId, ApiKey));
+        repository.Items.Add(CreateStoredPairing(DeviceId, CustomerId));
         string previousHash = repository.Items[0].ApiKeyHash;
-        DevicePairingService service = new(repository, new RecordingAuthAuditService());
+        DevicePairingService service = CreateService(repository);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(CustomerId.ToString()),
@@ -178,9 +185,9 @@ public sealed class DevicePairingServiceTests
         Guid customerB = Guid.Parse("55555555-5555-5555-5555-555555555555");
         Guid customerC = Guid.Parse("66666666-6666-6666-6666-666666666666");
         FakeDevicePairingRepository repository = new();
-        repository.Items.Add(CreateStoredPairing(DeviceId, customerA, ApiKey));
-        repository.Items.Add(CreateStoredPairing(DeviceId, customerB, ApiKey));
-        DevicePairingService service = new(repository, new RecordingAuthAuditService());
+        repository.Items.Add(CreateStoredPairing(DeviceId, customerA));
+        repository.Items.Add(CreateStoredPairing(DeviceId, customerB));
+        DevicePairingService service = CreateService(repository);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(customerC.ToString()),
@@ -192,19 +199,31 @@ public sealed class DevicePairingServiceTests
     }
 
     [Fact]
-    public async Task PairAsync_ReturnsApiKeyAlreadyInUseWhenRegistrationKeyBelongsToAnotherDevice()
+    public async Task PairAsync_ReturnsCustomerInvalidAndDoesNotPairWhenCrmRejectsCustomer()
     {
         FakeDevicePairingRepository repository = new();
-        repository.Items.Add(CreateStoredPairing(Guid.NewGuid(), CustomerId, ApiKey));
-        DevicePairingService service = new(repository, new RecordingAuthAuditService());
+        StubCrm crm = new(isValid: false);
+        DevicePairingService service = CreateService(repository, crm: crm);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(CustomerId.ToString()),
             CancellationToken.None);
 
-        Assert.Equal(409, response.StatusCode);
-        Assert.Equal(AuthErrorCodes.ApiKeyAlreadyInUse, response.Errors![0].Code);
+        Assert.Equal(403, response.StatusCode);
+        Assert.Equal(AuthErrorCodes.CustomerInvalid, response.Errors![0].Code);
+        Assert.Equal(1, crm.Calls);
+        Assert.Null(repository.Items[0].CustomerId);
+        Assert.Null(repository.Items[0].PairedAt);
+        Assert.Equal(1, repository.Items[0].FailedAttempts);
+        Assert.Null(repository.Items[0].RegistrationKeyHash);
     }
+
+    private static DevicePairingService CreateService(
+        FakeDevicePairingRepository repository,
+        IAuthAuditService? audit = null,
+        StubCrm? crm = null,
+        IJwtTokenService? jwtTokens = null) =>
+        new(repository, crm ?? new StubCrm(), jwtTokens ?? new StubJwt(), audit ?? new RecordingAuthAuditService());
 
     private static PairRequest CreateRequest(string? customerId) =>
         new()
@@ -214,8 +233,7 @@ public sealed class DevicePairingServiceTests
             DeviceId = DeviceId.ToString(),
             DeviceName = "Clinic Tablet",
             Platform = "android",
-            Version = "1.0.0",
-            XApiKey = ApiKey.ToString()
+            Version = "1.0.0"
         };
 
     private static DevicePairingRecord CreateStoredPairing(
@@ -248,6 +266,61 @@ public sealed class DevicePairingServiceTests
 
     private static string HashApiKey(Guid apiKey) =>
         RefreshTokenGenerator.HashToken(apiKey.ToString("D").ToLowerInvariant());
+
+    private sealed class StubCrm(bool isValid = true) : ICrmCustomerValidationClient
+    {
+        public int Calls { get; private set; }
+
+        public Task<CrmCustomerValidationResult> ValidateAsync(
+            string customerId,
+            string productId,
+            CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Task.FromResult(isValid
+                ? CrmCustomerValidationResult.Valid(customerId, productId)
+                : CrmCustomerValidationResult.Invalid());
+        }
+    }
+
+    private sealed class StubJwt : IJwtTokenService
+    {
+        public AccessTokenResult GenerateAccessToken(
+            AuthProviderRecord provider,
+            DateTimeOffset issuedAt,
+            AccessTokenContext? context = null) =>
+            throw new NotSupportedException();
+
+        public CoreSessionTokens GenerateCoreSession(
+            Guid customerId,
+            string productId,
+            DateTimeOffset issuedAt,
+            Guid? sessionId = null) =>
+            throw new NotSupportedException();
+
+        public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now) =>
+            throw new NotSupportedException();
+
+        public DeviceSessionTokens GenerateDeviceSession(
+            Guid customerId,
+            string productId,
+            Guid deviceId,
+            DateTimeOffset issuedAt,
+            Guid? sessionId = null) =>
+            new()
+            {
+                AccessToken = "device-access",
+                RefreshToken = "device-refresh",
+                ExpiresAt = issuedAt.AddMinutes(10),
+                CustomerId = customerId.ToString("D"),
+                ProductId = productId,
+                DeviceId = deviceId.ToString("D"),
+                SessionId = sessionId ?? Guid.NewGuid()
+            };
+
+        public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now) =>
+            throw new NotSupportedException();
+    }
 
     private sealed class RecordingAuthAuditService : IAuthAuditService
     {
