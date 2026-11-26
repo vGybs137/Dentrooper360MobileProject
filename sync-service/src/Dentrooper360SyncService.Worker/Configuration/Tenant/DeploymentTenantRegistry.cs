@@ -5,7 +5,7 @@ namespace Dentrooper360SyncService.Configuration.Tenant;
 
 /// <summary>
 /// Selects the cloud file registry or on-premise root-layout adapter based on deployment mode.
-/// Cloud always uses tenants.json (empty until the management GUI adds tenants).
+/// Cloud always uses tenants.json. Install registers the provisioned database as the first tenant.
 /// On-premise uses the root layout unless a cloud-style index is already present.
 /// </summary>
 public sealed class DeploymentTenantRegistry : ITenantRegistry, IDisposable

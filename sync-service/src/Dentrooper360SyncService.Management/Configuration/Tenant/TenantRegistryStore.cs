@@ -168,10 +168,6 @@ public sealed class TenantRegistryStore
         {
             DpapiSecretStore.WriteClinicApiKey(tenantDirectory, request.ClinicApiKey, _serviceName, _applyAcl);
         }
-        else if (!DpapiSecretStore.ClinicApiSecretExists(tenantDirectory))
-        {
-            throw new InvalidOperationException("A clinic API key is required for new or incomplete tenants.");
-        }
 
         UpsertIndexEntry(new TenantIndexEntryDto
         {
@@ -248,16 +244,9 @@ public sealed class TenantRegistryStore
             throw new ArgumentException("Server, Database, and RuntimeSqlLogin are required.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.ClinicApiUrl))
+        if (isNew && string.IsNullOrWhiteSpace(request.RuntimeSqlPassword))
         {
-            throw new ArgumentException("ClinicApiUrl is required for managed tenants.");
-        }
-
-        if (isNew
-            && (string.IsNullOrWhiteSpace(request.RuntimeSqlPassword)
-                || string.IsNullOrWhiteSpace(request.ClinicApiKey)))
-        {
-            throw new ArgumentException("Runtime SQL password and clinic API key are required when adding a tenant.");
+            throw new ArgumentException("Runtime SQL password is required when adding a tenant.");
         }
     }
 

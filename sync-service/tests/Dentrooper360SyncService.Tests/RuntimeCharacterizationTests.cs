@@ -270,15 +270,15 @@ public class ClinicSettingsCharacterizationTests
     private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
 
     [Fact]
-    public void Missing_clinic_settings_are_unconfigured()
+    public void Shared_clinic_url_and_key_are_always_configured()
     {
         using var directory = new TempConfigDirectory();
 
         var settings = new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path);
 
-        Assert.False(settings.IsConfigured);
-        Assert.Null(settings.BaseUrl);
-        Assert.Null(settings.ApiKey);
+        Assert.True(settings.IsConfigured);
+        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
         Assert.Null(settings.CustomerId);
     }
 
@@ -294,8 +294,8 @@ public class ClinicSettingsCharacterizationTests
         var settings = new ClinicSettings(configuration, directory.Path);
 
         Assert.True(settings.IsConfigured);
-        Assert.Equal("https://clinic.example", settings.BaseUrl);
-        Assert.Equal("app-key", settings.ApiKey);
+        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
         Assert.Equal(CustomerId, settings.CustomerId);
     }
 
@@ -315,8 +315,8 @@ public class ClinicSettingsCharacterizationTests
         var settings = new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path);
 
         Assert.True(settings.IsConfigured);
-        Assert.Equal("https://installed.example", settings.BaseUrl);
-        Assert.Equal("installed-key", settings.ApiKey);
+        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
         Assert.Equal(CustomerId, settings.CustomerId);
     }
 
@@ -339,8 +339,8 @@ public class ClinicSettingsCharacterizationTests
 
         var settings = new ClinicSettings(configuration, directory.Path);
 
-        Assert.Equal("https://installed.example", settings.BaseUrl);
-        Assert.Equal("installed-key", settings.ApiKey);
+        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
         Assert.Equal(CustomerId, settings.CustomerId);
     }
 
@@ -358,21 +358,21 @@ public class ClinicSettingsCharacterizationTests
 
         var settings = new ClinicSettings(configuration, directory.Path);
 
-        Assert.Equal("https://installed.example", settings.BaseUrl);
-        Assert.Equal("app-key", settings.ApiKey);
+        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
     }
 
     [Fact]
-    public void Unreadable_clinic_api_secret_is_a_configuration_error()
+    public void Unreadable_clinic_api_secret_does_not_replace_the_shared_key()
     {
         using var directory = new TempConfigDirectory();
-        directory.Write("""{"deploymentMode":"OnPremise"}""");
+        directory.Write("""{"deploymentMode":"OnPremise","clinicApiUrl":"https://installed.example"}""");
         File.WriteAllBytes(Path.Combine(directory.Path, InstalledServiceSettings.ClinicApiSecretFileName), [1, 2, 3]);
 
-        var exception = Assert.Throws<InvalidOperationException>(
-            () => new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path));
+        var settings = new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path);
 
-        Assert.Contains("clinic API secret", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.True(settings.IsConfigured);
     }
 
     [Fact]

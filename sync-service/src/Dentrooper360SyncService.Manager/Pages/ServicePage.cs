@@ -79,7 +79,7 @@ internal sealed class ServicePage : UserControl
         body.Add(ManagerTheme.SectionTitle("Host configuration"));
         body.Add(new Label
         {
-            Text = "Leave a password or API key blank to keep the stored secret.",
+            Text = "Leave the SQL password blank to keep the stored secret. Every tenant uses https://mobile.dentrooper.com and the same clinic API key.",
             AutoSize = true,
             ForeColor = SystemColors.GrayText,
             Padding = new Padding(0, 4, 0, 8),

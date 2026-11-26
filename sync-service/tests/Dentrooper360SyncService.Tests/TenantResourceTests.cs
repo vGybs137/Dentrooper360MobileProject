@@ -6,7 +6,6 @@ using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -15,68 +14,46 @@ namespace Dentrooper360SyncService.Tests;
 public class TenantResourceTests
 {
     [Fact]
-    public void Clinic_settings_resolver_reads_tenant_dpapi_api_key_without_appsettings_fallback()
+    public void Clinic_settings_resolver_uses_the_shared_api_key_for_every_tenant()
     {
         using var root = new TempTenantRoot();
         var customerId = Guid.NewGuid();
         var tenantDir = WriteCloudTenant(root, customerId, clinicApiUrl: "https://tenant.example/");
         WriteClinicApiKey(tenantDir, "tenant-secret");
 
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Clinic:ApiKey"] = "shared-secret",
-                ["Clinic:BaseUrl"] = "https://shared.example/",
-            })
-            .Build();
-
-        var resolver = new TenantClinicSettingsResolver(configuration, allowConfigurationFallback: false);
+        var resolver = new TenantClinicSettingsResolver();
         var registration = CreateRegistration(customerId, tenantDir, "https://tenant.example/");
 
         var settings = resolver.Resolve(registration);
 
         Assert.True(settings.IsConfigured);
-        Assert.Equal("https://tenant.example/", settings.BaseUrl);
-        Assert.Equal("tenant-secret", settings.ApiKey);
+        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
         Assert.Equal(customerId, settings.CustomerId);
     }
 
     [Fact]
-    public void Clinic_settings_resolver_skips_incomplete_cloud_tenant_without_shared_key_fallback()
+    public void Clinic_settings_resolver_uses_the_shared_api_key_when_the_tenant_has_no_secret()
     {
         using var root = new TempTenantRoot();
         var customerId = Guid.NewGuid();
         var tenantDir = WriteCloudTenant(root, customerId, clinicApiUrl: "https://tenant.example/");
 
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Clinic:ApiKey"] = "shared-secret",
-            })
-            .Build();
-
-        var resolver = new TenantClinicSettingsResolver(configuration, allowConfigurationFallback: false);
+        var resolver = new TenantClinicSettingsResolver();
         var settings = resolver.Resolve(CreateRegistration(customerId, tenantDir, "https://tenant.example/"));
 
-        Assert.False(settings.IsConfigured);
-        Assert.Null(settings.ApiKey);
+        Assert.True(settings.IsConfigured);
+        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
     }
 
     [Fact]
-    public void Clinic_settings_resolver_allows_appsettings_fallback_for_on_prem()
+    public void Clinic_settings_resolver_uses_the_shared_url_for_on_premise_tenants()
     {
         using var root = new TempTenantRoot(createLayout: false);
         Directory.CreateDirectory(root.Path);
 
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Clinic:ApiKey"] = "onprem-secret",
-                ["Clinic:BaseUrl"] = "https://onprem.example/",
-            })
-            .Build();
-
-        var resolver = new TenantClinicSettingsResolver(configuration, allowConfigurationFallback: true);
+        var resolver = new TenantClinicSettingsResolver();
         var registration = new TenantRegistration(
             Guid.NewGuid().ToString("D"),
             "product",
@@ -89,8 +66,8 @@ public class TenantResourceTests
         var settings = resolver.Resolve(registration);
 
         Assert.True(settings.IsConfigured);
-        Assert.Equal("onprem-secret", settings.ApiKey);
-        Assert.Equal("https://onprem.example/", settings.BaseUrl);
+        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
     }
 
     [Fact]
@@ -154,7 +131,7 @@ public class TenantResourceTests
     }
 
     [Fact]
-    public async Task Auth_session_provider_keeps_isolated_sessions_and_api_keys()
+    public async Task Auth_session_provider_keeps_isolated_sessions_and_uses_the_shared_api_key()
     {
         using var root = new TempTenantRoot();
         var customerA = Guid.NewGuid();
@@ -165,7 +142,7 @@ public class TenantResourceTests
         WriteClinicApiKey(dirB, "key-b");
 
         var api = new RecordingVerifyClinicApi();
-        var clinicResolver = new TenantClinicSettingsResolver(new ConfigurationBuilder().Build());
+        var clinicResolver = new TenantClinicSettingsResolver();
         var provider = new TenantAuthSessionProvider(
             api,
             new TenantRefreshTokenStoreFactory(),
@@ -181,9 +158,9 @@ public class TenantResourceTests
         Assert.True((await sessionA.EstablishAsync(customerA, "prod-a", CancellationToken.None)).Succeeded);
         Assert.True((await sessionB.EstablishAsync(customerB, "prod-b", CancellationToken.None)).Succeeded);
 
-        Assert.Equal(["key-a", "key-b"], api.VerifyApiKeys);
-        Assert.Equal("refresh-a", new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.RefreshToken);
-        Assert.Equal("refresh-b", new DpapiCoreAuthRefreshTokenStore(dirB).Read()!.RefreshToken);
+        Assert.Equal([SharedClinicApiKey.Value, SharedClinicApiKey.Value], api.VerifyApiKeys);
+        Assert.Equal($"refresh-{customerA:N}", new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.RefreshToken);
+        Assert.Equal($"refresh-{customerB:N}", new DpapiCoreAuthRefreshTokenStore(dirB).Read()!.RefreshToken);
 
         provider.Remove(customerA.ToString("D"));
         Assert.False(provider.TryGet(customerA.ToString("D"), out _));
@@ -270,7 +247,7 @@ public class TenantResourceTests
                 new VerifyCustomerResponse
                 {
                     AccessToken = $"access-{customerId:N}",
-                    RefreshToken = apiKey == "key-a" ? "refresh-a" : "refresh-b",
+                    RefreshToken = $"refresh-{customerId:N}",
                     ExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
                     CustomerId = customerId.ToString("D"),
                     ProductId = productId,

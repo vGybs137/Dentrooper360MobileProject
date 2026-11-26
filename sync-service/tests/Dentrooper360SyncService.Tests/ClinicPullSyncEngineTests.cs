@@ -253,7 +253,7 @@ public class ClinicPullSyncEngineTests
     }
 
     [Fact]
-    public async Task Missing_clinic_config_does_not_call_http()
+    public async Task Tenant_without_stored_clinic_url_still_calls_the_clinic()
     {
         using var directory = new TempConfigDirectory();
         var api = new FakeClinicApi();
@@ -264,11 +264,8 @@ public class ClinicPullSyncEngineTests
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
             CancellationToken.None);
 
-        Assert.Equal(SyncRunStatus.Failed, result.Status);
-        Assert.Equal("Clinic API is not configured.", result.ErrorMessage);
-        Assert.Equal(0, api.PullCount);
-        Assert.Equal(0, api.AckCount);
-        Assert.Empty(patients.Calls);
+        Assert.NotEqual("Clinic API is not configured.", result.ErrorMessage);
+        Assert.Equal(1, api.PullCount);
     }
 
     [Fact]
@@ -385,20 +382,9 @@ public class ClinicPullSyncEngineTests
             "login",
             clinicConfigured ? "https://clinic.example" : null);
 
-        var configuration = clinicConfigured
-            ? new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Clinic:BaseUrl"] = "https://clinic.example",
-                    ["Clinic:ApiKey"] = "test-key",
-                    ["Clinic:CustomerId"] = CustomerId.ToString(),
-                })
-                .Build()
-            : new ConfigurationBuilder().Build();
-
         return new ClinicPullSyncEngine(
             new StaticRegistry(registration),
-            new TenantClinicSettingsResolver(configuration, allowConfigurationFallback: clinicConfigured),
+            new TenantClinicSettingsResolver(),
             new StubDatabaseFactory(),
             new StubAuthSessionProvider(),
             new TenantRuntimeAccessor(),

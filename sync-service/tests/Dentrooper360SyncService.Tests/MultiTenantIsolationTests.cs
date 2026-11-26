@@ -45,7 +45,7 @@ public class MultiTenantIsolationTests
             PullResult = Pull(LicensedCustomerId, BatchId, created: [Patient("mobile-1")]),
         };
 
-        var engine = CreateEngine(registry, directory.Path, api, capturing, runtime, clinicConfigured: true);
+        var engine = CreateEngine(registry, directory.Path, api, capturing, runtime);
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(LicensedCustomerId.ToString("D"), "dentrooper360").BeginRun(),
             CancellationToken.None);
@@ -63,7 +63,7 @@ public class MultiTenantIsolationTests
             Registration(LicensedCustomerId.ToString("D"), directory.Path, "https://a.example/"),
             Registration(OtherCustomerId.ToString("D"), directory.Path, "https://b.example/"));
         var api = new FakeClinicApi();
-        var engine = CreateEngine(registry, directory.Path, api, clinicConfigured: true);
+        var engine = CreateEngine(registry, directory.Path, api);
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(Guid.NewGuid().ToString("D"), "prod").BeginRun(),
@@ -89,8 +89,7 @@ public class MultiTenantIsolationTests
             directory.Path,
             api,
             capturing,
-            runtime,
-            clinicConfigured: true);
+            runtime);
 
         Assert.Null(runtime.Current);
         var result = await engine.RunAsync(
@@ -230,8 +229,7 @@ public class MultiTenantIsolationTests
         string directory,
         IClinicApiClient api,
         ICorePullPatientApplicator? patients = null,
-        ITenantRuntimeAccessor? runtime = null,
-        bool clinicConfigured = true)
+        ITenantRuntimeAccessor? runtime = null)
     {
         ICorePullTableHandler[] handlers =
         [
@@ -242,19 +240,9 @@ public class MultiTenantIsolationTests
             new CorePullAppointmentTableHandler(new NoOpAppointmentApplicator(), NullLogger<CorePullAppointmentTableHandler>.Instance),
         ];
 
-        var configuration = clinicConfigured
-            ? new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Clinic:BaseUrl"] = "https://clinic.example",
-                    ["Clinic:ApiKey"] = "test-key",
-                })
-                .Build()
-            : new ConfigurationBuilder().Build();
-
         return new ClinicPullSyncEngine(
             registry,
-            new TenantClinicSettingsResolver(configuration, allowConfigurationFallback: clinicConfigured),
+            new TenantClinicSettingsResolver(),
             new StubDatabaseFactory(),
             new StubAuthSessionProvider(),
             runtime ?? new TenantRuntimeAccessor(),

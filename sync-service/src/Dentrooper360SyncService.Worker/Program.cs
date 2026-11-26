@@ -68,13 +68,7 @@ builder.Services.AddSingleton<ITenantRuntimeAccessor, TenantRuntimeAccessor>();
 builder.Services.AddSingleton<ICoreDatabase, TenantScopedCoreDatabase>();
 builder.Services.AddSingleton<ITenantCoreDatabaseFactory, TenantCoreDatabaseFactory>();
 builder.Services.AddSingleton<ITenantRefreshTokenStoreFactory, TenantRefreshTokenStoreFactory>();
-builder.Services.AddSingleton<ITenantClinicSettingsResolver>(services =>
-{
-    var deployment = services.GetRequiredService<ServiceDeployment>();
-    return new TenantClinicSettingsResolver(
-        services.GetRequiredService<IConfiguration>(),
-        allowConfigurationFallback: deployment.Mode == ServiceDeploymentMode.OnPremise);
-});
+builder.Services.AddSingleton<ITenantClinicSettingsResolver, TenantClinicSettingsResolver>();
 builder.Services.AddSingleton<ITenantRegistry>(services =>
     new DeploymentTenantRegistry(
         services.GetRequiredService<ServiceDeployment>(),

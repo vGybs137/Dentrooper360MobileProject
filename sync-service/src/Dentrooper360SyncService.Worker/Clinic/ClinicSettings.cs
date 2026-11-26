@@ -12,10 +12,8 @@ public sealed class ClinicSettings
     internal ClinicSettings(IConfiguration configuration, string configDirectory)
     {
         var installed = InstalledServiceSettings.Read(configDirectory);
-        BaseUrl = FirstNonEmpty(installed?.ClinicApiUrl, configuration["Clinic:BaseUrl"]);
-        ApiKey = FirstNonEmpty(
-            InstalledServiceSettings.ReadClinicApiKey(configDirectory),
-            configuration["Clinic:ApiKey"]);
+        BaseUrl = SharedClinicApiUrl.Value;
+        ApiKey = SharedClinicApiKey.Value;
         CustomerId = installed?.ClinicCustomerId ?? InstalledServiceSettings.TryParseGuid(configuration["Clinic:CustomerId"]);
     }
 
@@ -27,8 +25,4 @@ public sealed class ClinicSettings
 
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(BaseUrl) && !string.IsNullOrWhiteSpace(ApiKey);
-
-    private static string? FirstNonEmpty(string? preferred, string? fallback) =>
-        InstalledServiceSettings.NullIfWhiteSpace(preferred)
-        ?? InstalledServiceSettings.NullIfWhiteSpace(fallback);
 }

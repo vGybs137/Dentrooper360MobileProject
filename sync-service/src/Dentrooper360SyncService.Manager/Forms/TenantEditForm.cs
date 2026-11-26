@@ -71,7 +71,7 @@ internal sealed class TenantEditForm : Form
         AddRow("SQL Server", _server);
         AddRow("Database", _database);
         AddRow("Runtime SQL login", _runtimeSqlLogin);
-        AddRow("Clinic API URL", _clinicApiUrl);
+        AddRow("Clinic API URL", _clinicApiUrl, "Optional. Every tenant uses https://mobile.dentrooper.com.");
         AddRow(
             "SQL password",
             _runtimeSqlPassword,
@@ -79,7 +79,7 @@ internal sealed class TenantEditForm : Form
         AddRow(
             "Clinic API key",
             _clinicApiKey,
-            _isNew ? "Required." : "Leave blank to keep the existing secret.");
+            "Optional. Every tenant sends the same clinic API key.");
 
         if (existing is not null)
         {
@@ -149,19 +149,9 @@ internal sealed class TenantEditForm : Form
             return "SQL Server, database, and runtime SQL login are required.";
         }
 
-        if (string.IsNullOrWhiteSpace(_clinicApiUrl.Text))
-        {
-            return "Clinic API URL is required.";
-        }
-
         if (_isNew && string.IsNullOrWhiteSpace(_runtimeSqlPassword.Text))
         {
             return "SQL password is required for a new tenant.";
-        }
-
-        if (_isNew && string.IsNullOrWhiteSpace(_clinicApiKey.Text))
-        {
-            return "Clinic API key is required for a new tenant.";
         }
 
         return null;
@@ -178,7 +168,7 @@ internal sealed class TenantEditForm : Form
             Server = _server.Text.Trim(),
             Database = _database.Text.Trim(),
             RuntimeSqlLogin = _runtimeSqlLogin.Text.Trim(),
-            ClinicApiUrl = _clinicApiUrl.Text.Trim(),
+            ClinicApiUrl = string.IsNullOrWhiteSpace(_clinicApiUrl.Text) ? null : _clinicApiUrl.Text.Trim(),
             RuntimeSqlPassword = string.IsNullOrWhiteSpace(_runtimeSqlPassword.Text) ? null : _runtimeSqlPassword.Text,
             ClinicApiKey = string.IsNullOrWhiteSpace(_clinicApiKey.Text) ? null : _clinicApiKey.Text,
         };

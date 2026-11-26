@@ -31,9 +31,16 @@ internal static class RuntimeConfigStore
         File.WriteAllBytes(secretPath, protectedPassword);
         request.RuntimeConfigWritten = true;
 
+        string? installationTenant = null;
         if (request.DeploymentMode == DeploymentMode.Cloud)
         {
-            TenantLayout.EnsureCloudLayout(CoreSql.ConfigDirectory);
+            installationTenant = CloudInstallationTenant.EnsureRegistered(
+                CoreSql.ConfigDirectory,
+                request.SqlServer,
+                request.DatabaseName,
+                request.RuntimeSqlLogin,
+                runtimePassword,
+                request.PreviousRuntimeSqlLogin);
         }
         else
         {
@@ -48,6 +55,7 @@ internal static class RuntimeConfigStore
         Protect(CoreSql.LogDirectory, isDirectory: true);
         EnsureServiceLogDirectory();
         ProtectCloudTenantLayoutIfPresent();
+        ProtectInstallationTenant(installationTenant);
     }
 
     public static string ReadRuntimePassword()
@@ -119,6 +127,19 @@ internal static class RuntimeConfigStore
     {
         ProtectIfExists(TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory), isDirectory: true);
         ProtectIfExists(TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory), isDirectory: false);
+    }
+
+    private static void ProtectInstallationTenant(string? tenantDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(tenantDirectory))
+        {
+            return;
+        }
+
+        Protect(tenantDirectory, isDirectory: true);
+        ProtectIfExists(TenantLayout.TenantConfigPath(tenantDirectory), isDirectory: false);
+        ProtectIfExists(Path.Combine(tenantDirectory, TenantLayout.RuntimeSqlSecretFileName), isDirectory: false);
+        ProtectIfExists(TenantLayout.FirstSyncStatePath(tenantDirectory), isDirectory: false);
     }
 
     /// <summary>
