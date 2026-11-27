@@ -38,12 +38,12 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
 
         HashSet<string> validGenderIds = await CorePushLookups.LoadValidStringIds(
             _db.Genders,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             genderIds,
             cancellationToken);
         HashSet<string> validBloodTypeIds = await CorePushLookups.LoadValidStringIds(
             _db.BloodTypes,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             bloodTypeIds,
             cancellationToken);
         HashSet<string> validTitleIds = await CorePushLookups.LoadValidStringIds(
@@ -92,12 +92,12 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
 
         HashSet<string> validGenderIds = await CorePushLookups.LoadValidStringIds(
             _db.Genders,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             genderIds,
             cancellationToken);
         HashSet<string> validBloodTypeIds = await CorePushLookups.LoadValidStringIds(
             _db.BloodTypes,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             bloodTypeIds,
             cancellationToken);
         HashSet<string> validTitleIds = await CorePushLookups.LoadValidStringIds(

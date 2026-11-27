@@ -28,7 +28,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var bloodTypesBySyncId = await CorePushLookups.LoadByStringId(
             _db.BloodTypes,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             syncIds,
             cancellationToken);
 
@@ -57,7 +57,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var bloodTypesBySyncId = await CorePushLookups.LoadByStringId(
             _db.BloodTypes,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             syncIds,
             cancellationToken);
 
@@ -117,7 +117,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
         return new BloodType
         {
             Id = entity.Id,
-            CustomerId = context.CustomerId,
+            CustomerId = SyncServerScope.ServerCustomerId,
             CoreId = coreId,
             Name = entity.Name!,
             CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,

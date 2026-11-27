@@ -28,7 +28,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var gendersBySyncId = await CorePushLookups.LoadByStringId(
             _db.Genders,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             syncIds,
             cancellationToken);
 
@@ -57,7 +57,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var gendersBySyncId = await CorePushLookups.LoadByStringId(
             _db.Genders,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             syncIds,
             cancellationToken);
 
@@ -119,7 +119,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         return new Gender
         {
             Id = entity.Id,
-            CustomerId = context.CustomerId,
+            CustomerId = SyncServerScope.ServerCustomerId,
             CoreId = coreId,
             NameEn = entity.NameEn!,
             NameAr = entity.NameAr,

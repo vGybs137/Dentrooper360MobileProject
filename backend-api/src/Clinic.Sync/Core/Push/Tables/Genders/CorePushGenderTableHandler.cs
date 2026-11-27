@@ -1,5 +1,6 @@
 using Clinic.Application.Normalization;
 using Clinic.Domain.Enums;
+using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Push.Abstraction;
@@ -19,7 +20,7 @@ public sealed class CorePushGenderTableHandler(
     {
         return new CorePushGenderSyncEntity
         {
-            Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
+            Id = CoreSyncIdHelper.BuildId(SyncServerScope.ServerCustomerId, record.CoreId!),
             Operation = SyncEntityOperation.Deleted
         };
 
@@ -29,7 +30,7 @@ public sealed class CorePushGenderTableHandler(
     {
         return new CorePushGenderSyncEntity
         {
-            Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
+            Id = CoreSyncIdHelper.BuildId(SyncServerScope.ServerCustomerId, record.CoreId!),
             NameEn = StringNormalizer.CapitalizeOptional(record.NameEn),
             NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
             NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),

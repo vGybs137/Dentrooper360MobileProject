@@ -1,5 +1,7 @@
 using System.Net;
 using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -241,8 +243,57 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
         var person = db.Persons.Single(item => item.Id == mobileId);
-        Assert.Equal(CoreSyncIdHelper.BuildId(customerId, genderCoreId), person.GenderId);
+        Assert.Equal(CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId), person.GenderId);
+        Assert.Equal(Guid.Empty, db.Genders.Single(item => item.CoreId == genderCoreId).CustomerId);
         Assert.Equal(CoreSyncIdHelper.BuildId(customerId, titleCoreId), person.TitleId);
+    }
+
+    [Fact]
+    public async Task Person_UsesSharedCatalogLookupsForAnyCustomer()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid mobileId = Guid.NewGuid();
+        string genderCoreId = UniqueCoreId();
+        string sharedGenderId = CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            db.Genders.Add(new Gender
+            {
+                Id = sharedGenderId,
+                CoreId = genderCoreId,
+                CustomerId = Guid.Empty,
+                NameEn = "Shared",
+                CreatedAt = DateTimeOffset.UtcNow,
+                LastSyncedAt = DateTimeOffset.UtcNow,
+                LastModifiedAt = DateTimeOffset.UtcNow,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var (_, body) = await Push(customerId, $$"""
+            {
+              "persons": {
+                "created": [{
+                  "mobile_id": "{{mobileId}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z",
+                  "gender_id": "{{genderCoreId}}",
+                  "first_name": "shared"
+                }]
+              }
+            }
+            """);
+
+        Assert.Equal(1, DataInt(body, "createdCount"));
+        Assert.DoesNotContain("CORE_PUSH_PERSON_GENDER_NOT_FOUND", CorePushHttp.WarningCodes(body));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            Assert.Equal(sharedGenderId, db.Persons.Single(item => item.Id == mobileId).GenderId);
+        }
     }
 
     [Fact]

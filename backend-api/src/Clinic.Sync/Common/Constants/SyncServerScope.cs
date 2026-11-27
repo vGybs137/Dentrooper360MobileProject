@@ -2,6 +2,10 @@ namespace Clinic.Sync.Common.Constants;
 
 public static class SyncServerScope
 {
+    /// <summary>
+    /// Owner of the shared catalogs. Genders, blood types, and role ids stored
+    /// under this customer are used by every clinic.
+    /// </summary>
     public static readonly Guid ServerCustomerId = Guid.Empty;
 
     public static readonly Guid ServerPersonId = Guid.Empty;

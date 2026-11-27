@@ -1,5 +1,6 @@
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Constants;
 using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Mobile.Push.Helpers;
@@ -8,12 +9,11 @@ public static class MobilePushLookupResolver
 {
     public static async Task<IReadOnlyDictionary<string, string>> LoadGenderIdsByNameEn(
         ClinicDbContext db,
-        Guid customerId,
         CancellationToken cancellationToken)
     {
         return await db.Genders
             .AsNoTracking()
-            .Where(entity => entity.CustomerId == customerId && entity.DeletedAt == null)
+            .Where(entity => entity.CustomerId == SyncServerScope.ServerCustomerId && entity.DeletedAt == null)
             .ToDictionaryAsync(
                 entity => entity.NameEn,
                 entity => entity.Id,
@@ -23,12 +23,11 @@ public static class MobilePushLookupResolver
 
     public static async Task<IReadOnlyDictionary<string, string>> LoadBloodTypeIdsByName(
         ClinicDbContext db,
-        Guid customerId,
         CancellationToken cancellationToken)
     {
         return await db.BloodTypes
             .AsNoTracking()
-            .Where(entity => entity.CustomerId == customerId && entity.DeletedAt == null)
+            .Where(entity => entity.CustomerId == SyncServerScope.ServerCustomerId && entity.DeletedAt == null)
             .ToDictionaryAsync(
                 entity => entity.Name,
                 entity => entity.Id,
