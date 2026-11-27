@@ -6,12 +6,10 @@ namespace Dentrooper360SyncService.Tests;
 public class SyncTableNamesTests
 {
     [Fact]
-    public void CorePush_lists_eighteen_tables_in_api_dependency_order()
+    public void CorePush_lists_sixteen_tables_in_api_dependency_order()
     {
         Assert.Equal(
             [
-                "blood_types",
-                "genders",
                 "locations",
                 "currencies",
                 "customer_default_currencies",

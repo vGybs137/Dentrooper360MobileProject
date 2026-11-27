@@ -2,8 +2,6 @@ namespace Dentrooper360SyncService.Sync.Common.Tables;
 
 public static class SyncTableNames
 {
-    public const string BloodTypes = "blood_types";
-    public const string Genders = "genders";
     public const string Locations = "locations";
     public const string Currencies = "currencies";
     public const string CustomerDefaultCurrencies = "customer_default_currencies";
@@ -30,8 +28,6 @@ public static class SyncTableNames
 
     public static readonly string[] CorePush =
     [
-        BloodTypes,
-        Genders,
         Locations,
         Currencies,
         CustomerDefaultCurrencies,
@@ -56,8 +52,6 @@ public static class SyncTableNames
     /// </summary>
     public static readonly string[] CoreFirstSync =
     [
-        BloodTypes,
-        Genders,
         Locations,
         Currencies,
         Titles,

@@ -6,8 +6,6 @@ public class FirstSyncSqlPackageContractTests
 {
     public static TheoryData<string> FirstSyncScripts =>
     [
-        "42_SP_FirstSyncBloodTypes.sql",
-        "43_SP_FirstSyncGenders.sql",
         "44_SP_FirstSyncLocations.sql",
         "45_SP_FirstSyncCurrencies.sql",
         "46_SP_FirstSyncTitles.sql",
