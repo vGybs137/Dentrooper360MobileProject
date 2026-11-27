@@ -4,9 +4,10 @@
     username, password, and role_id come from the operator whose IsProvider equals Provider_ID.
     password is TB_Operateur.Password stored unchanged: a desktop salted-MD5 hash,
     a salted Core hash, or an unsalted SHA-256 hex digest.
-    role_id is reception, admit, admin, or provider; any other Core ROL_ID
-    is sent as provider. A create or update waits until that operateur also
-    has a login, a role, and a password.
+    role_id is the roles.id for that operator: the nil customer id, '@',
+    and TB_Operateur.ROL_ID (ADM, DTR, LAB, MAN, SEC, TRR, 0, and any other
+    code stored the same way). A create or update waits until that operateur
+    also has a login, a role, and a password.
 */
 
 SET ANSI_NULLS ON;
@@ -111,9 +112,7 @@ BEGIN
         CASE WHEN c.Operation = 2 THEN NULL ELSE provider.ColorInSchedule END AS color,
         CASE
             WHEN c.Operation = 2 THEN NULL
-            WHEN LOWER(LTRIM(RTRIM(account.ROL_ID))) IN (N'reception', N'admit', N'admin', N'provider')
-                THEN LOWER(LTRIM(RTRIM(account.ROL_ID)))
-            ELSE N'provider'
+            ELSE N'00000000-0000-0000-0000-000000000000@' + UPPER(LTRIM(RTRIM(account.ROL_ID)))
         END AS role_id,
         SYSUTCDATETIME() AS created_at,
         CAST(NULL AS DATETIMEOFFSET(7)) AS updated_at,
