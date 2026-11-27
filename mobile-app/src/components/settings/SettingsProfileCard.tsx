@@ -15,6 +15,7 @@ import {
   type ClinicRegistryEntry,
 } from "@/database/ClinicRegistry";
 import { sameCustomerId } from "@/helpers/auth/customerId";
+import { mergeClinicSwitcherRows } from "@/helpers/auth/mergeClinicSwitcher";
 import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
@@ -69,7 +70,8 @@ function listedClinicLabel(
 
 function registryMembership(
   customerId: string,
-  entry?: ClinicRegistryEntry,
+  entry: ClinicRegistryEntry | undefined,
+  isActive: boolean,
 ): ListedClinic {
   return {
     customerId,
@@ -78,7 +80,7 @@ function registryMembership(
     syncScope: "",
     scopeVersion: 0,
     roleName: null,
-    isActive: true,
+    isActive,
     canMembershipSwitch: false,
     profileName: entry?.lastUserFullName ?? null,
   };
@@ -155,25 +157,36 @@ export function SettingsProfileCard() {
     const apiClinics = clinicsQuery.data?.clinics ?? [];
     const registry = registryQuery.data?.clinics ?? {};
     const byId = new Map<string, ListedClinic>();
+    const merged = mergeClinicSwitcherRows(
+      apiClinics.map((clinic) => clinic.customerId),
+      Object.keys(registry),
+      clinicsQuery.isSuccess,
+    );
 
-    for (const clinic of apiClinics) {
-      const entry = registry[clinic.customerId];
-      byId.set(clinic.customerId, {
-        ...clinic,
-        canMembershipSwitch: true,
-        profileName: entry?.lastUserFullName ?? null,
-      });
-    }
-
-    for (const [customerId, entry] of Object.entries(registry)) {
-      if (
-        [...byId.values()].some((clinic) =>
-          sameCustomerId(clinic.customerId, customerId),
-        )
-      ) {
+    for (const row of merged) {
+      if (row.fromServer) {
+        const clinic = apiClinics.find((item) =>
+          sameCustomerId(item.customerId, row.customerId),
+        );
+        if (!clinic) {
+          continue;
+        }
+        const entry = Object.entries(registry).find(([customerId]) =>
+          sameCustomerId(customerId, clinic.customerId),
+        )?.[1];
+        byId.set(clinic.customerId, {
+          ...clinic,
+          canMembershipSwitch: true,
+          profileName: entry?.lastUserFullName ?? null,
+        });
         continue;
       }
-      byId.set(customerId, registryMembership(customerId, entry));
+
+      const entry = registry[row.customerId];
+      byId.set(
+        row.customerId,
+        registryMembership(row.customerId, entry, row.isActive),
+      );
     }
 
     return [...byId.values()]
@@ -184,6 +197,7 @@ export function SettingsProfileCard() {
   }, [
     activeCustomerId,
     clinicsQuery.data?.clinics,
+    clinicsQuery.isSuccess,
     registryQuery.data?.clinics,
     t,
   ]);

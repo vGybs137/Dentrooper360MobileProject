@@ -2,16 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 
 import { listClinics } from "@/api";
 import { queryKeys } from "@/constants/queryKeys";
+import { useAccessToken, useCustomerId } from "@/stores";
 
 /**
- * Clinic list still resolves a provider from the JWT subject.
- * The device session's subject is the customer, so this query stays off
- * and settings use the local clinic registry instead.
+ * Device-session clinic list. A 404 means an older API; callers keep the
+ * local registry switchable when this query is not successful.
  */
 export function useClinicsList() {
+  const accessToken = useAccessToken();
+  const customerId = useCustomerId();
+
   return useQuery({
-    queryKey: queryKeys.auth.clinics,
+    queryKey: [...queryKeys.auth.clinics, customerId],
     queryFn: listClinics,
-    enabled: false,
+    enabled: Boolean(accessToken),
   });
 }

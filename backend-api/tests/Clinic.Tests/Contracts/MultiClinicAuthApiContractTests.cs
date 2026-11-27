@@ -67,6 +67,49 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
     }
 
     [Fact]
+    public async Task Clinics_DeviceSession_ReturnsOnlyThatDevicesPairings()
+    {
+        AuthTestUser clinicA = AuthTestSeed.SeedProvider(_factory);
+        AuthTestUser clinicB = AuthTestSeed.SeedProvider(_factory);
+        AuthTestUser clinicC = AuthTestSeed.SeedProvider(_factory);
+        DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, clinicA.CustomerId);
+        AuthTestSeed.SeedDevicePairing(_factory, clinicB.CustomerId, pairing.DeviceId);
+        DevicePairingSeed otherDevice = AuthTestSeed.SeedDevicePairing(_factory, clinicC.CustomerId);
+        string accessToken = TestJwt.CreateDevice(clinicA.CustomerId, pairing.DeviceId);
+
+        var (response, body) = await CorePushHttp.GetJsonAsync(
+            _client,
+            $"/api/auth/clinics?device_id={pairing.DeviceId}",
+            accessToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        JsonElement data = CorePushHttp.Data(body);
+        Assert.Equal(clinicA.CustomerId.ToString(), data.GetProperty("active_customer_id").GetString());
+        string[] ownIds = ClinicIds(data);
+        Assert.Equal(2, ownIds.Length);
+        Assert.Contains(clinicA.CustomerId.ToString(), ownIds);
+        Assert.Contains(clinicB.CustomerId.ToString(), ownIds);
+        Assert.DoesNotContain(clinicC.CustomerId.ToString(), ownIds);
+        JsonElement membership = data.GetProperty("clinics").EnumerateArray().First();
+        Assert.Equal(string.Empty, membership.GetProperty("provider_id").GetString());
+        Assert.Equal("full_clinic", membership.GetProperty("sync_scope").GetString());
+        Assert.True(membership.GetProperty("is_active").GetBoolean());
+        Assert.False(
+            membership.TryGetProperty("clinic_display_name", out JsonElement displayName) &&
+            displayName.ValueKind is not JsonValueKind.Null and not JsonValueKind.Undefined);
+
+        var (mismatchedResponse, mismatchedBody) = await CorePushHttp.GetJsonAsync(
+            _client,
+            $"/api/auth/clinics?device_id={otherDevice.DeviceId}",
+            accessToken);
+
+        Assert.Equal(HttpStatusCode.OK, mismatchedResponse.StatusCode);
+        string[] ignoredIds = ClinicIds(CorePushHttp.Data(mismatchedBody));
+        Assert.Equal(ownIds, ignoredIds);
+        Assert.DoesNotContain(clinicC.CustomerId.ToString(), ignoredIds);
+    }
+
+    [Fact]
     public async Task SwitchClinic_WithLinkedMembership_IssuesTokenForTargetCustomer()
     {
         (AuthTestUser clinicA, AuthTestUser clinicB) = SeedLinkedProviders();
@@ -416,6 +459,13 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
         db.SaveChanges();
         return (clinicA, clinicB);
     }
+
+    private static string[] ClinicIds(JsonElement data) =>
+        data.GetProperty("clinics")
+            .EnumerateArray()
+            .Select(item => item.GetProperty("customer_id").GetString()!)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToArray();
 
     private bool PairingExists(Guid deviceId, Guid customerId)
     {

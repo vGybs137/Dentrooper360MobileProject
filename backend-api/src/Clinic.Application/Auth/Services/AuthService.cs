@@ -388,6 +388,14 @@ public sealed class AuthService(
         string? deviceId,
         CancellationToken cancellationToken)
     {
+        if (TryGetDeviceSession(principal, out Guid sessionCustomerId, out Guid sessionDeviceId))
+        {
+            return await ListClinicsForDeviceAsync(
+                sessionCustomerId,
+                sessionDeviceId,
+                cancellationToken);
+        }
+
         if (!TryResolveIdentity(principal, out Guid customerId, out string providerId))
         {
             return Fail<ClinicsResponse>(
@@ -877,6 +885,38 @@ public sealed class AuthService(
                 FailureReason = failureReason
             },
             cancellationToken);
+
+    private async Task<ServiceResponse<ClinicsResponse>> ListClinicsForDeviceAsync(
+        Guid sessionCustomerId,
+        Guid sessionDeviceId,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<DevicePairingRecord> pairings =
+            await _devicePairings.ListByDeviceIdAsync(sessionDeviceId, cancellationToken);
+
+        List<ClinicMembershipResponse> clinics = pairings
+            .Where(item => item.CustomerId is not null && item.PairedAt is not null)
+            .Select(item => new ClinicMembershipResponse
+            {
+                CustomerId = item.CustomerId!.Value.ToString(),
+                ProviderId = string.Empty,
+                ClinicDisplayName = null,
+                SyncScope = MobileSyncScopeCodes.FullClinic,
+                ScopeVersion = 1,
+                RoleName = null,
+                IsActive = true,
+            })
+            .OrderBy(item => item.CustomerId, StringComparer.Ordinal)
+            .ToList();
+
+        return ServiceResponse.Success(
+            new ClinicsResponse
+            {
+                ActiveCustomerId = sessionCustomerId.ToString(),
+                Clinics = clinics,
+            },
+            200);
+    }
 
     private static ClinicMembershipResponse MapMembership(ProviderClinicMembershipRecord membership) =>
         new()
