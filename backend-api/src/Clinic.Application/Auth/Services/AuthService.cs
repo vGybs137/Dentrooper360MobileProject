@@ -554,11 +554,17 @@ public sealed class AuthService(
         UnpairClinicRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryResolveIdentity(principal, out Guid activeCustomerId, out string providerId))
+        if (!TryGetDeviceSession(principal, out Guid sessionCustomerId, out Guid sessionDeviceId))
         {
+            await AuditUnpairFailedAsync(
+                principal,
+                customerId: null,
+                request.DeviceId,
+                AuthErrorCodes.DeviceSessionRequired,
+                cancellationToken);
             return Fail<object?>(
-                AuthErrorCodes.ProviderNotFound,
-                "The current provider could not be resolved.",
+                AuthErrorCodes.DeviceSessionRequired,
+                "A device session is required.",
                 401);
         }
 
@@ -573,28 +579,95 @@ public sealed class AuthService(
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
         Guid targetCustomerId = Guid.Parse(request.CustomerId!);
-        Guid deviceGuid = Guid.Parse(request.DeviceId!);
+        Guid requestDeviceId = Guid.Parse(request.DeviceId!);
+
+        if (requestDeviceId != sessionDeviceId)
+        {
+            await AuditUnpairFailedAsync(
+                principal,
+                targetCustomerId,
+                request.DeviceId,
+                AuthErrorCodes.DeviceSessionMismatch,
+                cancellationToken);
+            return Fail<object?>(
+                AuthErrorCodes.DeviceSessionMismatch,
+                "The device session does not match this clinic removal.",
+                403);
+        }
+
+        if (targetCustomerId != sessionCustomerId)
+        {
+            ServiceResponse<object?>? foreignPairing = await EnsureDevicePairedAsync<object?>(
+                sessionDeviceId.ToString(),
+                targetCustomerId,
+                now,
+                cancellationToken);
+            if (foreignPairing is not null)
+            {
+                await AuditUnpairFailedAsync(
+                    principal,
+                    targetCustomerId,
+                    sessionDeviceId.ToString(),
+                    foreignPairing.Errors![0].Code,
+                    cancellationToken);
+                return foreignPairing;
+            }
+
+            await AuditUnpairFailedAsync(
+                principal,
+                targetCustomerId,
+                sessionDeviceId.ToString(),
+                AuthErrorCodes.DeviceNotPaired,
+                cancellationToken);
+            return Fail<object?>(
+                AuthErrorCodes.DeviceNotPaired,
+                "The device is not paired to this clinic.",
+                401);
+        }
+
+        ServiceResponse<object?>? pairingFailure = await EnsureDevicePairedAsync<object?>(
+            sessionDeviceId.ToString(),
+            targetCustomerId,
+            now,
+            cancellationToken);
+        if (pairingFailure is not null)
+        {
+            if (pairingFailure.Errors![0].Code == AuthErrorCodes.DeviceNotPaired)
+            {
+                await AuditUnpairFailedAsync(
+                    principal,
+                    targetCustomerId,
+                    sessionDeviceId.ToString(),
+                    AuthErrorCodes.ClinicNotPairedOnDevice,
+                    cancellationToken);
+                return Fail<object?>(
+                    AuthErrorCodes.ClinicNotPairedOnDevice,
+                    "This device is not paired to the requested clinic.",
+                    404);
+            }
+
+            await AuditUnpairFailedAsync(
+                principal,
+                targetCustomerId,
+                sessionDeviceId.ToString(),
+                pairingFailure.Errors[0].Code,
+                cancellationToken);
+            return pairingFailure;
+        }
 
         bool removed = await _devicePairings.RemoveByDeviceAndCustomerAsync(
-            deviceGuid,
+            sessionDeviceId,
             targetCustomerId,
             cancellationToken);
 
         if (!removed)
         {
-            await _audit.RecordAsync(
-                new AuthAuditEvent
-                {
-                    EventType = AuthAuditEventType.ClinicUnpairFailed,
-                    OccurredAt = now,
-                    ProviderId = providerId,
-                    CustomerId = targetCustomerId,
-                    DeviceId = request.DeviceId,
-                    Succeeded = false,
-                    FailureReason = AuthErrorCodes.ClinicNotPairedOnDevice
-                },
+            await AuditUnpairFailedAsync(
+                principal,
+                targetCustomerId,
+                sessionDeviceId.ToString(),
+                AuthErrorCodes.ClinicNotPairedOnDevice,
                 cancellationToken);
-
             return Fail<object?>(
                 AuthErrorCodes.ClinicNotPairedOnDevice,
                 "This device is not paired to the requested clinic.",
@@ -609,14 +682,14 @@ public sealed class AuthService(
             {
                 EventType = AuthAuditEventType.ClinicRemoved,
                 OccurredAt = now,
-                ProviderId = providerId,
+                ProviderId = ProviderIdForAudit(principal),
                 CustomerId = targetCustomerId,
-                FromCustomerId = activeCustomerId,
-                DeviceId = request.DeviceId,
+                FromCustomerId = sessionCustomerId,
+                DeviceId = sessionDeviceId.ToString(),
                 Succeeded = true,
                 Metadata = new Dictionary<string, string>
                 {
-                    ["was_active"] = (targetCustomerId == activeCustomerId).ToString()
+                    ["was_active"] = (targetCustomerId == sessionCustomerId).ToString()
                 }
             },
             cancellationToken);
@@ -832,6 +905,25 @@ public sealed class AuthService(
                GuidValidator.BeValidNonEmptyGuid(customerIdValue) &&
                Guid.TryParse(customerIdValue, out customerId);
     }
+
+    private Task AuditUnpairFailedAsync(
+        ClaimsPrincipal principal,
+        Guid? customerId,
+        string? deviceId,
+        string failureReason,
+        CancellationToken cancellationToken) =>
+        _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.ClinicUnpairFailed,
+                OccurredAt = DateTimeOffset.UtcNow,
+                ProviderId = ProviderIdForAudit(principal),
+                CustomerId = customerId,
+                DeviceId = deviceId,
+                Succeeded = false,
+                FailureReason = failureReason
+            },
+            cancellationToken);
 
     private static string? NormalizeDeviceId(string? deviceId) =>
         string.IsNullOrWhiteSpace(deviceId) ? null : deviceId.Trim();

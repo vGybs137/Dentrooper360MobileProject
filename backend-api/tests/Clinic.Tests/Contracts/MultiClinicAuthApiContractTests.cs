@@ -183,12 +183,11 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
     }
 
     [Fact]
-    public async Task UnpairClinic_RemovesPairingAndReturns204()
+    public async Task UnpairClinic_DeviceSession_RemovesOwnPairingAndReturns204()
     {
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
         DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, user.CustomerId);
-        string accessToken = await LoginAccessTokenAsync(user.CustomerId, pairing.DeviceId);
-        string refreshToken = await LoginRefreshTokenAsync(user.CustomerId, pairing.DeviceId);
+        string accessToken = TestJwt.CreateDevice(user.CustomerId, pairing.DeviceId);
 
         var (response, _) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -196,20 +195,102 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
             $$"""
             {
               "customer_id": "{{user.CustomerId}}",
-              "device_id": "{{pairing.DeviceId}}",
-              "refresh_token": "{{refreshToken}}"
+              "device_id": "{{pairing.DeviceId}}"
             }
             """,
             bearerToken: accessToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.False(PairingExists(pairing.DeviceId, user.CustomerId));
 
-        var (clinicsResponse, clinicsBody) = await CorePushHttp.GetJsonAsync(
+        AuthAuditLog audit = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.ClinicRemoved,
+            succeeded: true);
+        Assert.Null(audit.ProviderId);
+        Assert.Equal(user.CustomerId, audit.CustomerId);
+    }
+
+    [Fact]
+    public async Task UnpairClinic_OtherDevice_Returns403AndKeepsPairing()
+    {
+        AuthTestUser caller = AuthTestSeed.SeedProvider(_factory);
+        AuthTestUser victim = AuthTestSeed.SeedProvider(_factory);
+        DevicePairingSeed callerPairing = AuthTestSeed.SeedDevicePairing(_factory, caller.CustomerId);
+        DevicePairingSeed victimPairing = AuthTestSeed.SeedDevicePairing(_factory, victim.CustomerId);
+        string accessToken = TestJwt.CreateDevice(caller.CustomerId, callerPairing.DeviceId);
+
+        var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
-            $"/api/auth/clinics?device_id={pairing.DeviceId}",
-            accessToken);
-        Assert.Equal(HttpStatusCode.OK, clinicsResponse.StatusCode);
-        Assert.Equal(0, CorePushHttp.Data(clinicsBody).GetProperty("clinics").GetArrayLength());
+            "/api/auth/unpair-clinic",
+            $$"""
+            {
+              "customer_id": "{{victim.CustomerId}}",
+              "device_id": "{{victimPairing.DeviceId}}"
+            }
+            """,
+            bearerToken: accessToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.DeviceSessionMismatch, CorePushHttp.ErrorCodes(body));
+        Assert.True(PairingExists(victimPairing.DeviceId, victim.CustomerId));
+        Assert.True(PairingExists(callerPairing.DeviceId, caller.CustomerId));
+    }
+
+    [Fact]
+    public async Task UnpairClinic_OtherCustomer_Returns401AndKeepsPairing()
+    {
+        AuthTestUser clinicA = AuthTestSeed.SeedProvider(_factory);
+        AuthTestUser clinicB = AuthTestSeed.SeedProvider(_factory);
+        DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, clinicA.CustomerId);
+        AuthTestSeed.SeedDevicePairing(_factory, clinicB.CustomerId, pairing.DeviceId);
+        string accessToken = TestJwt.CreateDevice(clinicA.CustomerId, pairing.DeviceId);
+
+        var (response, body) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/unpair-clinic",
+            $$"""
+            {
+              "customer_id": "{{clinicB.CustomerId}}",
+              "device_id": "{{pairing.DeviceId}}"
+            }
+            """,
+            bearerToken: accessToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.DeviceNotPaired, CorePushHttp.ErrorCodes(body));
+        Assert.True(PairingExists(pairing.DeviceId, clinicB.CustomerId));
+        Assert.True(PairingExists(pairing.DeviceId, clinicA.CustomerId));
+    }
+
+    [Fact]
+    public async Task UnpairClinic_AlreadyRemoved_Returns404()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+        DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, user.CustomerId);
+        string accessToken = TestJwt.CreateDevice(user.CustomerId, pairing.DeviceId);
+        string payload = $$"""
+            {
+              "customer_id": "{{user.CustomerId}}",
+              "device_id": "{{pairing.DeviceId}}"
+            }
+            """;
+
+        var (removed, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/unpair-clinic",
+            payload,
+            bearerToken: accessToken);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+
+        var (response, body) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/unpair-clinic",
+            payload,
+            bearerToken: accessToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.ClinicNotPairedOnDevice, CorePushHttp.ErrorCodes(body));
     }
 
     [Fact]
@@ -284,9 +365,13 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
         return (clinicA, clinicB);
     }
 
+    private bool PairingExists(Guid deviceId, Guid customerId)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        return db.DevicePairings.Any(item => item.DeviceId == deviceId && item.CustomerId == customerId);
+    }
+
     private Task<string> LoginAccessTokenAsync(Guid customerId, Guid? deviceId = null) =>
         AuthTestSeed.IssueProviderAccessTokenAsync(_factory, customerId, deviceId);
-
-    private Task<string> LoginRefreshTokenAsync(Guid customerId, Guid? deviceId = null) =>
-        AuthTestSeed.IssueProviderRefreshTokenAsync(_factory, customerId, deviceId);
 }
