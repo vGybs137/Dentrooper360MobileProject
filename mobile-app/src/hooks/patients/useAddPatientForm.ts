@@ -35,10 +35,10 @@ import {
 } from "@/stores/addPatientStore";
 import {
   getDefaultAppointmentDurationMinutes,
+  getDefaultLocationId,
   getDefaultPatientCountryCode,
   resolveDefaultLocationId,
   useAuthUser,
-  useSchedulePreferencesStore,
 } from "@/stores";
 
 import {
@@ -84,7 +84,7 @@ function buildDefaultValues(): AddPatientFields {
     addAppointment: false,
     subject: "",
     typeId: "",
-    locationId: useSchedulePreferencesStore.getState().defaultLocationId ?? "",
+    locationId: getDefaultLocationId() ?? "",
     startTime: start,
     endTime: dayjs(start)
       .add(getDefaultAppointmentDurationMinutes(), "minute")
@@ -242,8 +242,7 @@ export function useAddPatientForm() {
           addAppointment: false,
           subject: formatPatientName(record) || "",
           typeId: "",
-          locationId:
-            useSchedulePreferencesStore.getState().defaultLocationId ?? "",
+          locationId: getDefaultLocationId() ?? "",
           startTime: start,
           endTime: dayjs(start)
             .add(getDefaultAppointmentDurationMinutes(), "minute")

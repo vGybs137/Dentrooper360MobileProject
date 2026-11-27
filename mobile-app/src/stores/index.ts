@@ -35,6 +35,7 @@ export type { ScheduleViewMode } from "./scheduleViewModeStore";
 export {
   DEFAULT_APPOINTMENT_DURATION_OPTIONS,
   getDefaultAppointmentDurationMinutes,
+  getDefaultLocationId,
   resolveDefaultLocationId,
   resolveInitialScheduleViewMode,
   useDefaultAppointmentDurationMinutes,

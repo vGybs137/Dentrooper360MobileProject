@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { type Href, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,6 +28,7 @@ import {
 export default function Index() {
   const { t } = useTranslation("auth");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const customerId = useCustomerId();
   const hasHydrated = useHasHydrated();
   const syncStatusHydrated = useSyncStatusHasHydrated();
@@ -133,9 +135,13 @@ export default function Index() {
         return;
       }
 
+      const { resumePendingClinicRemovals } = await import(
+        "@/session/removeClinic"
+      );
       const { reconcilePairedClinicBinding } = await import(
         "@/helpers/auth/reconcilePairedClinicBinding"
       );
+      await resumePendingClinicRemovals({ queryClient });
       await reconcilePairedClinicBinding();
       if (!cancelled) {
         setPairingReconciled(true);
@@ -145,7 +151,7 @@ export default function Index() {
     return () => {
       cancelled = true;
     };
-  }, [hasHydrated, syncStatusHydrated, router]);
+  }, [hasHydrated, queryClient, syncStatusHydrated, router]);
 
   useEffect(() => {
     let cancelled = false;

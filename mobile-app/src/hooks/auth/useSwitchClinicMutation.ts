@@ -13,10 +13,11 @@ export function useSwitchClinicMutation() {
   return useMutation({
     mutationFn: (targetCustomerId: string) =>
       switchClinic({ targetCustomerId, queryClient }),
-    onSuccess: async () => {
+    onSuccess: async (_result, targetCustomerId) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.auth.clinics });
-      // Drop patient/appointment detail stacks from the previous clinic.
-      router.replace("/(tabs)/schedule" as Href);
+      router.replace(
+        `/(auth)/login?customerId=${encodeURIComponent(targetCustomerId)}` as Href,
+      );
     },
   });
 }

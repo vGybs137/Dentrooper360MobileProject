@@ -5,8 +5,14 @@ import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { Button, ThemedIcon, ThemedText, ThemedView } from "@/components/ui";
-import { chevronDownIcon, personAddIcon } from "@/constants";
+import {
+  Button,
+  DeleteConfirmationDialog,
+  ThemedIcon,
+  ThemedText,
+  ThemedView,
+} from "@/components/ui";
+import { chevronDownIcon, deleteIcon, personAddIcon } from "@/constants";
 import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
 import { queryKeys } from "@/constants/queryKeys";
 import {
@@ -21,6 +27,10 @@ import {
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
 import { useClinicsList } from "@/hooks/auth/useClinicsList";
+import {
+  removeClinicErrorMessage,
+  useRemoveClinicMutation,
+} from "@/hooks/auth/useRemoveClinicMutation";
 import {
   switchClinicErrorMessage,
   useSwitchClinicMutation,
@@ -101,6 +111,8 @@ export function SettingsProfileCard() {
     enabled: clinicSwitchEnabled,
   });
   const switchMutation = useSwitchClinicMutation();
+  const removeMutation = useRemoveClinicMutation();
+  const [removeTarget, setRemoveTarget] = useState<ListedClinic | null>(null);
   const isSwitching = useIsSwitchingClinic();
   const switchStoreError = useClinicSwitchError();
   const clearSwitchError = useClinicSwitchStore((state) => state.clearError);
@@ -216,12 +228,18 @@ export function SettingsProfileCard() {
     contentHeight,
   );
 
-  const busy = isSwitching || switchMutation.isPending;
+  const busy = isSwitching || switchMutation.isPending || removeMutation.isPending;
   const switchError =
     switchStoreError ??
     (switchMutation.isError
       ? switchClinicErrorMessage(switchMutation.error)
       : undefined);
+  const removeError = removeMutation.isError
+    ? removeClinicErrorMessage(removeMutation.error)
+    : undefined;
+  const removeTargetLabel = removeTarget
+    ? clinicFallbackLabel(removeTarget, t)
+    : null;
 
   function requestClinic(clinic: ListedClinic) {
     if (busy || !clinic.isActive) {
@@ -349,8 +367,15 @@ export function SettingsProfileCard() {
                   isDark: resolvedTheme === "dark",
                 });
                 return (
-                  <Button
+                  <View
                     key={clinic.customerId}
+                    style={{
+                      minHeight: PROFILE_OPTION_HEIGHT,
+                      flexDirection: "row",
+                      alignItems: "center",
+                    }}
+                  >
+                  <Button
                     accessibilityLabel={label}
                     accessibilityState={{ disabled: !canPress }}
                     className="w-full"
@@ -358,7 +383,7 @@ export function SettingsProfileCard() {
                     onPress={() => requestClinic(clinic)}
                     ripple={canPress}
                     size="none"
-                    style={{ minHeight: PROFILE_OPTION_HEIGHT }}
+                    style={{ flex: 1, minHeight: PROFILE_OPTION_HEIGHT }}
                     tone="neutral"
                     variant="ghost"
                   >
@@ -412,6 +437,24 @@ export function SettingsProfileCard() {
                       </View>
                     </View>
                   </Button>
+                  <Button
+                    accessibilityLabel={t("settings:clinics.removeTitle")}
+                    disabled={busy}
+                    hitSlop={8}
+                    onPress={() => {
+                      if (busy) {
+                        return;
+                      }
+                      removeMutation.reset();
+                      setRemoveTarget(clinic);
+                    }}
+                    size="sm"
+                    tone="alert"
+                    variant="ghost"
+                  >
+                    <ThemedIcon name={deleteIcon} tone="alert" />
+                  </Button>
+                  </View>
                 );
               })}
               <Button
@@ -474,7 +517,7 @@ export function SettingsProfileCard() {
           </Animated.View>
         ) : null}
 
-        {switchError ? (
+        {switchError || removeError ? (
           <View
             style={{
               paddingHorizontal: semantic.space.inline.comfortable,
@@ -482,11 +525,39 @@ export function SettingsProfileCard() {
             }}
           >
             <ThemedText tone="alert" variant="label">
-              {switchError}
+              {switchError ?? removeError}
             </ThemedText>
           </View>
         ) : null}
       </ThemedView>
+      <DeleteConfirmationDialog
+        confirming={removeMutation.isPending}
+        confirmingLabel={t("settings:account.removing")}
+        confirmLabel={t("settings:clinics.removeConfirm")}
+        message={
+          removeTargetLabel
+            ? t("settings:clinics.removeMessage", { clinic: removeTargetLabel })
+            : t("settings:clinics.removeMessageFallback")
+        }
+        onCancel={() => {
+          if (removeMutation.isPending) {
+            return;
+          }
+          setRemoveTarget(null);
+        }}
+        onConfirm={() => {
+          if (!removeTarget) {
+            return;
+          }
+          removeMutation.mutate(removeTarget.customerId, {
+            onSuccess: () => {
+              setRemoveTarget(null);
+            },
+          });
+        }}
+        title={t("settings:clinics.removeTitle")}
+        visible={removeTarget != null}
+      />
     </>
   );
 }

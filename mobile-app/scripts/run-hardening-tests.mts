@@ -14,6 +14,8 @@ const tests = [
   "src/helpers/auth/sessionUser.test.ts",
   "src/helpers/auth/sessionLock.test.ts",
   "src/helpers/auth/mergeClinicSwitcher.test.ts",
+  "src/database/clinicRegistryMerge.test.ts",
+  "src/helpers/schedule/scopeDefaultLocation.test.ts",
   "src/database/sortClinicsByLru.test.ts",
   "src/constants/multiClinicFlags.test.ts",
   "src/security/biometric/shouldLockSession.test.ts",
