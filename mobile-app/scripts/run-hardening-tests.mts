@@ -21,17 +21,23 @@ const tests = [
   "src/observability/scrubSentryPayload.test.ts",
 ];
 
+const tsconfig = path.join(root, "tsconfig.json");
+
 let failed = false;
 
 for (const relative of tests) {
   const absolute = path.join(root, relative);
   // Quote paths — workspace directory contains spaces on Windows.
-  const result = spawnSync(`npx --yes tsx "${absolute}"`, {
-    cwd: root,
-    stdio: "inherit",
-    env: process.env,
-    shell: true,
-  });
+  // --tsconfig loads compilerOptions.paths so @/ resolves in these scripts.
+  const result = spawnSync(
+    `npx --yes tsx --tsconfig "${tsconfig}" "${absolute}"`,
+    {
+      cwd: root,
+      stdio: "inherit",
+      env: process.env,
+      shell: true,
+    },
+  );
 
   if (result.status !== 0) {
     failed = true;
