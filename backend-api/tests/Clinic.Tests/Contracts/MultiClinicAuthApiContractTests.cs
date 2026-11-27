@@ -297,7 +297,8 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
     public async Task Pull_DeviceSession_AppliesFullClinicScope()
     {
         (AuthTestUser clinicA, AuthTestUser clinicB) = SeedLinkedProviders();
-        string accessToken = TestJwt.CreateDevice(clinicB.CustomerId, Guid.NewGuid());
+        DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, clinicB.CustomerId);
+        string accessToken = TestJwt.CreateDevice(clinicB.CustomerId, pairing.DeviceId);
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -315,6 +316,57 @@ public sealed class MultiClinicAuthApiContractTests : IClassFixture<CorePushWebA
         Assert.Equal("full_clinic", data.GetProperty("appliedSyncScope").GetString());
         Assert.Equal(1, data.GetProperty("scopeVersion").GetInt32());
         Assert.True(data.GetProperty("timestamp").GetInt64() > 0);
+    }
+
+    [Fact]
+    public async Task Pull_UnpairedDeviceSession_Returns403()
+    {
+        AuthTestUser clinic = AuthTestSeed.SeedProvider(_factory);
+        string accessToken = TestJwt.CreateDevice(clinic.CustomerId, Guid.NewGuid());
+
+        var (response, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/pull",
+            $$"""
+            {
+              "customer_id": "{{clinic.CustomerId}}",
+              "last_pulled_at": 0
+            }
+            """,
+            bearerToken: accessToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        AuthAuditLog denied = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.MobileSyncDenied,
+            succeeded: false);
+        Assert.Equal("device_not_paired", denied.FailureReason);
+    }
+
+    [Fact]
+    public async Task Push_UnpairedDeviceSession_Returns403()
+    {
+        AuthTestUser clinic = AuthTestSeed.SeedProvider(_factory);
+        string accessToken = TestJwt.CreateDevice(clinic.CustomerId, Guid.NewGuid());
+
+        var (response, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/push",
+            $$"""
+            {
+              "customer_id": "{{clinic.CustomerId}}",
+              "last_pulled_at": 0,
+              "changes": {}
+            }
+            """,
+            bearerToken: accessToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        AuthAuditLog denied = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.MobileSyncDenied,
+            succeeded: false);
+        Assert.Equal("device_not_paired", denied.FailureReason);
     }
 
     private (AuthTestUser ClinicA, AuthTestUser ClinicB) SeedLinkedProviders()

@@ -297,8 +297,8 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
         db.SaveChanges();
     }
 
-    private static string LoginAccessToken(Guid customerId) =>
-        TestJwt.CreateDevice(customerId, Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
+    private string LoginAccessToken(Guid customerId) =>
+        CorePushHttp.IssuePairedDeviceToken(_factory, customerId);
 
     private static HashSet<string> CollectRowIds(JsonElement changes, string table)
     {

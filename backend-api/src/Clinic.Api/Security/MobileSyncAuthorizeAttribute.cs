@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
@@ -11,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Clinic.Api.Security;
 
 /// <summary>
-/// Gates Watermelon mobile pull/push. Requires JWT with matching body <c>customer_id</c>
-/// for every call, including the first sync after login.
+/// Gates Watermelon mobile pull/push. Requires a device JWT whose <c>customer_id</c>
+/// matches the body and a live pairing for that device and clinic.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
@@ -35,6 +36,18 @@ public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
         switch (decision.Status)
         {
             case SyncAuthorizationStatus.Allowed:
+                if (!await IsDevicePairedAsync(context, user))
+                {
+                    await RecordDeniedAsync(
+                        audit,
+                        user,
+                        bodyCustomerId,
+                        "device_not_paired",
+                        context.HttpContext.RequestAborted);
+                    context.Result = new ForbidResult();
+                    return;
+                }
+
                 await next();
                 return;
             case SyncAuthorizationStatus.Forbidden:
@@ -87,6 +100,28 @@ public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 }
             },
             cancellationToken);
+    }
+
+    private static async Task<bool> IsDevicePairedAsync(ActionExecutingContext context, ClaimsPrincipal user)
+    {
+        string? deviceValue = user.FindFirst(SecurityClaimTypes.DeviceId)?.Value;
+        string? customerValue = user.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
+        if (!Guid.TryParse(deviceValue, out Guid deviceId) ||
+            deviceId == Guid.Empty ||
+            !Guid.TryParse(customerValue, out Guid customerId) ||
+            customerId == Guid.Empty)
+        {
+            return false;
+        }
+
+        IDevicePairingRepository pairings =
+            context.HttpContext.RequestServices.GetRequiredService<IDevicePairingRepository>();
+        DevicePairingRecord? pairing = await pairings.GetByDeviceAndCustomerAsync(
+            deviceId,
+            customerId,
+            context.HttpContext.RequestAborted);
+
+        return pairing is not null && pairing.PairedAt is not null;
     }
 
     private static string? GetCustomerId(ActionExecutingContext context) =>
