@@ -4,6 +4,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
+import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
 import { recycleTokens } from "@/helpers/auth/sessionRefresh";
 import { t } from "@/i18n";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
@@ -108,13 +109,18 @@ export async function retryUnauthorizedRequest(
 
   config._retry = true;
 
+  await hydrateAuthStore();
+  const capturedCustomerId = readAccessTokenCustomerId(
+    useAuthStore.getState().refreshToken,
+  );
+
   try {
     await recycleTokens();
     const next = await attachAccessToken(config);
     return client.request(next);
   } catch {
     const { clearSession } = await import("@/security/session/sessionVault");
-    await clearSession();
+    await clearSession({ capturedCustomerId });
     return Promise.reject(await toRejectedError(error));
   }
 }

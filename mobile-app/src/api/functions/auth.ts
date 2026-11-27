@@ -13,6 +13,7 @@ import type {
 import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import { getOrCreateClinicRegistryEntry } from "@/database/ClinicRegistry";
 import { synchronize } from "@/database/synchronize";
+import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
 
 import {
@@ -77,13 +78,22 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
   return user;
 }
 
-export async function refreshSession(): Promise<AuthSession> {
+export async function refreshSession(options?: {
+  refreshToken?: string;
+  capturedCustomerId?: string | null;
+}): Promise<AuthSession> {
   await hydrateAuthStore();
 
-  const refreshToken = useAuthStore.getState().refreshToken;
+  const refreshToken =
+    options?.refreshToken ?? useAuthStore.getState().refreshToken;
   if (!refreshToken) {
     throw new ApiError("No refresh token is stored.", 401);
   }
+
+  const capturedCustomerId =
+    options?.capturedCustomerId !== undefined
+      ? options.capturedCustomerId
+      : readAccessTokenCustomerId(refreshToken);
 
   const deviceId = await getOrCreateDeviceId();
 
@@ -94,7 +104,7 @@ export async function refreshSession(): Promise<AuthSession> {
   );
 
   const session = mapAuthSession(response.data);
-  return persistSession(session);
+  return persistSession(session, undefined, { capturedCustomerId });
 }
 
 export async function logout(): Promise<void> {

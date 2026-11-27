@@ -12,6 +12,7 @@ const tests = [
   "src/helpers/auth/parseValidatedQrPayload.test.ts",
   "src/helpers/auth/pairPayload.test.ts",
   "src/helpers/auth/sessionUser.test.ts",
+  "src/helpers/auth/sessionLock.test.ts",
   "src/database/sortClinicsByLru.test.ts",
   "src/constants/multiClinicFlags.test.ts",
   "src/security/biometric/shouldLockSession.test.ts",
