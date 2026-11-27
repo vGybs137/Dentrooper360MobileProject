@@ -1,4 +1,5 @@
 import { refreshSession } from "@/api/functions/auth";
+import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
 import { clearSession } from "@/security/session/sessionVault";
 import { readStoredRefreshToken } from "@/security/vault/refreshTokenVault";
 import { t } from "@/i18n";
@@ -33,11 +34,13 @@ async function performSessionRefresh(): Promise<AuthSession> {
     throw new ApiError(t("errors:auth.sessionRefresh"), 401);
   }
 
+  const capturedCustomerId = readAccessTokenCustomerId(refreshToken);
+
   try {
-    return await refreshSession();
+    return await refreshSession({ refreshToken, capturedCustomerId });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      await clearSession();
+      await clearSession({ capturedCustomerId });
     }
 
     throw error;
@@ -75,12 +78,13 @@ export async function restoreSavedSession(): Promise<AuthSession | null> {
       return null;
     }
 
+    const capturedCustomerId = readAccessTokenCustomerId(refreshToken);
     useAuthStore.getState().setRefreshToken(refreshToken);
 
     try {
-      return await refreshSession();
+      return await refreshSession({ refreshToken, capturedCustomerId });
     } catch {
-      await clearSession();
+      await clearSession({ capturedCustomerId });
       return null;
     }
   })().finally(() => {

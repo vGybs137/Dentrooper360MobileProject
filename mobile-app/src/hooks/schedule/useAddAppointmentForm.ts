@@ -19,13 +19,13 @@ import { useDayFreeHours } from "@/hooks/schedule/useDayFreeHours";
 import { t } from "@/i18n";
 import {
   getDefaultAppointmentDurationMinutes,
+  getDefaultLocationId,
   resolveDefaultLocationId,
   useAddAppointmentIsPresented,
   useAddAppointmentSlot,
   useAddAppointmentStep,
   useAddAppointmentStore,
   useAuthUser,
-  useSchedulePreferencesStore,
 } from "@/stores";
 
 import {
@@ -129,8 +129,7 @@ export function useAddAppointmentForm() {
         patientId: createPatientDraft.id,
         subject: buildAppointmentSubjectFromPatient(createPatientDraft),
         typeId: "",
-        locationId:
-          useSchedulePreferencesStore.getState().defaultLocationId ?? "",
+        locationId: getDefaultLocationId() ?? "",
         startTime: slot.start,
         endTime: slot.end,
         description: "",
@@ -143,8 +142,7 @@ export function useAddAppointmentForm() {
       patientId: null,
       subject: "",
       typeId: "",
-      locationId:
-        useSchedulePreferencesStore.getState().defaultLocationId ?? "",
+      locationId: getDefaultLocationId() ?? "",
       startTime: slot.start,
       endTime: slot.end,
       description: "",

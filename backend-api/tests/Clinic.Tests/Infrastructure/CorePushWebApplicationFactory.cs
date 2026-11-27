@@ -67,6 +67,7 @@ public sealed class CorePushWebApplicationFactory : WebApplicationFactory<Progra
     public HttpClient CreateClientAndEnsureDatabase()
     {
         var client = CreateClient();
+        CorePushHttp.AttachFactory(client, this);
 
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();

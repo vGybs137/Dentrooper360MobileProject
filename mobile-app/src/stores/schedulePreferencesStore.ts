@@ -8,6 +8,13 @@ import {
 import { SCHEDULE_PREFERENCES_STORE_KEY } from "@/constants/storage";
 import { getItem, setItem } from "@/security/vault/secureStorage";
 import type { WeekdayIndex } from "@/helpers/schedule/calendar";
+import {
+  readScopedDefaultLocationId,
+  scopeDefaultLocationId,
+  type LocationByCustomer,
+} from "@/helpers/schedule/scopeDefaultLocation";
+import { canonicalCustomerId } from "@/helpers/auth/customerId";
+import { useAuthStore } from "@/stores/authStore";
 
 export type ScheduleViewMode = "month" | "week" | "day";
 
@@ -29,8 +36,13 @@ type PersistedSchedulePreferences = {
   weekStartsOn: WeekdayIndex;
   /** Last view the user selected in the schedule drawer. */
   lastViewMode: ScheduleViewMode;
-  /** Preferred location for new appointments (quick add + add modal). */
+  /**
+   * Legacy single location. Kept only until it can be assigned to a clinic.
+   * Readers use {@link defaultLocationIdByCustomer}.
+   */
   defaultLocationId: string | null;
+  /** Preferred location for new appointments, keyed by customer id. */
+  defaultLocationIdByCustomer: LocationByCustomer;
   /** Default length for new appointment slots. */
   defaultAppointmentDurationMinutes: DefaultAppointmentDurationMinutes;
 };
@@ -42,6 +54,7 @@ type SchedulePreferencesState = PersistedSchedulePreferences & {
   setHourFormat: (value: HourFormat) => void;
   setWeekStartsOn: (value: WeekdayIndex) => void;
   setLastViewMode: (value: ScheduleViewMode) => void;
+  legacyDefaultLocationId: string | null;
   setDefaultLocationId: (value: string | null) => void;
   setDefaultAppointmentDurationMinutes: (
     value: DefaultAppointmentDurationMinutes,
@@ -71,6 +84,8 @@ export const useSchedulePreferencesStore = create<SchedulePreferencesState>()(
       weekStartsOn: 1,
       lastViewMode: "month",
       defaultLocationId: null,
+      defaultLocationIdByCustomer: {},
+      legacyDefaultLocationId: null,
       defaultAppointmentDurationMinutes: 60,
       hasHydrated: false,
       setHasHydrated: (value) => set({ hasHydrated: value }),
@@ -91,8 +106,25 @@ export const useSchedulePreferencesStore = create<SchedulePreferencesState>()(
         set({ lastViewMode });
       },
       setDefaultLocationId: (defaultLocationId) => {
-        if (get().defaultLocationId === defaultLocationId) return;
-        set({ defaultLocationId });
+        const key = canonicalCustomerId(useAuthStore.getState().customerId);
+        if (!key) {
+          return;
+        }
+        const current = get().defaultLocationIdByCustomer;
+        if (
+          current[key] === defaultLocationId &&
+          get().legacyDefaultLocationId == null
+        ) {
+          return;
+        }
+        set({
+          defaultLocationIdByCustomer: {
+            ...current,
+            [key]: defaultLocationId,
+          },
+          legacyDefaultLocationId: null,
+          defaultLocationId: null,
+        });
       },
       setDefaultAppointmentDurationMinutes: (
         defaultAppointmentDurationMinutes,
@@ -115,13 +147,16 @@ export const useSchedulePreferencesStore = create<SchedulePreferencesState>()(
         weekStartsOn,
         lastViewMode,
         defaultLocationId,
+        defaultLocationIdByCustomer,
+        legacyDefaultLocationId,
         defaultAppointmentDurationMinutes,
       }) => ({
         defaultCalendarView,
         hourFormat,
         weekStartsOn,
         lastViewMode,
-        defaultLocationId,
+        defaultLocationId: legacyDefaultLocationId ?? defaultLocationId,
+        defaultLocationIdByCustomer,
         defaultAppointmentDurationMinutes,
       }),
       merge: (persisted, current) => {
@@ -129,9 +164,24 @@ export const useSchedulePreferencesStore = create<SchedulePreferencesState>()(
           (persisted as Partial<PersistedSchedulePreferences> | undefined) ??
           {};
         const duration = stored.defaultAppointmentDurationMinutes ?? 60;
+        const activeCustomerId = useAuthStore.persist.hasHydrated()
+          ? useAuthStore.getState().customerId
+          : undefined;
+        const scoped = scopeDefaultLocationId({
+          storedLocationId: stored.defaultLocationId,
+          storedByCustomer: stored.defaultLocationIdByCustomer,
+          activeCustomerId,
+        });
         return {
           ...current,
-          ...stored,
+          defaultCalendarView:
+            stored.defaultCalendarView ?? current.defaultCalendarView,
+          hourFormat: stored.hourFormat ?? current.hourFormat,
+          weekStartsOn: stored.weekStartsOn ?? current.weekStartsOn,
+          lastViewMode: stored.lastViewMode ?? current.lastViewMode,
+          defaultLocationId: scoped.legacyLocationId,
+          defaultLocationIdByCustomer: scoped.byCustomer,
+          legacyDefaultLocationId: scoped.legacyLocationId,
           defaultAppointmentDurationMinutes: isDurationOption(duration)
             ? duration
             : 60,
@@ -139,6 +189,9 @@ export const useSchedulePreferencesStore = create<SchedulePreferencesState>()(
       },
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
+        if (useAuthStore.persist.hasHydrated()) {
+          finalizeLegacyDefaultLocation();
+        }
       },
     },
   ),
@@ -156,9 +209,48 @@ export function useWeekStartsOn() {
   return useSchedulePreferencesStore((state) => state.weekStartsOn);
 }
 
-export function useDefaultLocationId() {
-  return useSchedulePreferencesStore((state) => state.defaultLocationId);
+export function getDefaultLocationId(): string | null {
+  return readScopedDefaultLocationId(
+    useSchedulePreferencesStore.getState().defaultLocationIdByCustomer,
+    useAuthStore.getState().customerId,
+  );
 }
+
+export function useDefaultLocationId() {
+  const customerId = useAuthStore((state) => state.customerId);
+  const byCustomer = useSchedulePreferencesStore(
+    (state) => state.defaultLocationIdByCustomer,
+  );
+  return readScopedDefaultLocationId(byCustomer, customerId);
+}
+
+/** Assign or drop a legacy location once the signed-in clinic is known. */
+export function finalizeLegacyDefaultLocation(): void {
+  if (!useAuthStore.persist.hasHydrated()) {
+    return;
+  }
+
+  const state = useSchedulePreferencesStore.getState();
+  const legacy = state.legacyDefaultLocationId ?? state.defaultLocationId;
+  if (!legacy) {
+    return;
+  }
+
+  const scoped = scopeDefaultLocationId({
+    storedLocationId: legacy,
+    storedByCustomer: state.defaultLocationIdByCustomer,
+    activeCustomerId: useAuthStore.getState().customerId,
+  });
+  useSchedulePreferencesStore.setState({
+    defaultLocationIdByCustomer: scoped.byCustomer,
+    legacyDefaultLocationId: scoped.legacyLocationId,
+    defaultLocationId: scoped.legacyLocationId,
+  });
+}
+
+useAuthStore.persist.onFinishHydration(() => {
+  finalizeLegacyDefaultLocation();
+});
 
 export function useDefaultAppointmentDurationMinutes() {
   return useSchedulePreferencesStore(
@@ -178,8 +270,7 @@ export function useSchedulePreferencesHasHydrated() {
 /** Prefer the saved default when it still exists; otherwise the first available. */
 export function resolveDefaultLocationId(
   availableIds: readonly string[],
-  preferredId: string | null = useSchedulePreferencesStore.getState()
-    .defaultLocationId,
+  preferredId: string | null = getDefaultLocationId(),
 ): string | null {
   if (preferredId && availableIds.includes(preferredId)) {
     return preferredId;

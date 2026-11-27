@@ -146,7 +146,7 @@ export function LoginForm({
   onFieldsLayout,
   customerId,
 }: LoginFormProps) {
-  const { t } = useTranslation(["auth", "a11y", "common"]);
+  const { t } = useTranslation(["auth", "a11y", "common", "settings"]);
   const insets = useSafeAreaInsets();
   const footerOffset = useSplashFooterOffset();
   const native = useNativeColors();
@@ -186,6 +186,16 @@ export function LoginForm({
             <ThemedText align="center" tone="muted">
               {t("auth:login.enterDetails")}
             </ThemedText>
+            {login.customerId ? (
+              <ThemedText align="center" tone="muted" variant="label">
+                {t("settings:clinics.fallbackName", {
+                  idPrefix:
+                    login.customerId.length > 8
+                      ? login.customerId.slice(0, 8)
+                      : login.customerId,
+                })}
+              </ThemedText>
+            ) : null}
           </ThemedView>
         </Animated.View>
       </View>

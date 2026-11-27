@@ -1,16 +1,37 @@
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using Clinic.Application.Auth.Options;
+using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Persistence.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Clinic.Tests.Infrastructure;
 
 public static class CorePushHttp
 {
+    public static readonly Guid MobileTestDeviceId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+    private static readonly ConditionalWeakTable<HttpClient, CorePushWebApplicationFactory> Factories = new();
+
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
+
+    public static void AttachFactory(HttpClient client, CorePushWebApplicationFactory factory) =>
+        Factories.Add(client, factory);
+
+    public static string IssuePairedDeviceToken(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid? deviceId = null)
+    {
+        Guid resolvedDeviceId = deviceId ?? MobileTestDeviceId;
+        EnsureMobileDevicePaired(factory, customerId, resolvedDeviceId);
+        return TestJwt.CreateDevice(customerId, resolvedDeviceId);
+    }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPushAsync(
         HttpClient client,
@@ -163,7 +184,7 @@ public static class CorePushHttp
 
         if (!string.IsNullOrWhiteSpace(bearerToken))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
-        else if (attachMobileAuth && TryCreateMobileBearerToken(url, json, out string? token))
+        else if (attachMobileAuth && TryCreateMobileBearerToken(client, url, json, out string? token))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         else if (attachCoreAuth && TryCreateCoreBearerToken(url, json, out string? coreToken))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", coreToken);
@@ -199,7 +220,7 @@ public static class CorePushHttp
         }
     }
 
-    private static bool TryCreateMobileBearerToken(string url, string json, out string? token)
+    private static bool TryCreateMobileBearerToken(HttpClient client, string url, string json, out string? token)
     {
         token = null;
         if (!url.Contains("/api/sync/mobile/", StringComparison.OrdinalIgnoreCase))
@@ -214,16 +235,46 @@ public static class CorePushHttp
                 ? customerIdElement.GetString()
                 : null;
 
-            if (string.IsNullOrWhiteSpace(customerId))
+            if (string.IsNullOrWhiteSpace(customerId) || !Guid.TryParse(customerId, out Guid parsedCustomerId))
                 return false;
 
-            token = TestJwt.CreateDevice(Guid.Parse(customerId), Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"));
+            if (!Factories.TryGetValue(client, out CorePushWebApplicationFactory? factory))
+            {
+                throw new InvalidOperationException(
+                    "Mobile sync test client has no factory. Call CreateClientAndEnsureDatabase before pull or push.");
+            }
+
+            EnsureMobileDevicePaired(factory, parsedCustomerId, MobileTestDeviceId);
+            token = TestJwt.CreateDevice(parsedCustomerId, MobileTestDeviceId);
             return true;
         }
         catch (JsonException)
         {
             return false;
         }
+    }
+
+    private static void EnsureMobileDevicePaired(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid deviceId)
+    {
+        using IServiceScope scope = factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        DevicePairing? existing = db.DevicePairings
+            .FirstOrDefault(item => item.DeviceId == deviceId && item.CustomerId == customerId);
+        if (existing is not null)
+        {
+            if (existing.PairedAt is null)
+            {
+                existing.PairedAt = DateTimeOffset.UtcNow;
+                db.SaveChanges();
+            }
+
+            return;
+        }
+
+        AuthTestSeed.SeedDevicePairing(factory, customerId, deviceId);
     }
 
     public static string PushRequest(Guid customerId, Guid batchId, string changesJson) =>

@@ -1,4 +1,8 @@
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
+import {
+  shouldDiscardStaleRefresh,
+  withSessionWriteLock,
+} from "@/helpers/auth/sessionLock";
 import { userForDeviceSession } from "@/helpers/auth/sessionUser";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
 import type {
@@ -122,10 +126,30 @@ export function toUnpairClinicPayload(request: UnpairClinicRequest) {
 export async function persistSession(
   session: AuthSession,
   customerId?: string | null,
+  options?: { capturedCustomerId?: string | null },
+): Promise<AuthSession> {
+  return withSessionWriteLock(() =>
+    writeSession(session, customerId, options?.capturedCustomerId),
+  );
+}
+
+async function writeSession(
+  session: AuthSession,
+  customerId: string | null | undefined,
+  capturedCustomerId: string | null | undefined,
 ): Promise<AuthSession> {
   await hydrateAuthStore();
 
   const store = useAuthStore.getState();
+  if (shouldDiscardStaleRefresh(store.customerId, capturedCustomerId)) {
+    return {
+      accessToken: store.accessToken ?? session.accessToken,
+      refreshToken: store.refreshToken ?? session.refreshToken,
+      expiresAt: store.expiresAt ? new Date(store.expiresAt) : session.expiresAt,
+      user: store.user,
+    };
+  }
+
   const previousCustomerId = store.customerId;
   const previousRefresh = store.refreshToken;
   const resolvedCustomerId =

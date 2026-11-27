@@ -7,20 +7,12 @@ import {
   LEGACY_CLINIC_DB_NAME,
 } from "./clinicDbNames";
 import { sortClinicsByLru } from "./clinicLru";
+import {
+  mergeClinicRegistryEntry,
+  type ClinicRegistryEntry,
+} from "./clinicRegistryMerge";
 
-export type ClinicRegistryEntry = {
-  customerId: string;
-  dbName: string;
-  isWarm: boolean;
-  lastOpenedAt: string | null;
-  lastSuccessfulSyncAt: string | null;
-  syncScope: string | null;
-  scopeVersion: number | null;
-  /** Last signed-in provider display name for this clinic on this device. */
-  lastUserFullName: string | null;
-  /** Last signed-in provider email for this clinic on this device. */
-  lastUserEmail: string | null;
-};
+export type { ClinicRegistryEntry } from "./clinicRegistryMerge";
 
 export type ClinicRegistryState = {
   version: 1;
@@ -51,33 +43,6 @@ function isRegistryState(value: unknown): value is ClinicRegistryState {
   );
 }
 
-function preferRegistryEntry(
-  current: ClinicRegistryEntry,
-  incoming: ClinicRegistryEntry,
-): ClinicRegistryEntry {
-  const currentSynced = Date.parse(current.lastSuccessfulSyncAt ?? "");
-  const incomingSynced = Date.parse(incoming.lastSuccessfulSyncAt ?? "");
-  const incomingIsNewer =
-    Number.isFinite(incomingSynced) &&
-    (!Number.isFinite(currentSynced) || incomingSynced > currentSynced);
-
-  return {
-    ...current,
-    customerId: incoming.customerId,
-    isWarm: current.isWarm || incoming.isWarm,
-    lastOpenedAt: incoming.lastOpenedAt ?? current.lastOpenedAt,
-    lastSuccessfulSyncAt: incomingIsNewer
-      ? incoming.lastSuccessfulSyncAt
-      : current.lastSuccessfulSyncAt,
-    syncScope: incoming.syncScope ?? current.syncScope,
-    scopeVersion: incoming.scopeVersion ?? current.scopeVersion,
-    dbName: current.dbName || incoming.dbName,
-    lastUserFullName:
-      incoming.lastUserFullName ?? current.lastUserFullName ?? null,
-    lastUserEmail: incoming.lastUserEmail ?? current.lastUserEmail ?? null,
-  };
-}
-
 /** Collapses QR uppercase and server lowercase ids onto one registry row. */
 export function canonicalizeClinicRegistry(
   state: ClinicRegistryState,
@@ -98,7 +63,7 @@ export function canonicalizeClinicRegistry(
       lastUserEmail: entry.lastUserEmail ?? null,
     };
     const existing = clinics[id];
-    clinics[id] = existing ? preferRegistryEntry(existing, next) : next;
+    clinics[id] = existing ? mergeClinicRegistryEntry(existing, next) : next;
   }
 
   return {
@@ -258,6 +223,43 @@ export async function rememberClinicUserProfile(
     lastUserFullName: fullName ?? entry.lastUserFullName,
     lastUserEmail: email ?? entry.lastUserEmail,
   };
+  await saveClinicRegistry(state);
+}
+
+export async function markClinicPendingRemoval(
+  customerId: string,
+): Promise<void> {
+  const id = canonicalCustomerId(customerId);
+  if (!id) {
+    return;
+  }
+
+  const state = await loadClinicRegistry();
+  const entry = state.clinics[id];
+  if (!entry) {
+    return;
+  }
+
+  state.clinics[id] = { ...entry, pendingRemoval: true };
+  await saveClinicRegistry(state);
+}
+
+/** A new pair of this clinic cancels a wipe that has not finished. */
+export async function clearClinicPendingRemoval(
+  customerId: string,
+): Promise<void> {
+  const id = canonicalCustomerId(customerId);
+  if (!id) {
+    return;
+  }
+
+  const state = await loadClinicRegistry();
+  const entry = state.clinics[id];
+  if (!entry || entry.pendingRemoval !== true) {
+    return;
+  }
+
+  state.clinics[id] = { ...entry, pendingRemoval: false };
   await saveClinicRegistry(state);
 }
 

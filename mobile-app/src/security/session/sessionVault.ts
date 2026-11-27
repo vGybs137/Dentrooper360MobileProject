@@ -1,4 +1,8 @@
 import {
+  shouldDiscardStaleRefresh,
+  withSessionWriteLock,
+} from "@/helpers/auth/sessionLock";
+import {
   hydrateAuthStore,
   useAccessToken,
   useAuthStore,
@@ -36,9 +40,23 @@ export async function setSession(session: AuthSession): Promise<void> {
   await persistRefreshTokenSecurely(session.refreshToken);
 }
 
-export async function clearSession(): Promise<void> {
-  await clearRefreshTokenSecurely();
-  useAuthStore.getState().clearSession();
+export async function clearSession(options?: {
+  capturedCustomerId?: string | null;
+}): Promise<void> {
+  await withSessionWriteLock(async () => {
+    await hydrateAuthStore();
+    if (
+      shouldDiscardStaleRefresh(
+        useAuthStore.getState().customerId,
+        options?.capturedCustomerId,
+      )
+    ) {
+      return;
+    }
+
+    await clearRefreshTokenSecurely();
+    useAuthStore.getState().clearSession();
+  });
 }
 
 export async function clearAllSecurityState(): Promise<void> {

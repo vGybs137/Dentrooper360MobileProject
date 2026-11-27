@@ -1,7 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { unpairClinic } from "@/api/functions/auth";
-import { loadClinicRegistry } from "@/database/ClinicRegistry";
+import { issueDeviceAccessToken, unpairClinic } from "@/api/functions/auth";
+import {
+  loadClinicRegistry,
+  markClinicPendingRemoval,
+} from "@/database/ClinicRegistry";
 import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import { waitForClinicSyncIdle } from "@/database/clinicSyncLock";
 import { hasUnsyncedChanges, synchronize } from "@/database/synchronize";
@@ -9,8 +12,14 @@ import { sameCustomerId } from "@/helpers/auth/customerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
 import {
   clearClinicRefreshToken,
+  persistClinicRefreshToken,
   readClinicRefreshToken,
 } from "@/security/vault/clinicRefreshTokenVault";
+import {
+  startConnectivitySync,
+  stopConnectivitySync,
+} from "@/services/connectivitySync";
+import { startPeriodicSync, stopPeriodicSync } from "@/services/periodicSync";
 import { activateClinicFromStoredRefresh } from "@/session/switchClinic";
 import { useAuthStore } from "@/stores";
 import { ApiError } from "@/types/api";
@@ -65,7 +74,11 @@ async function pickNextClinic(
   const registry = await loadClinicRegistry();
   const remaining = sortRemainingByRecent(
     Object.values(registry.clinics)
-      .filter((entry) => !sameCustomerId(entry.customerId, removedCustomerId))
+      .filter(
+        (entry) =>
+          entry.pendingRemoval !== true &&
+          !sameCustomerId(entry.customerId, removedCustomerId),
+      )
       .map((entry) => ({
         customerId: entry.customerId,
         lastOpenedAt: entry.lastOpenedAt,
@@ -130,27 +143,71 @@ export async function removeClinic(
 
   const deviceId = await getOrCreateDeviceId();
   const refreshToken = useAuthStore.getState().refreshToken;
+  const storedRefresh = isActive
+    ? null
+    : await readClinicRefreshToken(normalized);
+  if (!isActive && !storedRefresh) {
+    throw new RemoveClinicError(
+      "NO_DEVICE_SESSION",
+      "This clinic has no device session to remove from the server.",
+    );
+  }
 
-  try {
-    await unpairClinic({
-      customerId: normalized,
-      deviceId,
-      refreshToken: isActive ? refreshToken : null,
-    });
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) {
-      // Already unpaired server-side — still wipe local.
-    } else {
-      throw error;
+  await markClinicPendingRemoval(normalized);
+  stopPeriodicSync();
+  stopConnectivitySync();
+
+  let inactiveAccessToken: string | null = null;
+  let inactiveRefreshToken: string | null = null;
+  if (!isActive && storedRefresh) {
+    try {
+      const minted = await issueDeviceAccessToken(storedRefresh);
+      inactiveAccessToken = minted.accessToken;
+      inactiveRefreshToken = minted.refreshToken;
+      await persistClinicRefreshToken(normalized, minted.refreshToken);
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 401 || error.status === 404)
+      ) {
+        inactiveAccessToken = null;
+      } else {
+        throw error;
+      }
     }
   }
 
-  await clearClinicRefreshToken(normalized);
+  if (isActive || inactiveAccessToken) {
+    try {
+      await unpairClinic(
+        {
+          customerId: normalized,
+          deviceId,
+          refreshToken: isActive ? refreshToken : inactiveRefreshToken,
+        },
+        inactiveAccessToken,
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        // Already unpaired server-side — still wipe local.
+      } else {
+        throw error;
+      }
+    }
+  }
 
   // File unlink only — do not call synchronize after this.
   await clinicDatabaseManager.deleteClinicData(normalized);
+  await clearClinicRefreshToken(normalized);
+
+  options.queryClient?.clear();
 
   if (!isActive) {
+    const stillActive = useAuthStore.getState();
+    if (stillActive.customerId && stillActive.accessToken && stillActive.user) {
+      startPeriodicSync(stillActive.customerId);
+      startConnectivitySync(stillActive.customerId);
+    }
     return { clearedActiveSession: false, switchedToCustomerId: null };
   }
 
@@ -192,4 +249,30 @@ export async function removeClinic(
 
   await clearAllSecurityState();
   return { clearedActiveSession: true, switchedToCustomerId: null };
+}
+
+/**
+ * Finishes clinic wipes that were interrupted after the pending flag was set.
+ * Inactive rows run first so an active-clinic handoff does not restore one of them.
+ */
+export async function resumePendingClinicRemovals(options: {
+  queryClient?: QueryClient;
+} = {}): Promise<void> {
+  const registry = await loadClinicRegistry();
+  const activeCustomerId = useAuthStore.getState().customerId;
+  const pending = Object.values(registry.clinics)
+    .filter((entry) => entry.pendingRemoval === true)
+    .sort((a, b) => {
+      const aActive = sameCustomerId(a.customerId, activeCustomerId) ? 1 : 0;
+      const bActive = sameCustomerId(b.customerId, activeCustomerId) ? 1 : 0;
+      return aActive - bActive;
+    });
+
+  for (const entry of pending) {
+    try {
+      await removeClinic(entry.customerId, options);
+    } catch {
+      // Leave pendingRemoval set so the next launch retries.
+    }
+  }
 }

@@ -88,6 +88,8 @@ export async function clearApplicationData(): Promise<void> {
     weekStartsOn: 1,
     lastViewMode: "month",
     defaultLocationId: null,
+    defaultLocationIdByCustomer: {},
+    legacyDefaultLocationId: null,
     defaultAppointmentDurationMinutes: 60,
   });
   await useSchedulePreferencesStore.persist.clearStorage();

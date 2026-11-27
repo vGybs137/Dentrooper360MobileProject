@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Href, useRouter } from "expo-router";
 
-import { queryKeys } from "@/constants/queryKeys";
 import {
   RemoveClinicError,
   removeClinic,
@@ -26,20 +25,19 @@ export function useRemoveClinicMutation() {
     mutationFn: (customerId: string) =>
       removeClinic(customerId, { queryClient }),
     onSuccess: async (result) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.auth.clinics });
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.auth.clinicRegistry,
-      });
-
       if (result.switchedToCustomerId) {
-        router.replace("/(tabs)/schedule" as Href);
+        router.replace(
+          `/(auth)/login?customerId=${encodeURIComponent(result.switchedToCustomerId)}` as Href,
+        );
         return;
       }
 
       if (result.clearedActiveSession) {
         const customerId = useAuthStore.getState().customerId;
         router.replace(
-          (customerId ? "/(auth)/login" : "/(auth)/onboarding") as Href,
+          (customerId
+            ? `/(auth)/login?customerId=${encodeURIComponent(customerId)}`
+            : "/(auth)/onboarding") as Href,
         );
       }
     },

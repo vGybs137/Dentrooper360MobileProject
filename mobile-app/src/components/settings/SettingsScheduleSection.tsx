@@ -13,6 +13,7 @@ import {
   applyScheduleViewPreference,
   DEFAULT_APPOINTMENT_DURATION_OPTIONS,
   setScheduleViewMode,
+  useDefaultLocationId,
   useSchedulePreferencesStore,
   type DefaultAppointmentDurationMinutes,
   type DefaultCalendarView,
@@ -40,9 +41,7 @@ export function SettingsScheduleSection() {
   const weekStartsOn = useSchedulePreferencesStore(
     (state) => state.weekStartsOn,
   );
-  const defaultLocationId = useSchedulePreferencesStore(
-    (state) => state.defaultLocationId,
-  );
+  const defaultLocationId = useDefaultLocationId();
   const defaultAppointmentDurationMinutes = useSchedulePreferencesStore(
     (state) => state.defaultAppointmentDurationMinutes,
   );

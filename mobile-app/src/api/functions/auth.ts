@@ -11,8 +11,12 @@ import type {
   UnpairClinicRequest,
 } from "@/types/auth";
 import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import { getOrCreateClinicRegistryEntry } from "@/database/ClinicRegistry";
+import {
+  clearClinicPendingRemoval,
+  getOrCreateClinicRegistryEntry,
+} from "@/database/ClinicRegistry";
 import { synchronize } from "@/database/synchronize";
+import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
 
 import {
@@ -77,13 +81,22 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
   return user;
 }
 
-export async function refreshSession(): Promise<AuthSession> {
+export async function refreshSession(options?: {
+  refreshToken?: string;
+  capturedCustomerId?: string | null;
+}): Promise<AuthSession> {
   await hydrateAuthStore();
 
-  const refreshToken = useAuthStore.getState().refreshToken;
+  const refreshToken =
+    options?.refreshToken ?? useAuthStore.getState().refreshToken;
   if (!refreshToken) {
     throw new ApiError("No refresh token is stored.", 401);
   }
+
+  const capturedCustomerId =
+    options?.capturedCustomerId !== undefined
+      ? options.capturedCustomerId
+      : readAccessTokenCustomerId(refreshToken);
 
   const deviceId = await getOrCreateDeviceId();
 
@@ -94,7 +107,31 @@ export async function refreshSession(): Promise<AuthSession> {
   );
 
   const session = mapAuthSession(response.data);
-  return persistSession(session);
+  return persistSession(session, undefined, { capturedCustomerId });
+}
+
+/**
+ * Mints a device access token for a stored clinic refresh token without
+ * writing the active session. Used to unpair a clinic that is not active.
+ */
+export async function issueDeviceAccessToken(refreshToken: string): Promise<{
+  accessToken: string;
+  refreshToken: string;
+}> {
+  const deviceId = await getOrCreateDeviceId();
+  const response = await httpClient.post<WireAuthSession>(
+    AUTH_REFRESH_PATH,
+    { refresh_token: refreshToken, device_id: deviceId },
+    { skipAuth: true },
+  );
+  const session = mapAuthSession(response.data);
+  if (!session.accessToken) {
+    throw new ApiError("No device access token was issued.", 401);
+  }
+  return {
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken || refreshToken,
+  };
 }
 
 export async function logout(): Promise<void> {
@@ -157,6 +194,8 @@ export async function pairDevice(
     );
   }
 
+  await clearClinicPendingRemoval(pairResponse.customerId);
+
   return pairResponse;
 }
 
@@ -184,7 +223,22 @@ export async function switchClinicSession(
   return mapAuthSession(response.data);
 }
 
-export async function unpairClinic(request: UnpairClinicRequest): Promise<void> {
+export async function unpairClinic(
+  request: UnpairClinicRequest,
+  accessToken?: string | null,
+): Promise<void> {
+  if (accessToken) {
+    await httpClient.post(
+      AUTH_UNPAIR_CLINIC_PATH,
+      toUnpairClinicPayload(request),
+      {
+        skipAuth: true,
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    );
+    return;
+  }
+
   await httpClient.post(
     AUTH_UNPAIR_CLINIC_PATH,
     toUnpairClinicPayload(request),

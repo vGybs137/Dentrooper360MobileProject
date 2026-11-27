@@ -12,6 +12,10 @@ const tests = [
   "src/helpers/auth/parseValidatedQrPayload.test.ts",
   "src/helpers/auth/pairPayload.test.ts",
   "src/helpers/auth/sessionUser.test.ts",
+  "src/helpers/auth/sessionLock.test.ts",
+  "src/helpers/auth/mergeClinicSwitcher.test.ts",
+  "src/database/clinicRegistryMerge.test.ts",
+  "src/helpers/schedule/scopeDefaultLocation.test.ts",
   "src/database/sortClinicsByLru.test.ts",
   "src/constants/multiClinicFlags.test.ts",
   "src/security/biometric/shouldLockSession.test.ts",
@@ -21,17 +25,23 @@ const tests = [
   "src/observability/scrubSentryPayload.test.ts",
 ];
 
+const tsconfig = path.join(root, "tsconfig.json");
+
 let failed = false;
 
 for (const relative of tests) {
   const absolute = path.join(root, relative);
   // Quote paths — workspace directory contains spaces on Windows.
-  const result = spawnSync(`npx --yes tsx "${absolute}"`, {
-    cwd: root,
-    stdio: "inherit",
-    env: process.env,
-    shell: true,
-  });
+  // --tsconfig loads compilerOptions.paths so @/ resolves in these scripts.
+  const result = spawnSync(
+    `npx --yes tsx --tsconfig "${tsconfig}" "${absolute}"`,
+    {
+      cwd: root,
+      stdio: "inherit",
+      env: process.env,
+      shell: true,
+    },
+  );
 
   if (result.status !== 0) {
     failed = true;

@@ -14,6 +14,10 @@ import {
   persistSession,
   type WireAuthSession,
 } from "@/helpers/auth/auth";
+import {
+  isRecyclingTokens,
+  recycleTokens,
+} from "@/helpers/auth/sessionRefresh";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
 import { toDayKey, todayCalendarDate } from "@/helpers/schedule/calendar";
@@ -86,6 +90,18 @@ function tearDownClinicUi(queryClient?: QueryClient): void {
   queryClient?.clear();
 }
 
+async function waitForInFlightRefresh(): Promise<void> {
+  if (!isRecyclingTokens()) {
+    return;
+  }
+
+  try {
+    await recycleTokens();
+  } catch {
+    // The handoff commits the target clinic. A failed refresh must not block it.
+  }
+}
+
 async function finishClinicHandoff(
   targetId: string,
   session: AuthSession,
@@ -98,6 +114,7 @@ async function finishClinicHandoff(
   }
 
   tearDownClinicUi(queryClient);
+  await waitForInFlightRefresh();
   await persistSession(session, targetId);
   await clinicDatabaseManager.setActive(targetId);
   await hydrateActiveClinicSyncStatus(targetId);
