@@ -8,7 +8,6 @@ SP_ClaimPushPersons
 SP_ClaimPushProviders
 SP_ClaimPushPatients
 SP_ClaimPushAppointments
-SP_ClaimPushTitles
 SP_ClaimPushCurrencies
 SP_ClaimPushAppointmentTypes
 SP_ClaimPushServiceStatuses
@@ -20,7 +19,6 @@ SP_ClaimPushPayments
 SP_ClaimPushRecalls
 SP_FirstSyncLocations
 SP_FirstSyncCurrencies
-SP_FirstSyncTitles
 SP_FirstSyncAppointmentTypes
 SP_FirstSyncServiceStatuses
 SP_FirstSyncPaymentMethods

@@ -48,7 +48,7 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
             cancellationToken);
         HashSet<string> validTitleIds = await CorePushLookups.LoadValidStringIds(
             _db.Titles,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             titleIds,
             cancellationToken);
 
@@ -102,7 +102,7 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
             cancellationToken);
         HashSet<string> validTitleIds = await CorePushLookups.LoadValidStringIds(
             _db.Titles,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             titleIds,
             cancellationToken);
 

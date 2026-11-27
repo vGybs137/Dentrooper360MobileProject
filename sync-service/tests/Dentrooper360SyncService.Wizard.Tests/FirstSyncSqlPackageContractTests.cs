@@ -8,7 +8,6 @@ public class FirstSyncSqlPackageContractTests
     [
         "44_SP_FirstSyncLocations.sql",
         "45_SP_FirstSyncCurrencies.sql",
-        "46_SP_FirstSyncTitles.sql",
         "47_SP_FirstSyncAppointmentTypes.sql",
         "48_SP_FirstSyncServiceStatuses.sql",
         "49_SP_FirstSyncPaymentMethods.sql",

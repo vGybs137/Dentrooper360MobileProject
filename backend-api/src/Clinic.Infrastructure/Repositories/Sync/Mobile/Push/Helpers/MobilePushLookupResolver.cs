@@ -37,12 +37,11 @@ public static class MobilePushLookupResolver
 
     public static async Task<IReadOnlyDictionary<string, string>> LoadTitleIdsByNameEn(
         ClinicDbContext db,
-        Guid customerId,
         CancellationToken cancellationToken)
     {
         return await db.Titles
             .AsNoTracking()
-            .Where(entity => entity.CustomerId == customerId && entity.DeletedAt == null)
+            .Where(entity => entity.CustomerId == SyncServerScope.ServerCustomerId && entity.DeletedAt == null)
             .ToDictionaryAsync(
                 entity => entity.NameEn,
                 entity => entity.Id,

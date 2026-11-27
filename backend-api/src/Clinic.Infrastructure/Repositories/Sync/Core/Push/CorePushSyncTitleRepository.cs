@@ -28,7 +28,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var titlesBySyncId = await CorePushLookups.LoadByStringId(
             _db.Titles,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             syncIds,
             cancellationToken);
 
@@ -57,7 +57,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var titlesBySyncId = await CorePushLookups.LoadByStringId(
             _db.Titles,
-            context.CustomerId,
+            SyncServerScope.ServerCustomerId,
             syncIds,
             cancellationToken);
 
@@ -119,7 +119,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         return new Title
         {
             Id = entity.Id,
-            CustomerId = context.CustomerId,
+            CustomerId = SyncServerScope.ServerCustomerId,
             CoreId = coreId,
             NameEn = entity.NameEn!,
             NameAr = entity.NameAr,

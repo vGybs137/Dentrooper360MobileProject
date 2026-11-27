@@ -5,7 +5,6 @@ public static class SyncTableNames
     public const string Locations = "locations";
     public const string Currencies = "currencies";
     public const string CustomerDefaultCurrencies = "customer_default_currencies";
-    public const string Titles = "titles";
     public const string AppointmentTypes = "appointment_types";
     public const string ServiceStatuses = "service_statuses";
     public const string PaymentMethods = "payment_methods";
@@ -31,7 +30,6 @@ public static class SyncTableNames
         Locations,
         Currencies,
         CustomerDefaultCurrencies,
-        Titles,
         AppointmentTypes,
         ServiceStatuses,
         PaymentMethods,
@@ -54,7 +52,6 @@ public static class SyncTableNames
     [
         Locations,
         Currencies,
-        Titles,
         AppointmentTypes,
         ServiceStatuses,
         PaymentMethods,

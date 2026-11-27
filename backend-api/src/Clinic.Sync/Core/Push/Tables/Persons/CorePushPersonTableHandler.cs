@@ -35,7 +35,7 @@ public sealed class CorePushPersonTableHandler(
             CoreId = StringNormalizer.Normalize(record.CoreId!),
             GenderId = CoreSyncIdHelper.BuildOptionalId(SyncServerScope.ServerCustomerId, record.GenderId),
             BloodTypeId = CoreSyncIdHelper.BuildOptionalId(SyncServerScope.ServerCustomerId, record.BloodTypeId),
-            TitleId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.TitleId),
+            TitleId = CoreSyncIdHelper.BuildOptionalId(SyncServerScope.ServerCustomerId, record.TitleId),
             FirstName = StringNormalizer.CapitalizeOptional(record.FirstName),
             FatherName = StringNormalizer.CapitalizeOptional(record.FatherName),
             LastName = StringNormalizer.CapitalizeOptional(record.LastName),

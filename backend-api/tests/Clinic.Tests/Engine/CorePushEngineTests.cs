@@ -51,7 +51,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
+            var title = db.Titles.Single(item => item.CustomerId == Guid.Empty && item.CoreId == coreId);
             Assert.NotNull(title.DeletedAt);
         }
 
@@ -63,7 +63,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
+            var title = db.Titles.Single(item => item.CustomerId == Guid.Empty && item.CoreId == coreId);
             Assert.Null(title.DeletedAt);
             Assert.Equal("Doctor", title.NameEn);
         }
@@ -245,7 +245,8 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         var person = db.Persons.Single(item => item.Id == mobileId);
         Assert.Equal(CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId), person.GenderId);
         Assert.Equal(Guid.Empty, db.Genders.Single(item => item.CoreId == genderCoreId).CustomerId);
-        Assert.Equal(CoreSyncIdHelper.BuildId(customerId, titleCoreId), person.TitleId);
+        Assert.Equal(CoreSyncIdHelper.BuildId(Guid.Empty, titleCoreId), person.TitleId);
+        Assert.Equal(Guid.Empty, db.Titles.Single(item => item.CoreId == titleCoreId).CustomerId);
     }
 
     [Fact]
@@ -661,7 +662,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
+            var title = db.Titles.Single(item => item.CustomerId == Guid.Empty && item.CoreId == coreId);
             firstModified = title.LastModifiedAt;
             Assert.True(firstModified > DateTimeOffset.MinValue);
         }
@@ -673,7 +674,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
+            var title = db.Titles.Single(item => item.CustomerId == Guid.Empty && item.CoreId == coreId);
             Assert.True(title.LastModifiedAt >= firstModified);
         }
     }
