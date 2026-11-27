@@ -5,5 +5,6 @@ namespace Dentrooper360SyncService.Clinic;
 /// </summary>
 public static class SharedClinicApiUrl
 {
-    public const string Value = "https://mobile.dentrooper.com";
+    // Temporary: local Clinic.Api (launch profile binds 0.0.0.0:5184).
+    public const string Value = "http://127.0.0.1:5184";
 }

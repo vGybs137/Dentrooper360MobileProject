@@ -33,7 +33,7 @@ public sealed class CrmCustomerValidationClient(
 
             using HttpRequestMessage request = new(HttpMethod.Get, url);
 
-            request.Headers.TryAddWithoutValidation(CrmOptions.ApiKeyHeaderName, _options.ApiKey);
+            request.Headers.TryAddWithoutValidation(CrmOptions.PlatformApiKeyHeaderName, _options.ApiKey);
 
             using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 
