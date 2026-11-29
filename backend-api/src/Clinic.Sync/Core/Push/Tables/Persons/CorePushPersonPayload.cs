@@ -58,4 +58,11 @@ public sealed class CorePushPersonPayload : ICorePushSyncTablePayload
 
     [JsonPropertyName("profile_photo")]
     public string? ProfilePhoto { get; init; }
+
+    /// <summary>
+    /// True when the sender is deciding the photo, including an explicit clear.
+    /// Absent on demographic first sync, which must not erase a stored photo.
+    /// </summary>
+    [JsonPropertyName("profile_photo_specified")]
+    public bool ProfilePhotoSpecified { get; init; }
 }

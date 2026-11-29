@@ -141,6 +141,7 @@ public static class CoreFirstSyncBulkColumns
         Col("email_address", typeof(string), 150),
         Col("is_active", typeof(bool)),
         Col("profile_photo", typeof(byte[])),
+        Col("profile_photo_updated_at", typeof(DateTimeOffset)),
         .. Audit
     ];
 

@@ -15,11 +15,22 @@ public sealed class TenantLicenseSyncEligibility(
     ITripleDesCipher cipher,
     ILoggerFactory loggerFactory) : ITenantSyncEligibility
 {
+    public static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
+
+    private readonly LicenseResultCache _cache = new();
+
+    public Func<DateTimeOffset> Clock { get; set; } = static () => DateTimeOffset.UtcNow;
+
     public async Task<TenantEligibilityResult> EvaluateAsync(
         TenantRegistration tenant,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(tenant);
+
+        var cacheKey = tenant.CustomerId + "|" + tenant.Database;
+        var now = Clock();
+        if (_cache.TryGet(cacheKey, now, out TenantEligibilityResult cached))
+            return cached;
 
         CoreDatabase database;
         try
@@ -53,7 +64,7 @@ public sealed class TenantLicenseSyncEligibility(
                 $"License validation failed unexpectedly. {exception.Message}");
         }
 
-        return result.Status switch
+        TenantEligibilityResult eligibility = result.Status switch
         {
             LicenseValidationStatus.Valid => TenantEligibilityResult.Allow(
                 result.CustomerId,
@@ -63,5 +74,9 @@ public sealed class TenantLicenseSyncEligibility(
                 "License validation is temporarily unavailable."),
             _ => TenantEligibilityResult.Deny($"Unexpected license status {result.Status}."),
         };
+
+        _cache.Remember(cacheKey, result.Status, eligibility, now, CacheDuration);
+
+        return eligibility;
     }
 }

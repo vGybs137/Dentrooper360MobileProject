@@ -39,6 +39,12 @@ public partial class Person : IAuditableEntity, IGuidKeyedEntity
 
     public byte[]? ProfilePhoto { get; set; }
 
+    /// <summary>
+    /// Set when a sync payload explicitly supplies or clears the photo.
+    /// Null means no photo decision has been applied, so historical backfill may fill it.
+    /// </summary>
+    public DateTimeOffset? ProfilePhotoUpdatedAt { get; set; }
+
     public string? CreatedByProviderId { get; set; }
 
     public string? UpdatedByProviderId { get; set; }

@@ -4,8 +4,8 @@ using Dentrooper360SyncService.Sync.Registry;
 namespace Dentrooper360SyncService.Clinic;
 
 /// <summary>
-/// Resolves clinic settings for a tenant folder.
-/// Every tenant uses <see cref="SharedClinicApiUrl"/> and <see cref="SharedClinicApiKey"/>.
+/// Resolves the clinic URL stored on the tenant and the key stored in that tenant folder.
+/// A missing URL or key leaves the tenant unconfigured. No compiled secret is substituted.
 /// </summary>
 public sealed class TenantClinicSettingsResolver : ITenantClinicSettingsResolver
 {
@@ -14,8 +14,8 @@ public sealed class TenantClinicSettingsResolver : ITenantClinicSettingsResolver
         ArgumentNullException.ThrowIfNull(tenant);
 
         return new TenantClinicSettings(
-            SharedClinicApiUrl.Value,
-            SharedClinicApiKey.Value,
+            ClinicEndpoint.Accept(tenant.ClinicApiUrl),
+            InstalledServiceSettings.ReadClinicApiKey(tenant.ConfigDirectory),
             InstalledServiceSettings.TryParseGuid(tenant.CustomerId));
     }
 }

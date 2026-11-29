@@ -25,4 +25,17 @@ public sealed class MobilePullSyncContext
     public string? ProviderId { get; set; }
 
     public Dictionary<string, SyncTableChanges> Changes { get; set; } = [];
+
+    /// <summary>
+    /// When set, patient rows are returned one page at a time. Null keeps the full result for older clients.
+    /// </summary>
+    public int? PageSize { get; set; }
+
+    public Guid? PatientAfterId { get; set; }
+
+    public bool IncludeProfilePhotos { get; set; } = true;
+
+    public bool HasMore { get; set; }
+
+    public Guid? NextPatientId { get; set; }
 }

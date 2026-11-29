@@ -12,8 +12,10 @@ public sealed class ClinicSettings
     internal ClinicSettings(IConfiguration configuration, string configDirectory)
     {
         var installed = InstalledServiceSettings.Read(configDirectory);
-        BaseUrl = SharedClinicApiUrl.Value;
-        ApiKey = SharedClinicApiKey.Value;
+        BaseUrl = ClinicEndpoint.Accept(installed?.ClinicApiUrl)
+            ?? ClinicEndpoint.Accept(configuration["Clinic:BaseUrl"]);
+        ApiKey = InstalledServiceSettings.ReadClinicApiKey(configDirectory)
+            ?? InstalledServiceSettings.NullIfWhiteSpace(configuration["Clinic:ApiKey"]);
         CustomerId = installed?.ClinicCustomerId ?? InstalledServiceSettings.TryParseGuid(configuration["Clinic:CustomerId"]);
     }
 

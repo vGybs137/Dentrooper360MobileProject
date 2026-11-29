@@ -81,6 +81,22 @@ public static class CorePushHttp
             bearerToken: bearerToken);
     }
 
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPersonPhotosAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default,
+        bool attachCoreAuth = true,
+        string? bearerToken = null)
+    {
+        return await PostAsync(
+            client,
+            "/api/sync/core/person-photos",
+            json,
+            cancellationToken,
+            attachCoreAuth: attachCoreAuth,
+            bearerToken: bearerToken);
+    }
+
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAckAsync(
         HttpClient client,
         string json,

@@ -1,6 +1,7 @@
 using Clinic.Infrastructure.Persistence;
 using Clinic.Sync.Core.Push.Abstraction;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -10,11 +11,15 @@ public sealed class CorePushSyncUnitOfWork(ClinicDbContext db) : ICorePushSyncUn
 
     public Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> action,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool retryOnFailure = true)
     {
         ArgumentNullException.ThrowIfNull(action);
 
-        var strategy = _db.Database.CreateExecutionStrategy();
+        IExecutionStrategy strategy = retryOnFailure
+            || _db.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) != true
+            ? _db.Database.CreateExecutionStrategy()
+            : new SqlServerRetryingExecutionStrategy(_db, 0, TimeSpan.Zero, errorNumbersToAdd: null);
 
         return strategy.ExecuteAsync(async () =>
         {

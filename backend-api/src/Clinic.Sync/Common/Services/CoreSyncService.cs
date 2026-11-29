@@ -1,4 +1,5 @@
 using Clinic.Contracts.Common;
+using Clinic.Sync.Common;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Ack.Context;
@@ -77,10 +78,10 @@ public sealed class CoreSyncService(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception)
         {
             return ServiceResponse.Fail<CorePushResponsePayload>(
-                [new ResponseError { Code = "CORE_SYNC_PUSH_FAILED", Message = exception.Message }],
+                [new ResponseError { Code = "CORE_SYNC_PUSH_FAILED", Message = SyncClientError.Message }],
                 500);
         }
     }
@@ -105,11 +106,36 @@ public sealed class CoreSyncService(
 
         context.Results.AddValidationWarnings(validationWarnings);
 
+        if (FirstSyncBatchReceipts.TryGet(batchId, out FirstSyncBatchReceipts.FirstSyncBatchReceipt receipt))
+        {
+            return ServiceResponse.Success(new CoreFirstSyncResponsePayload
+            {
+                CustomerId = customerId,
+                BatchId = batchId,
+                SyncTimestamp = syncTimestamp,
+                CreatedCount = receipt.CreatedCount,
+                UpdatedCount = receipt.UpdatedCount,
+                Errors = [],
+                Warnings = []
+            }, 200);
+        }
+
         try
         {
             await _unitOfWork.ExecuteInTransactionAsync(
-                ct => _coreFirstSyncOrchestrator.HandleAsync(context, ct),
-                cancellationToken);
+                async ct =>
+                {
+                    await _coreFirstSyncOrchestrator.HandleAsync(context, ct);
+                    if (context.Results.Errors.Count > 0)
+                        throw new SyncBatchRejectedException();
+                },
+                cancellationToken,
+                retryOnFailure: false);
+
+            FirstSyncBatchReceipts.Remember(
+                batchId,
+                context.Results.CreatedCount,
+                context.Results.UpdatedCount);
 
             var response = new CoreFirstSyncResponsePayload
             {
@@ -128,10 +154,18 @@ public sealed class CoreSyncService(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (SyncBatchRejectedException)
         {
             return ServiceResponse.Fail<CoreFirstSyncResponsePayload>(
-                [new ResponseError { Code = "CORE_SYNC_FIRST_SYNC_FAILED", Message = exception.Message }],
+                context.Results.Errors.Count > 0
+                    ? context.Results.Errors
+                    : [new ResponseError { Code = "CORE_SYNC_FIRST_SYNC_REJECTED", Message = SyncClientError.Message }],
+                422);
+        }
+        catch (Exception)
+        {
+            return ServiceResponse.Fail<CoreFirstSyncResponsePayload>(
+                [new ResponseError { Code = "CORE_SYNC_FIRST_SYNC_FAILED", Message = SyncClientError.Message }],
                 500);
         }
     }
@@ -179,10 +213,10 @@ public sealed class CoreSyncService(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception)
         {
             return ServiceResponse.Fail<CorePullResponsePayload>(
-                [new ResponseError { Code = "CORE_SYNC_PULL_FAILED", Message = exception.Message }],
+                [new ResponseError { Code = "CORE_SYNC_PULL_FAILED", Message = SyncClientError.Message }],
                 500);
         }
     }
@@ -234,10 +268,10 @@ public sealed class CoreSyncService(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception)
         {
             return ServiceResponse.Fail<CoreAckResponsePayload>(
-                [new ResponseError { Code = "CORE_SYNC_ACK_FAILED", Message = exception.Message }],
+                [new ResponseError { Code = "CORE_SYNC_ACK_FAILED", Message = SyncClientError.Message }],
                 500);
         }
     }

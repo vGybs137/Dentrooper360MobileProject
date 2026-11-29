@@ -160,6 +160,28 @@ public class CoreDatabaseConfigurationTests
         Assert.Equal("sql.example", builder.DataSource);
         Assert.Equal("CoreDb", builder.InitialCatalog);
         Assert.Equal(SqlConnectionEncryptOption.Mandatory, builder.Encrypt);
+        Assert.False(builder.TrustServerCertificate);
+    }
+
+    [Fact]
+    public void Local_sql_server_may_trust_its_certificate()
+    {
+        var database = CoreDatabase.FromConnectionString(
+            "Server=localhost;Database=CoreDb;User ID=sync;Password=secret;");
+        var builder = new SqlConnectionStringBuilder(database.ConnectionString);
+
+        Assert.Equal(SqlConnectionEncryptOption.Mandatory, builder.Encrypt);
+        Assert.True(builder.TrustServerCertificate);
+    }
+
+    [Fact]
+    public void This_computers_sql_server_name_may_trust_its_certificate()
+    {
+        var database = CoreDatabase.FromConnectionString(
+            $"Server={Environment.MachineName}\\SQLEXPRESS;Database=CoreDb;User ID=sync;Password=secret;");
+        var builder = new SqlConnectionStringBuilder(database.ConnectionString);
+
+        Assert.Equal(SqlConnectionEncryptOption.Mandatory, builder.Encrypt);
         Assert.True(builder.TrustServerCertificate);
     }
 
@@ -189,7 +211,7 @@ public class CoreDatabaseConfigurationTests
         Assert.Equal("sync_login", builder.UserID);
         Assert.Equal("secret-pass", builder.Password);
         Assert.Equal(SqlConnectionEncryptOption.Mandatory, builder.Encrypt);
-        Assert.True(builder.TrustServerCertificate);
+        Assert.False(builder.TrustServerCertificate);
     }
 }
 
@@ -270,15 +292,15 @@ public class ClinicSettingsCharacterizationTests
     private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
 
     [Fact]
-    public void Shared_clinic_url_and_key_are_always_configured()
+    public void Missing_clinic_url_and_key_are_not_configured()
     {
         using var directory = new TempConfigDirectory();
 
         var settings = new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path);
 
-        Assert.True(settings.IsConfigured);
-        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.False(settings.IsConfigured);
+        Assert.Null(settings.BaseUrl);
+        Assert.Null(settings.ApiKey);
         Assert.Null(settings.CustomerId);
     }
 
@@ -294,8 +316,8 @@ public class ClinicSettingsCharacterizationTests
         var settings = new ClinicSettings(configuration, directory.Path);
 
         Assert.True(settings.IsConfigured);
-        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.Equal("https://clinic.example", settings.BaseUrl);
+        Assert.Equal("app-key", settings.ApiKey);
         Assert.Equal(CustomerId, settings.CustomerId);
     }
 
@@ -315,8 +337,8 @@ public class ClinicSettingsCharacterizationTests
         var settings = new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path);
 
         Assert.True(settings.IsConfigured);
-        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.Equal("https://installed.example", settings.BaseUrl);
+        Assert.Equal("installed-key", settings.ApiKey);
         Assert.Equal(CustomerId, settings.CustomerId);
     }
 
@@ -339,8 +361,8 @@ public class ClinicSettingsCharacterizationTests
 
         var settings = new ClinicSettings(configuration, directory.Path);
 
-        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.Equal("https://installed.example", settings.BaseUrl);
+        Assert.Equal("installed-key", settings.ApiKey);
         Assert.Equal(CustomerId, settings.CustomerId);
     }
 
@@ -358,21 +380,45 @@ public class ClinicSettingsCharacterizationTests
 
         var settings = new ClinicSettings(configuration, directory.Path);
 
-        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.Equal("https://installed.example", settings.BaseUrl);
+        Assert.Equal("app-key", settings.ApiKey);
     }
 
     [Fact]
-    public void Unreadable_clinic_api_secret_does_not_replace_the_shared_key()
+    public void Public_http_clinic_url_is_rejected()
+    {
+        using var directory = new TempConfigDirectory();
+        var configuration = ClinicConfiguration("http://clinic.example", "app-key", null);
+
+        var settings = new ClinicSettings(configuration, directory.Path);
+
+        Assert.Null(settings.BaseUrl);
+        Assert.False(settings.IsConfigured);
+    }
+
+    [Fact]
+    public void Loopback_http_clinic_url_is_accepted()
+    {
+        using var directory = new TempConfigDirectory();
+        var configuration = ClinicConfiguration("http://127.0.0.1:5184", "app-key", null);
+
+        var settings = new ClinicSettings(configuration, directory.Path);
+
+        Assert.Equal("http://127.0.0.1:5184", settings.BaseUrl);
+        Assert.True(settings.IsConfigured);
+    }
+
+    [Fact]
+    public void Unreadable_clinic_api_secret_fails_closed()
     {
         using var directory = new TempConfigDirectory();
         directory.Write("""{"deploymentMode":"OnPremise","clinicApiUrl":"https://installed.example"}""");
         File.WriteAllBytes(Path.Combine(directory.Path, InstalledServiceSettings.ClinicApiSecretFileName), [1, 2, 3]);
 
-        var settings = new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path);
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => new ClinicSettings(new ConfigurationBuilder().Build(), directory.Path));
 
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
-        Assert.True(settings.IsConfigured);
+        Assert.Contains("clinic API secret", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

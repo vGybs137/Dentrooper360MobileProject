@@ -1,7 +1,9 @@
 /*
     Dentrooper360 — page persons from Core for initial tenant load.
-    Allocates SourceID (mobile_id) when missing; same hydrate projection as
-    SP_ClaimPushPersons (non-delete rows), without outbox columns.
+    Allocates SourceID (mobile_id) when missing. Profile photos are not read here;
+    SP_FirstSyncPersonPhotos sends them after clinical first sync.
+    profile_photo is null and profile_photo_specified is omitted, so Mobile keeps
+    a photo it already stored.
 */
 
 SET ANSI_NULLS ON;
@@ -68,16 +70,7 @@ BEGIN
         p.Mobile AS phone_number,
         p.E_mail AS email_address,
         CONVERT(BIT, ISNULL(p.Active, 1)) AS is_active,
-        CASE
-            WHEN p.Photo IS NULL THEN CAST(NULL AS NVARCHAR(MAX))
-            ELSE
-            (
-                SELECT CAST(N'' AS XML).value(
-                    'xs:base64Binary(sql:column("photo.Bin"))',
-                    'NVARCHAR(MAX)')
-                FROM (SELECT p.Photo AS Bin) AS photo
-            )
-        END AS profile_photo,
+        CAST(NULL AS NVARCHAR(MAX)) AS profile_photo,
         TODATETIMEOFFSET(p.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS created_at,
         TODATETIMEOFFSET(p.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at
     FROM @Page AS x

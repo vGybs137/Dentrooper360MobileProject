@@ -27,5 +27,17 @@ public sealed class MobilePullRequestPayloadValidator : AbstractValidator<Mobile
             .WithErrorCode("PULL_SCHEMA_VERSION_INVALID")
             .WithMessage("schema_version must be greater than or equal to 0.")
             .When(payload => payload.SchemaVersion.HasValue);
+
+        RuleFor(payload => payload.Limit)
+            .InclusiveBetween(1, Clinic.Sync.Core.Pull.Validation.CorePullRequestPayloadValidator.MaxLimit)
+            .WithErrorCode("PULL_LIMIT_INVALID")
+            .WithMessage($"limit must be from 1 to {Clinic.Sync.Core.Pull.Validation.CorePullRequestPayloadValidator.MaxLimit}.")
+            .When(payload => payload.Limit.HasValue);
+
+        RuleFor(payload => payload.PatientAfterId)
+            .Must(GuidValidator.BeValidNonEmptyGuid)
+            .WithErrorCode("PULL_PATIENT_AFTER_ID_INVALID")
+            .WithMessage("patient_after_id must be a valid non-empty GUID.")
+            .When(payload => !string.IsNullOrWhiteSpace(payload.PatientAfterId));
     }
 }

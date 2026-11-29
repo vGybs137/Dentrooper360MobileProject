@@ -1,5 +1,6 @@
 using Clinic.Application.Normalization;
 using Clinic.Domain.Enums;
+using Clinic.Sync.Common;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Common.Tables;
@@ -45,15 +46,27 @@ public sealed class CorePushPersonTableHandler(
             PhoneNumber = StringNormalizer.NormalizeOptional(record.PhoneNumber),
             EmailAddress = StringNormalizer.NormalizeOptional(record.EmailAddress, toLower: true),
             IsActive = record.IsActive ?? true,
-            ProfilePhoto = DecodeProfilePhoto(record.ProfilePhoto),
+            ProfilePhoto = PhotoWasSpecified(record) ? DecodeProfilePhoto(record.ProfilePhoto) : null,
+            ProfilePhotoSpecified = PhotoWasSpecified(record),
             Operation = operation
         };
     }
+
+    /// <summary>
+    /// A missing photo property preserves the stored photo.
+    /// The specified flag marks an explicit clear. A present image replaces the photo
+    /// even when an older sender does not send the flag.
+    /// </summary>
+    private static bool PhotoWasSpecified(CorePushPersonPayload record) =>
+        record.ProfilePhotoSpecified || !string.IsNullOrWhiteSpace(record.ProfilePhoto);
 
     private static byte[]? DecodeProfilePhoto(string? profilePhoto)
     {
         if (string.IsNullOrWhiteSpace(profilePhoto))
             return null;
+
+        if (ProfilePhotoLimit.ExceedsEncodedLimit(profilePhoto))
+            throw new InvalidOperationException("Photo exceeds the 4 MB encoded limit.");
 
         return Convert.FromBase64String(profilePhoto.Trim());
     }

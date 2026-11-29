@@ -17,6 +17,8 @@ public sealed class ClinicApiError
     public string? Code { get; init; }
 
     public string? Message { get; init; }
+
+    public string? CoreId { get; init; }
 }
 
 public sealed class CorePullRequest
@@ -106,6 +108,36 @@ public sealed class CoreFirstSyncRequest
     /// </summary>
     [JsonPropertyName("changes")]
     public Dictionary<string, List<JsonElement>>? Changes { get; init; }
+}
+
+public sealed class PersonPhotoSyncRequest
+{
+    [JsonPropertyName("customer_id")]
+    public string? CustomerId { get; init; }
+
+    [JsonPropertyName("batch_id")]
+    public string? BatchId { get; init; }
+
+    [JsonPropertyName("photos")]
+    public List<PersonPhotoSyncItem> Photos { get; init; } = [];
+}
+
+public sealed class PersonPhotoSyncItem
+{
+    [JsonPropertyName("core_id")]
+    public string? CoreId { get; init; }
+
+    [JsonPropertyName("profile_photo")]
+    public string? ProfilePhoto { get; init; }
+}
+
+public sealed class PersonPhotoSyncResponse
+{
+    public int AppliedCount { get; init; }
+
+    public int SkippedCount { get; init; }
+
+    public IReadOnlyList<ClinicApiError>? Errors { get; init; }
 }
 
 public sealed class CoreFirstSyncResponse

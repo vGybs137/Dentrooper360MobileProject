@@ -35,6 +35,10 @@ public sealed class CorePushPersonSyncEntity : ICorePushAuditableSyncEntity
 
     public byte[]? ProfilePhoto { get; set; }
 
+    public bool ProfilePhotoSpecified { get; set; }
+
+    public DateTimeOffset? ProfilePhotoUpdatedAt { get; set; }
+
     public DateTimeOffset? CreatedAt { get; set; }
 
     public DateTimeOffset? UpdatedAt { get; set; }

@@ -81,7 +81,7 @@ public class ClinicApiClientAuthTests
             "?customerId=3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73&productId=dentrooper360",
             handler.LastRequest.RequestUri.Query);
         Assert.True(handler.LastRequest.Headers.TryGetValues(ClinicApiClient.ApiKeyHeaderName, out var keys));
-        Assert.Equal([SharedClinicApiKey.Value], keys);
+        Assert.Equal(["crm-secret"], keys);
         Assert.Null(handler.LastRequest.Headers.Authorization);
     }
 

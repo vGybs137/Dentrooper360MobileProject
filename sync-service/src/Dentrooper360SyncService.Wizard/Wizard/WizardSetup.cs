@@ -59,8 +59,7 @@ internal static class WizardSetup
                 ShowUpgradeEntry(run);
                 break;
             case SetupEntry.Repair:
-                run.Form.ShowProgress("Repairing the service...");
-                run.Plan(SetupEntry.Repair, LaunchAction.Repair);
+                ShowRepairEntry(run);
                 break;
             case SetupEntry.Uninstall:
                 run.Form.ShowUninstall(StoredServiceConfig.Read(), removeSqlLogin, removeLogs);
@@ -114,6 +113,26 @@ internal static class WizardSetup
         run.SetInstallFolder(request.InstallFolder);
         run.LogStandard("Upgrade will retest the stored runtime SQL login.");
         run.Plan(SetupEntry.Upgrade, LaunchAction.Install);
+    }
+
+    private static void ShowRepairEntry(SetupRun run)
+    {
+        var config = StoredServiceConfig.Read();
+        var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
+        if (config.IsValid
+            && package.State == SqlPackageState.Ready
+            && RepairProcedureGrant.PackageIsNewer(config.SchemaVersion, package.SchemaVersion))
+        {
+            run.LogStandard("Repair will grant the current procedures to the existing runtime login.");
+            run.Form?.ShowUpgrade(
+                config,
+                $"{Describe(config)} Repair will grant the current procedures to the existing runtime login.",
+                needsProvisioning: true);
+            return;
+        }
+
+        run.Form?.ShowProgress("Repairing the service...");
+        run.Plan(SetupEntry.Repair, LaunchAction.Repair);
     }
 
     private static void ShowUpgradeEntry(SetupRun run)

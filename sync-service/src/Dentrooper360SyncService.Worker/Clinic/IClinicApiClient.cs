@@ -12,6 +12,15 @@ public interface IClinicApiClient
         CoreFirstSyncRequest request,
         CancellationToken cancellationToken);
 
+    Task<ClinicHttpResult<PersonPhotoSyncResponse>> SyncPersonPhotosAsync(
+        PersonPhotoSyncRequest request,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(new ClinicHttpResult<PersonPhotoSyncResponse>(
+            false,
+            0,
+            default,
+            "Person photo sync is not implemented by this client."));
+
     Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken);
 
     Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
