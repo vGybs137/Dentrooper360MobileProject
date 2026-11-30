@@ -3,9 +3,8 @@
     Only a TB_Provider that is also a TB_Operateur (IsProvider = Provider_ID)
     with a login, a role, and a desktop password.
     password is TB_Operateur.Password (salted MD5, Base64), not a SHA-256 hex.
-    role_id is the roles.id for that operator: the nil customer id, '@',
-    and TB_Operateur.ROL_ID (ADM, DTR, LAB, MAN, SEC, TRR, 0, and any other
-    code stored the same way). person_id is person.SourceID.
+    role_id is TB_Operateur.ROL_ID (ADM, DTR, LAB, MAN, SEC, TRR, 0, and any
+    other code stored the same way). person_id is person.SourceID.
 */
 
 SET ANSI_NULLS ON;
@@ -40,7 +39,7 @@ BEGIN
         LEFT(NULLIF(LTRIM(RTRIM(account.Loginname)), N''), 15) AS username,
         NULLIF(LTRIM(RTRIM(account.Password)), N'') AS password,
         provider.ColorInSchedule AS color,
-        N'00000000-0000-0000-0000-000000000000@' + UPPER(LTRIM(RTRIM(account.ROL_ID))) AS role_id,
+        UPPER(LTRIM(RTRIM(account.ROL_ID))) AS role_id,
         SYSUTCDATETIME() AS created_at,
         CAST(NULL AS DATETIMEOFFSET(7)) AS updated_at
     FROM dbo.TB_Provider AS provider

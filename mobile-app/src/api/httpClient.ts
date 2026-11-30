@@ -24,6 +24,9 @@ export const httpClient = axios.create({
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
+    ...(API_BASE_URL.includes("ngrok")
+      ? { "ngrok-skip-browser-warning": "true" }
+      : {}),
   },
 });
 
