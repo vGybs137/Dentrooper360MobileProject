@@ -2,18 +2,22 @@ using Clinic.Api.Security;
 using Clinic.Contracts.Common;
 using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Ack.Records;
+using Clinic.Infrastructure.Repositories.Sync.Core.PersonPhotos;
 using Clinic.Sync.Core.FirstSync.Records;
+using Clinic.Sync.Core.PersonPhotos;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
 using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class SyncController(
     IValidator<CorePushRequestPayload> corePushValidator,
@@ -23,7 +27,8 @@ public class SyncController(
     IValidator<MobilePullRequestPayload> mobilePullValidator,
     IValidator<MobilePushRequestPayload> mobilePushValidator,
     ICoreSyncService coreSyncService,
-    IMobileSyncService mobileSyncService) : ControllerBase
+    IMobileSyncService mobileSyncService,
+    PersonPhotoBatchRepository personPhotos) : ControllerBase
 {
     public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
     public readonly IValidator<CoreFirstSyncRequestPayload> _coreFirstSyncValidator = coreFirstSyncValidator;
@@ -33,6 +38,7 @@ public class SyncController(
     public readonly IValidator<MobilePushRequestPayload> _mobilePushValidator = mobilePushValidator;
     public readonly ICoreSyncService _coreSyncService = coreSyncService;
     public readonly IMobileSyncService _mobileSyncService = mobileSyncService;
+    public readonly PersonPhotoBatchRepository _personPhotos = personPhotos;
 
     [HttpGet]
     public IActionResult Get()
@@ -64,6 +70,32 @@ public class SyncController(
             _coreFirstSyncValidator,
             (payload, warnings, token) => _coreSyncService.FirstSyncAsync(payload, warnings, token),
             cancellationToken);
+    }
+
+    [CoreSyncAuthorize]
+    [HttpPost("core/person-photos")]
+    public async Task<ActionResult<ApiResponse<PersonPhotoBatchResponsePayload>>> PersonPhotos(
+        [FromBody] PersonPhotoBatchPayload request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            PersonPhotoBatchResponsePayload result = await _personPhotos.ApplyAsync(request, cancellationToken);
+            return Ok(ApiResponse.Success(result));
+        }
+        catch (PersonPhotoBatchException exception)
+        {
+            return StatusCode(
+                exception.StatusCode,
+                ApiResponse.Fail<PersonPhotoBatchResponsePayload>(
+                [
+                    new ResponseError
+                    {
+                        Code = "PERSON_PHOTO_BATCH_INVALID",
+                        Message = exception.Message,
+                    }
+                ]));
+        }
     }
 
     [CoreSyncAuthorize]

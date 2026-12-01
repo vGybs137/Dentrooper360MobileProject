@@ -51,6 +51,15 @@ public sealed class ClinicApiClient(
             request,
             cancellationToken);
 
+    public Task<ClinicHttpResult<PersonPhotoSyncResponse>> SyncPersonPhotosAsync(
+        PersonPhotoSyncRequest request,
+        CancellationToken cancellationToken) =>
+        SendAuthenticatedJsonAsync<PersonPhotoSyncRequest, PersonPhotoSyncResponse>(
+            HttpMethod.Post,
+            "api/sync/core/person-photos",
+            request,
+            cancellationToken);
+
     public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
         SendAuthenticatedJsonAsync<CoreAckRequest, CoreAckResponse>(
             HttpMethod.Post,

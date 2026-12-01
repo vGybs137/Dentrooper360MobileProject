@@ -16,11 +16,11 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
     }
 
     [Fact]
-    public async Task Get_Sync_ReturnsOk()
+    public async Task Get_Sync_RequiresAuthentication()
     {
         HttpResponseMessage response = await _client.GetAsync("/api/sync");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -95,19 +95,41 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
     }
 
     [Fact]
-    public async Task Push_InvalidJson_Returns400()
+    public async Task Push_InvalidJson_WithoutAuthentication_Returns401()
     {
         using var content = new StringContent("{ not json", Encoding.UTF8, "application/json");
         HttpResponseMessage response = await _client.PostAsync("/api/sync/core/push", content);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Push_InvalidJson_WithAuthentication_Returns400()
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            "{ not json",
+            bearerToken: TestJwt.CreateCore(Guid.NewGuid().ToString("D")));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
-    public async Task Push_EmptyBody_Returns400()
+    public async Task Push_EmptyBody_WithoutAuthentication_Returns401()
     {
         using var content = new StringContent("", Encoding.UTF8, "application/json");
         HttpResponseMessage response = await _client.PostAsync("/api/sync/core/push", content);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Push_EmptyBody_WithAuthentication_Returns400()
+    {
+        var (response, _) = await CorePushHttp.PostPushAsync(
+            _client,
+            "",
+            bearerToken: TestJwt.CreateCore(Guid.NewGuid().ToString("D")));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

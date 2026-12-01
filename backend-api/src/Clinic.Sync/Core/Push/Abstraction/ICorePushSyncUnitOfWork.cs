@@ -4,5 +4,6 @@ public interface ICorePushSyncUnitOfWork
 {
     Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> action,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        bool retryOnFailure = true);
 }

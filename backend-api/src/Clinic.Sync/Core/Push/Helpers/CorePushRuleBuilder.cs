@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Clinic.Application.Validation;
+using Clinic.Sync.Common;
 using Clinic.Sync.Core.Push.Abstraction;
 using FluentValidation;
 
@@ -174,6 +175,9 @@ public static class CorePushRuleBuilder
     private static bool BeValidBase64(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        if (ProfilePhotoLimit.ExceedsEncodedLimit(value))
             return false;
 
         try

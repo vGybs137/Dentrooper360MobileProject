@@ -15,13 +15,30 @@ internal static class SqlTransportSecurity
     public static void Apply(SqlConnectionStringBuilder builder)
     {
         builder.Encrypt = SqlConnectionEncryptOption.Mandatory;
-        builder.TrustServerCertificate = true;
+        builder.TrustServerCertificate = IsLocalServer(builder.DataSource);
     }
 
     public static void Apply(OdbcConnectionStringBuilder builder)
     {
         builder["Encrypt"] = "Mandatory";
-        builder["TrustServerCertificate"] = "yes";
+        var server = builder.TryGetValue("Server", out var value) ? Convert.ToString(value) : null;
+        builder["TrustServerCertificate"] = IsLocalServer(server) ? "yes" : "no";
+    }
+
+    internal static bool IsLocalServer(string? dataSource)
+    {
+        if (string.IsNullOrWhiteSpace(dataSource))
+        {
+            return false;
+        }
+
+        var host = dataSource.Split('\\', ',', ';')[0].Trim().Trim('[', ']');
+        return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || host.Equals("(local)", StringComparison.OrdinalIgnoreCase)
+            || host.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase)
+            || host == "."
+            || host == "127.0.0.1"
+            || host.Equals("::1", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool IsUntrustedCertificate(string? message)

@@ -31,3 +31,5 @@ SP_FirstSyncAppointments
 SP_FirstSyncServices
 SP_FirstSyncPayments
 SP_FirstSyncRecalls
+SP_FirstSyncPersonPhotos
+SP_ReadPersonPhotosByIds

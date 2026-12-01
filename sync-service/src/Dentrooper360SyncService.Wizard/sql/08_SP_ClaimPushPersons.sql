@@ -1,6 +1,8 @@
 /*
     Dentrooper360 — claim pending person push rows and hydrate API payloads.
     Allocates SourceID (mobile_id) when missing on CREATE/UPDATE rows.
+    profile_photo_specified is always 1. A null profile_photo is an explicit clear.
+    First sync omits that flag so a missing photo does not clear a stored one.
 */
 
 SET ANSI_NULLS ON;
@@ -119,6 +121,7 @@ BEGIN
                 FROM (SELECT p.Photo AS Bin) AS photo
             )
         END AS profile_photo,
+        CAST(1 AS bit) AS profile_photo_specified,
         TODATETIMEOFFSET(p.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS created_at,
         TODATETIMEOFFSET(p.Date_Modified, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS updated_at,
         CASE

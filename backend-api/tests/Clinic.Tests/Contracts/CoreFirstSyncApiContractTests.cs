@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Clinic.Sync.Common;
 using Clinic.Sync.Core.FirstSync.Validation;
 using Clinic.Tests.Infrastructure;
 using Xunit;
@@ -136,12 +137,12 @@ public sealed class CoreFirstSyncApiContractTests : IClassFixture<CorePushWebApp
     }
 
     [Fact]
-    public async Task FirstSync_InvalidJson_Returns400()
+    public async Task FirstSync_InvalidJson_WithoutAuthentication_Returns401()
     {
         using var content = new StringContent("{ not json", Encoding.UTF8, "application/json");
         HttpResponseMessage response = await _client.PostAsync("/api/sync/core/first-sync", content);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -173,6 +174,30 @@ public sealed class CoreFirstSyncApiContractTests : IClassFixture<CorePushWebApp
         Assert.Equal(JsonValueKind.Array, data.GetProperty("errors").ValueKind);
         Assert.Equal(0, data.GetProperty("errors").GetArrayLength());
         Assert.NotEqual(default, data.GetProperty("syncTimestamp").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task FirstSync_RepeatedBatchId_ReturnsTheAcceptedResultWithoutApplyingAgain()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid batchId = Guid.NewGuid();
+        string coreId = Guid.NewGuid().ToString("N")[..8];
+        var json = CorePushHttp.FirstSyncRequest(customerId, batchId, $$"""
+            {
+              "titles": [
+                { "core_id": "{{coreId}}", "created_at": "2026-01-01T00:00:00Z", "name_en": "Doctor" }
+              ]
+            }
+            """);
+
+        var (first, firstBody) = await CorePushHttp.PostFirstSyncAsync(_client, json);
+        var (second, secondBody) = await CorePushHttp.PostFirstSyncAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Equal(1, CorePushHttp.Data(firstBody).GetProperty("createdCount").GetInt32());
+        Assert.Equal(1, CorePushHttp.Data(secondBody).GetProperty("createdCount").GetInt32());
+        Assert.Equal(0, CorePushHttp.Data(secondBody).GetProperty("updatedCount").GetInt32());
     }
 
     [Fact]
@@ -251,10 +276,32 @@ public sealed class CoreFirstSyncApiContractTests : IClassFixture<CorePushWebApp
 
         var (response, body) = await CorePushHttp.PostFirstSyncAsync(_client, json);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Contains("CORE_PUSH_PROVIDER_PERSON_NOT_FOUND", CorePushHttp.ErrorCodes(body));
-        var data = CorePushHttp.Data(body);
-        Assert.Equal(0, data.GetProperty("createdCount").GetInt32());
-        Assert.Equal(0, data.GetProperty("updatedCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task FirstSync_OversizedPersonPhoto_RejectsTheBatch()
+    {
+        Guid customerId = Guid.NewGuid();
+        string photo = new string('A', ProfilePhotoLimit.MaxEncodedCharacters + 4);
+        var json = CorePushHttp.FirstSyncRequest(customerId, Guid.NewGuid(), $$"""
+            {
+              "persons": [
+                {
+                  "mobile_id": "{{Guid.NewGuid()}}",
+                  "core_id": "1",
+                  "created_at": "2026-01-01T00:00:00Z",
+                  "first_name": "Ada",
+                  "profile_photo": "{{photo}}"
+                }
+              ]
+            }
+            """);
+
+        var (response, body) = await CorePushHttp.PostFirstSyncAsync(_client, json);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Contains("CORE_PUSH_PERSON_PROFILE_PHOTO_INVALID", CorePushHttp.ErrorCodes(body));
     }
 }

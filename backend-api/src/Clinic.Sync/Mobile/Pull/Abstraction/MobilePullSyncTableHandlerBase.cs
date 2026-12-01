@@ -4,6 +4,7 @@ using Clinic.Sync.Common.Records;
 using Clinic.Sync.Common.Serialization;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
+using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Mobile.Pull.Helpers;
 
 namespace Clinic.Sync.Mobile.Pull.Abstraction;
@@ -20,6 +21,12 @@ public abstract class MobilePullSyncTableHandlerBase<TRecord>(
     public async Task ProcessAsync(MobilePullSyncContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
+
+        if (context.PatientAfterId is not null
+            && !string.Equals(TableName, SyncTableNames.Patients, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
 
         List<MobilePullTableChange<TRecord>> rows = [];
 

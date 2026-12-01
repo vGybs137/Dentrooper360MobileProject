@@ -9,7 +9,8 @@ public sealed class ImmediateCorePushSyncUnitOfWork(ClinicDbContext db) : ICoreP
 
     public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> action,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool retryOnFailure = true)
     {
         ArgumentNullException.ThrowIfNull(action);
 

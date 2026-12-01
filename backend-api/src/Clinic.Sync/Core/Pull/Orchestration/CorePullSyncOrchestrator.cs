@@ -24,6 +24,7 @@ public sealed class CorePullSyncOrchestrator(
         IReadOnlyList<CorePullOutboxItem> openBatch = await _outboxRepository.LoadOpenBatchAsync(
             context.CustomerId,
             context.RequestedEntityTypes,
+            context.Limit,
             cancellationToken);
 
         if (openBatch.Count > 0)

@@ -1,5 +1,7 @@
 using Clinic.Application.Validation;
+using Clinic.Sync.Common.Records;
 using Clinic.Sync.Common.Tables;
+using Clinic.Sync.Core.FirstSync.Validation;
 using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation;
 
@@ -7,6 +9,8 @@ namespace Clinic.Sync.Mobile.Push.Validation;
 
 public sealed class MobilePushRequestPayloadValidator : AbstractValidator<MobilePushRequestPayload>
 {
+    public const int MaxRecordCount = CoreFirstSyncRequestPayloadValidator.MaxRecordCount;
+
     public MobilePushRequestPayloadValidator()
     {
         RuleFor(payload => payload.CustomerId)
@@ -32,6 +36,12 @@ public sealed class MobilePushRequestPayloadValidator : AbstractValidator<Mobile
             .Must(MobileSyncTableNames.IsSupported)
             .WithErrorCode("PUSH_TABLE_INVALID")
             .WithMessage("changes may only contain appointment_types, locations, patients, appointments, services, payments, or recalls.")
+            .When(payload => payload.Changes is not null);
+
+        RuleFor(payload => payload.Changes)
+            .Must(changes => SyncChangeCounter.Count(changes) <= MaxRecordCount)
+            .WithErrorCode("PUSH_CHANGES_TOO_LARGE")
+            .WithMessage($"changes must contain at most {MaxRecordCount} records.")
             .When(payload => payload.Changes is not null);
     }
 }

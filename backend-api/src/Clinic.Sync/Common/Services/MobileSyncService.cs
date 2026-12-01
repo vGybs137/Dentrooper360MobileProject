@@ -6,6 +6,7 @@ using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
+using Clinic.Sync.Common;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
@@ -51,7 +52,10 @@ public sealed class MobileSyncService(
             Migration = MobilePullMigrationResolver.Resolve(request.Migration, request.SchemaVersion),
             SyncScope = syncScope,
             ScopeVersion = scopeVersion,
-            ProviderId = providerId
+            ProviderId = providerId,
+            PageSize = request.Limit,
+            PatientAfterId = Guid.TryParse(request.PatientAfterId, out Guid afterPatientId) ? afterPatientId : null,
+            IncludeProfilePhotos = request.IncludeProfilePhotos ?? true
         };
 
         try
@@ -69,7 +73,9 @@ public sealed class MobileSyncService(
                 Timestamp = TimeHelper.ToUnixMilliseconds(context.SnapshotTimestamp),
                 Changes = context.Changes,
                 AppliedSyncScope = MobileSyncScopeMapper.ToContract(context.SyncScope),
-                ScopeVersion = context.ScopeVersion
+                ScopeVersion = context.ScopeVersion,
+                HasMore = context.HasMore,
+                NextPatientId = context.NextPatientId
             };
 
             return ServiceResponse.Success(response, 200);
@@ -78,10 +84,10 @@ public sealed class MobileSyncService(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception)
         {
             return ServiceResponse.Fail<MobilePullResponsePayload>(
-                [new ResponseError { Code = "MOBILE_SYNC_PULL_FAILED", Message = exception.Message }],
+                [new ResponseError { Code = "MOBILE_SYNC_PULL_FAILED", Message = SyncClientError.Message }],
                 500);
         }
     }
@@ -135,10 +141,10 @@ public sealed class MobileSyncService(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception)
         {
             return ServiceResponse.Fail<object?>(
-                [new ResponseError { Code = "MOBILE_SYNC_PUSH_FAILED", Message = exception.Message }],
+                [new ResponseError { Code = "MOBILE_SYNC_PUSH_FAILED", Message = SyncClientError.Message }],
                 500);
         }
     }

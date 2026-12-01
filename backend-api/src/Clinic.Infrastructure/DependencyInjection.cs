@@ -7,6 +7,7 @@ using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Repositories.Auth;
 using Clinic.Infrastructure.Repositories.Sync.Core.Ack;
 using Clinic.Infrastructure.Repositories.Sync.Core.Pull;
+using Clinic.Infrastructure.Repositories.Sync.Core.PersonPhotos;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Push;
@@ -63,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<EfAuthAuditService>();
         services.AddScoped<IAuthAuditService>(sp => sp.GetRequiredService<EfAuthAuditService>());
         services.AddScoped<ICorePushSyncUnitOfWork, CorePushSyncUnitOfWork>();
+        services.AddScoped<PersonPhotoBatchRepository>();
         services.AddScoped<ICorePullOutboxRepository, CorePullOutboxRepository>();
         services.AddScoped<ICorePullSyncTableRepository<CorePushPersonPayload>, CorePullSyncPersonRepository>();
         services.AddScoped<ICorePullSyncTableRepository<CorePushPatientPayload>, CorePullSyncPatientRepository>();

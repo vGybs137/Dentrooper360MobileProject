@@ -12,7 +12,9 @@ namespace Dentrooper360SyncService.Sync.Scheduling;
 /// </summary>
 public sealed class MultiTenantSyncScheduler
 {
-    public static readonly TimeSpan DefaultInterval = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan DefaultInterval = TimeSpan.FromMinutes(2);
+
+    public static readonly TimeSpan IdleBackoff = TimeSpan.FromMinutes(5);
     public const int DefaultMaxConcurrentTenants = 4;
 
     private readonly ITenantRegistry _registry;
@@ -22,6 +24,7 @@ public sealed class MultiTenantSyncScheduler
     private readonly ISyncStatusStore? _statusStore;
     private readonly ManualSyncQueue? _manualSync;
     private readonly SchedulerRuntimeSettings _settings;
+    private readonly Dictionary<string, DateTimeOffset> _idleUntil = new(StringComparer.OrdinalIgnoreCase);
 
     public MultiTenantSyncScheduler(
         ITenantRegistry registry,
@@ -146,8 +149,17 @@ public sealed class MultiTenantSyncScheduler
         }
 
         var tasks = new List<Task>(tenants.Count);
+        var now = DateTimeOffset.UtcNow;
         foreach (var tenant in tenants)
         {
+            if (SyncIdleSchedule.ShouldSkipAutomaticRound(IdleUntil(tenant.CustomerId), now))
+            {
+                _logger.LogDebug(
+                    "Skipping idle customer {CustomerId} until the backoff elapses.",
+                    tenant.CustomerId);
+                continue;
+            }
+
             tasks.Add(RunTenantAsync(tenant, concurrency, cancellationToken));
         }
 
@@ -211,6 +223,7 @@ public sealed class MultiTenantSyncScheduler
             {
                 var result = await _coordinator.RunAsync(context, cancellationToken);
                 _statusStore?.RecordResult(result with { CustomerId = tenant.CustomerId });
+                RememberIdle(tenant.CustomerId, result);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -244,5 +257,17 @@ public sealed class MultiTenantSyncScheduler
         {
             concurrency.Release();
         }
+    }
+
+    private DateTimeOffset? IdleUntil(string customerId) =>
+        _idleUntil.TryGetValue(customerId, out DateTimeOffset until) ? until : null;
+
+    private void RememberIdle(string customerId, SyncRunResult result)
+    {
+        DateTimeOffset? until = SyncIdleSchedule.NextIdleUntil(result, DateTimeOffset.UtcNow, IdleBackoff);
+        if (until is null)
+            _idleUntil.Remove(customerId);
+        else
+            _idleUntil[customerId] = until.Value;
     }
 }

@@ -1,4 +1,6 @@
 using Clinic.Application.Validation;
+using Clinic.Sync.Common.Records;
+using Clinic.Sync.Core.FirstSync.Validation;
 using Clinic.Sync.Core.Push.Records;
 using FluentValidation;
 
@@ -6,6 +8,8 @@ namespace Clinic.Sync.Core.Push.Validation;
 
 public sealed class CorePushRequestPayloadValidator : AbstractValidator<CorePushRequestPayload>
 {
+    public const int MaxRecordCount = CoreFirstSyncRequestPayloadValidator.MaxRecordCount;
+
     public CorePushRequestPayloadValidator()
     {
         RuleFor(payload => payload.CustomerId)
@@ -30,6 +34,9 @@ public sealed class CorePushRequestPayloadValidator : AbstractValidator<CorePush
             .WithMessage("changes is required.")
             .NotEmpty()
             .WithErrorCode("PUSH_CHANGES_EMPTY")
-            .WithMessage("changes must contain ar least one table.");
+            .WithMessage("changes must contain ar least one table.")
+            .Must(changes => SyncChangeCounter.Count(changes) <= MaxRecordCount)
+            .WithErrorCode("PUSH_CHANGES_TOO_LARGE")
+            .WithMessage($"changes must contain at most {MaxRecordCount} records.");
     }
 }

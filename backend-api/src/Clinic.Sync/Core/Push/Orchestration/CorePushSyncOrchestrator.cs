@@ -1,4 +1,5 @@
 using Clinic.Contracts.Common;
+using Clinic.Sync.Common;
 using Clinic.Sync.Common.Records;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
@@ -47,12 +48,12 @@ public sealed class CorePushSyncOrchestrator : ICorePushSyncOrchestrator
             {
                 throw;
             }
-            catch (Exception exception)
+            catch (Exception)
             {
                 context.Results.AddError(new ResponseError
                 {
                     Code = "CORE_PUSH_SYNC_TABLE_HANDLER_FAILED",
-                    Message = exception.Message
+                    Message = SyncClientError.Message
                 });
 
                 throw;

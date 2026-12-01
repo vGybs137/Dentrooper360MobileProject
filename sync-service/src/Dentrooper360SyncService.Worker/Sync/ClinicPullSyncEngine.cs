@@ -9,6 +9,7 @@ using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Context;
 using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Sync.Core.Push.Context;
 using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Engine;
@@ -30,6 +31,7 @@ public sealed class ClinicPullSyncEngine(
     ICorePullSyncOrchestrator pullOrchestrator,
     ICoreAckSyncOrchestrator ackOrchestrator,
     ICorePushSyncOrchestrator pushOrchestrator,
+    IPersonPhotoSyncOrchestrator photoSyncOrchestrator,
     ILogger<ClinicPullSyncEngine> logger) : ISyncEngine
 {
     public async Task<SyncRunResult> RunAsync(TenantSyncContext context, CancellationToken cancellationToken)
@@ -165,6 +167,7 @@ public sealed class ClinicPullSyncEngine(
                 firstSync.HasChanges);
         }
 
+        _ = photoSyncOrchestrator.Start(registration, customerId, cancellationToken);
         return await RunPullAckThenPushAsync(context, customerId, startedAt, cancellationToken);
     }
 
@@ -322,8 +325,18 @@ public sealed class ClinicPullSyncEngine(
             return exact;
         }
 
-        // On-premise provisional registry ids are overlaid with the licensed customer id at schedule time.
-        return tenants.Count == 1 ? tenants[0] : null;
+        // A single on-prem install still uses the provisional id until the licensed customer id is saved.
+        // A real customer id that does not match is never mapped onto that install.
+        if (tenants.Count == 1
+            && string.Equals(
+                tenants[0].CustomerId,
+                TenantRegistration.OnPremiseProvisionalCustomerId,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return tenants[0];
+        }
+
+        return null;
     }
 
     private static SyncRunResult Failed(TenantSyncContext context, DateTimeOffset startedAt, string errorMessage) =>

@@ -19,12 +19,15 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Patient> rows = await QueryPatients()
-            .Where(patient =>
-                patient.CustomerId == context.CustomerId &&
-                (patient.LastModifiedAt > context.LastPulledSince ||
-                 patient.Person.LastModifiedAt > context.LastPulledSince))
+        List<Patient> rows = await ApplyPatientPage(
+                QueryPatients()
+                    .Where(patient =>
+                        patient.CustomerId == context.CustomerId &&
+                        (patient.LastModifiedAt > context.LastPulledSince ||
+                         patient.Person.LastModifiedAt > context.LastPulledSince)),
+                context)
             .ToListAsync(cancellationToken);
+        NotePatientPage(context, rows);
 
         if (rows.Count == 0)
             return [];
@@ -46,7 +49,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
                 operation,
-                Map(patient),
+                Map(patient, context.IncludeProfilePhotos),
                 null));
         }
 
@@ -57,11 +60,13 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Patient> rows = await QueryPatients()
-            .Where(patient => patient.CustomerId == context.CustomerId)
+        List<Patient> rows = await ApplyPatientPage(
+                QueryPatients().Where(patient => patient.CustomerId == context.CustomerId),
+                context)
             .ToListAsync(cancellationToken);
+        NotePatientPage(context, rows);
 
-        return BuildFullSyncChanges(rows);
+        return BuildFullSyncChanges(rows, context.IncludeProfilePhotos);
     }
 
     public async Task<IReadOnlyList<MobilePullTableChange<MobilePullPatientRecord>>> LoadForMigrationColumnsAsync(
@@ -72,12 +77,15 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         if (columns.Count == 0)
             return [];
 
-        List<Patient> rows = await QueryPatients()
-            .Where(patient =>
-                patient.CustomerId == context.CustomerId &&
-                patient.DeletedAt == null &&
-                patient.Person.DeletedAt == null)
+        List<Patient> rows = await ApplyPatientPage(
+                QueryPatients()
+                    .Where(patient =>
+                        patient.CustomerId == context.CustomerId &&
+                        patient.DeletedAt == null &&
+                        patient.Person.DeletedAt == null),
+                context)
             .ToListAsync(cancellationToken);
+        NotePatientPage(context, rows);
 
         List<MobilePullTableChange<MobilePullPatientRecord>> changes = [];
 
@@ -88,7 +96,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
                 SyncEntityOperation.Updated,
-                Map(patient),
+                Map(patient, context.IncludeProfilePhotos),
                 null));
         }
 
@@ -106,8 +114,30 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
             .Include(patient => patient.Person)
                 .ThenInclude(person => person.Title);
 
+    private IQueryable<Patient> ApplyPatientPage(IQueryable<Patient> query, MobilePullSyncContext context)
+    {
+        if (context.PageSize is not int pageSize || pageSize <= 0)
+            return query;
+
+        query = query.OrderBy(patient => patient.Id);
+        if (context.PatientAfterId is Guid afterId)
+            query = query.Where(patient => patient.Id.CompareTo(afterId) > 0);
+
+        return query.Take(pageSize);
+    }
+
+    private static void NotePatientPage(MobilePullSyncContext context, IReadOnlyList<Patient> rows)
+    {
+        if (context.PageSize is not int pageSize || pageSize <= 0 || rows.Count < pageSize)
+            return;
+
+        context.HasMore = true;
+        context.NextPatientId = rows[^1].Id;
+    }
+
     private static List<MobilePullTableChange<MobilePullPatientRecord>> BuildFullSyncChanges(
-        IReadOnlyList<Patient> rows)
+        IReadOnlyList<Patient> rows,
+        bool includeProfilePhotos)
     {
         List<MobilePullTableChange<MobilePullPatientRecord>> changes = new(rows.Count);
 
@@ -124,7 +154,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
                 SyncEntityOperation.Updated,
-                Map(patient),
+                Map(patient, includeProfilePhotos),
                 null));
         }
 
@@ -142,7 +172,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         return SyncEntityOperation.Updated;
     }
 
-    private static MobilePullPatientRecord Map(Patient patient)
+    private static MobilePullPatientRecord Map(Patient patient, bool includeProfilePhotos)
     {
         Person person = patient.Person;
 
@@ -166,7 +196,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
             PhoneNumber = person.PhoneNumber,
             EmailAddress = person.EmailAddress,
             IsActive = person.IsActive,
-            ProfilePhoto = EncodeProfilePhoto(person.ProfilePhoto)
+            ProfilePhoto = includeProfilePhotos ? EncodeProfilePhoto(person.ProfilePhoto) : null
         };
     }
 

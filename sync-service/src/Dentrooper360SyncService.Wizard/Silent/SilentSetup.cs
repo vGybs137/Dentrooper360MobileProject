@@ -115,15 +115,44 @@ internal static class SilentSetup
             case SilentStep.UpgradeReprovision:
                 config.ApplyTo(request);
                 ApplyCommandSql(request, arguments);
-                if (!Provision(run, request, retainExistingLogin: true))
+                if (!GrantExisting(run, request))
                 {
                     return;
                 }
 
-                run.LogStandard("Upgrade requires provisioning because the stored runtime SQL login must be replaced.");
+                run.LogStandard("Upgrade granted the current procedures to the existing runtime login.");
                 run.Plan(SetupEntry.Upgrade, LaunchAction.Install);
                 break;
             case SilentStep.Repair:
+                if (config.IsValid
+                    && package.State == SqlPackageState.Ready
+                    && RepairProcedureGrant.PackageIsNewer(config.SchemaVersion, package.SchemaVersion))
+                {
+                    config.ApplyTo(request);
+                    ApplyCommandSql(request, arguments);
+                    if (string.IsNullOrWhiteSpace(arguments.PasswordFile))
+                    {
+                        run.ReportFailure(1603, RepairProcedureGrant.CredentialsRequiredMessage);
+                        return;
+                    }
+
+                    var password = ProvisioningPasswordFile.ReadAndDelete(arguments.PasswordFile);
+                    if (!password.Succeeded)
+                    {
+                        run.ReportFailure(1603, password.Message);
+                        return;
+                    }
+
+                    request.ProvisioningPassword = password.Password;
+                    request.ProvisioningUser = arguments.ProvisioningUser;
+                    if (!GrantExisting(run, request))
+                    {
+                        return;
+                    }
+
+                    run.LogStandard("Repair granted the current procedures to the existing runtime login.");
+                }
+
                 run.Plan(SetupEntry.Repair, LaunchAction.Repair);
                 break;
             case SilentStep.Reconfigure:
@@ -246,6 +275,25 @@ internal static class SilentSetup
         if (!provision.Succeeded)
         {
             run.ReportFailure(1603, provision.Message);
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool GrantExisting(SetupRun run, SetupRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.SqlServer))
+        {
+            run.ReportFailure(1603, SilentInstallPolicy.SqlArgumentsRequiredMessage);
+            return false;
+        }
+
+        run.ConfigBackup = RuntimeConfigStore.Capture();
+        var grant = CoreSql.GrantExistingRuntimeLogin(request);
+        if (!grant.Succeeded)
+        {
+            run.ReportFailure(1603, grant.Message);
             return false;
         }
 

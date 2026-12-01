@@ -22,6 +22,12 @@ public sealed class SqlCoreFirstSyncTableHandler(
 
     public string ProcedureName { get; } = procedureName;
 
+    /// <summary>
+    /// Kept at the SQL default. It is inside the 3-minute HTTP timeout.
+    /// A longer value needs a measured slow 1,000-row page.
+    /// </summary>
+    public const int CommandTimeoutSeconds = 30;
+
     public Task<IReadOnlyList<JsonElement>> ReadPageAsync(
         string? afterKey,
         int limit,
@@ -47,6 +53,7 @@ public sealed class SqlCoreFirstSyncTableHandler(
         await using var command = new SqlCommand(procedureName, connection)
         {
             CommandType = CommandType.StoredProcedure,
+            CommandTimeout = CommandTimeoutSeconds,
         };
         command.Parameters.Add("@AfterKey", SqlDbType.NVarChar, 150).Value =
             string.IsNullOrWhiteSpace(afterKey) ? DBNull.Value : afterKey;
