@@ -6,6 +6,7 @@ using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -45,6 +46,51 @@ public class TenantResourceTests
         Assert.False(settings.IsConfigured);
         Assert.Equal("https://tenant.example", settings.BaseUrl);
         Assert.Null(settings.ApiKey);
+    }
+
+    [Fact]
+    public void Clinic_settings_resolver_uses_appsettings_when_the_tenant_stores_neither_url_nor_key()
+    {
+        using var root = new TempTenantRoot();
+        var customerId = Guid.NewGuid();
+        var tenantDir = WriteCloudTenant(root, customerId);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Clinic:BaseUrl"] = "https://clinic.example",
+                ["Clinic:ApiKey"] = "app-key",
+            })
+            .Build();
+
+        var settings = new TenantClinicSettingsResolver(configuration)
+            .Resolve(CreateRegistration(customerId, tenantDir));
+
+        Assert.True(settings.IsConfigured);
+        Assert.Equal("https://clinic.example", settings.BaseUrl);
+        Assert.Equal("app-key", settings.ApiKey);
+        Assert.Equal(customerId, settings.CustomerId);
+    }
+
+    [Fact]
+    public void Clinic_settings_resolver_keeps_a_stored_url_and_key_ahead_of_appsettings()
+    {
+        using var root = new TempTenantRoot();
+        var customerId = Guid.NewGuid();
+        var tenantDir = WriteCloudTenant(root, customerId, clinicApiUrl: "https://tenant.example/");
+        WriteClinicApiKey(tenantDir, "tenant-secret");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Clinic:BaseUrl"] = "https://appsettings.example",
+                ["Clinic:ApiKey"] = "app-key",
+            })
+            .Build();
+
+        var settings = new TenantClinicSettingsResolver(configuration)
+            .Resolve(CreateRegistration(customerId, tenantDir, "https://tenant.example/"));
+
+        Assert.Equal("https://tenant.example", settings.BaseUrl);
+        Assert.Equal("tenant-secret", settings.ApiKey);
     }
 
     [Fact]

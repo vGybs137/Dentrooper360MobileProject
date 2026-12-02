@@ -4,18 +4,33 @@ using Dentrooper360SyncService.Sync.Registry;
 namespace Dentrooper360SyncService.Clinic;
 
 /// <summary>
-/// Resolves the clinic URL stored on the tenant and the key stored in that tenant folder.
-/// A missing URL or key leaves the tenant unconfigured. No compiled secret is substituted.
+/// Resolves the clinic URL and key for a tenant. A value stored for that tenant wins.
+/// When the tenant has no accepted URL or key, <c>Clinic:BaseUrl</c> and <c>Clinic:ApiKey</c>
+/// from application configuration are used. No compiled secret is substituted.
 /// </summary>
 public sealed class TenantClinicSettingsResolver : ITenantClinicSettingsResolver
 {
+    private readonly IConfiguration? _configuration;
+
+    public TenantClinicSettingsResolver()
+    {
+    }
+
+    public TenantClinicSettingsResolver(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        _configuration = configuration;
+    }
+
     public TenantClinicSettings Resolve(TenantRegistration tenant)
     {
         ArgumentNullException.ThrowIfNull(tenant);
 
         return new TenantClinicSettings(
-            ClinicEndpoint.Accept(tenant.ClinicApiUrl),
-            InstalledServiceSettings.ReadClinicApiKey(tenant.ConfigDirectory),
+            ClinicEndpoint.Accept(tenant.ClinicApiUrl)
+                ?? ClinicEndpoint.Accept(_configuration?["Clinic:BaseUrl"]),
+            InstalledServiceSettings.ReadClinicApiKey(tenant.ConfigDirectory)
+                ?? InstalledServiceSettings.NullIfWhiteSpace(_configuration?["Clinic:ApiKey"]),
             InstalledServiceSettings.TryParseGuid(tenant.CustomerId));
     }
 }
