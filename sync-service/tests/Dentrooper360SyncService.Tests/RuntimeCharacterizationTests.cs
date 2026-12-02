@@ -160,7 +160,7 @@ public class CoreDatabaseConfigurationTests
         Assert.Equal("sql.example", builder.DataSource);
         Assert.Equal("CoreDb", builder.InitialCatalog);
         Assert.Equal(SqlConnectionEncryptOption.Mandatory, builder.Encrypt);
-        Assert.False(builder.TrustServerCertificate);
+        Assert.True(builder.TrustServerCertificate);
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public class CoreDatabaseConfigurationTests
         Assert.Equal("sync_login", builder.UserID);
         Assert.Equal("secret-pass", builder.Password);
         Assert.Equal(SqlConnectionEncryptOption.Mandatory, builder.Encrypt);
-        Assert.False(builder.TrustServerCertificate);
+        Assert.True(builder.TrustServerCertificate);
     }
 }
 

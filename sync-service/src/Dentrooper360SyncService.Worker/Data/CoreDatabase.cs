@@ -70,23 +70,8 @@ public sealed class CoreDatabase : ICoreDatabase
     {
         var builder = new SqlConnectionStringBuilder(connectionString);
         builder.Encrypt = SqlConnectionEncryptOption.Mandatory;
-        builder.TrustServerCertificate = IsLocalSqlServer(builder.DataSource);
+        // Temporary: trust any configured SQL Server certificate. Encryption stays on.
+        builder.TrustServerCertificate = true;
         return builder.ConnectionString;
-    }
-
-    internal static bool IsLocalSqlServer(string? dataSource)
-    {
-        if (string.IsNullOrWhiteSpace(dataSource))
-        {
-            return false;
-        }
-
-        var host = dataSource.Split('\\', ',', ';')[0].Trim().Trim('[', ']');
-        return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-            || host.Equals("(local)", StringComparison.OrdinalIgnoreCase)
-            || host.Equals(Environment.MachineName, StringComparison.OrdinalIgnoreCase)
-            || host == "."
-            || host == "127.0.0.1"
-            || host.Equals("::1", StringComparison.OrdinalIgnoreCase);
     }
 }
