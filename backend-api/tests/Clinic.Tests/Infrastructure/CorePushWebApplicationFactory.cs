@@ -1,5 +1,8 @@
 using Clinic.Application.Auth.Crm;
+using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -72,8 +75,25 @@ public sealed class CorePushWebApplicationFactory : WebApplicationFactory<Progra
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
         db.Database.EnsureCreated();
+        SeedDesktopProviderRole(db);
 
         return client;
+    }
+
+    private static void SeedDesktopProviderRole(ClinicDbContext db)
+    {
+        string providerRoleId = CoreSyncIdHelper.BuildId(Guid.Empty, "provider");
+        if (db.Roles.Any(role => role.Id == providerRoleId))
+            return;
+
+        db.Roles.Add(new Role
+        {
+            Id = providerRoleId,
+            Name = "Provider",
+            NormalizedName = "CORE_PROVIDER",
+            SyncScope = MobileSyncScope.ProviderPanel
+        });
+        db.SaveChanges();
     }
 
     private static void RemoveService(IServiceCollection services, Func<ServiceDescriptor, bool> predicate)

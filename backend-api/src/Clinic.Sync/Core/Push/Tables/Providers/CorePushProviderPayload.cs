@@ -29,7 +29,7 @@ public sealed class CorePushProviderPayload : ICorePushSyncTablePayload
     [JsonPropertyName("color")]
     public int? Color { get; init; }
 
-    /// <summary>Core role id (TB_Operateur.ROL_ID) or a clinic roles.id / normalized name.</summary>
+    /// <summary>Desktop role code (the segment after '@' on roles.id), a roles.id, or a normalized name.</summary>
     [JsonPropertyName("role_id")]
     public string? RoleId { get; init; }
 }

@@ -1,4 +1,5 @@
 using System.Net;
+using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Sync.Common.Constants;
@@ -460,6 +461,129 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
             }
             """);
         Assert.Contains("CORE_PUSH_PROVIDER_PASSWORD_INVALID", CorePushHttp.ErrorCodes(invalid.Body));
+    }
+
+    [Fact]
+    public async Task Provider_ResolvesRoleIdAsEmptyGuidPrefix()
+    {
+        const string administrators = "00000000-0000-0000-0000-000000000000@ADM";
+        const string doctors = "00000000-0000-0000-0000-000000000000@DTR";
+        const string lab = "00000000-0000-0000-0000-000000000000@LAB";
+        const string manager = "00000000-0000-0000-0000-000000000000@MAN";
+        const string secretary = "00000000-0000-0000-0000-000000000000@SEC";
+        const string ere = "00000000-0000-0000-0000-000000000000@TRR";
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            SeedRole(db, administrators, "Administrators", "ADMINISTRATORS", MobileSyncScope.FullClinic);
+            SeedRole(db, doctors, "Doctors", "DOCTORS", MobileSyncScope.ProviderPanel);
+            SeedRole(db, lab, "Lab", "LAB", (MobileSyncScope)3);
+            SeedRole(db, manager, "Manager", "MANAGER", MobileSyncScope.FullClinic);
+            SeedRole(db, secretary, "Secretary", "SECRETARY", MobileSyncScope.FullClinic);
+            SeedRole(db, ere, "ere", "ERE", (MobileSyncScope)3);
+            await db.SaveChangesAsync();
+        }
+
+        Guid customerId = Guid.NewGuid();
+        (Guid PersonId, string CoreId, string Username, string RoleCode, string RoleId)[] providers =
+        [
+            (Guid.NewGuid(), UniqueCoreId(), "roleadm", "ADM", administrators),
+            (Guid.NewGuid(), UniqueCoreId(), "roledtr", "DTR", doctors),
+            (Guid.NewGuid(), UniqueCoreId(), "rolelab", "LAB", lab),
+            (Guid.NewGuid(), UniqueCoreId(), "roleman", "MAN", manager),
+            (Guid.NewGuid(), UniqueCoreId(), "rolesec", "SEC", secretary),
+            (Guid.NewGuid(), UniqueCoreId(), "roletrr", "TRR", ere)
+        ];
+
+        string persons = string.Join(",\n", providers.Select(provider =>
+            $$"""{ "mobile_id": "{{provider.PersonId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "{{provider.Username}}" }"""));
+
+        await Push(customerId, $$"""
+            {
+              "persons": { "created": [ {{persons}} ] }
+            }
+            """);
+
+        string createdProviders = string.Join(",\n", providers.Select(provider =>
+            $$"""
+            {
+              "core_id": "{{provider.CoreId}}", "created_at": "2026-01-01T00:00:00Z",
+              "person_id": "{{provider.PersonId}}", "username": "{{provider.Username}}",
+              "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+              "role_id": "{{provider.RoleCode}}"
+            }
+            """));
+
+        var created = await Push(customerId, $$"""
+            {
+              "providers": { "created": [ {{createdProviders}} ] }
+            }
+            """);
+
+        Assert.Equal(providers.Length, DataInt(created.Body, "createdCount"));
+        Assert.Empty(CorePushHttp.ErrorCodes(created.Body));
+
+        using var read = _factory.Services.CreateScope();
+        var saved = read.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        foreach ((Guid _, string coreId, string _, string _, string roleId) in providers)
+        {
+            Assert.Equal(roleId, saved.Providers.Single(item => item.CustomerId == customerId && item.CoreId == coreId).RoleId);
+        }
+
+        Guid unmatchedPersonId = Guid.NewGuid();
+        await Push(customerId, $$"""
+            {
+              "persons": { "created": [{ "mobile_id": "{{unmatchedPersonId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "unmatched" }] }
+            }
+            """);
+
+        var unmatched = await Push(customerId, $$"""
+            {
+              "providers": {
+                "created": [
+                  {
+                    "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z",
+                    "person_id": "{{unmatchedPersonId}}", "username": "roleseed",
+                    "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+                    "role_id": "admin"
+                  },
+                  {
+                    "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z",
+                    "person_id": "{{unmatchedPersonId}}", "username": "rolename",
+                    "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+                    "role_id": "ADMINISTRATORS"
+                  },
+                  {
+                    "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z",
+                    "person_id": "{{unmatchedPersonId}}", "username": "rolefull",
+                    "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+                    "role_id": "{{administrators}}"
+                  }
+                ]
+              }
+            }
+            """);
+
+        Assert.Equal(0, DataInt(unmatched.Body, "createdCount"));
+        Assert.NotEmpty(CorePushHttp.ErrorCodes(unmatched.Body));
+        Assert.All(
+            CorePushHttp.ErrorCodes(unmatched.Body),
+            code => Assert.Equal("CORE_PUSH_PROVIDER_ROLE_NOT_FOUND", code));
+    }
+
+    private static void SeedRole(ClinicDbContext db, string id, string name, string normalizedName, MobileSyncScope syncScope)
+    {
+        if (db.Roles.Any(role => role.Id == id))
+            return;
+
+        db.Roles.Add(new Role
+        {
+            Id = id,
+            Name = name,
+            NormalizedName = normalizedName,
+            SyncScope = syncScope
+        });
     }
 
     [Fact]
