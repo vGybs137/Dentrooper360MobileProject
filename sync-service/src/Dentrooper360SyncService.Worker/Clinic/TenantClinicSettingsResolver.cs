@@ -6,7 +6,8 @@ namespace Dentrooper360SyncService.Clinic;
 /// <summary>
 /// Resolves the clinic URL and key for a tenant. A value stored for that tenant wins.
 /// When the tenant has no accepted URL or key, <c>Clinic:BaseUrl</c> and <c>Clinic:ApiKey</c>
-/// from application configuration are used. No compiled secret is substituted.
+/// from application configuration are used. The key comes from <c>X_API_KEY</c> or
+/// <c>Clinic__ApiKey</c>, not from source. No compiled secret is substituted.
 /// </summary>
 public sealed class TenantClinicSettingsResolver : ITenantClinicSettingsResolver
 {

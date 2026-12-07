@@ -33,6 +33,7 @@ using Dentrooper360SyncService.Tenant;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
 var builder = Host.CreateApplicationBuilder(args);
+ClinicSettings.ApplyEnvironmentApiKey(builder.Configuration);
 
 builder.Services.AddWindowsService(options =>
 {

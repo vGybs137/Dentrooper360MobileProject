@@ -305,6 +305,36 @@ public class ClinicSettingsCharacterizationTests
     }
 
     [Fact]
+    public void Environment_api_key_fills_an_empty_clinic_key()
+    {
+        using var directory = new TempConfigDirectory();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Clinic:BaseUrl"] = "https://clinic.example",
+                ["Clinic:ApiKey"] = ""
+            })
+            .Build();
+
+        ClinicSettings.ApplyEnvironmentApiKey(configuration, "environment-api-key");
+        var settings = new ClinicSettings(configuration, directory.Path);
+
+        Assert.Equal("environment-api-key", settings.ApiKey);
+    }
+
+    [Fact]
+    public void Configured_clinic_key_wins_over_the_environment_variable()
+    {
+        using var directory = new TempConfigDirectory();
+        var configuration = ClinicConfiguration("https://clinic.example", "configured-key", null);
+
+        ClinicSettings.ApplyEnvironmentApiKey(configuration, "environment-api-key");
+        var settings = new ClinicSettings(configuration, directory.Path);
+
+        Assert.Equal("configured-key", settings.ApiKey);
+    }
+
+    [Fact]
     public void Appsettings_supply_url_key_and_customer_id()
     {
         using var directory = new TempConfigDirectory();
