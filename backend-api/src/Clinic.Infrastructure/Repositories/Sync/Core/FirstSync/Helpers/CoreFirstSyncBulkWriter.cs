@@ -76,38 +76,47 @@ public static class CoreFirstSyncBulkWriter
 
         try
         {
-            await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
-            await ExecuteNonQueryAsync(
-                connection,
-                transaction,
-                BuildCreateStagingSql(stagingTable, columns),
-                cancellationToken);
-            stagingCreated = true;
-
-            using (var dataTable = ToDataTable(columns, rows, valuesSelector))
-            using (var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction))
+            try
             {
-                bulkCopy.DestinationTableName = stagingTable;
-                bulkCopy.BulkCopyTimeout = BulkCommandTimeoutSeconds;
-                bulkCopy.BatchSize = Math.Max(rows.Count, 1);
-                foreach (Column column in columns)
-                    bulkCopy.ColumnMappings.Add(column.Name, column.Name);
+                await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
+                await ExecuteNonQueryAsync(
+                    connection,
+                    transaction,
+                    BuildCreateStagingSql(stagingTable, columns),
+                    cancellationToken);
+                stagingCreated = true;
 
-                await bulkCopy.WriteToServerAsync(dataTable, cancellationToken);
+                using (var dataTable = ToDataTable(columns, rows, valuesSelector))
+                using (var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction))
+                {
+                    bulkCopy.DestinationTableName = stagingTable;
+                    bulkCopy.BulkCopyTimeout = BulkCommandTimeoutSeconds;
+                    bulkCopy.BatchSize = Math.Max(rows.Count, 1);
+                    foreach (Column column in columns)
+                        bulkCopy.ColumnMappings.Add(column.Name, column.Name);
+
+                    await bulkCopy.WriteToServerAsync(dataTable, cancellationToken);
+                }
+
+                await ExecuteNonQueryAsync(
+                    connection,
+                    transaction,
+                    BuildCrossTenantGuardSql(tableName, stagingTable),
+                    cancellationToken);
+                await ExecuteNonQueryAsync(
+                    connection,
+                    transaction,
+                    BuildMergeSql(tableName, stagingTable, columns),
+                    cancellationToken);
+                await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
+                stagingCreated = false;
             }
-
-            await ExecuteNonQueryAsync(
-                connection,
-                transaction,
-                BuildCrossTenantGuardSql(tableName, stagingTable),
-                cancellationToken);
-            await ExecuteNonQueryAsync(
-                connection,
-                transaction,
-                BuildMergeSql(tableName, stagingTable, columns),
-                cancellationToken);
-            await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
-            stagingCreated = false;
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                throw new InvalidOperationException(
+                    $"Bulk upsert into {tableName} failed. {exception.Message}",
+                    exception);
+            }
         }
         finally
         {
