@@ -1,6 +1,7 @@
 using Clinic.Contracts.Common;
 using Clinic.Sync.Common;
 using Clinic.Domain.Enums;
+using Microsoft.Extensions.Logging;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Ack.Context;
 using Clinic.Sync.Core.Ack.Orchestration;
@@ -25,7 +26,8 @@ public sealed class CoreSyncService(
     ICoreFirstSyncSyncOrchestrator coreFirstSyncOrchestrator,
     ICorePullSyncOrchestrator corePullOrchestrator,
     ICoreAckSyncOrchestrator coreAckOrchestrator,
-    ICorePushSyncUnitOfWork unitOfWork) : ICoreSyncService
+    ICorePushSyncUnitOfWork unitOfWork,
+    ILogger<CoreSyncService> logger) : ICoreSyncService
 {
     private readonly ICorePushSyncOrchestrator _corePushOrchestrator = corePushOrchestrator;
     private readonly ICoreFirstSyncSyncOrchestrator _coreFirstSyncOrchestrator = coreFirstSyncOrchestrator;
@@ -78,8 +80,9 @@ public sealed class CoreSyncService(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            logger.LogError(exception, "Core push failed for batch {BatchId}.", batchId);
             return ServiceResponse.Fail<CorePushResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_PUSH_FAILED", Message = SyncClientError.Message }],
                 500);
@@ -162,8 +165,13 @@ public sealed class CoreSyncService(
                     : [new ResponseError { Code = "CORE_SYNC_FIRST_SYNC_REJECTED", Message = SyncClientError.Message }],
                 422);
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            logger.LogError(
+                exception,
+                "Core first sync failed for customer {CustomerId} batch {BatchId}.",
+                customerId,
+                batchId);
             return ServiceResponse.Fail<CoreFirstSyncResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_FIRST_SYNC_FAILED", Message = SyncClientError.Message }],
                 500);
@@ -213,8 +221,9 @@ public sealed class CoreSyncService(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            logger.LogError(exception, "Core pull failed for customer {CustomerId}.", customerId);
             return ServiceResponse.Fail<CorePullResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_PULL_FAILED", Message = SyncClientError.Message }],
                 500);
@@ -268,8 +277,9 @@ public sealed class CoreSyncService(
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
+            logger.LogError(exception, "Core ack failed for batch {BatchId}.", context.BatchId);
             return ServiceResponse.Fail<CoreAckResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_ACK_FAILED", Message = SyncClientError.Message }],
                 500);
