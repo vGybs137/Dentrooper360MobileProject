@@ -139,36 +139,43 @@ public sealed class ClinicPullSyncEngine(
         DateTimeOffset startedAt,
         CancellationToken cancellationToken)
     {
+        CoreFirstSyncSyncResult? firstSync = null;
         if (!firstSyncStateStore.IsCompleted(registration))
         {
-            var firstSync = await firstSyncOrchestrator.HandleAsync(registration, customerId, cancellationToken);
+            firstSync = await firstSyncOrchestrator.HandleAsync(registration, customerId, cancellationToken);
             if (!firstSync.Succeeded)
             {
                 logger.LogWarning(
-                    "Core first sync failed for sync run {SyncRunId}. {ErrorMessage}",
+                    "Core first sync failed for sync run {SyncRunId}. Incremental sync will still run. {ErrorMessage}",
                     context.SyncRunId,
                     firstSync.ErrorMessage);
-
-                return Completed(
-                    context,
-                    startedAt,
-                    SyncRunStatus.Failed,
-                    firstSync.ErrorMessage ?? "Core first sync failed.",
-                    firstSync.LastResponse?.CreatedCount ?? 0,
-                    firstSync.LastResponse?.UpdatedCount ?? 0,
-                    deletedCount: 0,
-                    failedCount: Math.Max(firstSync.LastResponse?.Errors?.Count ?? 0, 1));
             }
-
-            logger.LogInformation(
-                "Core first sync for sync run {SyncRunId} finished. Posted={PostedCount}, HasChanges={HasChanges}.",
-                context.SyncRunId,
-                firstSync.PostedCount,
-                firstSync.HasChanges);
+            else
+            {
+                logger.LogInformation(
+                    "Core first sync for sync run {SyncRunId} finished this slice. Posted={PostedCount}, HasChanges={HasChanges}, Completed={Completed}.",
+                    context.SyncRunId,
+                    firstSync.PostedCount,
+                    firstSync.HasChanges,
+                    firstSyncStateStore.IsCompleted(registration));
+            }
         }
 
-        _ = photoSyncOrchestrator.Start(registration, customerId, cancellationToken);
-        return await RunPullAckThenPushAsync(context, customerId, startedAt, cancellationToken);
+        if (firstSyncStateStore.IsCompleted(registration))
+            _ = photoSyncOrchestrator.Start(registration, customerId, cancellationToken);
+
+        var incremental = await RunPullAckThenPushAsync(context, customerId, startedAt, cancellationToken);
+        if (firstSync is { Succeeded: false } && incremental.Status == SyncRunStatus.Succeeded)
+        {
+            return incremental with
+            {
+                Status = SyncRunStatus.Failed,
+                ErrorMessage = firstSync.ErrorMessage ?? "Core first sync failed.",
+                FailedCount = Math.Max(incremental.FailedCount, 1),
+            };
+        }
+
+        return incremental;
     }
 
     private async Task<SyncRunResult> RunPullAckThenPushAsync(

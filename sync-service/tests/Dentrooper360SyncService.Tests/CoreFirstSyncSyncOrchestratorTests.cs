@@ -402,6 +402,38 @@ public class CoreFirstSyncSyncOrchestratorTests
     }
 
     [Fact]
+    public async Task HandleAsync_pauses_after_the_time_budget_and_resumes()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        JsonElement[] page = [.. Enumerable.Range(1, SyncTableNames.CoreFirstSyncLimit).Select(i => Row($$"""{"core_id":"{{i}}"}"""))];
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [page, page, page],
+        };
+        var orchestrator = CreateOrchestrator(api, store, persons);
+        var now = new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero);
+        orchestrator.Clock = () => api.FirstSyncCount == 0
+            ? now
+            : now + CoreFirstSyncSyncOrchestrator.Budget;
+
+        var paused = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(paused.Succeeded);
+        Assert.Equal(CoreFirstSyncStatus.InProgress, store.State.Status);
+        Assert.Equal(1, api.FirstSyncCount);
+        Assert.Equal(2, persons.ReadCount);
+        Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget, paused.PostedCount);
+
+        var resumed = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(resumed.Succeeded);
+        Assert.Equal(CoreFirstSyncStatus.Completed, store.State.Status);
+        Assert.Equal(2, api.FirstSyncCount);
+        Assert.Equal(SyncTableNames.CoreFirstSyncLimit * 3, paused.PostedCount + resumed.PostedCount);
+    }
+
+    [Fact]
     public void Large_clinic_first_sync_stays_inside_the_api_rate_limit()
     {
         const int patients = 50_000;

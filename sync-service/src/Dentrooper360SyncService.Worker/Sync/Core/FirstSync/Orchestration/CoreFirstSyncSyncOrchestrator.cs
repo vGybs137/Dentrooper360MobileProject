@@ -14,6 +14,14 @@ public sealed class CoreFirstSyncSyncOrchestrator(
     ICoreFirstSyncStateStore stateStore,
     ILogger<CoreFirstSyncSyncOrchestrator> logger) : ICoreFirstSyncSyncOrchestrator
 {
+    /// <summary>
+    /// Time spent posting history before the cycle continues with pull and push.
+    /// A slow page still finishes; the next page waits for the following cycle.
+    /// </summary>
+    public static readonly TimeSpan Budget = TimeSpan.FromMinutes(1);
+
+    public Func<DateTimeOffset> Clock { get; set; } = static () => DateTimeOffset.UtcNow;
+
     private readonly Dictionary<string, ICoreFirstSyncTableHandler> handlersByTable =
         handlers.ToDictionary(handler => handler.TableName, StringComparer.OrdinalIgnoreCase);
 
@@ -46,6 +54,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
         var postedCount = 0;
         CoreFirstSyncResponse? lastResponse = null;
+        var deadline = Clock() + Budget;
         var (tableIndex, afterKey) = ResumePosition(state);
         int clinicalStart = Array.FindIndex(
             SyncTableNames.CoreFirstSync,
@@ -66,6 +75,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 null,
                 postedCount,
                 lastResponse,
+                deadline,
                 cancellationToken);
             if (reference.Failure is not null)
             {
@@ -75,6 +85,11 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 state.LastError = reference.Failure.ErrorMessage;
                 stateStore.Write(registration, state);
                 return reference.Failure;
+            }
+
+            if (reference.Paused)
+            {
+                return Paused(customerId, reference.PostedCount, reference.Response);
             }
 
             postedCount = reference.PostedCount;
@@ -96,9 +111,13 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             afterKey,
             postedCount,
             lastResponse,
+            deadline,
             cancellationToken);
         if (drained.Failure is not null)
             return drained.Failure;
+
+        if (drained.Paused)
+            return Paused(customerId, drained.PostedCount, drained.Response);
 
         postedCount = drained.PostedCount;
         lastResponse = drained.Response;
@@ -118,7 +137,17 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         return new CoreFirstSyncSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
     }
 
-    private async Task<(CoreFirstSyncSyncResult? Failure, int PostedCount, CoreFirstSyncResponse? Response)> DrainAsync(
+    private CoreFirstSyncSyncResult Paused(Guid customerId, int postedCount, CoreFirstSyncResponse? lastResponse)
+    {
+        logger.LogInformation(
+            "Core first sync paused for customer {CustomerId} after {PostedCount} row(s) so incremental sync can run.",
+            customerId,
+            postedCount);
+
+        return new CoreFirstSyncSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
+    }
+
+    private async Task<DrainOutcome> DrainAsync(
         TenantRegistration registration,
         CoreFirstSyncState state,
         Guid customerId,
@@ -127,6 +156,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         string? afterKey,
         int postedCount,
         CoreFirstSyncResponse? lastResponse,
+        DateTimeOffset deadline,
         CancellationToken cancellationToken)
     {
         var batch = new CoreFirstSyncRequestBatch();
@@ -138,6 +168,33 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         for (; tableIndex < endIndex;)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (Clock() >= deadline)
+            {
+                if (batch.HasRows)
+                {
+                    (nextTable, nextKey) = Continuation(tableIndex, afterKey);
+                    var pausedPost = await PostAsync(
+                        registration,
+                        state,
+                        customerId,
+                        batch,
+                        batchTable!,
+                        batchKey,
+                        nextTable,
+                        nextKey,
+                        postedCount,
+                        lastResponse,
+                        cancellationToken);
+                    if (pausedPost.Failure is not null)
+                        return new DrainOutcome(pausedPost.Failure, postedCount, lastResponse, false);
+
+                    postedCount = pausedPost.PostedCount;
+                    lastResponse = pausedPost.Response;
+                }
+
+                return new DrainOutcome(null, postedCount, lastResponse, true);
+            }
+
             var tableName = SyncTableNames.CoreFirstSync[tableIndex];
             if (!handlersByTable.TryGetValue(tableName, out var handler))
             {
@@ -161,7 +218,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                         lastResponse,
                         cancellationToken);
                     if (flushed.Failure is not null)
-                        return (flushed.Failure, postedCount, lastResponse);
+                        return new DrainOutcome(flushed.Failure, postedCount, lastResponse, false);
 
                     postedCount = flushed.PostedCount;
                     lastResponse = flushed.Response;
@@ -191,7 +248,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     lastResponse,
                     cancellationToken);
                 if (flushed.Failure is not null)
-                    return (flushed.Failure, postedCount, lastResponse);
+                    return new DrainOutcome(flushed.Failure, postedCount, lastResponse, false);
 
                 postedCount = flushed.PostedCount;
                 lastResponse = flushed.Response;
@@ -208,7 +265,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                return (await FailAfterAcknowledgingBatchAsync(
+                return new DrainOutcome(
+                    await FailAfterAcknowledgingBatchAsync(
                     registration,
                     state,
                     customerId,
@@ -220,7 +278,10 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     postedCount,
                     lastResponse,
                     $"First sync read failed for table {tableName}: {exception.Message}",
-                    cancellationToken), postedCount, lastResponse);
+                    cancellationToken),
+                    postedCount,
+                    lastResponse,
+                    false);
             }
 
             if (page.Count == 0)
@@ -250,7 +311,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             }
             catch (InvalidOperationException exception)
             {
-                return (await FailAfterAcknowledgingBatchAsync(
+                return new DrainOutcome(
+                    await FailAfterAcknowledgingBatchAsync(
                     registration,
                     state,
                     customerId,
@@ -262,7 +324,10 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     postedCount,
                     lastResponse,
                     exception.Message,
-                    cancellationToken), postedCount, lastResponse);
+                    cancellationToken),
+                    postedCount,
+                    lastResponse,
+                    false);
             }
 
             if (taken == 0)
@@ -281,7 +346,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     lastResponse,
                     cancellationToken);
                 if (flushed.Failure is not null)
-                    return (flushed.Failure, postedCount, lastResponse);
+                    return new DrainOutcome(flushed.Failure, postedCount, lastResponse, false);
 
                 postedCount = flushed.PostedCount;
                 lastResponse = flushed.Response;
@@ -315,7 +380,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 lastResponse,
                 cancellationToken);
             if (posted.Failure is not null)
-                return (posted.Failure, postedCount, lastResponse);
+                return new DrainOutcome(posted.Failure, postedCount, lastResponse, false);
 
             postedCount = posted.PostedCount;
             lastResponse = posted.Response;
@@ -339,13 +404,13 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 lastResponse,
                 cancellationToken);
             if (posted.Failure is not null)
-                return (posted.Failure, postedCount, lastResponse);
+                return new DrainOutcome(posted.Failure, postedCount, lastResponse, false);
 
             postedCount = posted.PostedCount;
             lastResponse = posted.Response;
         }
 
-        return (null, postedCount, lastResponse);
+        return new DrainOutcome(null, postedCount, lastResponse, false);
     }
 
     private async Task<(CoreFirstSyncSyncResult? Failure, int PostedCount, CoreFirstSyncResponse? Response)> PostAsync(
@@ -577,4 +642,10 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
         return new CoreFirstSyncSyncResult(false, postedCount > 0, postedCount, lastResponse, errorMessage);
     }
+
+    private sealed record DrainOutcome(
+        CoreFirstSyncSyncResult? Failure,
+        int PostedCount,
+        CoreFirstSyncResponse? Response,
+        bool Paused);
 }

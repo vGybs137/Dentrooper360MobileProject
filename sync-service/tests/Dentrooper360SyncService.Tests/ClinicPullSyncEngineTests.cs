@@ -320,12 +320,12 @@ public class ClinicPullSyncEngineTests
     }
 
     [Fact]
-    public async Task Failed_first_sync_skips_pull_and_push()
+    public async Task Failed_first_sync_still_runs_pull_and_push()
     {
         using var directory = new TempConfigDirectory();
         var api = new FakeClinicApi
         {
-            PullResult = Pull(BatchId, created: [Patient("mobile-1")]),
+            PullResult = Pull(Guid.Empty),
         };
         var sequence = new List<string>();
         api.Sequence = sequence;
@@ -347,10 +347,10 @@ public class ClinicPullSyncEngineTests
 
         Assert.Equal(SyncRunStatus.Failed, result.Status);
         Assert.Equal("first sync boom", result.ErrorMessage);
-        Assert.Equal(["first-sync"], sequence);
+        Assert.Equal(["first-sync", "pull", "push"], sequence);
         Assert.Equal(1, firstSync.HandleCount);
-        Assert.Equal(0, api.PullCount);
-        Assert.Equal(0, push.HandleCount);
+        Assert.Equal(1, api.PullCount);
+        Assert.Equal(1, push.HandleCount);
         Assert.Equal(0, photos.StartCount);
     }
 
