@@ -1,5 +1,6 @@
 using Clinic.Application.Security.Crypto;
 using Clinic.Contracts.Common;
+using Clinic.Domain.Auth;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
@@ -238,6 +239,21 @@ public sealed class CorePushSyncProviderRepository(
         return roleIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Desktop <c>TB_Operateur.ROL_ID</c> values. Used only when the database has no
+    /// <c>{empty guid}@{code}</c> role row. Prefixed ids still win when they exist.
+    /// </summary>
+    private static readonly Dictionary<string, string> DesktopRoleFallbacks = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ADM"] = ProviderRoleIds.Admin,
+        ["MAN"] = ProviderRoleIds.Admin,
+        ["SEC"] = ProviderRoleIds.Reception,
+        ["DTR"] = ProviderRoleIds.Provider,
+        ["LAB"] = ProviderRoleIds.Provider,
+        ["TRR"] = ProviderRoleIds.Provider,
+        ["0"] = ProviderRoleIds.Provider,
+    };
+
     private static bool TryResolveRoleId(
         string sentRoleId,
         HashSet<string> existingRoleIds,
@@ -249,8 +265,13 @@ public sealed class CorePushSyncProviderRepository(
             return false;
 
         // Desktop ROL_ID is stored as {empty guid}@{role id}, for example …@ADM.
-        string candidate = CoreSyncIdHelper.BuildId(Guid.Empty, sentRoleId.Trim());
-        return CorePushLookups.TryGetCanonicalId(existingRoleIds, candidate, out roleId);
+        string trimmed = sentRoleId.Trim();
+        string candidate = CoreSyncIdHelper.BuildId(Guid.Empty, trimmed);
+        if (CorePushLookups.TryGetCanonicalId(existingRoleIds, candidate, out roleId))
+            return true;
+
+        return DesktopRoleFallbacks.TryGetValue(trimmed, out string? seededRoleId)
+            && CorePushLookups.TryGetCanonicalId(existingRoleIds, seededRoleId, out roleId);
     }
 
     private static Provider Create(CorePushSyncContext context, CorePushProviderSyncEntity entity)
