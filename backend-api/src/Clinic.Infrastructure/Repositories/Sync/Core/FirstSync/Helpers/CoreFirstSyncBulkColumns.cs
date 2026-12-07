@@ -64,7 +64,7 @@ public static class CoreFirstSyncBulkColumns
         Col("id", typeof(string), 450),
         Col("core_id", typeof(string), 150),
         Col("customer_id", typeof(Guid)),
-        Col("symbol", typeof(string), 20),
+        Col("symbol", typeof(string), 50),
         Col("decimals", typeof(int)),
         .. Audit
     ];
@@ -152,7 +152,9 @@ public static class CoreFirstSyncBulkColumns
         Col("customer_id", typeof(Guid)),
         Col("person_id", typeof(Guid)),
         Col("username", typeof(string), 15),
-        Col("password", typeof(string)),
+        // nvarchar(n) cannot exceed 4000, and nvarchar(max) cannot merge into varchar(max).
+        // Password hashes are far shorter than 4000 characters.
+        Col("password", typeof(string), 4000),
         Col("color", typeof(int)),
         Col("role_id", typeof(string), 64),
         Col("last_successful_login", typeof(DateTimeOffset)),
