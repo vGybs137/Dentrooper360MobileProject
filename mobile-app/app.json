@@ -39,14 +39,6 @@
       "bundler": "metro"
     },
     "plugins": [
-      [
-        "@sentry/react-native/expo",
-        {
-          "url": "https://sentry.io/",
-          "organization": "sol-t",
-          "project": "dentrooper360-mobile"
-        }
-      ],
       "expo-router",
       [
         "expo-camera",

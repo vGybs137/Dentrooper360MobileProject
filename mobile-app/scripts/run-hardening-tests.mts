@@ -25,7 +25,6 @@ const tests = [
   "src/security/gates/authGate.test.ts",
   "src/security/session/sessionVaultPersist.test.ts",
   "src/security/rbac/authRole.test.ts",
-  "src/observability/scrubSentryPayload.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");
