@@ -15,6 +15,7 @@ const tests = [
   "src/helpers/auth/pairPayload.test.ts",
   "src/helpers/auth/sessionUser.test.ts",
   "src/helpers/auth/sessionLock.test.ts",
+  "src/helpers/auth/refreshFailure.test.ts",
   "src/helpers/auth/mergeClinicSwitcher.test.ts",
   "src/database/clinicRegistryMerge.test.ts",
   "src/helpers/schedule/scopeDefaultLocation.test.ts",

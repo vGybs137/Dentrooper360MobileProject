@@ -53,6 +53,8 @@ async function tick() {
 
   try {
     await recycleTokens();
+  } catch {
+    // A 401 already cleared the session. A timeout or 5xx keeps the refresh token.
   } finally {
     isTickInFlight = false;
   }

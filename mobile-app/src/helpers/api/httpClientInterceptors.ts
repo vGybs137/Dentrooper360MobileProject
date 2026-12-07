@@ -4,7 +4,6 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
 import { recycleTokens } from "@/helpers/auth/sessionRefresh";
 import { t } from "@/i18n";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
@@ -109,18 +108,18 @@ export async function retryUnauthorizedRequest(
 
   config._retry = true;
 
-  await hydrateAuthStore();
-  const capturedCustomerId = readAccessTokenCustomerId(
-    useAuthStore.getState().refreshToken,
-  );
-
   try {
     await recycleTokens();
+  } catch (refreshError) {
+    // recycleTokens clears the session only when the server returns 401.
+    // A timeout or a 5xx rejects here and leaves the refresh token stored.
+    return toRejectedError(refreshError);
+  }
+
+  try {
     const next = await attachAccessToken(config);
-    return client.request(next);
-  } catch {
-    const { clearSession } = await import("@/security/session/sessionVault");
-    await clearSession({ capturedCustomerId });
-    return Promise.reject(await toRejectedError(error));
+    return await client.request(next);
+  } catch (retryError) {
+    return toRejectedError(retryError);
   }
 }

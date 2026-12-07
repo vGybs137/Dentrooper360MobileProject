@@ -1,5 +1,6 @@
 import { refreshSession } from "@/api/functions/auth";
 import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
+import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
 import { clearSession } from "@/security/session/sessionVault";
 import { readStoredRefreshToken } from "@/security/vault/refreshTokenVault";
 import { t } from "@/i18n";
@@ -39,7 +40,7 @@ async function performSessionRefresh(): Promise<AuthSession> {
   try {
     return await refreshSession({ refreshToken, capturedCustomerId });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
+    if (isTerminalRefreshFailure(error)) {
       await clearSession({ capturedCustomerId });
     }
 
@@ -49,7 +50,8 @@ async function performSessionRefresh(): Promise<AuthSession> {
 
 /**
  * Cold start: read the device-only refresh token and mint an access JWT.
- * Returns null when nothing usable is stored so the caller can show password login.
+ * Returns null when nothing usable is stored, or the server rejected the token.
+ * A timeout or a server error leaves the stored token in place and rejects.
  */
 export async function restoreSavedSession(): Promise<AuthSession | null> {
   if (unlockPromise) {
@@ -83,9 +85,13 @@ export async function restoreSavedSession(): Promise<AuthSession | null> {
 
     try {
       return await refreshSession({ refreshToken, capturedCustomerId });
-    } catch {
-      await clearSession({ capturedCustomerId });
-      return null;
+    } catch (error) {
+      if (isTerminalRefreshFailure(error)) {
+        await clearSession({ capturedCustomerId });
+        return null;
+      }
+
+      throw error;
     }
   })().finally(() => {
     unlockPromise = null;

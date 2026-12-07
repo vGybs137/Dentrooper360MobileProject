@@ -53,7 +53,11 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
     const { restoreSavedSession } = await import(
       "@/helpers/auth/sessionRefresh"
     );
-    await restoreSavedSession();
+    try {
+      await restoreSavedSession();
+    } catch {
+      // Timeout or server error. The stored refresh token stays put.
+    }
   }
 
   const response = await httpClient.post<WireAuthUser>(

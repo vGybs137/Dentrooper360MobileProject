@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/constants/queryKeys";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
+import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
 import { prepareScheduleAppointments } from "@/helpers/schedule/prefetchScheduleAppointments";
 import { useIsOnline } from "@/hooks/sync/useIsOnline";
 import { useLoginMutation } from "@/hooks/auth/useLoginMutation";
@@ -176,6 +177,18 @@ export function useLoginForm(options?: { customerId?: string | null }) {
           if (result.status === "no_session") {
             setBiometricError(t("auth:login.error.biometricNoSession"));
           }
+        })
+        .catch((error: unknown) => {
+          if (isTerminalRefreshFailure(error)) {
+            setBiometricError(t("auth:login.error.biometricNoSession"));
+            return;
+          }
+
+          setBiometricError(
+            error instanceof ApiError
+              ? error.message
+              : t("sync:network.unableReach"),
+          );
         })
         .finally(() => {
           setIsBiometricSigningIn(false);

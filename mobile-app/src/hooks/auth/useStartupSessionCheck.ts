@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { refreshSession } from "@/api";
 import { queryKeys } from "@/constants/queryKeys";
-import { isNetworkError } from "@/helpers/sync/networkError";
+import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
 import {
   useAuthStore,
   useCustomerId,
@@ -35,7 +35,7 @@ async function validateSession(): Promise<AuthUser> {
 
     return user;
   } catch (error) {
-    if (isNetworkError(error)) {
+    if (!isTerminalRefreshFailure(error)) {
       return cachedUserOrThrow(error);
     }
 
@@ -53,5 +53,7 @@ export function useStartupSessionCheck() {
     queryKey: queryKeys.auth.me,
     queryFn: validateSession,
     enabled: shouldValidate,
+    retry: (failureCount, error) =>
+      !isTerminalRefreshFailure(error) && failureCount < 2,
   });
 }
