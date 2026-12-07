@@ -26,6 +26,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "adjustResize",
+      "allowBackup": false,
       "package": "com.gabielchabab.Dentrooper360",
       "permissions": [
         "android.permission.CAMERA",
@@ -93,7 +94,14 @@
         {
           "faceIDPermission": "Allow Dentrooper to use Face ID to unlock your clinic session."
         }
-      ]
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "./plugins/withClinicBackupRules"
     ],
     "experiments": {
       "typedRoutes": true,

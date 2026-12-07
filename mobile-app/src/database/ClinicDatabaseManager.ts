@@ -25,7 +25,7 @@ import {
 } from "./ClinicRegistry";
 import { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames";
 import { waitForClinicSyncIdle } from "./clinicSyncLock";
-import { createClinicDatabase } from "./createClinicDatabase";
+import { openClinicDatabase } from "./createClinicDatabase";
 import {
   recordDemoteBlockedUnsynced,
   recordDemoteSkippedActive,
@@ -183,7 +183,7 @@ class ClinicDatabaseManager {
 
     const openPromise = (async () => {
       const entry = await getOrCreateClinicRegistryEntry(id);
-      const database = createClinicDatabase(entry.dbName);
+      const database = await openClinicDatabase(entry.dbName);
       this.openDatabases.set(id, database);
       return database;
     })().finally(() => {
@@ -429,6 +429,8 @@ class ClinicDatabaseManager {
       await this.unlinkClinicFiles(dbName);
     }
 
+    const { deleteClinicSqliteKey } = await import("./sqlcipher/clinicSqliteKey");
+    await deleteClinicSqliteKey();
     await clearClinicRegistry();
   }
 

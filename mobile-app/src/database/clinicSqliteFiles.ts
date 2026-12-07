@@ -187,6 +187,10 @@ export async function flushPendingClinicSqliteDeletes(): Promise<void> {
   }
   await writePendingDeletes(stillPending);
   await deleteOrphanedClinicSqliteFiles();
+  const { protectKnownClinicSqliteFiles } = await import(
+    "@/database/sqlcipher/protectClinicSqliteFiles"
+  );
+  await protectKnownClinicSqliteFiles();
 }
 
 /** Free disk bytes, or null when unavailable (web / unsupported). */

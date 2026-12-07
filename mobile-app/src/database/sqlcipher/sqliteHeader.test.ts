@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+
+import {
+  isPlaintextSqliteHeader,
+  SQLITE_PLAINTEXT_HEADER,
+} from "./sqliteHeader";
+
+const plaintext = Uint8Array.from(SQLITE_PLAINTEXT_HEADER, (character) =>
+  character.charCodeAt(0),
+);
+
+assert.equal(plaintext.length, 16);
+assert.equal(isPlaintextSqliteHeader(plaintext), true);
+assert.equal(
+  isPlaintextSqliteHeader(Uint8Array.from([...plaintext, 1, 2, 3])),
+  true,
+);
+
+const encrypted = new Uint8Array(16);
+encrypted.set(plaintext);
+encrypted[0] = 0;
+assert.equal(isPlaintextSqliteHeader(encrypted), false);
+assert.equal(isPlaintextSqliteHeader(plaintext.slice(0, 15)), false);
+assert.equal(isPlaintextSqliteHeader(new Uint8Array(0)), false);
+
+console.log("sqliteHeader: all assertions passed");
