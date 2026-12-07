@@ -127,10 +127,10 @@ BEGIN
         NULLIF(LTRIM(RTRIM(a.OwnerKey)), N'') AS location_id,
         CASE
             WHEN c.Operation = 2 THEN NULL
-            ELSE COALESCE(NULLIF(LTRIM(RTRIM(a.Subject)), N''), N'Appointment')
+            ELSE LEFT(COALESCE(NULLIF(LTRIM(RTRIM(a.Subject)), N''), N'Appointment'), 250)
         END AS subject,
-        CONVERT(NVARCHAR(50), a.Status) AS status,
-        a.Description AS description,
+        LEFT(CONVERT(NVARCHAR(50), a.Status), 50) AS status,
+        LEFT(NULLIF(LTRIM(RTRIM(a.Description)), N''), 150) AS description,
         TODATETIMEOFFSET(a.StartDateTime, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS start_time,
         TODATETIMEOFFSET(a.EndDateTime, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS end_time,
         TODATETIMEOFFSET(a.Date_Created, DATEPART(TZOFFSET, SYSDATETIMEOFFSET())) AS created_at,
