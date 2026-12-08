@@ -114,7 +114,7 @@ public static class CoreFirstSyncBulkWriter
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 throw new InvalidOperationException(
-                    $"Bulk upsert into {tableName} failed. {exception.Message}",
+                    $"Bulk upsert into {tableName} failed.",
                     exception);
             }
         }

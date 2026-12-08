@@ -1,5 +1,6 @@
 using Clinic.Api.Security;
 using Clinic.Contracts.Common;
+using Clinic.Sync.Common;
 using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Ack.Records;
 using Clinic.Infrastructure.Repositories.Sync.Core.PersonPhotos;
@@ -32,7 +33,8 @@ public class SyncController(
     ICoreSyncService coreSyncService,
     IMobileSyncService mobileSyncService,
     PersonPhotoBatchRepository personPhotos,
-    MobilePatientPhotoRepository patientPhotos) : ControllerBase
+    MobilePatientPhotoRepository patientPhotos,
+    ILogger<SyncController> logger) : ControllerBase
 {
     public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
     public readonly IValidator<CoreFirstSyncRequestPayload> _coreFirstSyncValidator = coreFirstSyncValidator;
@@ -99,6 +101,24 @@ public class SyncController(
                     {
                         Code = "PERSON_PHOTO_BATCH_INVALID",
                         Message = exception.Message,
+                    }
+                ]));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Person photo batch failed.");
+            return StatusCode(
+                StatusCodes.Status500InternalServerError,
+                ApiResponse.Fail<PersonPhotoBatchResponsePayload>(
+                [
+                    new ResponseError
+                    {
+                        Code = "PERSON_PHOTO_BATCH_FAILED",
+                        Message = SyncClientError.Message,
                     }
                 ]));
         }
@@ -191,7 +211,29 @@ public class SyncController(
                 })));
         }
 
-        var response = await action(request, warnings, cancellationToken);
+        ServiceResponse<TResponse> response;
+        try
+        {
+            response = await action(request, warnings, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Sync request failed.");
+            return StatusCode(
+                StatusCodes.Status500InternalServerError,
+                ApiResponse.Fail<TResponse>(
+                [
+                    new ResponseError
+                    {
+                        Code = "SYNC_FAILED",
+                        Message = SyncClientError.Message,
+                    }
+                ]));
+        }
 
         if (!response.Success)
         {

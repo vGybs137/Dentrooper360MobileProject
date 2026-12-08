@@ -40,24 +40,24 @@ public sealed class CoreSyncService(
         IEnumerable<ValidationFailure> validationWarnings,
         CancellationToken cancellationToken = default)
     {
-        var customerId = Guid.Parse(request.CustomerId!);
-        var batchId = Guid.Parse(request.BatchId!);
-
-        var syncTimestamp = DateTimeOffset.UtcNow;
-
-        var context = new CorePushSyncContext
-        {
-            CustomerId = customerId,
-            BatchId = batchId,
-            SyncTimestamp = syncTimestamp,
-            LastModifiedCursor = syncTimestamp,
-            Changes = request.Changes ?? []
-        };
-
-        context.Results.AddValidationWarnings(validationWarnings);
-
         try
         {
+            var customerId = Guid.Parse(request.CustomerId!);
+            var batchId = Guid.Parse(request.BatchId!);
+
+            var syncTimestamp = DateTimeOffset.UtcNow;
+
+            var context = new CorePushSyncContext
+            {
+                CustomerId = customerId,
+                BatchId = batchId,
+                SyncTimestamp = syncTimestamp,
+                LastModifiedCursor = syncTimestamp,
+                Changes = request.Changes ?? []
+            };
+
+            context.Results.AddValidationWarnings(validationWarnings);
+
             await _unitOfWork.ExecuteInTransactionAsync(
                 ct => _corePushOrchestrator.HandleAsync(context, ct),
                 cancellationToken);
@@ -82,7 +82,7 @@ public sealed class CoreSyncService(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Core push failed for batch {BatchId}.", batchId);
+            logger.LogError(exception, "Core push failed for batch {BatchId}.", request.BatchId);
             return ServiceResponse.Fail<CorePushResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_PUSH_FAILED", Message = SyncClientError.Message }],
                 500);
@@ -94,37 +94,39 @@ public sealed class CoreSyncService(
         IEnumerable<ValidationFailure> validationWarnings,
         CancellationToken cancellationToken = default)
     {
-        var customerId = Guid.Parse(request.CustomerId!);
-        var batchId = Guid.Parse(request.BatchId!);
-        var syncTimestamp = DateTimeOffset.UtcNow;
+        CoreFirstSyncSyncContext? context = null;
 
-        var context = new CoreFirstSyncSyncContext
+        try
         {
-            CustomerId = customerId,
-            BatchId = batchId,
-            SyncTimestamp = syncTimestamp,
-            LastModifiedCursor = syncTimestamp,
-            Changes = request.Changes ?? new Dictionary<string, List<System.Text.Json.JsonElement>>(StringComparer.OrdinalIgnoreCase)
-        };
+            var customerId = Guid.Parse(request.CustomerId!);
+            var batchId = Guid.Parse(request.BatchId!);
+            var syncTimestamp = DateTimeOffset.UtcNow;
 
-        context.Results.AddValidationWarnings(validationWarnings);
-
-        if (FirstSyncBatchReceipts.TryGet(batchId, out FirstSyncBatchReceipts.FirstSyncBatchReceipt receipt))
-        {
-            return ServiceResponse.Success(new CoreFirstSyncResponsePayload
+            context = new CoreFirstSyncSyncContext
             {
                 CustomerId = customerId,
                 BatchId = batchId,
                 SyncTimestamp = syncTimestamp,
-                CreatedCount = receipt.CreatedCount,
-                UpdatedCount = receipt.UpdatedCount,
-                Errors = [],
-                Warnings = []
-            }, 200);
-        }
+                LastModifiedCursor = syncTimestamp,
+                Changes = request.Changes ?? new Dictionary<string, List<System.Text.Json.JsonElement>>(StringComparer.OrdinalIgnoreCase)
+            };
 
-        try
-        {
+            context.Results.AddValidationWarnings(validationWarnings);
+
+            if (FirstSyncBatchReceipts.TryGet(batchId, out FirstSyncBatchReceipts.FirstSyncBatchReceipt receipt))
+            {
+                return ServiceResponse.Success(new CoreFirstSyncResponsePayload
+                {
+                    CustomerId = customerId,
+                    BatchId = batchId,
+                    SyncTimestamp = syncTimestamp,
+                    CreatedCount = receipt.CreatedCount,
+                    UpdatedCount = receipt.UpdatedCount,
+                    Errors = [],
+                    Warnings = []
+                }, 200);
+            }
+
             await _unitOfWork.ExecuteInTransactionAsync(
                 async ct =>
                 {
@@ -159,9 +161,10 @@ public sealed class CoreSyncService(
         }
         catch (SyncBatchRejectedException)
         {
+            IReadOnlyList<ResponseError> errors = context?.Results.Errors ?? [];
             return ServiceResponse.Fail<CoreFirstSyncResponsePayload>(
-                context.Results.Errors.Count > 0
-                    ? context.Results.Errors
+                errors.Count > 0
+                    ? errors
                     : [new ResponseError { Code = "CORE_SYNC_FIRST_SYNC_REJECTED", Message = SyncClientError.Message }],
                 422);
         }
@@ -170,8 +173,8 @@ public sealed class CoreSyncService(
             logger.LogError(
                 exception,
                 "Core first sync failed for customer {CustomerId} batch {BatchId}.",
-                customerId,
-                batchId);
+                request.CustomerId,
+                request.BatchId);
             return ServiceResponse.Fail<CoreFirstSyncResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_FIRST_SYNC_FAILED", Message = SyncClientError.Message }],
                 500);
@@ -183,21 +186,21 @@ public sealed class CoreSyncService(
         IEnumerable<ValidationFailure> validationWarnings,
         CancellationToken cancellationToken = default)
     {
-        var customerId = Guid.Parse(request.CustomerId!);
-        List<SyncEntityType> entityTypes = ResolveEntityTypes(request.Tables);
-
-        var context = new CorePullSyncContext
-        {
-            CustomerId = customerId,
-            SyncTimestamp = DateTimeOffset.UtcNow,
-            Limit = request.Limit ?? CorePullRequestPayloadValidator.DefaultLimit,
-            RequestedEntityTypes = entityTypes
-        };
-
-        context.Results.AddValidationWarnings(validationWarnings);
-
         try
         {
+            var customerId = Guid.Parse(request.CustomerId!);
+            List<SyncEntityType> entityTypes = ResolveEntityTypes(request.Tables);
+
+            var context = new CorePullSyncContext
+            {
+                CustomerId = customerId,
+                SyncTimestamp = DateTimeOffset.UtcNow,
+                Limit = request.Limit ?? CorePullRequestPayloadValidator.DefaultLimit,
+                RequestedEntityTypes = entityTypes
+            };
+
+            context.Results.AddValidationWarnings(validationWarnings);
+
             await _unitOfWork.ExecuteInTransactionAsync(
                 ct => _corePullOrchestrator.HandleAsync(context, ct),
                 cancellationToken);
@@ -223,7 +226,7 @@ public sealed class CoreSyncService(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Core pull failed for customer {CustomerId}.", customerId);
+            logger.LogError(exception, "Core pull failed for customer {CustomerId}.", request.CustomerId);
             return ServiceResponse.Fail<CorePullResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_PULL_FAILED", Message = SyncClientError.Message }],
                 500);
@@ -235,20 +238,20 @@ public sealed class CoreSyncService(
         IEnumerable<ValidationFailure> validationWarnings,
         CancellationToken cancellationToken = default)
     {
-        var context = new CoreAckSyncContext
-        {
-            CustomerId = Guid.Parse(request.CustomerId!),
-            BatchId = Guid.Parse(request.BatchId!),
-            SyncTimestamp = DateTimeOffset.UtcNow,
-            Created = request.Created ?? [],
-            Errors = request.Errors ?? [],
-            Conflicts = request.Conflicts ?? []
-        };
-
-        context.Results.AddValidationWarnings(validationWarnings);
-
         try
         {
+            var context = new CoreAckSyncContext
+            {
+                CustomerId = Guid.Parse(request.CustomerId!),
+                BatchId = Guid.Parse(request.BatchId!),
+                SyncTimestamp = DateTimeOffset.UtcNow,
+                Created = request.Created ?? [],
+                Errors = request.Errors ?? [],
+                Conflicts = request.Conflicts ?? []
+            };
+
+            context.Results.AddValidationWarnings(validationWarnings);
+
             await _unitOfWork.ExecuteInTransactionAsync(
                 ct => _coreAckOrchestrator.HandleAsync(context, ct),
                 cancellationToken);
@@ -279,7 +282,7 @@ public sealed class CoreSyncService(
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Core ack failed for batch {BatchId}.", context.BatchId);
+            logger.LogError(exception, "Core ack failed for batch {BatchId}.", request.BatchId);
             return ServiceResponse.Fail<CoreAckResponsePayload>(
                 [new ResponseError { Code = "CORE_SYNC_ACK_FAILED", Message = SyncClientError.Message }],
                 500);
