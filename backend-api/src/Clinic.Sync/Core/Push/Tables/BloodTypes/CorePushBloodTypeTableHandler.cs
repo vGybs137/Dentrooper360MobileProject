@@ -1,6 +1,5 @@
 using Clinic.Application.Normalization;
 using Clinic.Domain.Enums;
-using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Push.Abstraction;
@@ -20,7 +19,7 @@ public sealed class CorePushBloodTypeTableHandler(
     {
         return new CorePushBloodTypeSyncEntity
         {
-            Id = CoreSyncIdHelper.BuildId(SyncServerScope.ServerCustomerId, record.CoreId!),
+            Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
             Operation = SyncEntityOperation.Deleted
         };
 
@@ -30,7 +29,7 @@ public sealed class CorePushBloodTypeTableHandler(
     {
         return new CorePushBloodTypeSyncEntity
         {
-            Id = CoreSyncIdHelper.BuildId(SyncServerScope.ServerCustomerId, record.CoreId!),
+            Id = CoreSyncIdHelper.BuildId(context.CustomerId, record.CoreId!),
             Name = StringNormalizer.NormalizeOptional(record.Name, toUpper: true),
             Operation = operation
         };

@@ -40,12 +40,15 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
             cancellationToken);
         IReadOnlyDictionary<string, string> gendersByName = await MobilePushLookupResolver.LoadGenderIdsByNameEn(
             _db,
+            context.CustomerId,
             cancellationToken);
         IReadOnlyDictionary<string, string> bloodTypesByName = await MobilePushLookupResolver.LoadBloodTypeIdsByName(
             _db,
+            context.CustomerId,
             cancellationToken);
         IReadOnlyDictionary<string, string> titlesByName = await MobilePushLookupResolver.LoadTitleIdsByNameEn(
             _db,
+            context.CustomerId,
             cancellationToken);
 
         foreach (MobilePushTableChange<MobilePushPatientRecord> change in changes)

@@ -1,7 +1,6 @@
 using Clinic.Application.Normalization;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common;
-using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Push.Abstraction;
@@ -34,9 +33,9 @@ public sealed class CorePushPersonTableHandler(
         {
             Id = Guid.Parse(record.MobileId!),
             CoreId = StringNormalizer.Normalize(record.CoreId!),
-            GenderId = CoreSyncIdHelper.BuildOptionalId(SyncServerScope.ServerCustomerId, record.GenderId),
-            BloodTypeId = CoreSyncIdHelper.BuildOptionalId(SyncServerScope.ServerCustomerId, record.BloodTypeId),
-            TitleId = CoreSyncIdHelper.BuildOptionalId(SyncServerScope.ServerCustomerId, record.TitleId),
+            GenderId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.GenderId),
+            BloodTypeId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.BloodTypeId),
+            TitleId = CoreSyncIdHelper.BuildOptionalId(context.CustomerId, record.TitleId),
             FirstName = StringNormalizer.CapitalizeOptional(record.FirstName),
             FatherName = StringNormalizer.CapitalizeOptional(record.FatherName),
             LastName = StringNormalizer.CapitalizeOptional(record.LastName),

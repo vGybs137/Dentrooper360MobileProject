@@ -16,7 +16,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
 
     public async Task ApplyAsync(CorePushSyncContext context, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
-        if (syncEntities.Count == 0)
+        if (syncEntities.Count == 0 || context.CustomerId == SyncServerScope.ServerCustomerId)
             return;
 
         if (context.PreferBulkPersist)
@@ -28,7 +28,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var titlesBySyncId = await CorePushLookups.LoadByStringId(
             _db.Titles,
-            SyncServerScope.ServerCustomerId,
+            context.CustomerId,
             syncIds,
             cancellationToken);
 
@@ -57,7 +57,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var titlesBySyncId = await CorePushLookups.LoadByStringId(
             _db.Titles,
-            SyncServerScope.ServerCustomerId,
+            context.CustomerId,
             syncIds,
             cancellationToken);
 
@@ -119,7 +119,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
         return new Title
         {
             Id = entity.Id,
-            CustomerId = SyncServerScope.ServerCustomerId,
+            CustomerId = context.CustomerId,
             CoreId = coreId,
             NameEn = entity.NameEn!,
             NameAr = entity.NameAr,

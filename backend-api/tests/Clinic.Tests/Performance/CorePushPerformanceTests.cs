@@ -59,7 +59,7 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(80, db.Titles.Count(item => item.CustomerId == Guid.Empty && coreIds.Contains(item.CoreId)));
+        Assert.Equal(80, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(3, db.Titles.Count(item => item.CustomerId == Guid.Empty && coreIds.Contains(item.CoreId)));
+        Assert.Equal(3, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
         string[] coreIds = [.. Enumerable.Range(0, 100).Select(index => $"{prefix}-{index:D4}")];
-        Assert.Equal(100, db.Titles.Count(item => item.CustomerId == Guid.Empty && coreIds.Contains(item.CoreId)));
+        Assert.Equal(100, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
     }
 
     [Fact]
@@ -188,8 +188,8 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(120, db.Titles.Count(item => item.CustomerId == Guid.Empty && coreIds.Contains(item.CoreId)));
-        Assert.Equal(40, db.Titles.Count(item => item.CustomerId == Guid.Empty && coreIds.Contains(item.CoreId) && item.DeletedAt != null));
+        Assert.Equal(120, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
+        Assert.Equal(40, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId) && item.DeletedAt != null));
     }
 
     [Fact]
@@ -245,10 +245,10 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(count, db.Titles.Count(item => item.CustomerId == Guid.Empty && coreIds.Contains(item.CoreId)));
+        Assert.Equal(count, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
         Assert.All(
-            db.Titles.Where(item => item.CustomerId == Guid.Empty && coreIds.Contains(item.CoreId)),
-            title => Assert.Equal(CoreSyncIdHelper.BuildId(Guid.Empty, title.CoreId!), title.Id));
+            db.Titles.Where(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)),
+            title => Assert.Equal(CoreSyncIdHelper.BuildId(customerId, title.CoreId!), title.Id));
     }
 
     private Task<(HttpResponseMessage Response, System.Text.Json.JsonDocument Body)> PushTitlesAsync(

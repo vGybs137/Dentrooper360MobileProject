@@ -4,7 +4,8 @@ public static class SyncServerScope
 {
     /// <summary>
     /// Owner of the shared catalogs. Genders, blood types, titles, and role ids
-    /// stored under this customer are used by every clinic.
+    /// stored under this customer are used by every clinic. Clinic sync can read
+    /// them and must not create, change, or delete them.
     /// </summary>
     public static readonly Guid ServerCustomerId = Guid.Empty;
 

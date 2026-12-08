@@ -52,7 +52,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-            var title = db.Titles.Single(item => item.CustomerId == Guid.Empty && item.CoreId == coreId);
+            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
             Assert.NotNull(title.DeletedAt);
         }
 
@@ -64,7 +64,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-            var title = db.Titles.Single(item => item.CustomerId == Guid.Empty && item.CoreId == coreId);
+            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
             Assert.Null(title.DeletedAt);
             Assert.Equal("Doctor", title.NameEn);
         }
@@ -244,10 +244,10 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
         var person = db.Persons.Single(item => item.Id == mobileId);
-        Assert.Equal(CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId), person.GenderId);
-        Assert.Equal(Guid.Empty, db.Genders.Single(item => item.CoreId == genderCoreId).CustomerId);
-        Assert.Equal(CoreSyncIdHelper.BuildId(Guid.Empty, titleCoreId), person.TitleId);
-        Assert.Equal(Guid.Empty, db.Titles.Single(item => item.CoreId == titleCoreId).CustomerId);
+        Assert.Equal(CoreSyncIdHelper.BuildId(customerId, genderCoreId), person.GenderId);
+        Assert.Equal(customerId, db.Genders.Single(item => item.CoreId == genderCoreId).CustomerId);
+        Assert.Equal(CoreSyncIdHelper.BuildId(customerId, titleCoreId), person.TitleId);
+        Assert.Equal(customerId, db.Titles.Single(item => item.CoreId == titleCoreId).CustomerId);
     }
 
     [Fact]
@@ -297,6 +297,186 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
             Assert.Equal(sharedGenderId, db.Persons.Single(item => item.Id == mobileId).GenderId);
         }
     }
+
+    [Fact]
+    public async Task Person_UsesClinicCatalogRowInsteadOfClearingTheReference()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid mobileId = Guid.NewGuid();
+        string genderCoreId = UniqueCoreId();
+        string bloodTypeCoreId = UniqueCoreId();
+        string titleCoreId = UniqueCoreId();
+        string clinicGenderId = CoreSyncIdHelper.BuildId(customerId, genderCoreId);
+        string sharedGenderId = CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId);
+        string clinicBloodTypeId = CoreSyncIdHelper.BuildId(customerId, bloodTypeCoreId);
+        string clinicTitleId = CoreSyncIdHelper.BuildId(customerId, titleCoreId);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            db.Genders.Add(CatalogGender(sharedGenderId, genderCoreId, Guid.Empty, "Shared", now));
+            db.Genders.Add(CatalogGender(clinicGenderId, genderCoreId, customerId, "Clinic", now));
+            db.BloodTypes.Add(new BloodType
+            {
+                Id = clinicBloodTypeId,
+                CoreId = bloodTypeCoreId,
+                CustomerId = customerId,
+                Name = "AB+",
+                CreatedAt = now,
+                LastSyncedAt = now,
+                LastModifiedAt = now,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            db.Titles.Add(new Title
+            {
+                Id = clinicTitleId,
+                CoreId = titleCoreId,
+                CustomerId = customerId,
+                NameEn = "Clinic",
+                CreatedAt = now,
+                LastSyncedAt = now,
+                LastModifiedAt = now,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var (_, body) = await Push(customerId, $$"""
+            {
+              "persons": {
+                "created": [{
+                  "mobile_id": "{{mobileId}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z",
+                  "gender_id": "{{genderCoreId}}",
+                  "blood_type_id": "{{bloodTypeCoreId}}",
+                  "title_id": "{{titleCoreId}}",
+                  "first_name": "clinic"
+                }]
+              }
+            }
+            """);
+
+        Assert.Equal(1, DataInt(body, "createdCount"));
+        Assert.DoesNotContain("CORE_PUSH_PERSON_GENDER_NOT_FOUND", CorePushHttp.WarningCodes(body));
+        Assert.DoesNotContain("CORE_PUSH_PERSON_BLOOD_TYPE_NOT_FOUND", CorePushHttp.WarningCodes(body));
+        Assert.DoesNotContain("CORE_PUSH_PERSON_TITLE_NOT_FOUND", CorePushHttp.WarningCodes(body));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            var person = db.Persons.Single(item => item.Id == mobileId);
+            Assert.Equal(clinicGenderId, person.GenderId);
+            Assert.Equal(clinicBloodTypeId, person.BloodTypeId);
+            Assert.Equal(clinicTitleId, person.TitleId);
+        }
+    }
+
+    [Fact]
+    public async Task SharedCatalog_IsNotChangedOrDeletedByClinicSync()
+    {
+        Guid customerId = Guid.NewGuid();
+        string genderCoreId = UniqueCoreId();
+        string bloodTypeCoreId = UniqueCoreId();
+        string titleCoreId = UniqueCoreId();
+        string sharedGenderId = CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId);
+        string sharedBloodTypeId = CoreSyncIdHelper.BuildId(Guid.Empty, bloodTypeCoreId);
+        string sharedTitleId = CoreSyncIdHelper.BuildId(Guid.Empty, titleCoreId);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            db.Genders.Add(CatalogGender(sharedGenderId, genderCoreId, Guid.Empty, "Shared", now));
+            db.BloodTypes.Add(new BloodType
+            {
+                Id = sharedBloodTypeId,
+                CoreId = bloodTypeCoreId,
+                CustomerId = Guid.Empty,
+                Name = "O+",
+                CreatedAt = now,
+                LastSyncedAt = now,
+                LastModifiedAt = now,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            db.Titles.Add(new Title
+            {
+                Id = sharedTitleId,
+                CoreId = titleCoreId,
+                CustomerId = Guid.Empty,
+                NameEn = "Shared",
+                CreatedAt = now,
+                LastSyncedAt = now,
+                LastModifiedAt = now,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await Push(customerId, $$"""
+            {
+              "genders": {
+                "updated": [{ "core_id": "{{genderCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T02:00:00Z", "name_en": "changed" }]
+              },
+              "blood_types": {
+                "updated": [{ "core_id": "{{bloodTypeCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T02:00:00Z", "name": "zz" }]
+              },
+              "titles": {
+                "updated": [{ "core_id": "{{titleCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T02:00:00Z", "name_en": "changed" }]
+              }
+            }
+            """);
+
+        await Push(customerId, $$"""
+            {
+              "genders": {
+                "deleted": [{ "core_id": "{{genderCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T03:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }]
+              },
+              "blood_types": {
+                "deleted": [{ "core_id": "{{bloodTypeCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T03:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }]
+              },
+              "titles": {
+                "deleted": [{ "core_id": "{{titleCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T03:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }]
+              }
+            }
+            """);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            Gender sharedGender = db.Genders.Single(item => item.Id == sharedGenderId);
+            BloodType sharedBloodType = db.BloodTypes.Single(item => item.Id == sharedBloodTypeId);
+            Title sharedTitle = db.Titles.Single(item => item.Id == sharedTitleId);
+            Assert.Equal("Shared", sharedGender.NameEn);
+            Assert.Null(sharedGender.DeletedAt);
+            Assert.Equal("O+", sharedBloodType.Name);
+            Assert.Null(sharedBloodType.DeletedAt);
+            Assert.Equal("Shared", sharedTitle.NameEn);
+            Assert.Null(sharedTitle.DeletedAt);
+
+            Assert.NotNull(db.Genders.Single(item => item.CustomerId == customerId && item.CoreId == genderCoreId).DeletedAt);
+            Assert.NotNull(db.BloodTypes.Single(item => item.CustomerId == customerId && item.CoreId == bloodTypeCoreId).DeletedAt);
+            Assert.NotNull(db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == titleCoreId).DeletedAt);
+        }
+    }
+
+    private static Gender CatalogGender(
+        string id,
+        string coreId,
+        Guid customerId,
+        string nameEn,
+        DateTimeOffset now) =>
+        new()
+        {
+            Id = id,
+            CoreId = coreId,
+            CustomerId = customerId,
+            NameEn = nameEn,
+            CreatedAt = now,
+            LastSyncedAt = now,
+            LastModifiedAt = now,
+            CreatedByProviderId = SyncServerScope.ServerId
+        };
 
     [Fact]
     public async Task Patient_CurrencyIsOptional_PersonIsRequired()
@@ -786,7 +966,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-            var title = db.Titles.Single(item => item.CustomerId == Guid.Empty && item.CoreId == coreId);
+            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
             firstModified = title.LastModifiedAt;
             Assert.True(firstModified > DateTimeOffset.MinValue);
         }
@@ -798,7 +978,7 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-            var title = db.Titles.Single(item => item.CustomerId == Guid.Empty && item.CoreId == coreId);
+            var title = db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == coreId);
             Assert.True(title.LastModifiedAt >= firstModified);
         }
     }

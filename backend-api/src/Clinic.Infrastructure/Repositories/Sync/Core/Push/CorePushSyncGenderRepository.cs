@@ -16,7 +16,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
 
     public async Task ApplyAsync(CorePushSyncContext context, List<CorePushGenderSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
-        if (syncEntities.Count == 0)
+        if (syncEntities.Count == 0 || context.CustomerId == SyncServerScope.ServerCustomerId)
             return;
 
         if (context.PreferBulkPersist)
@@ -28,7 +28,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var gendersBySyncId = await CorePushLookups.LoadByStringId(
             _db.Genders,
-            SyncServerScope.ServerCustomerId,
+            context.CustomerId,
             syncIds,
             cancellationToken);
 
@@ -57,7 +57,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var gendersBySyncId = await CorePushLookups.LoadByStringId(
             _db.Genders,
-            SyncServerScope.ServerCustomerId,
+            context.CustomerId,
             syncIds,
             cancellationToken);
 
@@ -119,7 +119,7 @@ public sealed class CorePushSyncGenderRepository(ClinicDbContext db) : ICorePush
         return new Gender
         {
             Id = entity.Id,
-            CustomerId = SyncServerScope.ServerCustomerId,
+            CustomerId = context.CustomerId,
             CoreId = coreId,
             NameEn = entity.NameEn!,
             NameAr = entity.NameAr,

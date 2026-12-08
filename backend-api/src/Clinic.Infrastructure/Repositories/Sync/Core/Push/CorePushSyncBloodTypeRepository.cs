@@ -16,7 +16,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
 
     public async Task ApplyAsync(CorePushSyncContext context, List<CorePushBloodTypeSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
-        if (syncEntities.Count == 0)
+        if (syncEntities.Count == 0 || context.CustomerId == SyncServerScope.ServerCustomerId)
             return;
 
         if (context.PreferBulkPersist)
@@ -28,7 +28,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var bloodTypesBySyncId = await CorePushLookups.LoadByStringId(
             _db.BloodTypes,
-            SyncServerScope.ServerCustomerId,
+            context.CustomerId,
             syncIds,
             cancellationToken);
 
@@ -57,7 +57,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
         string[] syncIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.Id));
         var bloodTypesBySyncId = await CorePushLookups.LoadByStringId(
             _db.BloodTypes,
-            SyncServerScope.ServerCustomerId,
+            context.CustomerId,
             syncIds,
             cancellationToken);
 
@@ -117,7 +117,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
         return new BloodType
         {
             Id = entity.Id,
-            CustomerId = SyncServerScope.ServerCustomerId,
+            CustomerId = context.CustomerId,
             CoreId = coreId,
             Name = entity.Name!,
             CreatedAt = entity.CreatedAt ?? context.SyncTimestamp,
