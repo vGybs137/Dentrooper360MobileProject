@@ -16,6 +16,7 @@ type PersistedAuthState = {
 function partialize(state: PersistedAuthState & {
   accessToken: string | null;
   refreshToken: string | null;
+  offlineAccessGranted: boolean;
 }): PersistedAuthState {
   return {
     user: state.user,
@@ -56,10 +57,12 @@ const persisted = partialize({
   hasRefreshCredential: true,
   accessToken: "must-not-persist",
   refreshToken: "must-not-persist",
+  offlineAccessGranted: true,
 });
 
 assert.equal("accessToken" in persisted, false);
 assert.equal("refreshToken" in persisted, false);
+assert.equal("offlineAccessGranted" in persisted, false);
 assert.equal("refreshBoundToBiometrics" in persisted, false);
 assert.equal(persisted.hasRefreshCredential, true);
 

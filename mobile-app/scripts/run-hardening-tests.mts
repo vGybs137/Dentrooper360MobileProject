@@ -23,6 +23,7 @@ const tests = [
   "src/constants/multiClinicFlags.test.ts",
   "src/security/biometric/shouldLockSession.test.ts",
   "src/security/gates/authGate.test.ts",
+  "src/services/tokenRefreshPolicy.test.ts",
   "src/security/session/sessionVaultPersist.test.ts",
   "src/security/rbac/authRole.test.ts",
 ];

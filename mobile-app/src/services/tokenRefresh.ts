@@ -1,3 +1,6 @@
+import NetInfo, {
+  type NetInfoSubscription,
+} from "@react-native-community/netinfo";
 import { AppState, type AppStateStatus, type NativeEventSubscription } from "react-native";
 
 import {
@@ -5,26 +8,30 @@ import {
   TOKEN_REFRESH_CHECK_INTERVAL_MS,
   TOKEN_REFRESH_LEAD_MS,
 } from "@/constants/auth";
-import { isDeviceOnline } from "@/helpers/sync/connectivity";
+import { isDeviceOnline, isNetInfoOnline } from "@/helpers/sync/connectivity";
 import { recycleTokens } from "@/helpers/auth/sessionRefresh";
 import { getAccessTokenExpiresAt, useAuthStore } from "@/stores";
 
+import { isAccessTokenRefreshDue } from "./tokenRefreshPolicy";
+
 let intervalId: ReturnType<typeof setInterval> | null = null;
 let appStateSubscription: NativeEventSubscription | null = null;
+let netInfoSubscription: NetInfoSubscription | null = null;
 let isTickInFlight = false;
 
 export function shouldRefreshAccessToken(now = Date.now()): boolean {
-  const { refreshToken, hasRefreshCredential } = useAuthStore.getState();
-  if (!refreshToken && !hasRefreshCredential) {
-    return false;
-  }
-
+  const { refreshToken, hasRefreshCredential, accessToken } =
+    useAuthStore.getState();
   const expiresAt = getAccessTokenExpiresAt();
-  if (!expiresAt) {
-    return true;
-  }
 
-  return now >= expiresAt.getTime() - TOKEN_REFRESH_LEAD_MS;
+  return isAccessTokenRefreshDue({
+    hasRefreshMaterial: Boolean(refreshToken || hasRefreshCredential),
+    hasAccessToken: Boolean(accessToken),
+    hasCachedRefreshToken: Boolean(refreshToken),
+    expiresAtMs: expiresAt?.getTime() ?? null,
+    now,
+    leadMs: TOKEN_REFRESH_LEAD_MS,
+  });
 }
 
 export function getNextRefreshAt(): Date | null {
@@ -78,6 +85,11 @@ export function startTokenRefreshService() {
     void tick();
   }, TOKEN_REFRESH_CHECK_INTERVAL_MS);
   appStateSubscription = AppState.addEventListener("change", handleAppStateChange);
+  netInfoSubscription = NetInfo.addEventListener((state) => {
+    if (isNetInfoOnline(state)) {
+      void tick();
+    }
+  });
 }
 
 export function stopTokenRefreshService() {
@@ -88,4 +100,6 @@ export function stopTokenRefreshService() {
 
   appStateSubscription?.remove();
   appStateSubscription = null;
+  netInfoSubscription?.();
+  netInfoSubscription = null;
 }

@@ -10,6 +10,7 @@ export {
   useHasHydrated,
   useHasRefreshCredential,
   useIsAuthenticated,
+  useOfflineAccessGranted,
   useRefreshToken,
 } from "./authStore";
 export {

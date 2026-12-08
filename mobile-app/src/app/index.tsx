@@ -6,23 +6,31 @@ import { useTranslation } from "react-i18next";
 import { BrandedSplash } from "@/components/app/BrandLogo";
 import { Button, ThemedText, ThemedView } from "@/components/ui";
 import { hideNativeSplash } from "@/helpers/auth/nativeSplash";
+import {
+  grantOfflineAccess,
+  prepareOfflineScheduleEntry,
+} from "@/helpers/auth/offlineEntry";
 import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
 import { restoreSavedSession } from "@/helpers/auth/sessionRefresh";
-import { loginWithBiometrics } from "@/security";
+import { isDeviceOnline } from "@/helpers/sync/connectivity";
+import { loginWithBiometrics, unlockForOfflineEntry } from "@/security";
 import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import { prepareScheduleAppointments } from "@/helpers/schedule/prefetchScheduleAppointments";
 import { useStartupSessionCheck } from "@/hooks/auth/useStartupSessionCheck";
 import { useStartupSync } from "@/hooks/auth/useStartupSync";
 import {
   lockApp,
+  markAppUnlocked,
   setOfflineMode,
   useAppLockHasHydrated,
   useAppLockStore,
   useCanEnterOffline,
   useCanUnlockSession,
   useCustomerId,
+  useAuthStore,
   useHasHydrated,
   useIsAuthenticated,
+  useOfflineAccessGranted,
   useSyncStatusHasHydrated,
 } from "@/stores";
 
@@ -34,6 +42,7 @@ export default function Index() {
   const hasHydrated = useHasHydrated();
   const syncStatusHydrated = useSyncStatusHasHydrated();
   const isAuthenticated = useIsAuthenticated();
+  const offlineAccessGranted = useOfflineAccessGranted();
   const canUnlock = useCanUnlockSession();
   const canEnterOffline = useCanEnterOffline();
   const appLockHydrated = useAppLockHasHydrated();
@@ -50,6 +59,7 @@ export default function Index() {
   const [isEntering, setIsEntering] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
   const [restoreFailed, setRestoreFailed] = useState(false);
+  const [offlineEntryReady, setOfflineEntryReady] = useState(false);
   const [pairingReconciled, setPairingReconciled] = useState(false);
   const {
     isPending: isValidatingSession,
@@ -187,7 +197,48 @@ export default function Index() {
       };
     }
 
-    if (!isAuthenticated && canUnlock && !restoreAttemptedRef.current) {
+    const appLockBlocking =
+      appLockEnabled &&
+      !passwordFallback &&
+      (lastUnlockedAt == null || isAppLocked);
+
+    if (!isAuthenticated && (offlineAccessGranted || offlineEntryReady)) {
+      if (!appLockHydrated || passwordFallback) {
+        return () => {
+          cancelled = true;
+        };
+      }
+
+      if (appLockBlocking) {
+        if (!isAppLocked) {
+          lockApp();
+        }
+        void hideNativeSplash();
+        return () => {
+          cancelled = true;
+        };
+      }
+
+      if (!offlineAccessGranted) {
+        if (grantOfflineAccess()) {
+          return () => {
+            cancelled = true;
+          };
+        }
+      } else {
+        void enterSchedule(true);
+        return () => {
+          cancelled = true;
+        };
+      }
+    }
+
+    if (
+      !isAuthenticated &&
+      canUnlock &&
+      !offlineEntryReady &&
+      !restoreAttemptedRef.current
+    ) {
       if (!appLockHydrated) {
         return () => {
           cancelled = true;
@@ -199,20 +250,61 @@ export default function Index() {
       if (biometricLoginEnabled) {
         void hideNativeSplash();
       }
-      const restore = biometricLoginEnabled
-        ? loginWithBiometrics()
-        : restoreSavedSession();
-      void restore
-        .catch((error: unknown) => {
-          if (isMountedRef.current && !isTerminalRefreshFailure(error)) {
+      void (async () => {
+        let deviceOffline = false;
+        try {
+          deviceOffline = !(await isDeviceOnline());
+        } catch {
+          deviceOffline = false;
+        }
+
+        if (!isMountedRef.current) {
+          return;
+        }
+
+        if (deviceOffline && (await prepareOfflineScheduleEntry(customerId))) {
+          if (!isMountedRef.current) {
+            return;
+          }
+          if (biometricLoginEnabled) {
+            const status = await unlockForOfflineEntry();
+            if (!isMountedRef.current || status !== "unlocked") {
+              return;
+            }
+          }
+          setOfflineEntryReady(true);
+          return;
+        }
+
+        try {
+          if (biometricLoginEnabled) {
+            await loginWithBiometrics();
+          } else {
+            await restoreSavedSession();
+          }
+        } catch (error: unknown) {
+          if (!isMountedRef.current || isTerminalRefreshFailure(error)) {
+            return;
+          }
+
+          if (await prepareOfflineScheduleEntry(customerId)) {
+            if (biometricLoginEnabled) {
+              markAppUnlocked();
+            }
+            setOfflineEntryReady(true);
+            return;
+          }
+
+          const stillRestorable = useAuthStore.getState().hasRefreshCredential;
+          if (stillRestorable) {
             setRestoreFailed(true);
           }
-        })
-        .finally(() => {
-          if (isMountedRef.current) {
-            setIsRestoring(false);
-          }
-        });
+        }
+      })().finally(() => {
+        if (isMountedRef.current) {
+          setIsRestoring(false);
+        }
+      });
       return () => {
         cancelled = true;
       };
@@ -307,6 +399,8 @@ export default function Index() {
     biometricLoginEnabled,
     canEnterOffline,
     canUnlock,
+    offlineAccessGranted,
+    offlineEntryReady,
     isAppLocked,
     lastUnlockedAt,
     passwordFallback,

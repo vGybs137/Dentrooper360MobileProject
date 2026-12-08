@@ -28,7 +28,9 @@ function destinationForGate(state: AuthGateState): Href | null {
 }
 
 /**
- * Protects clinic app routes: requires paired device + in-memory access session.
+ * Protects clinic app routes. A live access token or an in-memory offline
+ * grant (saved clinic, vaulted refresh credential, no token on the wire) is
+ * required.
  */
 export function AuthGate({ children, blockUntilReady = true }: AuthGateProps) {
   const hasHydrated = useHasHydrated();
@@ -36,6 +38,7 @@ export function AuthGate({ children, blockUntilReady = true }: AuthGateProps) {
   const customerId = useAuthStore((s) => s.customerId);
   const user = useAuthStore((s) => s.user);
   const hasRefreshCredential = useAuthStore((s) => s.hasRefreshCredential);
+  const offlineAccessGranted = useAuthStore((s) => s.offlineAccessGranted);
   const router = useRouter();
 
   const gate = resolveAuthGateState();
@@ -52,6 +55,7 @@ export function AuthGate({ children, blockUntilReady = true }: AuthGateProps) {
     customerId,
     hasHydrated,
     hasRefreshCredential,
+    offlineAccessGranted,
     redirectTo,
     router,
     user,

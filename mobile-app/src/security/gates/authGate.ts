@@ -14,6 +14,22 @@ export function isSessionAuthenticated(): boolean {
   return Boolean(accessToken && user);
 }
 
+/** Local schedule access. Not a credential and not sent on requests. */
+export function isOfflineAccessGranted(): boolean {
+  const {
+    offlineAccessGranted,
+    user,
+    customerId,
+    hasRefreshCredential,
+    accessToken,
+  } = useAuthStore.getState();
+  return (
+    offlineAccessGranted &&
+    Boolean(user && customerId && hasRefreshCredential) &&
+    !accessToken
+  );
+}
+
 export function canUnlockSession(): boolean {
   const { hasRefreshCredential, user, customerId, accessToken } =
     useAuthStore.getState();
@@ -37,7 +53,7 @@ export function resolveAuthGateState(): AuthGateState {
     return "needs_pairing";
   }
 
-  if (isSessionAuthenticated()) {
+  if (isSessionAuthenticated() || isOfflineAccessGranted()) {
     return "authenticated";
   }
 
