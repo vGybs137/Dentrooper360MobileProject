@@ -4,12 +4,17 @@ import axios, {
 } from "axios";
 
 import { API_BASE_URL, API_TIMEOUT_MS } from "@/constants/api";
+import { isReleaseSafeApiUrl } from "@/constants/apiBaseUrl";
 import { SYNC_MOBILE_PULL_PATH, SYNC_MOBILE_PUSH_PATH } from "@/constants/sync";
 import {
   attachAccessToken,
   retryUnauthorizedRequest,
   unwrapEnvelope,
 } from "@/helpers/api/httpClientInterceptors";
+
+if (!__DEV__ && !isReleaseSafeApiUrl(API_BASE_URL)) {
+  throw new Error("Release builds require a public HTTPS API base URL.");
+}
 
 const REDACTED_KEYS = new Set([
   "authorization",

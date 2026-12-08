@@ -20,6 +20,7 @@ const tests = [
   "src/database/clinicRegistryMerge.test.ts",
   "src/helpers/schedule/scopeDefaultLocation.test.ts",
   "src/database/sortClinicsByLru.test.ts",
+  "src/constants/apiBaseUrl.test.ts",
   "src/constants/multiClinicFlags.test.ts",
   "src/security/biometric/shouldLockSession.test.ts",
   "src/security/gates/authGate.test.ts",

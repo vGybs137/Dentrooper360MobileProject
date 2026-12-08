@@ -58,7 +58,7 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": false
           },
           "ios": {
             "extraPods": [
@@ -93,7 +93,8 @@
           "useSQLCipher": true
         }
       ],
-      "./plugins/withClinicBackupRules"
+      "./plugins/withClinicBackupRules",
+      "./plugins/withReleaseTransport"
     ],
     "experiments": {
       "typedRoutes": true,
