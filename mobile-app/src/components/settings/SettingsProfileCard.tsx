@@ -150,10 +150,16 @@ export function SettingsProfileCard() {
     if (!activeCustomerId || !user) {
       return;
     }
-    const refreshToken = useAuthStore.getState().refreshToken;
+    const authState = useAuthStore.getState();
+    const refreshToken = authState.refreshToken;
+    const capturedEpoch = authState.sessionEpoch;
     void (async () => {
       if (refreshToken) {
-        await persistClinicRefreshToken(activeCustomerId, refreshToken);
+        await persistClinicRefreshToken(
+          activeCustomerId,
+          refreshToken,
+          capturedEpoch,
+        );
       }
       await rememberClinicUserProfile(activeCustomerId, {
         fullName: user.fullName,

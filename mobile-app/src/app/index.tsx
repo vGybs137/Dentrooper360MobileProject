@@ -150,6 +150,15 @@ export default function Index() {
         return;
       }
 
+      const { resumePendingDeviceLogout } = await import(
+        "@/session/deviceLogout"
+      );
+      try {
+        await resumePendingDeviceLogout();
+      } catch {
+        // The marker stays set so the next launch deletes any remaining tokens.
+      }
+
       const { resumePendingClinicRemovals } = await import(
         "@/session/removeClinic"
       );

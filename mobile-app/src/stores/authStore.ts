@@ -28,8 +28,17 @@ type AuthStoreState = PersistedAuthState & {
    * Never persisted and never sent as a credential.
    */
   offlineAccessGranted: boolean;
+  /** Memory-only. Blocks credential writes until device logout finishes. */
+  logoutInProgress: boolean;
+  /**
+   * Memory-only generation incremented when logout starts.
+   * A refresh that captured an older value must not store its new token.
+   */
+  sessionEpoch: number;
   hasHydrated: boolean;
   setHasHydrated: (value: boolean) => void;
+  beginLogout: () => void;
+  endLogout: () => void;
   setCustomerId: (customerId: string | null) => void;
   setUser: (user: AuthUser | null) => void;
   setAccessToken: (accessToken: string | null) => void;
@@ -101,10 +110,18 @@ export const useAuthStore = create<AuthStoreState>()(
       accessToken: null,
       refreshToken: null,
       offlineAccessGranted: false,
+      logoutInProgress: false,
+      sessionEpoch: 0,
       expiresAt: null,
       hasRefreshCredential: false,
       hasHydrated: false,
       setHasHydrated: (value) => set({ hasHydrated: value }),
+      beginLogout: () =>
+        set((state) => ({
+          logoutInProgress: true,
+          sessionEpoch: state.sessionEpoch + 1,
+        })),
+      endLogout: () => set({ logoutInProgress: false }),
       setCustomerId: (customerId) =>
         set({ customerId: canonicalCustomerId(customerId) }),
       setUser: (user) => set({ user }),

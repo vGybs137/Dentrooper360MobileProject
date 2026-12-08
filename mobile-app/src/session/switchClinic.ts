@@ -28,6 +28,7 @@ import {
   persistClinicRefreshToken,
   readClinicRefreshToken,
 } from "@/security/vault/clinicRefreshTokenVault";
+import { CredentialWriteRejectedError } from "@/session/deviceLogoutCore";
 import { stopConnectivitySync } from "@/services/connectivitySync";
 import { stopPeriodicSync } from "@/services/periodicSync";
 import {
@@ -107,6 +108,7 @@ async function finishClinicHandoff(
   session: AuthSession,
   queryClient: QueryClient | undefined,
   skipSync: boolean,
+  capturedEpoch: number,
 ): Promise<{ shouldSync: boolean }> {
   const wasCold = await clinicDatabaseManager.wasColdBeforeOpen(targetId);
   if (wasCold && skipSync) {
@@ -115,7 +117,7 @@ async function finishClinicHandoff(
 
   tearDownClinicUi(queryClient);
   await waitForInFlightRefresh();
-  await persistSession(session, targetId);
+  await persistSession(session, targetId, { capturedEpoch });
   await clinicDatabaseManager.setActive(targetId);
   await hydrateActiveClinicSyncStatus(targetId);
 
@@ -132,14 +134,26 @@ async function restoreClinicFromStoredRefresh(
   activeRefresh: string | null,
   queryClient: QueryClient | undefined,
   skipSync: boolean,
+  capturedEpoch: number,
 ): Promise<{ restored: boolean; shouldSync: boolean }> {
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new CredentialWriteRejectedError(null);
+  }
+
   const targetRefresh = await readClinicRefreshToken(targetId);
   if (!targetRefresh) {
     return { restored: false, shouldSync: false };
   }
 
   if (activeCustomerId && activeRefresh) {
-    await persistClinicRefreshToken(activeCustomerId, activeRefresh);
+    const saved = await persistClinicRefreshToken(
+      activeCustomerId,
+      activeRefresh,
+      capturedEpoch,
+    );
+    if (!saved) {
+      throw new CredentialWriteRejectedError(null);
+    }
   }
 
   await drainActiveClinic(activeCustomerId);
@@ -156,6 +170,7 @@ async function restoreClinicFromStoredRefresh(
     session,
     queryClient,
     skipSync,
+    capturedEpoch,
   );
   return { restored: true, shouldSync };
 }
@@ -169,6 +184,10 @@ export async function activateClinicFromStoredRefresh({
   queryClient,
   skipSync = false,
 }: SwitchClinicOptions): Promise<void> {
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new ClinicSwitchError(t("settings:clinics.switchErrorGeneric"));
+  }
+  const capturedEpoch = useAuthStore.getState().sessionEpoch;
   const targetId = canonicalCustomerId(targetCustomerId) ?? targetCustomerId;
   const switchUi = useClinicSwitchStore.getState();
   const targetRefresh = await readClinicRefreshToken(targetId);
@@ -194,6 +213,7 @@ export async function activateClinicFromStoredRefresh({
       session,
       queryClient,
       skipSync,
+      capturedEpoch,
     );
 
     switchUi.endSwitch();
@@ -215,9 +235,11 @@ export async function activateClinicFromStoredRefresh({
     const message =
       error instanceof ClinicSwitchError
         ? error.message
-        : error instanceof Error && error.message.trim()
-          ? error.message
-          : t("settings:clinics.switchErrorGeneric");
+        : error instanceof CredentialWriteRejectedError
+          ? t("settings:clinics.switchErrorGeneric")
+          : error instanceof Error && error.message.trim()
+            ? error.message
+            : t("settings:clinics.switchErrorGeneric");
     switchUi.failSwitch(message);
     throw error;
   }
@@ -234,6 +256,10 @@ export async function switchClinic({
   queryClient,
   skipSync = false,
 }: SwitchClinicOptions): Promise<void> {
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new ClinicSwitchError(t("settings:clinics.switchErrorGeneric"));
+  }
+  const capturedEpoch = useAuthStore.getState().sessionEpoch;
   const targetId = canonicalCustomerId(targetCustomerId) ?? targetCustomerId;
   const store = useAuthStore.getState();
   const activeCustomerId = store.customerId;
@@ -272,8 +298,12 @@ export async function switchClinic({
         session,
         queryClient,
         skipSync,
+        capturedEpoch,
       ));
     } catch (error) {
+      if (error instanceof CredentialWriteRejectedError) {
+        throw error;
+      }
       if (!(error instanceof ApiError) || error.status !== 401) {
         throw error;
       }
@@ -284,6 +314,7 @@ export async function switchClinic({
         refreshToken,
         queryClient,
         skipSync,
+        capturedEpoch,
       );
       if (!restored.restored) {
         throw error;
@@ -311,9 +342,11 @@ export async function switchClinic({
     const message =
       error instanceof ClinicSwitchError
         ? error.message
-        : error instanceof Error && error.message.trim()
-          ? error.message
-          : t("settings:clinics.switchErrorGeneric");
+        : error instanceof CredentialWriteRejectedError
+          ? t("settings:clinics.switchErrorGeneric")
+          : error instanceof Error && error.message.trim()
+            ? error.message
+            : t("settings:clinics.switchErrorGeneric");
     switchUi.failSwitch(message);
     throw error;
   }

@@ -3,6 +3,7 @@ import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId"
 import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
 import { clearSession } from "@/security/session/sessionVault";
 import { readStoredRefreshToken } from "@/security/vault/refreshTokenVault";
+import { CredentialWriteRejectedError } from "@/session/deviceLogoutCore";
 import { t } from "@/i18n";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
 import { ApiError } from "@/types/api";
@@ -29,6 +30,9 @@ export async function recycleTokens(): Promise<AuthSession> {
 
 async function performSessionRefresh(): Promise<AuthSession> {
   await hydrateAuthStore();
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new CredentialWriteRejectedError(null);
+  }
 
   const refreshToken = useAuthStore.getState().refreshToken;
   if (!refreshToken) {
@@ -40,6 +44,10 @@ async function performSessionRefresh(): Promise<AuthSession> {
   try {
     return await refreshSession({ refreshToken, capturedCustomerId });
   } catch (error) {
+    if (error instanceof CredentialWriteRejectedError) {
+      throw error;
+    }
+
     if (isTerminalRefreshFailure(error)) {
       await clearSession({ capturedCustomerId });
     }
@@ -60,6 +68,17 @@ export async function restoreSavedSession(): Promise<AuthSession | null> {
 
   unlockPromise = (async () => {
     await hydrateAuthStore();
+
+    const { resumePendingDeviceLogout } = await import(
+      "@/session/deviceLogout"
+    );
+    try {
+      if (await resumePendingDeviceLogout()) {
+        return null;
+      }
+    } catch {
+      return null;
+    }
 
     if (useAuthStore.getState().accessToken && useAuthStore.getState().user) {
       return {
@@ -86,6 +105,10 @@ export async function restoreSavedSession(): Promise<AuthSession | null> {
     try {
       return await refreshSession({ refreshToken, capturedCustomerId });
     } catch (error) {
+      if (error instanceof CredentialWriteRejectedError) {
+        return null;
+      }
+
       if (isTerminalRefreshFailure(error)) {
         await clearSession({ capturedCustomerId });
         return null;

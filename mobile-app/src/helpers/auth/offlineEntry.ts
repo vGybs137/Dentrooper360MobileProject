@@ -18,6 +18,7 @@ export async function prepareOfflineScheduleEntry(
     const state = useAuthStore.getState();
     const requested = canonicalCustomerId(customerId);
     if (
+      state.logoutInProgress ||
       !requested ||
       state.customerId !== requested ||
       state.accessToken ||
@@ -48,6 +49,7 @@ export async function prepareOfflineScheduleEntry(
 export function grantOfflineAccess(): boolean {
   const state = useAuthStore.getState();
   if (
+    state.logoutInProgress ||
     state.accessToken ||
     !state.user ||
     !state.customerId ||
