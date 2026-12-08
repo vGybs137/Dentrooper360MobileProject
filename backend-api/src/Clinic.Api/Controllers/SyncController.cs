@@ -3,10 +3,12 @@ using Clinic.Contracts.Common;
 using Clinic.Sync.Common.Services;
 using Clinic.Sync.Core.Ack.Records;
 using Clinic.Infrastructure.Repositories.Sync.Core.PersonPhotos;
+using Clinic.Infrastructure.Repositories.Sync.Mobile.Photos;
 using Clinic.Sync.Core.FirstSync.Records;
 using Clinic.Sync.Core.PersonPhotos;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
+using Clinic.Sync.Mobile.Photos;
 using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation;
@@ -26,9 +28,11 @@ public class SyncController(
     IValidator<CoreAckRequestPayload> coreAckValidator,
     IValidator<MobilePullRequestPayload> mobilePullValidator,
     IValidator<MobilePushRequestPayload> mobilePushValidator,
+    IValidator<MobilePatientPhotoRequestPayload> patientPhotoValidator,
     ICoreSyncService coreSyncService,
     IMobileSyncService mobileSyncService,
-    PersonPhotoBatchRepository personPhotos) : ControllerBase
+    PersonPhotoBatchRepository personPhotos,
+    MobilePatientPhotoRepository patientPhotos) : ControllerBase
 {
     public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
     public readonly IValidator<CoreFirstSyncRequestPayload> _coreFirstSyncValidator = coreFirstSyncValidator;
@@ -36,9 +40,11 @@ public class SyncController(
     public readonly IValidator<CoreAckRequestPayload> _coreAckValidator = coreAckValidator;
     public readonly IValidator<MobilePullRequestPayload> _mobilePullValidator = mobilePullValidator;
     public readonly IValidator<MobilePushRequestPayload> _mobilePushValidator = mobilePushValidator;
+    public readonly IValidator<MobilePatientPhotoRequestPayload> _patientPhotoValidator = patientPhotoValidator;
     public readonly ICoreSyncService _coreSyncService = coreSyncService;
     public readonly IMobileSyncService _mobileSyncService = mobileSyncService;
     public readonly PersonPhotoBatchRepository _personPhotos = personPhotos;
+    public readonly MobilePatientPhotoRepository _patientPhotos = patientPhotos;
 
     [HttpGet]
     public IActionResult Get()
@@ -134,6 +140,19 @@ public class SyncController(
             request,
             _mobilePullValidator,
             (payload, warnings, token) => _mobileSyncService.PullAsync(payload, warnings, User, token),
+            cancellationToken);
+    }
+
+    [MobileSyncAuthorize]
+    [HttpPost("mobile/patient-photos")]
+    public async Task<ActionResult<ApiResponse<MobilePatientPhotoResponsePayload>>> PatientPhotos(
+        [FromBody] MobilePatientPhotoRequestPayload request,
+        CancellationToken cancellationToken)
+    {
+        return await ExecuteAsync(
+            request,
+            _patientPhotoValidator,
+            (payload, _, token) => _patientPhotos.ListAsync(payload, token),
             cancellationToken);
     }
 

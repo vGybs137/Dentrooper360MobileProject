@@ -58,6 +58,13 @@ public sealed class MobilePullPatientRecord
     [JsonPropertyName("is_active")]
     public bool IsActive { get; init; }
 
+    /// <summary>
+    /// When false, pull JSON omits profile_photo so a paged client keeps the photo it already stored.
+    /// When true, a null profile_photo is written and the device clears the photo.
+    /// </summary>
+    [JsonIgnore]
+    public bool IncludeProfilePhoto { get; init; } = true;
+
     [JsonPropertyName("profile_photo")]
     public string? ProfilePhoto { get; init; }
 }

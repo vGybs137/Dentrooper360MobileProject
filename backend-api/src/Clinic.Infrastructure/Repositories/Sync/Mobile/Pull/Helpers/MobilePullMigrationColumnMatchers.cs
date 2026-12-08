@@ -2,6 +2,66 @@ using Clinic.Infrastructure.Persistence.Models;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
 
+/// <summary>
+/// Scalar patient pull row. Profile photo bytes are selected only when the page asked for them.
+/// </summary>
+internal sealed class PatientPullRow
+{
+    public Guid Id { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? DeletedAt { get; set; }
+
+    public DateTimeOffset? PersonDeletedAt { get; set; }
+
+    public string? CurrencyId { get; set; }
+
+    public string? Currency { get; set; }
+
+    public bool IsVip { get; set; }
+
+    public DateTimeOffset? FileDate { get; set; }
+
+    public string? ReferralSource { get; set; }
+
+    public int Balance { get; set; }
+
+    public string? GenderId { get; set; }
+
+    public string? Gender { get; set; }
+
+    public string? BloodTypeId { get; set; }
+
+    public string? BloodType { get; set; }
+
+    public string? TitleId { get; set; }
+
+    public string? Title { get; set; }
+
+    public string? FirstName { get; set; }
+
+    public string? FatherName { get; set; }
+
+    public string? LastName { get; set; }
+
+    public DateOnly? BirthDate { get; set; }
+
+    public string? Address { get; set; }
+
+    public string? CountryCode { get; set; }
+
+    public string? PhoneNumber { get; set; }
+
+    public string? EmailAddress { get; set; }
+
+    public bool IsActive { get; set; }
+
+    public bool HasProfilePhoto { get; set; }
+
+    public byte[]? ProfilePhoto { get; set; }
+}
+
 internal static class MobilePullMigrationColumnMatchers
 {
     internal static bool MatchesAny(AppointmentType type, IReadOnlyList<string> columns) =>
@@ -33,33 +93,29 @@ internal static class MobilePullMigrationColumnMatchers
             _ => false
         });
 
-    internal static bool MatchesAny(Patient patient, IReadOnlyList<string> columns)
-    {
-        Person person = patient.Person;
-
-        return columns.Any(column => column.ToLowerInvariant() switch
+    internal static bool MatchesAny(PatientPullRow patient, IReadOnlyList<string> columns) =>
+        columns.Any(column => column.ToLowerInvariant() switch
         {
             "currency" => patient.CurrencyId is not null,
             "is_vip" => patient.IsVip,
             "file_date" => patient.FileDate is not null,
             "referral_source" => HasOptionalText(patient.ReferralSource),
             "balance" => patient.Balance != 0,
-            "gender" => person.GenderId is not null,
-            "blood_type" => person.BloodTypeId is not null,
-            "title" => person.TitleId is not null,
-            "first_name" => HasOptionalText(person.FirstName),
-            "father_name" => HasOptionalText(person.FatherName),
-            "last_name" => HasOptionalText(person.LastName),
-            "birth_date" => person.BirthDate is not null,
-            "address" => HasOptionalText(person.Address),
-            "country_code" => HasOptionalText(person.CountryCode),
-            "phone_number" => HasOptionalText(person.PhoneNumber),
-            "email_address" => HasOptionalText(person.EmailAddress),
-            "is_active" => person.IsActive,
-            "profile_photo" => person.ProfilePhoto is { Length: > 0 },
+            "gender" => patient.GenderId is not null,
+            "blood_type" => patient.BloodTypeId is not null,
+            "title" => patient.TitleId is not null,
+            "first_name" => HasOptionalText(patient.FirstName),
+            "father_name" => HasOptionalText(patient.FatherName),
+            "last_name" => HasOptionalText(patient.LastName),
+            "birth_date" => patient.BirthDate is not null,
+            "address" => HasOptionalText(patient.Address),
+            "country_code" => HasOptionalText(patient.CountryCode),
+            "phone_number" => HasOptionalText(patient.PhoneNumber),
+            "email_address" => HasOptionalText(patient.EmailAddress),
+            "is_active" => patient.IsActive,
+            "profile_photo" => patient.HasProfilePhoto,
             _ => false
         });
-    }
 
     internal static bool MatchesAny(Appointment appointment, IReadOnlyList<string> columns) =>
         columns.Any(column => column.ToLowerInvariant() switch

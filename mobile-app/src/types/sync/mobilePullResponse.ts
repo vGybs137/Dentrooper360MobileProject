@@ -6,4 +6,6 @@ export type MobilePullResponse = {
   changes: Partial<Record<SyncTableName, SyncTableChanges>>;
   appliedSyncScope?: string | null;
   scopeVersion?: number | null;
+  hasMore: boolean;
+  nextPatientId: string | null;
 };

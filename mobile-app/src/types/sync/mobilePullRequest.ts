@@ -5,4 +5,7 @@ export type MobilePullRequest = {
   lastPulledAt?: number | null;
   schemaVersion?: number | null;
   migration?: MobilePullMigration | null;
+  limit?: number | null;
+  patientAfterId?: string | null;
+  includeProfilePhotos?: boolean | null;
 };

@@ -31,6 +31,7 @@ const tests = [
   "src/helpers/patients/patientSuggestionQuery.test.ts",
   "src/helpers/schedule/calendar/pagerWindow.test.ts",
   "src/helpers/sync/syncRetry.test.ts",
+  "src/helpers/sync/clinicalPull.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");

@@ -127,6 +127,15 @@ public static class CorePushHttp
             attachCoreAuth: false);
     }
 
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePatientPhotosAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default,
+        bool attachAuth = true)
+    {
+        return await PostAsync(client, "/api/sync/mobile/patient-photos", json, cancellationToken, attachAuth);
+    }
+
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePullAsync(
         HttpClient client,
         string json,

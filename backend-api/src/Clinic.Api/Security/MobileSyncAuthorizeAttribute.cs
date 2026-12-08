@@ -3,6 +3,7 @@ using Clinic.Application.Auth.Abstractions;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
+using Clinic.Sync.Mobile.Photos;
 using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push.Records;
 using Microsoft.AspNetCore.Mvc;
@@ -129,12 +130,15 @@ public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
         {
             MobilePullRequestPayload pull => pull.CustomerId,
             MobilePushRequestPayload push => push.CustomerId,
+            MobilePatientPhotoRequestPayload photos => photos.CustomerId,
             _ => null
         };
 
     private static object? GetPayload(ActionExecutingContext context) =>
         context.ActionArguments.Values.FirstOrDefault(argument =>
-            argument is MobilePullRequestPayload or MobilePushRequestPayload);
+            argument is MobilePullRequestPayload
+                or MobilePushRequestPayload
+                or MobilePatientPhotoRequestPayload);
 
     private static Guid? ParseCustomerId(string? customerId) =>
         Guid.TryParse(customerId, out Guid parsed) ? parsed : null;

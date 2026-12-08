@@ -26,6 +26,8 @@ export async function pullChanges(
     changes: mapPullChanges(response.data.changes),
     appliedSyncScope: response.data.appliedSyncScope ?? null,
     scopeVersion: response.data.scopeVersion ?? null,
+    hasMore: response.data.hasMore === true,
+    nextPatientId: response.data.nextPatientId ?? null,
   };
 }
 
