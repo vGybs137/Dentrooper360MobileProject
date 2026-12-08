@@ -45,11 +45,12 @@ export type UsePatientServicesResult = {
 
 export function usePatientServices(
   patientId: string | undefined,
+  { enabled: enabledOption = true }: { enabled?: boolean } = {},
 ): UsePatientServicesResult {
   const database = useDatabase();
   const locale = useResolvedLocale();
   const providerId = useAuthUser()?.id ?? null;
-  const enabled = Boolean(patientId && providerId);
+  const enabled = Boolean(enabledOption && patientId && providerId);
 
   const { data, isLoading, error } = useObservedQuery<
     Service,

@@ -6,8 +6,10 @@ import {
 } from "./dateKeys";
 import type { DayKey } from "./types";
 
+import { PAGER_WINDOW_RADIUS } from "./pagerWindow";
+
 /** Days before/after the center day in the pager window. */
-export const DAY_PAGER_RADIUS = 120;
+export const DAY_PAGER_RADIUS = PAGER_WINDOW_RADIUS;
 
 /** Day view never shows Sundays (`WeekdayIndex` 0). */
 export function isSundayDayKey(dayKey: DayKey): boolean {

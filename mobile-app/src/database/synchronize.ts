@@ -10,6 +10,7 @@ import {
   isSyncScopeProviderPanelEnabled,
 } from "@/constants/multiClinicFlags";
 import { canSyncOnCurrentNetwork } from "@/helpers/sync/connectivity";
+import { isTransientSyncError } from "@/helpers/sync/syncRetry";
 import { toPullMigration } from "@/helpers/sync/sync";
 import {
   hydrateSyncStatusStore,
@@ -124,15 +125,14 @@ async function runSynchronizeWithRetries(
   try {
     await runSynchronizeOnce(customerId, options);
   } catch (error) {
-    if (isMobilePushConflict(error)) {
-      // 409: another writer won. Pull then push again for THIS clinic only.
+    if (isMobilePushConflict(error) || isTransientSyncError(error)) {
+      // 409: another writer won. Transient network errors get one retry.
       // Do not switch clinics and never reset the local DB.
       await runSynchronizeOnce(customerId, options);
       return;
     }
 
-    // Transient failure: one generic retry for the same clinic.
-    await runSynchronizeOnce(customerId, options);
+    throw error;
   }
 }
 

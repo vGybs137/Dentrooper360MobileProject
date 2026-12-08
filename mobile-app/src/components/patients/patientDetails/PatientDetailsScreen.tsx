@@ -143,6 +143,7 @@ export function PatientDetailsScreen({ patientId }: PatientDetailsScreenProps) {
     (state) => state.openWithPatient,
   );
   const { patient, isLoading, error } = usePatientDetails(patientId);
+  const [activeTab, setActiveTab] = useState<PatientDetailsTab>("overview");
   const {
     appointments,
     isLoading: appointmentsLoading,
@@ -152,13 +153,16 @@ export function PatientDetailsScreen({ patientId }: PatientDetailsScreenProps) {
     services,
     isLoading: servicesLoading,
     error: servicesError,
-  } = usePatientServices(patientId);
+  } = usePatientServices(patientId, {
+    enabled: activeTab === "services",
+  });
   const {
     payments,
     isLoading: paymentsLoading,
     error: paymentsError,
-  } = usePatientPayments(patientId);
-  const [activeTab, setActiveTab] = useState<PatientDetailsTab>("overview");
+  } = usePatientPayments(patientId, {
+    enabled: activeTab === "payments",
+  });
   const [deleteVisible, setDeleteVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteFeedback, setDeleteFeedback] =

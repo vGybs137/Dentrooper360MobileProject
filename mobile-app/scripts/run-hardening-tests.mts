@@ -25,7 +25,12 @@ const tests = [
   "src/security/gates/authGate.test.ts",
   "src/services/tokenRefreshPolicy.test.ts",
   "src/security/session/sessionVaultPersist.test.ts",
+  "src/session/deviceLogoutCore.test.ts",
   "src/security/rbac/authRole.test.ts",
+  "src/hooks/data/idLookup.test.ts",
+  "src/helpers/patients/patientSuggestionQuery.test.ts",
+  "src/helpers/schedule/calendar/pagerWindow.test.ts",
+  "src/helpers/sync/syncRetry.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");

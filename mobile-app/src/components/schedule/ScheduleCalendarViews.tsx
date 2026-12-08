@@ -1,5 +1,5 @@
-import { memo, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { InteractionManager, StyleSheet, View } from "react-native";
+import { memo, useLayoutEffect, useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { DayCalendar } from "@/components/schedule/dayView";
 import { MonthCalendar } from "@/components/schedule/monthView";
@@ -78,13 +78,6 @@ function ScheduleCalendarViewsComponent() {
   useLayoutEffect(() => {
     setMounted((prev) => rememberMode(prev, viewMode));
   }, [viewMode]);
-
-  useEffect(() => {
-    const task = InteractionManager.runAfterInteractions(() => {
-      setMounted({ month: true, week: true, day: true });
-    });
-    return () => task.cancel();
-  }, []);
 
   return (
     <ScheduleScreen>

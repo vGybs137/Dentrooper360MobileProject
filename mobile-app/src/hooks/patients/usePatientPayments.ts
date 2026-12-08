@@ -47,10 +47,11 @@ function mapPayment(record: Payment): PatientPaymentItem {
 
 export function usePatientPayments(
   patientId: string | undefined,
+  { enabled: enabledOption = true }: { enabled?: boolean } = {},
 ): UsePatientPaymentsResult {
   const database = useDatabase();
   const providerId = useAuthUser()?.id ?? null;
-  const enabled = Boolean(patientId && providerId);
+  const enabled = Boolean(enabledOption && patientId && providerId);
 
   const { data, isLoading, error } = useObservedQuery<
     Payment,

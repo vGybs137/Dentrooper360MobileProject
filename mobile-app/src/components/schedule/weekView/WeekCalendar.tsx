@@ -38,6 +38,7 @@ export function WeekCalendar({ weekStartsOn = 0 }: WeekCalendarProps) {
     isDragging,
     onPageSelected: onPageSelectedBase,
     onPageScrollStateChanged,
+    windowKey,
   } = useVisibleWeek(weekStartsOn);
 
   const { ensureVisibleWindow, getEventsForWeek, getEventsForDay } =
@@ -190,6 +191,7 @@ export function WeekCalendar({ weekStartsOn = 0 }: WeekCalendarProps) {
 
         <View style={{ flex: 1, overflow: "hidden" }}>
           <WeekCalendarPager
+            key={windowKey}
             weeks={weeks}
             initialIndex={initialIndex}
             pageIndex={pageIndex}

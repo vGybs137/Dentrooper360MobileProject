@@ -8,14 +8,21 @@ import { runOnJS, useSharedValue } from "react-native-reanimated";
 
 import {
   addMonths,
+  sameYearMonth,
   toYearMonth,
   type YearMonth,
 } from "@/helpers/schedule/calendar";
+import {
+  PAGER_RECENTER_IGNORE_MS,
+  PAGER_WINDOW_RADIUS,
+  shouldIgnoreStalePagerSelection,
+  shouldRecenterPagerWindow,
+} from "@/helpers/schedule/calendar/pagerWindow";
 
 import { usePagerScrollHandler } from "@/hooks/schedule/usePagerScrollHandler";
 
 /** Months before/after the center month in the pager window. */
-export const MONTH_PAGER_RADIUS = 120;
+export const MONTH_PAGER_RADIUS = PAGER_WINDOW_RADIUS;
 
 /** Rounded pager progress → month window index. */
 export function pageIndexFromScrollProgress(
@@ -59,6 +66,13 @@ export type UseVisibleMonthResult = {
    * Used for out-of-month taps while the pager animates to the target page.
    */
   setHeaderPageIndex: (index: number) => void;
+  /** Changes when the window recenters. Remount PagerView with this key. */
+  windowKey: string;
+  /**
+   * Jump to `yearMonth`. Recenters the sliding window when that month is
+   * outside the current pages. Caller should skip setPage when recentered.
+   */
+  focusMonth: (yearMonth: YearMonth) => { index: number; recentered: boolean };
 };
 
 /**
@@ -68,13 +82,19 @@ export type UseVisibleMonthResult = {
 export function useVisibleMonth(
   centerMonth?: YearMonth,
 ): UseVisibleMonthResult {
-  const centerRef = useRef(centerMonth ?? toYearMonth(new Date()));
-  const center = centerRef.current;
+  const [center, setCenter] = useState(
+    () => centerMonth ?? toYearMonth(new Date()),
+  );
+  const centerRef = useRef(center);
+  centerRef.current = center;
+  const ignoreNonCenterUntilRef = useRef(0);
 
   const months = useMemo(
     () => buildMonthWindow(center, MONTH_PAGER_RADIUS),
     [center],
   );
+  const monthsRef = useRef(months);
+  monthsRef.current = months;
 
   const initialIndex = MONTH_PAGER_RADIUS;
   const [headerPageIndex, setHeaderPageIndexState] = useState(initialIndex);
@@ -144,6 +164,8 @@ export function useVisibleMonth(
 
   const syncScrollProgress = useCallback(
     (position: number, offset: number, eventId: number) => {
+      if (Date.now() < ignoreNonCenterUntilRef.current) return;
+
       if (eventId <= lastScrollEventIdRef.current) return;
 
       const index = pageIndexFromScrollProgress(position, offset);
@@ -178,11 +200,59 @@ export function useVisibleMonth(
     [scrollEventId, syncScrollProgress],
   );
 
-  const onPageSelected = useCallback(
-    (event: NativeSyntheticEvent<PagerViewOnPageSelectedEventData>) => {
-      setPageIndex(event.nativeEvent.position);
+  const recenterOn = useCallback(
+    (yearMonth: YearMonth) => {
+      ignoreNonCenterUntilRef.current = Date.now() + PAGER_RECENTER_IGNORE_MS;
+      centerRef.current = yearMonth;
+      setCenter(yearMonth);
+      setPageIndex(MONTH_PAGER_RADIUS);
     },
     [setPageIndex],
+  );
+
+  const focusMonth = useCallback(
+    (yearMonth: YearMonth) => {
+      const index = monthsRef.current.findIndex((month) =>
+        sameYearMonth(month, yearMonth),
+      );
+      if (index >= 0) {
+        return { index, recentered: false };
+      }
+
+      recenterOn(yearMonth);
+      return { index: MONTH_PAGER_RADIUS, recentered: true };
+    },
+    [recenterOn],
+  );
+
+  const onPageSelected = useCallback(
+    (event: NativeSyntheticEvent<PagerViewOnPageSelectedEventData>) => {
+      const index = event.nativeEvent.position;
+      if (
+        shouldIgnoreStalePagerSelection(
+          index,
+          MONTH_PAGER_RADIUS,
+          Date.now(),
+          ignoreNonCenterUntilRef.current,
+        )
+      ) {
+        return;
+      }
+
+      const window = monthsRef.current;
+      const nextCenter = window[index];
+      if (
+        nextCenter &&
+        !sameYearMonth(nextCenter, centerRef.current) &&
+        shouldRecenterPagerWindow(index, window.length)
+      ) {
+        recenterOn(nextCenter);
+        return;
+      }
+
+      setPageIndex(index);
+    },
+    [recenterOn, setPageIndex],
   );
 
   const onPageScrollStateChanged = useCallback(
@@ -214,5 +284,7 @@ export function useVisibleMonth(
     onPageScrollStateChanged,
     setPageIndex,
     setHeaderPageIndex,
+    windowKey: `${center.year}-${center.month}`,
+    focusMonth,
   };
 }

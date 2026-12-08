@@ -52,6 +52,8 @@ export function useMonthCalendarSession({
     onPageScrollStateChanged,
     setPageIndex: setMonthPageIndex,
     setHeaderPageIndex: setMonthHeaderPageIndex,
+    windowKey: monthWindowKey,
+    focusMonth,
   } = useVisibleMonth(centerMonth);
 
   const {
@@ -62,6 +64,8 @@ export function useMonthCalendarSession({
     onPageSelected: onWeekPageSelectedBase,
     onPageScrollStateChanged: onWeekPageScrollStateChanged,
     setPageIndex: setWeekPageIndex,
+    windowKey: weekWindowKey,
+    focusWeek,
   } = useVisibleWeek(weekStartsOn);
 
   const isDragging = isMonthDragging || isWeekDragging;
@@ -109,26 +113,28 @@ export function useMonthCalendarSession({
   const syncMonthPagerToDay = useCallback(
     (dayKey: DayKey) => {
       const targetMonth = yearMonthFromDayKey(dayKey);
-      const targetIndex = months.findIndex((month) =>
-        sameYearMonth(month, targetMonth),
-      );
-      if (targetIndex < 0 || targetIndex === monthPageIndexRef.current) return;
-      setMonthPageIndex(targetIndex);
-      pagerRef.current?.setPageWithoutAnimation(targetIndex);
+      const located = focusMonth(targetMonth);
+      if (located.recentered || located.index === monthPageIndexRef.current) {
+        return;
+      }
+      setMonthPageIndex(located.index);
+      pagerRef.current?.setPageWithoutAnimation(located.index);
     },
-    [months, setMonthPageIndex],
+    [focusMonth, setMonthPageIndex],
   );
 
   const syncWeekPagerToDay = useCallback(
     (dayKey: DayKey) => {
       const targetWeek = weekStartDayKey(dayKey, weekStartsOn);
-      const targetIndex = weeks.findIndex((week) => week === targetWeek);
-      if (targetIndex < 0 || targetIndex === weekPageIndexRef.current) return;
-      weekPageIndexRef.current = targetIndex;
-      setWeekPageIndex(targetIndex);
-      weekPagerRef.current?.setPageWithoutAnimation(targetIndex);
+      const located = focusWeek(targetWeek);
+      if (located.recentered || located.index === weekPageIndexRef.current) {
+        return;
+      }
+      weekPageIndexRef.current = located.index;
+      setWeekPageIndex(located.index);
+      weekPagerRef.current?.setPageWithoutAnimation(located.index);
     },
-    [setWeekPageIndex, weekStartsOn, weeks],
+    [focusWeek, setWeekPageIndex, weekStartsOn],
   );
 
   const handleSettledOpen = useCallback(() => {
@@ -254,6 +260,7 @@ export function useMonthCalendarSession({
 
   return {
     months,
+    monthWindowKey,
     initialIndex,
     pageIndex,
     visibleMonth,
@@ -262,6 +269,7 @@ export function useMonthCalendarSession({
     onPageSelected,
     onPageScrollStateChanged,
     weeks,
+    weekWindowKey,
     weekInitialIndex,
     weekPageIndex,
     onWeekPageScrollStateChanged,

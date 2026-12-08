@@ -14,6 +14,7 @@ import {
   Recall,
   Service,
 } from "./models";
+import { ensurePerformanceIndexes } from "./performanceIndexes";
 import schema from "./schema";
 import { prepareClinicSqliteKey } from "./sqlcipher/prepareClinicSqliteKey";
 import { protectClinicSqliteFiles } from "./sqlcipher/protectClinicSqliteFiles";
@@ -59,7 +60,9 @@ export function createClinicDatabase(dbName: string): Database {
  */
 export async function openClinicDatabase(dbName: string): Promise<Database> {
   if (Platform.OS === "web") {
-    return createClinicDatabase(dbName);
+    const database = createClinicDatabase(dbName);
+    await ensurePerformanceIndexes(database);
+    return database;
   }
 
   const keyHex = await prepareClinicSqliteKey(dbName);
@@ -85,8 +88,10 @@ export async function openClinicDatabase(dbName: string): Promise<Database> {
     throw adapter.setupError;
   }
 
-  return new Database({
+  const database = new Database({
     adapter,
     modelClasses: MODEL_CLASSES,
   });
+  await ensurePerformanceIndexes(database);
+  return database;
 }

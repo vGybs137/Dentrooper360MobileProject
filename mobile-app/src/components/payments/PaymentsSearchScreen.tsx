@@ -1,5 +1,5 @@
 import { useRouter, type Href } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -15,13 +15,15 @@ export function PaymentsSearchScreen() {
   const { t } = useTranslation(["payments", "a11y"]);
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const hasQuery = query.trim().length > 0;
+  const filterQuery = deferredQuery.trim() ? deferredQuery : query;
   const { payments, isLoading, error } = useProviderPayments({
     enabled: hasQuery,
   });
   const visiblePayments = useMemo(
-    () => (hasQuery ? filterProviderPayments(payments, query) : []),
-    [hasQuery, payments, query],
+    () => (hasQuery ? filterProviderPayments(payments, filterQuery) : []),
+    [filterQuery, hasQuery, payments],
   );
 
   const handlePaymentPress = useCallback(

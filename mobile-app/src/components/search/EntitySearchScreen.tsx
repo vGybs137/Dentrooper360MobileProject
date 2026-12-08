@@ -20,6 +20,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { entityListPerformanceProps } from "@/components/list/entityListPerformance";
 import { SearchBar } from "@/components/search/SearchBar";
 import { AppointmentSearchBackButton } from "@/components/schedule/appointmentSearch/AppointmentSearchBackButton";
 import { ThemedText, ThemedView } from "@/components/ui";
@@ -286,6 +287,7 @@ export function EntitySearchScreen<T>({
     >
       <Animated.FlatList
         ref={flatListRef}
+        {...entityListPerformanceProps}
         contentContainerStyle={contentContainerStyle}
         data={data as T[]}
         keyboardShouldPersistTaps="handled"

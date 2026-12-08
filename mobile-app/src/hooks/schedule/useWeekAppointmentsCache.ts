@@ -29,6 +29,14 @@ import {
 
 type SubscriptionLike = { unsubscribe: () => void };
 
+/** Active Watermelon observers: visible week ± this radius. */
+const SUBSCRIBE_RADIUS = 1;
+/**
+ * Keep last-known day maps outside the subscribe window so scrolling back
+ * does not flash empty grids while observe re-emits.
+ */
+const SOFT_CACHE_RADIUS = 6;
+
 /** Week-start day key (same ISO day string as {@link DayKey}). */
 export type WeekStartDayKey = DayKey;
 export type WeekEventsByDay = MonthEventsByDay;
@@ -189,15 +197,83 @@ export function useWeekAppointmentsCache({
     [isDragging, subscribeWeek],
   );
 
+  /** Drop live observers outside the subscribe window; keep soft-cached maps. */
+  const pruneSubscriptionsOutside = useCallback(
+    (retainKeys: Set<WeekStartDayKey>) => {
+      for (const weekStartKey of [...subscriptionsRef.current.keys()]) {
+        if (retainKeys.has(weekStartKey)) continue;
+        subscriptionsRef.current.get(weekStartKey)?.unsubscribe();
+        subscriptionsRef.current.delete(weekStartKey);
+      }
+
+      for (const weekStartKey of [...pendingKeysRef.current]) {
+        if (retainKeys.has(weekStartKey)) continue;
+        pendingKeysRef.current.delete(weekStartKey);
+      }
+    },
+    [],
+  );
+
+  /** Bound memory: drop soft-cached weeks far from the visible window. */
+  const pruneSoftCacheOutside = useCallback((retainKeys: Set<WeekStartDayKey>) => {
+    for (const weekStartKey of [...appointmentsByWeekRef.current.keys()]) {
+      if (retainKeys.has(weekStartKey)) continue;
+      appointmentsByWeekRef.current.delete(weekStartKey);
+    }
+
+    setCache((prev) => {
+      const keys = Object.keys(prev) as WeekStartDayKey[];
+      if (keys.length === 0 || keys.every((key) => retainKeys.has(key))) {
+        return prev;
+      }
+      const next: WeekAppointmentsCache = {};
+      for (const key of keys) {
+        if (retainKeys.has(key)) next[key] = prev[key];
+      }
+      return next;
+    });
+  }, []);
+
+  /**
+   * Prefetch visible ±SUBSCRIBE_RADIUS; soft-keep maps ±SOFT_CACHE_RADIUS.
+   * While dragging, only queue loads. Prune after idle so neighbor grids keep
+   * their subscriptions until the page commits.
+   */
   const ensureVisibleWindow = useCallback(
     (visibleWeekStart: WeekStartDayKey) => {
-      ensureWeeksLoaded([
-        addWeeks(visibleWeekStart, -1),
-        visibleWeekStart,
-        addWeeks(visibleWeekStart, 1),
-      ]);
+      const subscribeKeys = new Set<WeekStartDayKey>();
+      for (let offset = -SUBSCRIBE_RADIUS; offset <= SUBSCRIBE_RADIUS; offset++) {
+        subscribeKeys.add(addWeeks(visibleWeekStart, offset));
+      }
+
+      const softCacheKeys = new Set<WeekStartDayKey>();
+      for (
+        let offset = -SOFT_CACHE_RADIUS;
+        offset <= SOFT_CACHE_RADIUS;
+        offset++
+      ) {
+        softCacheKeys.add(addWeeks(visibleWeekStart, offset));
+      }
+
+      ensureWeeksLoaded([...subscribeKeys]);
+
+      for (const weekStartKey of [...pendingKeysRef.current]) {
+        if (!subscribeKeys.has(weekStartKey)) {
+          pendingKeysRef.current.delete(weekStartKey);
+        }
+      }
+
+      if (isDragging) return;
+
+      pruneSubscriptionsOutside(subscribeKeys);
+      pruneSoftCacheOutside(softCacheKeys);
     },
-    [ensureWeeksLoaded],
+    [
+      ensureWeeksLoaded,
+      isDragging,
+      pruneSoftCacheOutside,
+      pruneSubscriptionsOutside,
+    ],
   );
 
   useEffect(() => {

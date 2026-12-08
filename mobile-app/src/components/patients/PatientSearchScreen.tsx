@@ -1,5 +1,5 @@
 import { useRouter, type Href } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useDeferredValue, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
@@ -12,8 +12,9 @@ export function PatientSearchScreen() {
   const { t } = useTranslation(["patients", "a11y", "common"]);
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const hasQuery = query.trim().length > 0;
-  const { patients, isLoading, error } = useActivePatients(query, {
+  const { patients, isLoading, error } = useActivePatients(deferredQuery, {
     sortBy: "fileDate",
     enabled: hasQuery,
   });
@@ -31,11 +32,11 @@ export function PatientSearchScreen() {
         <PatientCard
           onPress={() => handlePatientPress(item)}
           patient={item}
-          searchQuery={query}
+          searchQuery={deferredQuery}
         />
       </View>
     ),
-    [handlePatientPress, query],
+    [deferredQuery, handlePatientPress],
   );
 
   const keyExtractor = useCallback((item: PatientCardData) => item.id, []);

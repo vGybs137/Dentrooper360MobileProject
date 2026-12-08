@@ -7,6 +7,7 @@ import {
   todayCalendarDate,
 } from "./dateKeys";
 import type { DayCellModel, DayKey, YearMonth } from "./types";
+import { PAGER_WINDOW_RADIUS } from "./pagerWindow";
 
 export const WEEK_DAYS = 7;
 
@@ -49,7 +50,7 @@ export function focusMonthForWeek(weekStartKey: DayKey): YearMonth {
 }
 
 /** Weeks before/after the center week in the pager window. */
-export const WEEK_PAGER_RADIUS = 120;
+export const WEEK_PAGER_RADIUS = PAGER_WINDOW_RADIUS;
 
 export function buildWeekWindow(
   centerWeekStart: DayKey,

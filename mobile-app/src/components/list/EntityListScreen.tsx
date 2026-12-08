@@ -1,4 +1,5 @@
 import {
+  isValidElement,
   useCallback,
   useMemo,
   useRef,
@@ -16,6 +17,7 @@ import {
 } from "react-native";
 
 import { EntityListHeader } from "@/components/list/EntityListHeader";
+import { entityListPerformanceProps } from "@/components/list/entityListPerformance";
 import {
   EmptyState,
   ScrollToTopButton,
@@ -158,6 +160,7 @@ export function EntityListScreen<T>({
       <View className="relative flex-1">
         <FlatList
           ref={flatListRef}
+          {...entityListPerformanceProps}
           contentContainerStyle={{
             gap: semantic.space.gap.default,
             flexGrow: data.length === 0 ? 1 : undefined,
@@ -168,7 +171,7 @@ export function EntityListScreen<T>({
           keyExtractor={keyExtractor}
           ListEmptyComponent={listEmptyComponent}
           ListHeaderComponent={
-            listHeader ? () => <>{listHeader}</> : null
+            isValidElement(listHeader) ? listHeader : undefined
           }
           onScroll={handleScroll}
           renderItem={renderItem}
