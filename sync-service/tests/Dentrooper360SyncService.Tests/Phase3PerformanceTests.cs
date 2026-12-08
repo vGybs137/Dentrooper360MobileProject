@@ -13,10 +13,10 @@ namespace Dentrooper360SyncService.Tests;
 public class Phase3PerformanceTests
 {
     [Fact]
-    public void First_sync_keeps_the_1000_row_page_and_the_30_second_sql_timeout()
+    public void First_sync_keeps_the_1000_row_page_inside_the_http_timeout()
     {
         Assert.Equal(1000, SyncTableNames.CoreFirstSyncLimit);
-        Assert.Equal(30, SqlCoreFirstSyncTableHandler.CommandTimeoutSeconds);
+        Assert.Equal(120, SqlCoreFirstSyncTableHandler.CommandTimeoutSeconds);
         Assert.True(
             TimeSpan.FromSeconds(SqlCoreFirstSyncTableHandler.CommandTimeoutSeconds) < ClinicApiClient.Timeout);
     }

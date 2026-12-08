@@ -23,10 +23,10 @@ public sealed class SqlCoreFirstSyncTableHandler(
     public string ProcedureName { get; } = procedureName;
 
     /// <summary>
-    /// Kept at the SQL default. It is inside the 3-minute HTTP timeout.
-    /// A longer value needs a measured slow 1,000-row page.
+    /// A page of 1,000 clinical rows can outlast the 30-second SQL default.
+    /// Matches the 120-second bulk flush and stays inside the 3-minute HTTP client timeout.
     /// </summary>
-    public const int CommandTimeoutSeconds = 30;
+    public const int CommandTimeoutSeconds = 120;
 
     public Task<IReadOnlyList<JsonElement>> ReadPageAsync(
         string? afterKey,
