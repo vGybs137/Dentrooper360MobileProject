@@ -1,3 +1,4 @@
+using System.Net;
 using Clinic.Application.Security.Audit;
 using Clinic.Infrastructure.Security.Audit;
 using Microsoft.AspNetCore.Http;
@@ -19,7 +20,11 @@ public sealed class HttpContextAuthAuditDecorator(
         if (!string.IsNullOrWhiteSpace(auditEvent.IpAddress))
             return _inner.RecordAsync(auditEvent, cancellationToken);
 
-        string? ip = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+        // RemoteIpAddress is the client after the forwarded-header proxy check.
+        // Do not read X-Forwarded-For here.
+        HttpContext? httpContext = _httpContextAccessor.HttpContext;
+        IPAddress? remoteIp = httpContext?.Connection.RemoteIpAddress;
+        string? ip = remoteIp is null ? null : ClientRateLimitKey.Normalize(remoteIp);
         if (string.IsNullOrWhiteSpace(ip))
             return _inner.RecordAsync(auditEvent, cancellationToken);
 

@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Clinic.Tests.Infrastructure;
 
-public sealed class CorePushWebApplicationFactory : WebApplicationFactory<Program>
+public class CorePushWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"core-push-tests-{Guid.NewGuid()}";
 

@@ -40,7 +40,7 @@ public class AuthController(
     private readonly IValidator<VerifyCustomerRequest> _verifyCustomerValidator = verifyCustomerValidator;
 
     [AllowAnonymous]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [CrmApiKeyAuthorize]
     [HttpGet("verify-customer")]
     public Task<ActionResult<ApiResponse<VerifyCustomerResponse>>> VerifyCustomer(
@@ -62,7 +62,7 @@ public class AuthController(
     }
 
     [Authorize]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("login")]
     public Task<ActionResult<ApiResponse<AuthUserResponse>>> Login(
         [FromBody] LoginRequest request,
@@ -76,7 +76,7 @@ public class AuthController(
     }
 
     [AllowAnonymous]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("refresh")]
     public Task<ActionResult<ApiResponse<RefreshResponse>>> Refresh(
         [FromBody] RefreshRequest request,
@@ -103,7 +103,7 @@ public class AuthController(
     }
 
     [AllowAnonymous]
-    [EnableRateLimiting("auth")]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("pair")]
     public Task<ActionResult<ApiResponse<PairResponse>>> Pair(
         [FromBody] PairRequest request,

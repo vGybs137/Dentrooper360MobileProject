@@ -16,11 +16,13 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Clinic.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[EnableRateLimiting(ClientRateLimitKey.SyncPolicy)]
 [Route("api/[controller]")]
 public class SyncController(
     IValidator<CorePushRequestPayload> corePushValidator,
