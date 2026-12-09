@@ -205,13 +205,18 @@ internal sealed class SetupWizardForm : Form
         _busy = true;
         _sqlReady = false;
         ShowPage(WizardPages.Provision);
-        _provision.Status.Text = "Creating the least-privilege SQL login...";
+        var grantExisting = _maintenance.ReadyVerb == "Upgrade" && _maintenance.RetainExistingLogin;
+        _provision.Status.Text = grantExisting
+            ? "Granting the current procedures to the existing SQL login..."
+            : "Creating the least-privilege SQL login...";
         if (_maintenance.RetainExistingLogin)
         {
             ConfigBackup = RuntimeConfigStore.Capture();
         }
 
-        var provision = await Task.Run(() => CoreSql.Provision(_request, _maintenance.RetainExistingLogin));
+        var provision = await Task.Run(() => grantExisting
+            ? CoreSql.GrantExistingRuntimeLogin(_request)
+            : CoreSql.Provision(_request, _maintenance.RetainExistingLogin));
         _busy = false;
         if (!provision.Succeeded)
         {

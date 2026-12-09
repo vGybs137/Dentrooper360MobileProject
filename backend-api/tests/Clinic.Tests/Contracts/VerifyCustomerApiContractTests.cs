@@ -1,10 +1,12 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Text.Json;
+using Clinic.Application.Auth.Tokens;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
 using Clinic.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Clinic.Tests.Contracts;
@@ -94,6 +96,79 @@ public sealed class VerifyCustomerApiContractTests : IClassFixture<CorePushWebAp
         Assert.False(string.IsNullOrWhiteSpace(data.GetProperty("access_token").GetString()));
         Assert.NotEqual(refreshToken, data.GetProperty("refresh_token").GetString());
         Assert.False(data.TryGetProperty("user", out JsonElement user) && user.ValueKind is JsonValueKind.Object);
+    }
+
+    [Fact]
+    public async Task VerifyCustomer_LogoutRevokesCoreRefreshToken()
+    {
+        Guid customerId = Guid.NewGuid();
+        var (_, verifyBody) = await CorePushHttp.GetJsonAsync(
+            _client,
+            $"/api/auth/verify-customer?customerId={customerId}&productId=dentrooper360",
+            apiKey: FakeCrmCustomerValidationClient.ApiKey);
+        string refreshToken = CorePushHttp.Data(verifyBody).GetProperty("refresh_token").GetString()!;
+
+        var (logoutResponse, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/logout",
+            $$"""{ "refresh_token": "{{refreshToken}}" }""");
+        Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
+
+        var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{refreshToken}}" }""");
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(refreshBody));
+    }
+
+    [Fact]
+    public async Task VerifyCustomer_ReuseOfRotatedCoreRefreshRevokesTheReplacement()
+    {
+        Guid customerId = Guid.NewGuid();
+        var (_, verifyBody) = await CorePushHttp.GetJsonAsync(
+            _client,
+            $"/api/auth/verify-customer?customerId={customerId}&productId=dentrooper360",
+            apiKey: FakeCrmCustomerValidationClient.ApiKey);
+        string originalRefresh = CorePushHttp.Data(verifyBody).GetProperty("refresh_token").GetString()!;
+
+        var (_, refreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
+        string rotatedRefresh = CorePushHttp.Data(refreshBody).GetProperty("refresh_token").GetString()!;
+
+        var (reuseResponse, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
+        Assert.Equal(HttpStatusCode.Unauthorized, reuseResponse.StatusCode);
+
+        var (successorResponse, successorBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{rotatedRefresh}}" }""");
+        Assert.Equal(HttpStatusCode.Unauthorized, successorResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(successorBody));
+    }
+
+    [Fact]
+    public async Task Refresh_SignedCoreRefreshWithoutServerRecord_IsRejected()
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        IJwtTokenService tokens = scope.ServiceProvider.GetRequiredService<IJwtTokenService>();
+        CoreSessionTokens session = tokens.GenerateCoreSession(
+            Guid.NewGuid(),
+            "dentrooper360",
+            DateTimeOffset.UtcNow);
+
+        var (response, body) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{session.RefreshToken}}" }""");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(body));
     }
 
     [Fact]

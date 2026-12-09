@@ -34,4 +34,22 @@ public sealed class CoreFirstSyncState
 
     [JsonPropertyName("last_offset")]
     public int? LastOffset { get; set; }
+
+    /// <summary>
+    /// Lookup tables before persons were accepted. Later cycles do not post them again.
+    /// </summary>
+    [JsonPropertyName("lookups_acknowledged")]
+    public bool LookupsAcknowledged { get; set; }
+
+    /// <summary>
+    /// Batch id of a post whose result was not confirmed. The next attempt reuses it.
+    /// </summary>
+    [JsonPropertyName("pending_batch_id")]
+    public string? PendingBatchId { get; set; }
+
+    /// <summary>
+    /// The state file could not be recovered. Do not start the sync from the beginning.
+    /// </summary>
+    [JsonPropertyName("blocked")]
+    public bool Blocked { get; set; }
 }

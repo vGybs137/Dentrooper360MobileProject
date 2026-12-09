@@ -6,11 +6,8 @@ public class FirstSyncSqlPackageContractTests
 {
     public static TheoryData<string> FirstSyncScripts =>
     [
-        "42_SP_FirstSyncBloodTypes.sql",
-        "43_SP_FirstSyncGenders.sql",
         "44_SP_FirstSyncLocations.sql",
         "45_SP_FirstSyncCurrencies.sql",
-        "46_SP_FirstSyncTitles.sql",
         "47_SP_FirstSyncAppointmentTypes.sql",
         "48_SP_FirstSyncServiceStatuses.sql",
         "49_SP_FirstSyncPaymentMethods.sql",
@@ -59,6 +56,36 @@ public class FirstSyncSqlPackageContractTests
         Assert.Contains("sp_set_session_context @key = N'sync.suppress_outbox', @value = 1", sql, StringComparison.Ordinal);
         Assert.Contains("sp_set_session_context @key = N'sync.suppress_outbox', @value = NULL", sql, StringComparison.Ordinal);
         Assert.Contains("mobile_id", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Persons_first_sync_does_not_read_or_encode_the_photo()
+    {
+        var sql = File.ReadAllText(Path.Combine(ShippedSqlDirectory(), "51_SP_FirstSyncPersons.sql"));
+
+        Assert.DoesNotContain("xs:base64Binary", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("p.Photo", sql, StringComparison.Ordinal);
+        Assert.Contains("CAST(NULL AS NVARCHAR(MAX)) AS profile_photo", sql, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Person_photo_script_returns_binary_and_pages_by_key()
+    {
+        var sql = File.ReadAllText(Path.Combine(ShippedSqlDirectory(), "59_SP_FirstSyncPersonPhotos.sql"));
+
+        Assert.Contains("@AfterKey NVARCHAR(150) = NULL", sql, StringComparison.Ordinal);
+        Assert.Contains("@Limit    INT", sql, StringComparison.Ordinal);
+        Assert.Contains("p.Photo AS photo", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("xs:base64Binary", sql, StringComparison.Ordinal);
+        Assert.Contains("OFFSET 0 ROWS FETCH NEXT @Limit ROWS ONLY", sql, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Claim_persons_marks_an_explicit_photo_decision()
+    {
+        var sql = File.ReadAllText(Path.Combine(ShippedSqlDirectory(), "08_SP_ClaimPushPersons.sql"));
+
+        Assert.Contains("profile_photo_specified", sql, StringComparison.Ordinal);
     }
 
     private static string ShippedSqlDirectory()

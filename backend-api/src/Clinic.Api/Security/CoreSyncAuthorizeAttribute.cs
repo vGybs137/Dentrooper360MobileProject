@@ -5,6 +5,7 @@ using Clinic.Application.Security.Authorization;
 using Clinic.Sync.Core.Ack.Records;
 using Clinic.Sync.Core.FirstSync.Records;
 using Clinic.Sync.Core.Pull.Records;
+using Clinic.Sync.Core.PersonPhotos;
 using Clinic.Sync.Core.Push.Records;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -92,6 +93,7 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             CoreFirstSyncRequestPayload firstSync => firstSync.CustomerId,
             CorePullRequestPayload pull => pull.CustomerId,
             CoreAckRequestPayload ack => ack.CustomerId,
+            PersonPhotoBatchPayload photos => photos.CustomerId,
             _ => null
         };
 
@@ -100,7 +102,8 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             argument is CorePushRequestPayload
                 or CoreFirstSyncRequestPayload
                 or CorePullRequestPayload
-                or CoreAckRequestPayload);
+                or CoreAckRequestPayload
+                or PersonPhotoBatchPayload);
 
     private static Guid? ParseCustomerId(string? customerId) =>
         Guid.TryParse(customerId, out Guid parsed) ? parsed : null;

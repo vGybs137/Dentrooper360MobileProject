@@ -42,7 +42,7 @@ import {
 } from "@/helpers/patients/monthQuickAddPatientSuggestions";
 import type { PatientCardData } from "@/helpers/patients/patientDisplay";
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
-import { useActivePatients } from "@/hooks/patients/useActivePatients";
+import { usePatientSuggestions } from "@/hooks/patients/usePatientSuggestions";
 import { useAuthUser } from "@/stores";
 import type { MonthDayEventPreview } from "@/types/schedule";
 import type { DayKey } from "@/helpers/schedule/calendar";
@@ -102,13 +102,9 @@ function MonthQuickAddFieldComponent({
   const deferredSuggestionQuery = useDeferredValue(suggestionQuery);
   const suggestionsEnabled =
     focused && !selectedPatient && deferredSuggestionQuery.length >= 2;
-  const { patients: matchedPatients } = useActivePatients(
+  const { patients: suggestionPatients } = usePatientSuggestions(
     deferredSuggestionQuery,
-    { enabled: suggestionsEnabled },
-  );
-  const suggestionPatients = useMemo(
-    () => matchedPatients.slice(0, MAX_SUGGESTIONS),
-    [matchedPatients],
+    { enabled: suggestionsEnabled, limit: MAX_SUGGESTIONS },
   );
   const showSuggestions = suggestionsEnabled && suggestionPatients.length > 0;
 

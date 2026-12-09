@@ -31,7 +31,7 @@ internal sealed class WizardMaintenanceFlow(
         ReadyVerb = "Install";
         showOverlay(MaintenanceOverlay.Create(
             summary,
-            raiseRepair,
+            BeginRepair,
             BeginReconfigure,
             () => ShowUninstall(StoredServiceConfig.Read(), RemoveSqlLogin, RemoveInstallerLogs)));
     }
@@ -99,6 +99,23 @@ internal sealed class WizardMaintenanceFlow(
         database.Database.Text = config.Database;
         database.Status.Text = $"Current runtime SQL login: {config.RuntimeSqlLogin}. Enter the provisioning account.";
         showPage(WizardPages.Database);
+    }
+
+    private void BeginRepair()
+    {
+        var config = StoredServiceConfig.Read();
+        var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
+        if (config.IsValid
+            && package.State == SqlPackageState.Ready
+            && RepairProcedureGrant.PackageIsNewer(config.SchemaVersion, package.SchemaVersion))
+        {
+            StartUpgradeProvisioning(config);
+            database.Status.Text =
+                $"Current runtime SQL login: {config.RuntimeSqlLogin}. Repair will grant the current procedures to this login. Enter the provisioning account.";
+            return;
+        }
+
+        raiseRepair();
     }
 
     private void BeginReconfigure()

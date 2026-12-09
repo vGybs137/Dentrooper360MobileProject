@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
@@ -20,7 +20,7 @@ import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
-import { useAuthUser } from "@/stores";
+import { useAuthStore } from "@/stores";
 import { useNativeColors, useResolvedTheme } from "@/theme";
 import { cn } from "@/helpers/ui/cn";
 
@@ -107,7 +107,7 @@ function SelectionIndicator({ selected }: { selected: boolean }) {
   );
 }
 
-export function PatientCard({
+function PatientCardComponent({
   patient,
   selectable = false,
   selected = false,
@@ -117,7 +117,9 @@ export function PatientCard({
 }: PatientCardProps) {
   const { t } = useTranslation("patients");
   const native = useNativeColors();
-  const user = useAuthUser();
+  const currencySymbol = useAuthStore(
+    (state) => state.user?.currencySymbol ?? null,
+  );
   const isSelected = selectable && selected;
 
   const content = (
@@ -176,7 +178,7 @@ export function PatientCard({
               label={t("patients:card.balance")}
               value={formatPatientBalance(
                 patient.balance,
-                user?.currencySymbol ?? patient.currency,
+                currencySymbol ?? patient.currency,
               )}
             />
           </View>
@@ -209,3 +211,5 @@ export function PatientCard({
     </Button>
   );
 }
+
+export const PatientCard = memo(PatientCardComponent);

@@ -73,4 +73,55 @@ public sealed class MobilePullChangeMergerTests
         Assert.Single(target.Updated);
         Assert.Single(target.Deleted);
     }
+
+    [Fact]
+    public void Merge_OmitsProfilePhotoWhenThePageExcludedIt()
+    {
+        var target = new SyncTableChanges();
+        var patientId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+        MobilePullChangeMerger.Merge(
+            target,
+            [
+                new MobilePullTableChange<MobilePullPatientRecord>(
+                    SyncEntityOperation.Created,
+                    new MobilePullPatientRecord
+                    {
+                        Id = patientId,
+                        FirstName = "Pat",
+                        IsActive = true,
+                        IncludeProfilePhoto = false,
+                        ProfilePhoto = null
+                    },
+                    null)
+            ],
+            JsonOptions);
+
+        Assert.False(target.Created[0].TryGetProperty("profile_photo", out _));
+        Assert.Equal("Pat", target.Created[0].GetProperty("first_name").GetString());
+    }
+
+    [Fact]
+    public void Merge_WritesNullProfilePhotoWhenThePageIncludedIt()
+    {
+        var target = new SyncTableChanges();
+
+        MobilePullChangeMerger.Merge(
+            target,
+            [
+                new MobilePullTableChange<MobilePullPatientRecord>(
+                    SyncEntityOperation.Updated,
+                    new MobilePullPatientRecord
+                    {
+                        Id = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                        IsActive = true,
+                        IncludeProfilePhoto = true,
+                        ProfilePhoto = null
+                    },
+                    null)
+            ],
+            JsonOptions);
+
+        Assert.Equal(JsonValueKind.Null, target.Updated[0].GetProperty("profile_photo").ValueKind);
+    }
 }

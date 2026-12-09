@@ -20,6 +20,7 @@ using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Sql;
 using Dentrooper360SyncService.Sync.Core.FirstSync.State;
+using Dentrooper360SyncService.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
 using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Push.Sql;
@@ -32,6 +33,7 @@ using Dentrooper360SyncService.Tenant;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
 var builder = Host.CreateApplicationBuilder(args);
+ClinicSettings.ApplyEnvironmentApiKey(builder.Configuration);
 
 builder.Services.AddWindowsService(options =>
 {
@@ -114,6 +116,9 @@ foreach (var (tableName, procedureName) in CoreFirstSyncTableHandlers.Registrati
             capturedProcedureName));
 }
 builder.Services.AddSingleton<ICoreFirstSyncSyncOrchestrator, CoreFirstSyncSyncOrchestrator>();
+builder.Services.AddSingleton<IPersonPhotoReader, SqlPersonPhotoReader>();
+builder.Services.AddSingleton<IPhotoSyncStateStore, FilePhotoSyncStateStore>();
+builder.Services.AddSingleton<IPersonPhotoSyncOrchestrator, PersonPhotoSyncOrchestrator>();
 builder.Services.AddSingleton<ISyncEngine, ClinicPullSyncEngine>();
 builder.Services.AddSingleton<TenantExecutionLock>();
 builder.Services.AddSingleton<TenantSyncCoordinator>();

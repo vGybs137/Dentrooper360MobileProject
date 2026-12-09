@@ -58,6 +58,44 @@ internal static class RuntimeConfigStore
         ProtectInstallationTenant(installationTenant);
     }
 
+    public static void UpdateSchemaVersion(int schemaVersion)
+    {
+        var configPath = Path.Combine(CoreSql.ConfigDirectory, "service-config.json");
+        if (!File.Exists(configPath))
+        {
+            return;
+        }
+
+        using var document = JsonDocument.Parse(File.ReadAllText(configPath));
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            writer.WriteStartObject();
+            var wroteVersion = false;
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (property.NameEquals("provisioningSchemaVersion"))
+                {
+                    writer.WriteNumber("provisioningSchemaVersion", schemaVersion);
+                    wroteVersion = true;
+                }
+                else
+                {
+                    property.WriteTo(writer);
+                }
+            }
+
+            if (!wroteVersion)
+            {
+                writer.WriteNumber("provisioningSchemaVersion", schemaVersion);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        File.WriteAllBytes(configPath, stream.ToArray());
+    }
+
     public static string ReadRuntimePassword()
     {
         var secretPath = Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin");

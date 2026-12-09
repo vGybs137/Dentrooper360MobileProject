@@ -109,12 +109,20 @@ public sealed class JwtTokenServiceTests
         Assert.Equal(customerId.ToString("D"), access.Claims.Single(claim => claim.Type == SecurityClaimTypes.CustomerId).Value);
         Assert.Equal(productId, access.Claims.Single(claim => claim.Type == SecurityClaimTypes.ProductId).Value);
 
-        CoreSessionTokens? rotated = service.TryRefreshCoreSession(session.RefreshToken, issuedAt.AddMinutes(1));
-        Assert.NotNull(rotated);
+        SessionRefreshIdentity? presented = service.TryReadCoreRefresh(session.RefreshToken);
+        Assert.NotNull(presented);
+        Assert.Equal(session.SessionId, presented.SessionId);
+        Assert.Equal(AuthTokenKinds.CoreRefresh, presented.TokenKind);
+
+        CoreSessionTokens rotated = service.GenerateCoreSession(
+            customerId,
+            productId,
+            issuedAt.AddMinutes(1),
+            presented.SessionId);
         Assert.NotEqual(session.AccessToken, rotated.AccessToken);
         Assert.NotEqual(session.RefreshToken, rotated.RefreshToken);
         Assert.Equal(session.SessionId, rotated.SessionId);
-        Assert.Null(service.TryRefreshCoreSession(session.AccessToken, issuedAt.AddMinutes(1)));
+        Assert.Null(service.TryReadCoreRefresh(session.AccessToken));
     }
 
     [Fact]
@@ -152,23 +160,32 @@ public sealed class JwtTokenServiceTests
                 CreateCoreValidationParameters(options, customerId.ToString("D"), productId),
                 out _));
 
-        DeviceSessionTokens? rotated = service.TryRefreshDeviceSession(session.RefreshToken, issuedAt.AddMinutes(1));
-        Assert.NotNull(rotated);
+        SessionRefreshIdentity? presented = service.TryReadDeviceRefresh(session.RefreshToken);
+        Assert.NotNull(presented);
+        Assert.Equal(session.SessionId, presented.SessionId);
+        Assert.Equal(deviceId, presented.DeviceId);
+
+        DeviceSessionTokens rotated = service.GenerateDeviceSession(
+            customerId,
+            productId,
+            deviceId,
+            issuedAt.AddMinutes(1),
+            presented.SessionId);
         Assert.NotEqual(session.AccessToken, rotated.AccessToken);
         Assert.NotEqual(session.RefreshToken, rotated.RefreshToken);
         Assert.Equal(session.SessionId, rotated.SessionId);
         Assert.Equal(session.CustomerId, rotated.CustomerId);
         Assert.Equal(session.ProductId, rotated.ProductId);
         Assert.Equal(session.DeviceId, rotated.DeviceId);
-        Assert.Null(service.TryRefreshDeviceSession(session.AccessToken, issuedAt.AddMinutes(1)));
-        Assert.Null(service.TryRefreshCoreSession(session.RefreshToken, issuedAt.AddMinutes(1)));
+        Assert.Null(service.TryReadDeviceRefresh(session.AccessToken));
+        Assert.Null(service.TryReadCoreRefresh(session.RefreshToken));
 
         CoreSessionTokens core = service.GenerateCoreSession(customerId, productId, issuedAt);
-        Assert.Null(service.TryRefreshDeviceSession(core.RefreshToken, issuedAt.AddMinutes(1)));
+        Assert.Null(service.TryReadDeviceRefresh(core.RefreshToken));
     }
 
     [Fact]
-    public void TryRefreshDeviceSession_RejectsExpiredOrForeignSignature()
+    public void TryReadDeviceRefresh_RejectsExpiredOrForeignSignature()
     {
         JwtOptions options = CreateOptions();
         JwtTokenService service = new(Options.Create(options));
@@ -191,9 +208,9 @@ public sealed class JwtTokenServiceTests
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow.AddDays(7));
 
-        Assert.Null(service.TryRefreshDeviceSession(expired, DateTimeOffset.UtcNow));
-        Assert.Null(service.TryRefreshDeviceSession(foreign, DateTimeOffset.UtcNow));
-        Assert.Null(service.TryRefreshDeviceSession("not-a-jwt", DateTimeOffset.UtcNow));
+        Assert.Null(service.TryReadDeviceRefresh(expired));
+        Assert.Null(service.TryReadDeviceRefresh(foreign));
+        Assert.Null(service.TryReadDeviceRefresh("not-a-jwt"));
     }
 
     private static string WriteDeviceRefresh(
@@ -207,6 +224,7 @@ public sealed class JwtTokenServiceTests
         Claim[] claims =
         [
             new(JwtRegisteredClaimNames.Sub, customerId.ToString("D")),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(SecurityClaimTypes.CustomerId, customerId.ToString("D")),
             new(SecurityClaimTypes.ProductId, "dentrooper360"),
             new(SecurityClaimTypes.DeviceId, deviceId.ToString("D")),

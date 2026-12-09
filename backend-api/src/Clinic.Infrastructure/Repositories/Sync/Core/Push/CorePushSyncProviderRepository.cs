@@ -7,6 +7,7 @@ using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Tables.Providers;
@@ -50,7 +51,7 @@ public sealed class CorePushSyncProviderRepository(
             personIds,
             cancellationToken);
 
-        Dictionary<string, string> roleIdsByKey = await LoadRoleLookupAsync(cancellationToken);
+        HashSet<string> existingRoleIds = await LoadRoleIdsAsync(cancellationToken);
 
         foreach (CorePushProviderSyncEntity entity in syncEntities)
         {
@@ -67,7 +68,7 @@ public sealed class CorePushSyncProviderRepository(
 
             if (entity.Operation != SyncEntityOperation.Deleted)
             {
-                if (!TryResolveRoleId(entity.RoleId, roleIdsByKey, out string resolvedRoleId))
+                if (!TryResolveRoleId(entity.RoleId, existingRoleIds, out string resolvedRoleId))
                 {
                     context.Results.AddError(new ResponseError
                     {
@@ -132,7 +133,7 @@ public sealed class CorePushSyncProviderRepository(
             personIds,
             cancellationToken);
 
-        Dictionary<string, string> roleIdsByKey = await LoadRoleLookupAsync(cancellationToken);
+        HashSet<string> existingRoleIds = await LoadRoleIdsAsync(cancellationToken);
 
         bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
         List<Provider> rows = new(syncEntities.Count);
@@ -152,7 +153,7 @@ public sealed class CorePushSyncProviderRepository(
                 continue;
             }
 
-            if (!TryResolveRoleId(entity.RoleId, roleIdsByKey, out string resolvedRoleId))
+            if (!TryResolveRoleId(entity.RoleId, existingRoleIds, out string resolvedRoleId))
             {
                 context.Results.AddError(new ResponseError
                 {
@@ -229,33 +230,48 @@ public sealed class CorePushSyncProviderRepository(
             cancellationToken);
     }
 
-    private async Task<Dictionary<string, string>> LoadRoleLookupAsync(CancellationToken cancellationToken)
+    private async Task<HashSet<string>> LoadRoleIdsAsync(CancellationToken cancellationToken)
     {
-        List<Role> roles = await _db.Roles.AsNoTracking().ToListAsync(cancellationToken);
-        Dictionary<string, string> map = new(StringComparer.OrdinalIgnoreCase);
+        List<string> roleIds = await _db.Roles.AsNoTracking()
+            .Select(role => role.Id)
+            .ToListAsync(cancellationToken);
 
-        foreach (Role role in roles)
-        {
-            map[role.Id] = role.Id;
-            map[role.NormalizedName] = role.Id;
-        }
-
-        return map;
+        return roleIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Desktop <c>TB_Operateur.ROL_ID</c> values. Used only when the database has no
+    /// <c>{empty guid}@{code}</c> role row. Prefixed ids still win when they exist.
+    /// </summary>
+    private static readonly Dictionary<string, string> DesktopRoleFallbacks = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ADM"] = ProviderRoleIds.Admin,
+        ["MAN"] = ProviderRoleIds.Admin,
+        ["SEC"] = ProviderRoleIds.Reception,
+        ["DTR"] = ProviderRoleIds.Provider,
+        ["LAB"] = ProviderRoleIds.Provider,
+        ["TRR"] = ProviderRoleIds.Provider,
+        ["0"] = ProviderRoleIds.Provider,
+    };
+
     private static bool TryResolveRoleId(
-        string roleKey,
-        IReadOnlyDictionary<string, string> roleIdsByKey,
+        string sentRoleId,
+        HashSet<string> existingRoleIds,
         out string roleId)
     {
-        if (roleIdsByKey.TryGetValue(roleKey, out string? resolved))
-        {
-            roleId = resolved;
-            return true;
-        }
-
         roleId = string.Empty;
-        return false;
+
+        if (string.IsNullOrWhiteSpace(sentRoleId))
+            return false;
+
+        // Desktop ROL_ID is stored as {empty guid}@{role id}, for example …@ADM.
+        string trimmed = sentRoleId.Trim();
+        string candidate = CoreSyncIdHelper.BuildId(Guid.Empty, trimmed);
+        if (CorePushLookups.TryGetCanonicalId(existingRoleIds, candidate, out roleId))
+            return true;
+
+        return DesktopRoleFallbacks.TryGetValue(trimmed, out string? seededRoleId)
+            && CorePushLookups.TryGetCanonicalId(existingRoleIds, seededRoleId, out roleId);
     }
 
     private static Provider Create(CorePushSyncContext context, CorePushProviderSyncEntity entity)

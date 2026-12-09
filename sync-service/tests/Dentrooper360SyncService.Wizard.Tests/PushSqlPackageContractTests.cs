@@ -47,11 +47,8 @@ public class PushSqlPackageContractTests
     }
 
     [Theory]
-    [InlineData("42_SP_FirstSyncBloodTypes.sql")]
-    [InlineData("43_SP_FirstSyncGenders.sql")]
     [InlineData("44_SP_FirstSyncLocations.sql")]
     [InlineData("45_SP_FirstSyncCurrencies.sql")]
-    [InlineData("46_SP_FirstSyncTitles.sql")]
     [InlineData("47_SP_FirstSyncAppointmentTypes.sql")]
     [InlineData("48_SP_FirstSyncServiceStatuses.sql")]
     [InlineData("49_SP_FirstSyncPaymentMethods.sql")]

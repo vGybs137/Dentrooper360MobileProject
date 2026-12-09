@@ -10,6 +10,7 @@ import { waitForClinicSyncIdle } from "@/database/clinicSyncLock";
 import { hasUnsyncedChanges, synchronize } from "@/database/synchronize";
 import { sameCustomerId } from "@/helpers/auth/customerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
+import { revokeRefreshTokenBestEffort } from "@/security/session/revokeRefreshToken";
 import {
   clearClinicRefreshToken,
   persistClinicRefreshToken,
@@ -117,6 +118,13 @@ export async function removeClinic(
     throw new RemoveClinicError("INVALID_CUSTOMER", "customerId is required.");
   }
 
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new RemoveClinicError(
+      "LOGOUT_IN_PROGRESS",
+      "Sign-out is clearing device credentials.",
+    );
+  }
+
   await waitForClinicSyncIdle(normalized);
 
   const activeCustomerId = useAuthStore.getState().customerId;
@@ -146,12 +154,6 @@ export async function removeClinic(
   const storedRefresh = isActive
     ? null
     : await readClinicRefreshToken(normalized);
-  if (!isActive && !storedRefresh) {
-    throw new RemoveClinicError(
-      "NO_DEVICE_SESSION",
-      "This clinic has no device session to remove from the server.",
-    );
-  }
 
   await markClinicPendingRemoval(normalized);
   stopPeriodicSync();
@@ -160,11 +162,23 @@ export async function removeClinic(
   let inactiveAccessToken: string | null = null;
   let inactiveRefreshToken: string | null = null;
   if (!isActive && storedRefresh) {
+    const capturedEpoch = useAuthStore.getState().sessionEpoch;
     try {
       const minted = await issueDeviceAccessToken(storedRefresh);
       inactiveAccessToken = minted.accessToken;
       inactiveRefreshToken = minted.refreshToken;
-      await persistClinicRefreshToken(normalized, minted.refreshToken);
+      const saved = await persistClinicRefreshToken(
+        normalized,
+        minted.refreshToken,
+        capturedEpoch,
+      );
+      if (!saved) {
+        await revokeRefreshTokenBestEffort(minted.refreshToken);
+        throw new RemoveClinicError(
+          "LOGOUT_IN_PROGRESS",
+          "Sign-out is clearing device credentials.",
+        );
+      }
     } catch (error) {
       if (
         error instanceof ApiError &&

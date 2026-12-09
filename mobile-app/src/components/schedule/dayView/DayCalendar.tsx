@@ -46,6 +46,7 @@ export function DayCalendar({ weekStartsOn = 0 }: DayCalendarProps) {
     isDragging,
     onPageSelected,
     onPageScrollStateChanged,
+    windowKey,
   } = useVisibleDay(dayViewDayKey);
 
   const { ensureVisibleWindow, getEventsForDay } = useWeekAppointmentsCache({
@@ -71,6 +72,7 @@ export function DayCalendar({ weekStartsOn = 0 }: DayCalendarProps) {
     <View className="w-full flex-1 self-stretch">
       <DayCalendarHeader dayKey={visibleDayKey} />
       <DayCalendarPager
+        key={windowKey}
         days={days}
         initialIndex={initialIndex}
         pageIndex={pageIndex}

@@ -75,6 +75,21 @@ public static class CorePushLookups
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    public static async Task<HashSet<string>> LoadValidStringIdsForClinicOrShared<T>(
+        IQueryable<T> query,
+        Guid customerId,
+        string[] ids,
+        CancellationToken cancellationToken)
+        where T : class, IStringKeyedEntity, IAuditableEntity
+    {
+        HashSet<string> clinic = await LoadValidStringIds(query, customerId, ids, cancellationToken);
+        if (customerId == Guid.Empty)
+            return clinic;
+
+        clinic.UnionWith(await LoadValidStringIds(query, Guid.Empty, ids, cancellationToken));
+        return clinic;
+    }
+
     public static async Task<HashSet<Guid>> LoadValidGuidIds<T>(
         IQueryable<T> query,
         Guid customerId,

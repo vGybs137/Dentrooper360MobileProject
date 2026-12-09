@@ -6,6 +6,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const tests = [
   "src/database/clinicSyncLock.test.ts",
+  "src/database/sqlcipher/recordIdCache.test.ts",
+  "src/database/sqlcipher/sqliteHeader.test.ts",
+  "src/database/sqlcipher/sqliteKeyFormat.test.ts",
   "src/database/warmClinicPolicy.test.ts",
   "src/database/readAccessTokenCustomerId.test.ts",
   "src/helpers/auth/customerId.test.ts",
@@ -13,16 +16,24 @@ const tests = [
   "src/helpers/auth/pairPayload.test.ts",
   "src/helpers/auth/sessionUser.test.ts",
   "src/helpers/auth/sessionLock.test.ts",
+  "src/helpers/auth/refreshFailure.test.ts",
   "src/helpers/auth/mergeClinicSwitcher.test.ts",
   "src/database/clinicRegistryMerge.test.ts",
   "src/helpers/schedule/scopeDefaultLocation.test.ts",
   "src/database/sortClinicsByLru.test.ts",
+  "src/constants/apiBaseUrl.test.ts",
   "src/constants/multiClinicFlags.test.ts",
   "src/security/biometric/shouldLockSession.test.ts",
   "src/security/gates/authGate.test.ts",
+  "src/services/tokenRefreshPolicy.test.ts",
   "src/security/session/sessionVaultPersist.test.ts",
+  "src/session/deviceLogoutCore.test.ts",
   "src/security/rbac/authRole.test.ts",
-  "src/observability/scrubSentryPayload.test.ts",
+  "src/hooks/data/idLookup.test.ts",
+  "src/helpers/patients/patientSuggestionQuery.test.ts",
+  "src/helpers/schedule/calendar/pagerWindow.test.ts",
+  "src/helpers/sync/syncRetry.test.ts",
+  "src/helpers/sync/clinicalPull.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");

@@ -9,7 +9,11 @@ import { MIGRATIONS_ENABLED_AT_VERSION } from "@/constants/sync";
 import {
   isSyncScopeProviderPanelEnabled,
 } from "@/constants/multiClinicFlags";
+import { pullClinicalChanges } from "@/helpers/sync/clinicalPull";
 import { canSyncOnCurrentNetwork } from "@/helpers/sync/connectivity";
+import { backfillPhotosWithoutFailingSync } from "@/helpers/sync/patientPhotoPages";
+import { syncPatientPhotos } from "@/helpers/sync/patientPhotoSync";
+import { isTransientSyncError } from "@/helpers/sync/syncRetry";
 import { toPullMigration } from "@/helpers/sync/sync";
 import {
   hydrateSyncStatusStore,
@@ -75,12 +79,15 @@ async function runSynchronizeOnce(
     database,
     pullChanges: async ({ lastPulledAt, schemaVersion, migration }) => {
       await assertClinicSyncBinding(customerId, options);
-      const response = await pullChanges({
-        customerId,
-        lastPulledAt: lastPulledAt ?? 0,
-        schemaVersion,
-        migration: toPullMigration(migration),
-      });
+      const response = await pullClinicalChanges(
+        {
+          customerId,
+          lastPulledAt: lastPulledAt ?? 0,
+          schemaVersion,
+          migration: toPullMigration(migration),
+        },
+        pullChanges,
+      );
 
       appliedSyncScope = response.appliedSyncScope ?? null;
       scopeVersion =
@@ -115,6 +122,10 @@ async function runSynchronizeOnce(
   if (clinicDatabaseManager.getActiveCustomerId() === customerId) {
     markSyncSucceeded(syncedAt);
   }
+
+  await backfillPhotosWithoutFailingSync(() =>
+    syncPatientPhotos(database, customerId),
+  );
 }
 
 async function runSynchronizeWithRetries(
@@ -124,15 +135,14 @@ async function runSynchronizeWithRetries(
   try {
     await runSynchronizeOnce(customerId, options);
   } catch (error) {
-    if (isMobilePushConflict(error)) {
-      // 409: another writer won. Pull then push again for THIS clinic only.
+    if (isMobilePushConflict(error) || isTransientSyncError(error)) {
+      // 409: another writer won. Transient network errors get one retry.
       // Do not switch clinics and never reset the local DB.
       await runSynchronizeOnce(customerId, options);
       return;
     }
 
-    // Transient failure: one generic retry for the same clinic.
-    await runSynchronizeOnce(customerId, options);
+    throw error;
   }
 }
 

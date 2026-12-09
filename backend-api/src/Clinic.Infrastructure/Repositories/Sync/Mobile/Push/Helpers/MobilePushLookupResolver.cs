@@ -1,5 +1,6 @@
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Constants;
 using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Mobile.Push.Helpers;
@@ -11,14 +12,15 @@ public static class MobilePushLookupResolver
         Guid customerId,
         CancellationToken cancellationToken)
     {
-        return await db.Genders
+        List<NamedCatalogRow> rows = await db.Genders
             .AsNoTracking()
-            .Where(entity => entity.CustomerId == customerId && entity.DeletedAt == null)
-            .ToDictionaryAsync(
-                entity => entity.NameEn,
-                entity => entity.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+            .Where(entity =>
+                entity.DeletedAt == null &&
+                (entity.CustomerId == customerId || entity.CustomerId == SyncServerScope.ServerCustomerId))
+            .Select(entity => new NamedCatalogRow(entity.CustomerId, entity.NameEn, entity.Id))
+            .ToListAsync(cancellationToken);
+
+        return PreferClinicName(rows, customerId);
     }
 
     public static async Task<IReadOnlyDictionary<string, string>> LoadBloodTypeIdsByName(
@@ -26,14 +28,15 @@ public static class MobilePushLookupResolver
         Guid customerId,
         CancellationToken cancellationToken)
     {
-        return await db.BloodTypes
+        List<NamedCatalogRow> rows = await db.BloodTypes
             .AsNoTracking()
-            .Where(entity => entity.CustomerId == customerId && entity.DeletedAt == null)
-            .ToDictionaryAsync(
-                entity => entity.Name,
-                entity => entity.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+            .Where(entity =>
+                entity.DeletedAt == null &&
+                (entity.CustomerId == customerId || entity.CustomerId == SyncServerScope.ServerCustomerId))
+            .Select(entity => new NamedCatalogRow(entity.CustomerId, entity.Name, entity.Id))
+            .ToListAsync(cancellationToken);
+
+        return PreferClinicName(rows, customerId);
     }
 
     public static async Task<IReadOnlyDictionary<string, string>> LoadTitleIdsByNameEn(
@@ -41,15 +44,46 @@ public static class MobilePushLookupResolver
         Guid customerId,
         CancellationToken cancellationToken)
     {
-        return await db.Titles
+        List<NamedCatalogRow> rows = await db.Titles
             .AsNoTracking()
-            .Where(entity => entity.CustomerId == customerId && entity.DeletedAt == null)
-            .ToDictionaryAsync(
-                entity => entity.NameEn,
-                entity => entity.Id,
-                StringComparer.OrdinalIgnoreCase,
-                cancellationToken);
+            .Where(entity =>
+                entity.DeletedAt == null &&
+                (entity.CustomerId == customerId || entity.CustomerId == SyncServerScope.ServerCustomerId))
+            .Select(entity => new NamedCatalogRow(entity.CustomerId, entity.NameEn, entity.Id))
+            .ToListAsync(cancellationToken);
+
+        return PreferClinicName(rows, customerId);
     }
+
+    /// <summary>
+    /// Shared catalog names fill the map first. A row stored for the clinic replaces the shared id
+    /// for the same name, so a clinic copy is not dropped.
+    /// </summary>
+    private static Dictionary<string, string> PreferClinicName(
+        IReadOnlyList<NamedCatalogRow> rows,
+        Guid customerId)
+    {
+        Dictionary<string, string> map = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (NamedCatalogRow row in rows)
+        {
+            if (row.CustomerId == SyncServerScope.ServerCustomerId)
+                map.TryAdd(row.Name, row.Id);
+        }
+
+        if (customerId == SyncServerScope.ServerCustomerId)
+            return map;
+
+        foreach (NamedCatalogRow row in rows)
+        {
+            if (row.CustomerId == customerId)
+                map[row.Name] = row.Id;
+        }
+
+        return map;
+    }
+
+    private readonly record struct NamedCatalogRow(Guid CustomerId, string Name, string Id);
 
     public static async Task<IReadOnlyDictionary<string, string>> LoadServiceStatusIdsByNameEn(
         ClinicDbContext db,

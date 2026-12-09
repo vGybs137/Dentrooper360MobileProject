@@ -14,11 +14,13 @@ public sealed class DevicePairingService(
     IDevicePairingRepository pairings,
     ICrmCustomerValidationClient crm,
     IJwtTokenService jwtTokens,
+    ISessionRefreshTokenService sessionRefresh,
     IAuthAuditService audit) : IDevicePairingService
 {
     private readonly IDevicePairingRepository _pairings = pairings;
     private readonly ICrmCustomerValidationClient _crm = crm;
     private readonly IJwtTokenService _jwtTokens = jwtTokens;
+    private readonly ISessionRefreshTokenService _sessionRefresh = sessionRefresh;
     private readonly IAuthAuditService _audit = audit;
 
     public async Task<ServiceResponse<PairResponse>> PairAsync(
@@ -178,6 +180,12 @@ public sealed class DevicePairingService(
             productId,
             deviceId,
             now);
+        await IssuedSessionRefreshRecorder.RecordAsync(
+            _jwtTokens,
+            _sessionRefresh,
+            session.RefreshToken,
+            now,
+            cancellationToken);
 
         return ServiceResponse.Success(
             new PairResponse

@@ -724,11 +724,80 @@ internal static class CoreSql
                 return CoreSqlResult.Fail("The stored runtime SQL login could not open the configured database. Reconfigure the Core database.");
             }
 
+            var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
+            var packageReady = SqlProcedurePackageRules.RequireReady(package);
+            if (!packageReady.Succeeded)
+            {
+                return CoreSqlResult.Fail(packageReady.Message);
+            }
+
+            foreach (var procedure in package.Procedures)
+            {
+                var (schema, procedureName) = SplitProcedureName(procedure);
+                using var permission = connection.CreateCommand();
+                permission.CommandText = "SELECT CASE WHEN HAS_PERMS_BY_NAME(@name, N'OBJECT', N'EXECUTE') = 1 THEN 1 ELSE 0 END";
+                permission.Parameters.AddWithValue("@name", schema + "." + procedureName);
+                if ((int)permission.ExecuteScalar()! == 0)
+                {
+                    return CoreSqlResult.Fail(
+                        $"The runtime login is missing EXECUTE on {schema}.{procedureName}. Upgrade and enter the provisioning account to grant the current procedures to the existing login.");
+                }
+            }
+
             return CoreSqlResult.Ok();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or SqlException)
         {
             return CoreSqlResult.Fail("The stored runtime SQL login could not connect. Reconfigure the Core database. The existing runtime secret was left in place.");
+        }
+    }
+
+    /// <summary>
+    /// Applies the shipped procedures and grants EXECUTE to the login already in use.
+    /// Upgrade and repair use this so a new procedure does not require a new login.
+    /// </summary>
+    public static CoreSqlResult GrantExistingRuntimeLogin(SetupRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.ProvisioningUser) || string.IsNullOrWhiteSpace(request.ProvisioningPassword))
+        {
+            return CoreSqlResult.Fail("Provisioning credentials are required to grant the existing runtime login.");
+        }
+
+        if (!IsGeneratedSyncLogin(request.RuntimeSqlLogin))
+        {
+            return CoreSqlResult.Fail("The stored runtime SQL login could not be verified. Reconfigure the Core database.");
+        }
+
+        var package = SqlProcedurePackage.Load(Path.Combine(AppContext.BaseDirectory, "sql"));
+        var packageReady = SqlProcedurePackageRules.RequireReady(package);
+        if (!packageReady.Succeeded)
+        {
+            return CoreSqlResult.Fail(packageReady.Message);
+        }
+
+        try
+        {
+            ExecuteScripts(request, package.Scripts);
+            GrantExecute(request, request.RuntimeSqlLogin, package.Procedures);
+            GrantExecuteOnTypes(request, request.RuntimeSqlLogin, package.Types);
+            var permissionError = VerifyRuntimeAccess(request, request.RuntimeSqlLogin, package.Procedures, package.Types);
+            if (permissionError is not null)
+            {
+                return CoreSqlResult.Fail(permissionError);
+            }
+
+            RuntimeConfigStore.UpdateSchemaVersion(package.SchemaVersion);
+            request.LoginCreatedThisRun = false;
+            request.SynchronizationProceduresApplied = true;
+            return CoreSqlResult.Ok();
+        }
+        catch (SqlException ex)
+        {
+            return CoreSqlResult.Fail($"The existing runtime login could not be granted ({ex.Number}).");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+        {
+            return CoreSqlResult.Fail("The existing runtime login could not be granted. The stored runtime secret was left in place.");
         }
     }
 

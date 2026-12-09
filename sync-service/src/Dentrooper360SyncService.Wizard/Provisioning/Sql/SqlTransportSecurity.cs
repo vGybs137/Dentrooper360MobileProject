@@ -15,6 +15,8 @@ internal static class SqlTransportSecurity
     public static void Apply(SqlConnectionStringBuilder builder)
     {
         builder.Encrypt = SqlConnectionEncryptOption.Mandatory;
+        // Temporary: trust any entered SQL Server so setup can connect before a
+        // trusted certificate is installed on this computer. Encryption stays on.
         builder.TrustServerCertificate = true;
     }
 

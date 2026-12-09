@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/ui";
+import { ActivePatientsProvider } from "@/hooks/patients/ActivePatientsProvider";
 import { useClinicSession } from "@/providers/ClinicSessionProvider";
 import { useIsSwitchingClinic } from "@/stores";
 import { useNativeColors } from "@/theme";
@@ -70,11 +71,15 @@ export function ClinicSheetDatabaseProvider({
     return null;
   }
 
-  return <DatabaseProvider database={database}>{children}</DatabaseProvider>;
+  return (
+    <DatabaseProvider database={database}>
+      <ActivePatientsProvider>{children}</ActivePatientsProvider>
+    </DatabaseProvider>
+  );
 }
 
 function ClinicSessionSubtree({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return <ActivePatientsProvider>{children}</ActivePatientsProvider>;
 }
 
 function ClinicSessionOpening() {

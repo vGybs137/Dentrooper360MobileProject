@@ -16,6 +16,10 @@ Canonical client security surface for Dentrooper360 (iOS/Android).
 Auth HTTP lives in `api/functions/auth.ts`. Session mappers/persist helpers live in
 `helpers/auth/auth.ts`. Prefer `@/security` for gates, vault, app lock, and pairing.
 
+## Transport
+
+Release builds call the API only over public HTTPS. `API_BASE_URL` defaults to `https://mobile.dentrooper.com`. `EXPO_PUBLIC_API_URL` is accepted in a release build only when it is a public HTTPS URL. HTTP, localhost, LAN addresses, and tunnels are refused, so a store binary cannot keep a development address. Android cleartext is off for those builds. Debuggable builds, and the EAS `development` profile, may still use HTTP for Metro and a local API. `.env` is gitignored.
+
 ## Token policy
 
 - Access token: **memory only**, 10 minutes (`WriteDeviceToken` access expiry). After unpair there is no denylist, so a token already issued can still be presented until that expiry. Mobile pull and push require a live pairing, so they fail as soon as the pairing row is gone. Logout clears the local tokens.
@@ -26,6 +30,8 @@ Auth HTTP lives in `api/functions/auth.ts`. Session mappers/persist helpers live
 - Fingerprint sign-in: after a password login, a later cold start can restore the saved session with a fingerprint. Cancelling falls back to the password form and does not clear the refresh token.
 - Privacy shield: native app-switcher protection for the whole app (`expo-screen-capture`), plus a full-screen cover while inactive.
 - Persist blob never stores access or refresh tokens
+- Clinic SQLite (patients, appointments, photos) is SQLCipher on iOS and Android. The 32-byte key is one device key in SecureStore, `clinic.sqliteKey.v1`, with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`. It is deleted on a full local wipe, not when a single clinic is removed. A plaintext file is exported in place on upgrade; if that export fails, the app does not open the file. SQLCipher is publicly available encryption and stays under the existing exempt-encryption App Store answer (`usesNonExemptEncryption: false`).
+- Those database files, including WAL sidecars, are excluded from iOS backup and marked complete-protected. Android Auto Backup is off, and backup/transfer rules exclude app data so `watermelon.db` and `clinic_*.db` at the app data root are not transferred.
 
 ## RBAC (Phase 8)
 

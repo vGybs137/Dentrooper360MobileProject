@@ -68,11 +68,10 @@ public sealed class CoreDatabase : ICoreDatabase
 
     internal static string ApplyTransportSecurity(string connectionString)
     {
-        var builder = new SqlConnectionStringBuilder(connectionString)
-        {
-            Encrypt = SqlConnectionEncryptOption.Mandatory,
-            TrustServerCertificate = true,
-        };
+        var builder = new SqlConnectionStringBuilder(connectionString);
+        builder.Encrypt = SqlConnectionEncryptOption.Mandatory;
+        // Temporary: trust any configured SQL Server certificate. Encryption stays on.
+        builder.TrustServerCertificate = true;
         return builder.ConnectionString;
     }
 }

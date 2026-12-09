@@ -12,4 +12,8 @@ public sealed class MobilePullResponsePayload
     public string AppliedSyncScope { get; set; } = "full_clinic";
 
     public int ScopeVersion { get; set; } = 1;
+
+    public bool HasMore { get; set; }
+
+    public Guid? NextPatientId { get; set; }
 }

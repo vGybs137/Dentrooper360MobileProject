@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Clinic.Auth;
@@ -13,6 +15,7 @@ using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
 using Dentrooper360SyncService.Sync.Core.Push.Context;
 using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
@@ -253,7 +256,7 @@ public class ClinicPullSyncEngineTests
     }
 
     [Fact]
-    public async Task Tenant_without_stored_clinic_url_still_calls_the_clinic()
+    public async Task Tenant_without_stored_clinic_url_does_not_call_the_clinic()
     {
         using var directory = new TempConfigDirectory();
         var api = new FakeClinicApi();
@@ -264,8 +267,8 @@ public class ClinicPullSyncEngineTests
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
             CancellationToken.None);
 
-        Assert.NotEqual("Clinic API is not configured.", result.ErrorMessage);
-        Assert.Equal(1, api.PullCount);
+        Assert.Equal("Clinic API is not configured.", result.ErrorMessage);
+        Assert.Equal(0, api.PullCount);
     }
 
     [Fact]
@@ -317,24 +320,26 @@ public class ClinicPullSyncEngineTests
     }
 
     [Fact]
-    public async Task Failed_first_sync_skips_pull_and_push()
+    public async Task Failed_first_sync_still_runs_pull_and_push()
     {
         using var directory = new TempConfigDirectory();
         var api = new FakeClinicApi
         {
-            PullResult = Pull(BatchId, created: [Patient("mobile-1")]),
+            PullResult = Pull(Guid.Empty),
         };
         var sequence = new List<string>();
         api.Sequence = sequence;
         var firstSync = new RecordingFirstSyncOrchestrator(sequence, succeeded: false, errorMessage: "first sync boom");
         var push = new RecordingPushOrchestrator(sequence);
+        var photos = new RecordingPhotoSyncOrchestrator();
         var engine = CreateEngine(
             directory.Path,
             api,
             clinicConfigured: true,
             pushOrchestrator: push,
             firstSyncStateStore: new PendingFirstSyncStateStore(),
-            firstSyncOrchestrator: firstSync);
+            firstSyncOrchestrator: firstSync,
+            photoSyncOrchestrator: photos);
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
@@ -342,10 +347,38 @@ public class ClinicPullSyncEngineTests
 
         Assert.Equal(SyncRunStatus.Failed, result.Status);
         Assert.Equal("first sync boom", result.ErrorMessage);
-        Assert.Equal(["first-sync"], sequence);
+        Assert.Equal(["first-sync", "pull", "push"], sequence);
         Assert.Equal(1, firstSync.HandleCount);
-        Assert.Equal(0, api.PullCount);
-        Assert.Equal(0, push.HandleCount);
+        Assert.Equal(1, api.PullCount);
+        Assert.Equal(1, push.HandleCount);
+        Assert.Equal(0, photos.StartCount);
+    }
+
+    [Fact]
+    public async Task Completed_first_sync_starts_photo_sync_and_still_runs_incremental_sync()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi
+        {
+            PullResult = Pull(Guid.Empty),
+        };
+        var push = new FakePushOrchestrator();
+        var photos = new RecordingPhotoSyncOrchestrator();
+        var engine = CreateEngine(
+            directory.Path,
+            api,
+            clinicConfigured: true,
+            pushOrchestrator: push,
+            photoSyncOrchestrator: photos);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
+        Assert.Equal(1, api.PullCount);
+        Assert.Equal(1, push.HandleCount);
+        Assert.Equal(1, photos.StartCount);
     }
 
     private static ClinicPullSyncEngine CreateEngine(
@@ -357,7 +390,8 @@ public class ClinicPullSyncEngineTests
         bool clinicConfigured = true,
         ICorePushSyncOrchestrator? pushOrchestrator = null,
         ICoreFirstSyncStateStore? firstSyncStateStore = null,
-        ICoreFirstSyncSyncOrchestrator? firstSyncOrchestrator = null)
+        ICoreFirstSyncSyncOrchestrator? firstSyncOrchestrator = null,
+        IPersonPhotoSyncOrchestrator? photoSyncOrchestrator = null)
     {
         ICorePullTableHandler[] handlers =
         [
@@ -371,6 +405,11 @@ public class ClinicPullSyncEngineTests
                 appointments ?? new RecordingAppointmentApplicator(),
                 NullLogger<CorePullAppointmentTableHandler>.Instance),
         ];
+
+        if (clinicConfigured)
+        {
+            WriteClinicApiKey(directory);
+        }
 
         var registration = new TenantRegistration(
             CustomerId.ToString("D"),
@@ -393,7 +432,30 @@ public class ClinicPullSyncEngineTests
             new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
             pushOrchestrator ?? new FakePushOrchestrator(),
+            photoSyncOrchestrator ?? new NoOpPersonPhotoSyncOrchestrator(),
             NullLogger<ClinicPullSyncEngine>.Instance);
+    }
+
+    private static void WriteClinicApiKey(string directory)
+    {
+        var protectedKey = ProtectedData.Protect(
+            Encoding.UTF8.GetBytes("test-clinic-key"),
+            null,
+            DataProtectionScope.LocalMachine);
+        File.WriteAllBytes(
+            Path.Combine(directory, InstalledServiceSettings.ClinicApiSecretFileName),
+            protectedKey);
+    }
+
+    private sealed class RecordingPhotoSyncOrchestrator : IPersonPhotoSyncOrchestrator
+    {
+        public int StartCount { get; private set; }
+
+        public Task Start(TenantRegistration registration, Guid customerId, CancellationToken cancellationToken)
+        {
+            StartCount++;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class CompletedFirstSyncStateStore : ICoreFirstSyncStateStore

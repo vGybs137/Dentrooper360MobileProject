@@ -6,6 +6,7 @@ using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
+using Clinic.Sync.Common;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
@@ -17,6 +18,7 @@ using Clinic.Sync.Mobile.Push.Context;
 using Clinic.Sync.Mobile.Push.Orchestration;
 using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation.Results;
+using Microsoft.Extensions.Logging;
 
 namespace Clinic.Sync.Common.Services;
 
@@ -24,12 +26,14 @@ public sealed class MobileSyncService(
     IMobilePullSyncOrchestrator mobilePullOrchestrator,
     IMobilePushSyncOrchestrator mobilePushOrchestrator,
     ICorePushSyncUnitOfWork unitOfWork,
-    IProviderClinicMembershipRepository memberships) : IMobileSyncService
+    IProviderClinicMembershipRepository memberships,
+    ILogger<MobileSyncService> logger) : IMobileSyncService
 {
     private readonly IMobilePullSyncOrchestrator _mobilePullOrchestrator = mobilePullOrchestrator;
     private readonly IMobilePushSyncOrchestrator _mobilePushOrchestrator = mobilePushOrchestrator;
     private readonly ICorePushSyncUnitOfWork _unitOfWork = unitOfWork;
     private readonly IProviderClinicMembershipRepository _memberships = memberships;
+    private readonly ILogger<MobileSyncService> _logger = logger;
 
     public async Task<ServiceResponse<MobilePullResponsePayload>> PullAsync(
         MobilePullRequestPayload request,
@@ -37,25 +41,28 @@ public sealed class MobileSyncService(
         ClaimsPrincipal? principal,
         CancellationToken cancellationToken)
     {
-        var customerId = Guid.Parse(request.CustomerId!);
-        (MobileSyncScope syncScope, int scopeVersion, string? providerId) = await ResolveScopeAsync(
-            customerId,
-            principal,
-            cancellationToken);
-
-        var context = new MobilePullSyncContext
-        {
-            CustomerId = customerId,
-            LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt),
-            SchemaVersion = request.SchemaVersion,
-            Migration = MobilePullMigrationResolver.Resolve(request.Migration, request.SchemaVersion),
-            SyncScope = syncScope,
-            ScopeVersion = scopeVersion,
-            ProviderId = providerId
-        };
-
         try
         {
+            var customerId = Guid.Parse(request.CustomerId!);
+            (MobileSyncScope syncScope, int scopeVersion, string? providerId) = await ResolveScopeAsync(
+                customerId,
+                principal,
+                cancellationToken);
+
+            var context = new MobilePullSyncContext
+            {
+                CustomerId = customerId,
+                LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt),
+                SchemaVersion = request.SchemaVersion,
+                Migration = MobilePullMigrationResolver.Resolve(request.Migration, request.SchemaVersion),
+                SyncScope = syncScope,
+                ScopeVersion = scopeVersion,
+                ProviderId = providerId,
+                PageSize = request.Limit,
+                PatientAfterId = Guid.TryParse(request.PatientAfterId, out Guid afterPatientId) ? afterPatientId : null,
+                IncludeProfilePhotos = request.IncludeProfilePhotos ?? true
+            };
+
             await _unitOfWork.ExecuteInTransactionAsync(
                 async ct =>
                 {
@@ -69,7 +76,9 @@ public sealed class MobileSyncService(
                 Timestamp = TimeHelper.ToUnixMilliseconds(context.SnapshotTimestamp),
                 Changes = context.Changes,
                 AppliedSyncScope = MobileSyncScopeMapper.ToContract(context.SyncScope),
-                ScopeVersion = context.ScopeVersion
+                ScopeVersion = context.ScopeVersion,
+                HasMore = context.HasMore,
+                NextPatientId = context.NextPatientId
             };
 
             return ServiceResponse.Success(response, 200);
@@ -80,8 +89,9 @@ public sealed class MobileSyncService(
         }
         catch (Exception exception)
         {
+            _logger.LogError(exception, "Mobile pull failed for customer {CustomerId}.", request.CustomerId);
             return ServiceResponse.Fail<MobilePullResponsePayload>(
-                [new ResponseError { Code = "MOBILE_SYNC_PULL_FAILED", Message = exception.Message }],
+                [new ResponseError { Code = "MOBILE_SYNC_PULL_FAILED", Message = SyncClientError.Message }],
                 500);
         }
     }
@@ -92,24 +102,24 @@ public sealed class MobileSyncService(
         ClaimsPrincipal? principal,
         CancellationToken cancellationToken)
     {
-        var customerId = Guid.Parse(request.CustomerId!);
-        // Resolve scope from the JWT principal so push stays tenant/session-bound
-        // the same way pull does (authorize already enforced customer_id match).
-        (_, _, string? providerId) = await ResolveScopeAsync(
-            customerId,
-            principal,
-            cancellationToken);
-
-        var context = new MobilePushSyncContext
-        {
-            CustomerId = customerId,
-            LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt),
-            Changes = request.Changes ?? [],
-            ProviderId = providerId
-        };
-
         try
         {
+            var customerId = Guid.Parse(request.CustomerId!);
+            // Resolve scope from the JWT principal so push stays tenant/session-bound
+            // the same way pull does (authorize already enforced customer_id match).
+            (_, _, string? providerId) = await ResolveScopeAsync(
+                customerId,
+                principal,
+                cancellationToken);
+
+            var context = new MobilePushSyncContext
+            {
+                CustomerId = customerId,
+                LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt),
+                Changes = request.Changes ?? [],
+                ProviderId = providerId
+            };
+
             await _unitOfWork.ExecuteInTransactionAsync(
                 async ct =>
                 {
@@ -137,8 +147,9 @@ public sealed class MobileSyncService(
         }
         catch (Exception exception)
         {
+            _logger.LogError(exception, "Mobile push failed for customer {CustomerId}.", request.CustomerId);
             return ServiceResponse.Fail<object?>(
-                [new ResponseError { Code = "MOBILE_SYNC_PUSH_FAILED", Message = exception.Message }],
+                [new ResponseError { Code = "MOBILE_SYNC_PUSH_FAILED", Message = SyncClientError.Message }],
                 500);
         }
     }

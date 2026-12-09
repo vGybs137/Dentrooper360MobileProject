@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 
+import { canCommitCredentialWrite } from "@/session/deviceLogoutCore";
 import { useAuthStore } from "@/stores/authStore";
 import {
   getItem,
@@ -34,12 +35,22 @@ export async function readStoredRefreshToken(): Promise<string | null> {
   return value;
 }
 
-export async function persistRefreshTokenSecurely(token: string): Promise<void> {
-  useAuthStore.getState().setRefreshToken(token);
-  useAuthStore.getState().setHasRefreshCredential(true);
+export async function persistRefreshTokenSecurely(
+  token: string,
+  capturedEpoch?: number,
+): Promise<boolean> {
+  const state = useAuthStore.getState();
+  const epoch = capturedEpoch ?? state.sessionEpoch;
+  if (!canCommitCredentialWrite(state, epoch)) {
+    return false;
+  }
+
+  state.setRefreshToken(token);
+  state.setHasRefreshCredential(true);
   await setItem(AUTH_REFRESH_TOKEN_KEY, null);
   await setItem(AUTH_REFRESH_TOKEN_KEY, token, DEVICE_ONLY_OPTIONS);
   await deleteLegacyBiometricKey();
+  return true;
 }
 
 export async function clearRefreshTokenSecurely(): Promise<void> {

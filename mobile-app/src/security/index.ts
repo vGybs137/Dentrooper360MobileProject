@@ -79,6 +79,7 @@ export {
 export {
   loginWithBiometrics,
   offerBiometricLogin,
+  unlockForOfflineEntry,
 } from "@/security/biometric/biometricLogin";
 export {
   APP_LOCK_TIMEOUT_15_MIN_MS,

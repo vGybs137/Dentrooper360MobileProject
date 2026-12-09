@@ -15,7 +15,6 @@ import {
   clearClinicPendingRemoval,
   getOrCreateClinicRegistryEntry,
 } from "@/database/ClinicRegistry";
-import { synchronize } from "@/database/synchronize";
 import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
 
@@ -36,10 +35,10 @@ import {
   type WirePairResponse,
 } from "@/helpers/auth/auth";
 import { httpClient } from "../httpClient";
+import { CredentialWriteRejectedError } from "@/session/deviceLogoutCore";
 import {
   AUTH_CLINICS_PATH,
   AUTH_LOGIN_PATH,
-  AUTH_LOGOUT_PATH,
   AUTH_ME_PATH,
   AUTH_PAIR_PATH,
   AUTH_REFRESH_PATH,
@@ -53,7 +52,11 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
     const { restoreSavedSession } = await import(
       "@/helpers/auth/sessionRefresh"
     );
-    await restoreSavedSession();
+    try {
+      await restoreSavedSession();
+    } catch {
+      // Timeout or server error. The stored refresh token stays put.
+    }
   }
 
   const response = await httpClient.post<WireAuthUser>(
@@ -86,6 +89,10 @@ export async function refreshSession(options?: {
   capturedCustomerId?: string | null;
 }): Promise<AuthSession> {
   await hydrateAuthStore();
+  const capturedEpoch = useAuthStore.getState().sessionEpoch;
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new CredentialWriteRejectedError(null);
+  }
 
   const refreshToken =
     options?.refreshToken ?? useAuthStore.getState().refreshToken;
@@ -107,7 +114,10 @@ export async function refreshSession(options?: {
   );
 
   const session = mapAuthSession(response.data);
-  return persistSession(session, undefined, { capturedCustomerId });
+  return persistSession(session, undefined, {
+    capturedCustomerId,
+    capturedEpoch,
+  });
 }
 
 /**
@@ -118,6 +128,10 @@ export async function issueDeviceAccessToken(refreshToken: string): Promise<{
   accessToken: string;
   refreshToken: string;
 }> {
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new CredentialWriteRejectedError(null);
+  }
+
   const deviceId = await getOrCreateDeviceId();
   const response = await httpClient.post<WireAuthSession>(
     AUTH_REFRESH_PATH,
@@ -135,33 +149,18 @@ export async function issueDeviceAccessToken(refreshToken: string): Promise<{
 }
 
 export async function logout(): Promise<void> {
-  await hydrateAuthStore();
-  const store = useAuthStore.getState();
-  const refreshToken = store.refreshToken;
-  const customerId = store.customerId;
-
-  // Best-effort sync before clearing; never block logout on sync/network failure.
-  if (customerId) {
-    try {
-      await synchronize(customerId);
-    } catch {
-      // Continue to clear the local session.
-    }
-  }
-
+  useAuthStore.getState().beginLogout();
   try {
-    if (refreshToken) {
-      await httpClient.post(
-        AUTH_LOGOUT_PATH,
-        { refresh_token: refreshToken },
-        { skipAuth: true },
-      );
-    }
-  } catch {
-    // Server logout is best-effort; local session still clears.
+    await hydrateAuthStore();
+    const { completeDeviceLogout } = await import("@/session/deviceLogout");
+    await completeDeviceLogout();
   } finally {
-    const { clearSession } = await import("@/security/session/sessionVault");
-    await clearSession();
+    const { isLogoutPending } = await import(
+      "@/security/session/logoutPending"
+    );
+    if (!(await isLogoutPending())) {
+      useAuthStore.getState().endLogout();
+    }
   }
 }
 
@@ -169,6 +168,11 @@ export async function pairDevice(
   request: PairRequest,
   options?: { activate?: boolean },
 ): Promise<PairResponse> {
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new CredentialWriteRejectedError(null);
+  }
+  const capturedEpoch = useAuthStore.getState().sessionEpoch;
+
   const response = await httpClient.post<WirePairResponse>(
     AUTH_PAIR_PATH,
     toPairPayload(request),
@@ -180,7 +184,9 @@ export async function pairDevice(
 
   const activate = options?.activate !== false;
   if (activate) {
-    await persistSession(deviceSession, pairResponse.customerId);
+    await persistSession(deviceSession, pairResponse.customerId, {
+      capturedEpoch,
+    });
     await clinicDatabaseManager.ensureActive(pairResponse.customerId);
   } else {
     // Add-clinic: keep the active device session and vault this clinic's refresh token.
@@ -188,10 +194,18 @@ export async function pairDevice(
     const { persistClinicRefreshToken } = await import(
       "@/security/vault/clinicRefreshTokenVault"
     );
-    await persistClinicRefreshToken(
+    const saved = await persistClinicRefreshToken(
       pairResponse.customerId,
       deviceSession.refreshToken,
+      capturedEpoch,
     );
+    if (!saved) {
+      const { revokeRefreshTokenBestEffort } = await import(
+        "@/security/session/revokeRefreshToken"
+      );
+      await revokeRefreshTokenBestEffort(deviceSession.refreshToken);
+      throw new CredentialWriteRejectedError(deviceSession.refreshToken || null);
+    }
   }
 
   await clearClinicPendingRemoval(pairResponse.customerId);

@@ -14,29 +14,37 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
     public async Task<IReadOnlyList<CorePullOutboxItem>> LoadOpenBatchAsync(
         Guid customerId,
         IReadOnlyList<SyncEntityType> entityTypes,
+        int limit,
         CancellationToken cancellationToken)
     {
-        List<MobileSyncOutbox> rows = await _db.MobileSyncOutbox
+        int pageSize = limit > 0 ? limit : Clinic.Sync.Core.Pull.Validation.CorePullRequestPayloadValidator.MaxLimit;
+        IQueryable<MobileSyncOutbox> openRows = _db.MobileSyncOutbox
             .AsNoTracking()
             .Where(item =>
                 item.CustomerId == customerId &&
                 item.Status == SyncOperationStatus.Processing &&
                 item.BatchId != null &&
-                entityTypes.Contains(item.EntityType))
+                entityTypes.Contains(item.EntityType));
+
+        Guid? batchId = await openRows
             .OrderBy(item => item.CreatedAt)
             .ThenBy(item => item.EntityType)
-            .ToListAsync(cancellationToken);
+            .ThenBy(item => item.Id)
+            .Select(item => item.BatchId)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (rows.Count == 0)
+        if (batchId is null)
             return [];
 
-        Guid batchId = rows[0].BatchId!.Value;
-
-        return [.. rows
+        List<MobileSyncOutbox> rows = await openRows
             .Where(item => item.BatchId == batchId)
-            .OrderBy(item => item.EntityType)
-            .ThenBy(item => item.CreatedAt)
-            .Select(Map)];
+            .OrderBy(item => item.CreatedAt)
+            .ThenBy(item => item.EntityType)
+            .ThenBy(item => item.Id)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return [.. rows.Select(Map)];
     }
 
     public async Task<IReadOnlyList<CorePullOutboxItem>> ClaimPendingAsync(

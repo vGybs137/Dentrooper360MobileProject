@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Sync;
 using Dentrooper360SyncService.Sync.Common.Tables;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
@@ -13,6 +14,14 @@ public sealed class CoreFirstSyncSyncOrchestrator(
     ICoreFirstSyncStateStore stateStore,
     ILogger<CoreFirstSyncSyncOrchestrator> logger) : ICoreFirstSyncSyncOrchestrator
 {
+    /// <summary>
+    /// Time spent posting history before the cycle continues with pull and push.
+    /// A slow page still finishes; the next page waits for the following cycle.
+    /// </summary>
+    public static readonly TimeSpan Budget = TimeSpan.FromMinutes(1);
+
+    public Func<DateTimeOffset> Clock { get; set; } = static () => DateTimeOffset.UtcNow;
+
     private readonly Dictionary<string, ICoreFirstSyncTableHandler> handlersByTable =
         handlers.ToDictionary(handler => handler.TableName, StringComparer.OrdinalIgnoreCase);
 
@@ -24,6 +33,16 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         ArgumentNullException.ThrowIfNull(registration);
 
         var state = stateStore.Read(registration);
+        if (state.Blocked)
+        {
+            return new CoreFirstSyncSyncResult(
+                false,
+                false,
+                0,
+                null,
+                state.LastError ?? "FIRST_SYNC_STATE_UNREADABLE");
+        }
+
         if (state.Status == CoreFirstSyncStatus.Completed)
         {
             return new CoreFirstSyncSyncResult(true, false, 0, null, null);
@@ -35,16 +54,147 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
         var postedCount = 0;
         CoreFirstSyncResponse? lastResponse = null;
+        var deadline = Clock() + Budget;
+        var (tableIndex, afterKey) = ResumePosition(state);
+        int clinicalStart = Array.FindIndex(
+            SyncTableNames.CoreFirstSync,
+            name => string.Equals(name, SyncTableNames.Persons, StringComparison.OrdinalIgnoreCase));
+
+        // A checkpoint on persons or later must not skip service statuses. Services in the
+        // clinical batch reference those rows, and an earlier empty pass is not retried otherwise.
+        if (clinicalStart > 0 && tableIndex >= clinicalStart && !state.LookupsAcknowledged)
+        {
+            string? clinicalTable = state.LastTable;
+            string? clinicalKey = state.LastKey;
+            var reference = await DrainAsync(
+                registration,
+                state,
+                customerId,
+                0,
+                clinicalStart,
+                null,
+                postedCount,
+                lastResponse,
+                deadline,
+                cancellationToken);
+            if (reference.Failure is not null)
+            {
+                state.LastTable = clinicalTable;
+                state.LastKey = clinicalKey;
+                state.Status = CoreFirstSyncStatus.Failed;
+                state.LastError = reference.Failure.ErrorMessage;
+                stateStore.Write(registration, state);
+                return reference.Failure;
+            }
+
+            if (reference.Paused)
+            {
+                return Paused(customerId, reference.PostedCount, reference.Response);
+            }
+
+            postedCount = reference.PostedCount;
+            lastResponse = reference.Response;
+            state.LastTable = clinicalTable;
+            state.LastKey = clinicalKey;
+            state.LookupsAcknowledged = true;
+            state.Status = CoreFirstSyncStatus.InProgress;
+            state.LastError = null;
+            stateStore.Write(registration, state);
+        }
+
+        var drained = await DrainAsync(
+            registration,
+            state,
+            customerId,
+            tableIndex,
+            SyncTableNames.CoreFirstSync.Length,
+            afterKey,
+            postedCount,
+            lastResponse,
+            deadline,
+            cancellationToken);
+        if (drained.Failure is not null)
+            return drained.Failure;
+
+        if (drained.Paused)
+            return Paused(customerId, drained.PostedCount, drained.Response);
+
+        postedCount = drained.PostedCount;
+        lastResponse = drained.Response;
+
+        state.Status = CoreFirstSyncStatus.Completed;
+        state.LastError = null;
+        state.LastTable = null;
+        state.LastKey = null;
+        state.LastOffset = null;
+        stateStore.Write(registration, state);
+
+        logger.LogInformation(
+            "Core first sync completed for customer {CustomerId} with {PostedCount} row(s) posted.",
+            customerId,
+            postedCount);
+
+        return new CoreFirstSyncSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
+    }
+
+    private CoreFirstSyncSyncResult Paused(Guid customerId, int postedCount, CoreFirstSyncResponse? lastResponse)
+    {
+        logger.LogInformation(
+            "Core first sync paused for customer {CustomerId} after {PostedCount} row(s) so incremental sync can run.",
+            customerId,
+            postedCount);
+
+        return new CoreFirstSyncSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
+    }
+
+    private async Task<DrainOutcome> DrainAsync(
+        TenantRegistration registration,
+        CoreFirstSyncState state,
+        Guid customerId,
+        int tableIndex,
+        int endIndex,
+        string? afterKey,
+        int postedCount,
+        CoreFirstSyncResponse? lastResponse,
+        DateTimeOffset deadline,
+        CancellationToken cancellationToken)
+    {
         var batch = new CoreFirstSyncRequestBatch();
         string? batchTable = null;
         string? batchKey = null;
-        var (tableIndex, afterKey) = ResumePosition(state);
         string? nextTable;
         string? nextKey;
 
-        for (; tableIndex < SyncTableNames.CoreFirstSync.Length;)
+        for (; tableIndex < endIndex;)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (Clock() >= deadline)
+            {
+                if (batch.HasRows)
+                {
+                    (nextTable, nextKey) = Continuation(tableIndex, afterKey);
+                    var pausedPost = await PostAsync(
+                        registration,
+                        state,
+                        customerId,
+                        batch,
+                        batchTable!,
+                        batchKey,
+                        nextTable,
+                        nextKey,
+                        postedCount,
+                        lastResponse,
+                        cancellationToken);
+                    if (pausedPost.Failure is not null)
+                        return new DrainOutcome(pausedPost.Failure, postedCount, lastResponse, false);
+
+                    postedCount = pausedPost.PostedCount;
+                    lastResponse = pausedPost.Response;
+                }
+
+                return new DrainOutcome(null, postedCount, lastResponse, true);
+            }
+
             var tableName = SyncTableNames.CoreFirstSync[tableIndex];
             if (!handlersByTable.TryGetValue(tableName, out var handler))
             {
@@ -68,7 +218,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                         lastResponse,
                         cancellationToken);
                     if (flushed.Failure is not null)
-                        return flushed.Failure;
+                        return new DrainOutcome(flushed.Failure, postedCount, lastResponse, false);
 
                     postedCount = flushed.PostedCount;
                     lastResponse = flushed.Response;
@@ -98,7 +248,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     lastResponse,
                     cancellationToken);
                 if (flushed.Failure is not null)
-                    return flushed.Failure;
+                    return new DrainOutcome(flushed.Failure, postedCount, lastResponse, false);
 
                 postedCount = flushed.PostedCount;
                 lastResponse = flushed.Response;
@@ -115,14 +265,23 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                return Fail(
+                return new DrainOutcome(
+                    await FailAfterAcknowledgingBatchAsync(
                     registration,
                     state,
+                    customerId,
+                    batch,
+                    batchTable,
+                    batchKey,
                     tableName,
                     afterKey,
                     postedCount,
                     lastResponse,
-                    $"First sync read failed for table {tableName}: {exception.Message}");
+                    $"First sync read failed for table {tableName}: {exception.Message}",
+                    cancellationToken),
+                    postedCount,
+                    lastResponse,
+                    false);
             }
 
             if (page.Count == 0)
@@ -152,14 +311,23 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             }
             catch (InvalidOperationException exception)
             {
-                return Fail(
+                return new DrainOutcome(
+                    await FailAfterAcknowledgingBatchAsync(
                     registration,
                     state,
+                    customerId,
+                    batch,
+                    batchTable,
+                    batchKey,
                     tableName,
-                    batchKey ?? afterKey,
+                    afterKey,
                     postedCount,
                     lastResponse,
-                    exception.Message);
+                    exception.Message,
+                    cancellationToken),
+                    postedCount,
+                    lastResponse,
+                    false);
             }
 
             if (taken == 0)
@@ -178,7 +346,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     lastResponse,
                     cancellationToken);
                 if (flushed.Failure is not null)
-                    return flushed.Failure;
+                    return new DrainOutcome(flushed.Failure, postedCount, lastResponse, false);
 
                 postedCount = flushed.PostedCount;
                 lastResponse = flushed.Response;
@@ -195,7 +363,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 afterKey = null;
             }
 
-            if (!budgetFull && tableIndex < SyncTableNames.CoreFirstSync.Length)
+            if (!budgetFull && tableIndex < endIndex)
                 continue;
 
             (nextTable, nextKey) = Continuation(tableIndex, afterKey);
@@ -212,7 +380,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 lastResponse,
                 cancellationToken);
             if (posted.Failure is not null)
-                return posted.Failure;
+                return new DrainOutcome(posted.Failure, postedCount, lastResponse, false);
 
             postedCount = posted.PostedCount;
             lastResponse = posted.Response;
@@ -236,25 +404,13 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                 lastResponse,
                 cancellationToken);
             if (posted.Failure is not null)
-                return posted.Failure;
+                return new DrainOutcome(posted.Failure, postedCount, lastResponse, false);
 
             postedCount = posted.PostedCount;
             lastResponse = posted.Response;
         }
 
-        state.Status = CoreFirstSyncStatus.Completed;
-        state.LastError = null;
-        state.LastTable = null;
-        state.LastKey = null;
-        state.LastOffset = null;
-        stateStore.Write(registration, state);
-
-        logger.LogInformation(
-            "Core first sync completed for customer {CustomerId} with {PostedCount} row(s) posted.",
-            customerId,
-            postedCount);
-
-        return new CoreFirstSyncSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
+        return new DrainOutcome(null, postedCount, lastResponse, false);
     }
 
     private async Task<(CoreFirstSyncSyncResult? Failure, int PostedCount, CoreFirstSyncResponse? Response)> PostAsync(
@@ -270,10 +426,15 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         CoreFirstSyncResponse? lastResponse,
         CancellationToken cancellationToken)
     {
+        bool sameCheckpoint = string.Equals(state.LastTable, tableName, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(state.LastKey ?? "", afterKey ?? "", StringComparison.Ordinal);
+        var batchId = sameCheckpoint && Guid.TryParse(state.PendingBatchId, out _)
+            ? state.PendingBatchId!
+            : Guid.NewGuid().ToString("D");
         var request = new CoreFirstSyncRequest
         {
             CustomerId = customerId.ToString("D"),
-            BatchId = Guid.NewGuid().ToString("D"),
+            BatchId = batchId,
             Changes = batch.CopyChanges(),
         };
 
@@ -284,6 +445,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            state.PendingBatchId = IsUncertain(exception) ? batchId : null;
             return (
                 Fail(
                     registration,
@@ -292,7 +454,9 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     afterKey,
                     postedCount,
                     lastResponse,
-                    $"First sync API call failed for table {tableName}: {exception.Message}"),
+                    IsUncertain(exception)
+                        ? "FIRST_SYNC_TIMEOUT"
+                        : $"First sync API call failed for table {tableName}: {exception.Message}"),
                 postedCount,
                 lastResponse);
         }
@@ -300,6 +464,8 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         lastResponse = response.Data;
         if (!response.Succeeded || response.Data is null)
         {
+            bool uncertain = response.StatusCode == 0 || IsUncertainMessage(response.ErrorMessage);
+            state.PendingBatchId = uncertain ? batchId : null;
             return (
                 Fail(
                     registration,
@@ -308,7 +474,9 @@ public sealed class CoreFirstSyncSyncOrchestrator(
                     afterKey,
                     postedCount,
                     lastResponse,
-                    response.ErrorMessage ?? $"Clinic API first-sync failed for table {tableName}."),
+                    uncertain
+                        ? "FIRST_SYNC_TIMEOUT"
+                        : response.ErrorMessage ?? $"Clinic API first-sync failed for table {tableName}."),
                 postedCount,
                 lastResponse);
         }
@@ -332,6 +500,9 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         state.LastTable = nextTable;
         state.LastKey = nextKey;
         state.LastOffset = null;
+        state.PendingBatchId = null;
+        if (NextTableIsClinical(nextTable))
+            state.LookupsAcknowledged = true;
         stateStore.Write(registration, state);
         return (null, postedCount, lastResponse);
     }
@@ -349,6 +520,28 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
         return (index, string.IsNullOrWhiteSpace(state.LastKey) ? null : state.LastKey);
     }
+
+    private static bool NextTableIsClinical(string? nextTable)
+    {
+        if (string.IsNullOrWhiteSpace(nextTable))
+            return true;
+
+        int clinicalStart = Array.FindIndex(
+            SyncTableNames.CoreFirstSync,
+            name => string.Equals(name, SyncTableNames.Persons, StringComparison.OrdinalIgnoreCase));
+        int nextIndex = Array.FindIndex(
+            SyncTableNames.CoreFirstSync,
+            name => string.Equals(name, nextTable, StringComparison.OrdinalIgnoreCase));
+        return clinicalStart >= 0 && (nextIndex < 0 || nextIndex >= clinicalStart);
+    }
+
+    private static bool IsUncertain(Exception exception) =>
+        exception is HttpRequestException or TaskCanceledException || IsUncertainMessage(exception.Message);
+
+    private static bool IsUncertainMessage(string? message) =>
+        !string.IsNullOrWhiteSpace(message)
+        && (message.Contains("timeout", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("timed out", StringComparison.OrdinalIgnoreCase));
 
     private static (string? Table, string? AfterKey) Continuation(int tableIndex, string? afterKey)
     {
@@ -376,6 +569,55 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         throw new InvalidOperationException("First-sync row is missing core_id.");
     }
 
+    /// <summary>
+    /// A read failure must not drop rows already packed for an earlier table.
+    /// Those rows are posted first. The checkpoint then stops at the table that failed.
+    /// </summary>
+    private async Task<CoreFirstSyncSyncResult> FailAfterAcknowledgingBatchAsync(
+        TenantRegistration registration,
+        CoreFirstSyncState state,
+        Guid customerId,
+        CoreFirstSyncRequestBatch batch,
+        string? batchTable,
+        string? batchKey,
+        string failedTable,
+        string? failedKey,
+        int postedCount,
+        CoreFirstSyncResponse? lastResponse,
+        string errorMessage,
+        CancellationToken cancellationToken)
+    {
+        if (batch.HasRows)
+        {
+            var posted = await PostAsync(
+                registration,
+                state,
+                customerId,
+                batch,
+                batchTable!,
+                batchKey,
+                failedTable,
+                failedKey,
+                postedCount,
+                lastResponse,
+                cancellationToken);
+            if (posted.Failure is not null)
+                return posted.Failure;
+
+            postedCount = posted.PostedCount;
+            lastResponse = posted.Response;
+        }
+
+        return Fail(
+            registration,
+            state,
+            failedTable,
+            failedKey,
+            postedCount,
+            lastResponse,
+            errorMessage);
+    }
+
     private CoreFirstSyncSyncResult Fail(
         TenantRegistration registration,
         CoreFirstSyncState state,
@@ -392,7 +634,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             errorMessage);
 
         state.Status = CoreFirstSyncStatus.Failed;
-        state.LastError = errorMessage;
+        state.LastError = PersistedSyncError.FromMessage(errorMessage);
         state.LastTable = tableName;
         state.LastKey = afterKey;
         state.LastOffset = null;
@@ -400,4 +642,10 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
         return new CoreFirstSyncSyncResult(false, postedCount > 0, postedCount, lastResponse, errorMessage);
     }
+
+    private sealed record DrainOutcome(
+        CoreFirstSyncSyncResult? Failure,
+        int PostedCount,
+        CoreFirstSyncResponse? Response,
+        bool Paused);
 }

@@ -121,6 +121,8 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
 
         builder.Property(e => e.ProfilePhoto).HasColumnName("profile_photo");
 
+        builder.Property(e => e.ProfilePhotoUpdatedAt).HasColumnName("profile_photo_updated_at");
+
         // ============================================================
         // Indexes
         // ============================================================

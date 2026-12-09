@@ -1,5 +1,5 @@
 import { useRouter, type Href } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
@@ -15,13 +15,15 @@ export function RecallsSearchScreen() {
   const { t } = useTranslation(["recalls", "a11y"]);
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const hasQuery = query.trim().length > 0;
+  const filterQuery = deferredQuery.trim() ? deferredQuery : query;
   const { recalls, isLoading, error } = useProviderRecalls({
     enabled: hasQuery,
   });
   const visibleRecalls = useMemo(
-    () => (hasQuery ? filterProviderRecalls(recalls, query) : []),
-    [hasQuery, recalls, query],
+    () => (hasQuery ? filterProviderRecalls(recalls, filterQuery) : []),
+    [filterQuery, hasQuery, recalls],
   );
 
   const handleRecallPress = useCallback(
@@ -37,11 +39,11 @@ export function RecallsSearchScreen() {
         <RecallListItem
           item={item}
           onPress={() => handleRecallPress(item)}
-          searchQuery={query}
+          searchQuery={deferredQuery}
         />
       </View>
     ),
-    [handleRecallPress, query],
+    [deferredQuery, handleRecallPress],
   );
 
   const keyExtractor = useCallback((item: ProviderRecallItem) => item.id, []);

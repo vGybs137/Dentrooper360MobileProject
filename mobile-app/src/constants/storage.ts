@@ -7,3 +7,5 @@ export const PATIENT_PREFERENCES_STORE_KEY = "patient.preferences.store";
 export const PRIVACY_PREFERENCES_STORE_KEY = "privacy.preferences.store";
 export const APP_LOCK_STORE_KEY = "app.lock.store";
 export const CLINIC_REGISTRY_KEY = "clinic.registry.v1";
+/** Set before logout deletes credentials. Cleared only after the wipe finishes. */
+export const LOGOUT_PENDING_KEY = "auth.logoutPending.v1";

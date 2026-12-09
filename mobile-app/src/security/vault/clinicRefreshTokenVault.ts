@@ -1,11 +1,13 @@
 import * as SecureStore from "expo-secure-store";
 
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
+import { canCommitCredentialWrite } from "@/session/deviceLogoutCore";
 import {
   getItem,
   setItem,
   type SecureStorageOptions,
 } from "@/security/vault/secureStorage";
+import { useAuthStore } from "@/stores/authStore";
 
 const CLINIC_REFRESH_PREFIX = "auth.refreshToken.clinic.v1.";
 
@@ -24,13 +26,21 @@ function clinicRefreshKey(customerId: string): string | null {
 export async function persistClinicRefreshToken(
   customerId: string,
   token: string,
-): Promise<void> {
+  capturedEpoch?: number,
+): Promise<boolean> {
+  const state = useAuthStore.getState();
+  const epoch = capturedEpoch ?? state.sessionEpoch;
+  if (!canCommitCredentialWrite(state, epoch)) {
+    return false;
+  }
+
   const key = clinicRefreshKey(customerId);
   if (!key || !token.trim()) {
-    return;
+    return true;
   }
   await setItem(key, null);
   await setItem(key, token, DEVICE_ONLY_OPTIONS);
+  return true;
 }
 
 export async function readClinicRefreshToken(

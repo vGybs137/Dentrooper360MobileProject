@@ -9,6 +9,7 @@ using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
 using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Context;
 using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Sync.Core.Push.Context;
 using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Engine;
@@ -30,6 +31,7 @@ public sealed class ClinicPullSyncEngine(
     ICorePullSyncOrchestrator pullOrchestrator,
     ICoreAckSyncOrchestrator ackOrchestrator,
     ICorePushSyncOrchestrator pushOrchestrator,
+    IPersonPhotoSyncOrchestrator photoSyncOrchestrator,
     ILogger<ClinicPullSyncEngine> logger) : ISyncEngine
 {
     public async Task<SyncRunResult> RunAsync(TenantSyncContext context, CancellationToken cancellationToken)
@@ -137,35 +139,43 @@ public sealed class ClinicPullSyncEngine(
         DateTimeOffset startedAt,
         CancellationToken cancellationToken)
     {
+        CoreFirstSyncSyncResult? firstSync = null;
         if (!firstSyncStateStore.IsCompleted(registration))
         {
-            var firstSync = await firstSyncOrchestrator.HandleAsync(registration, customerId, cancellationToken);
+            firstSync = await firstSyncOrchestrator.HandleAsync(registration, customerId, cancellationToken);
             if (!firstSync.Succeeded)
             {
                 logger.LogWarning(
-                    "Core first sync failed for sync run {SyncRunId}. {ErrorMessage}",
+                    "Core first sync failed for sync run {SyncRunId}. Incremental sync will still run. {ErrorMessage}",
                     context.SyncRunId,
                     firstSync.ErrorMessage);
-
-                return Completed(
-                    context,
-                    startedAt,
-                    SyncRunStatus.Failed,
-                    firstSync.ErrorMessage ?? "Core first sync failed.",
-                    firstSync.LastResponse?.CreatedCount ?? 0,
-                    firstSync.LastResponse?.UpdatedCount ?? 0,
-                    deletedCount: 0,
-                    failedCount: Math.Max(firstSync.LastResponse?.Errors?.Count ?? 0, 1));
             }
-
-            logger.LogInformation(
-                "Core first sync for sync run {SyncRunId} finished. Posted={PostedCount}, HasChanges={HasChanges}.",
-                context.SyncRunId,
-                firstSync.PostedCount,
-                firstSync.HasChanges);
+            else
+            {
+                logger.LogInformation(
+                    "Core first sync for sync run {SyncRunId} finished this slice. Posted={PostedCount}, HasChanges={HasChanges}, Completed={Completed}.",
+                    context.SyncRunId,
+                    firstSync.PostedCount,
+                    firstSync.HasChanges,
+                    firstSyncStateStore.IsCompleted(registration));
+            }
         }
 
-        return await RunPullAckThenPushAsync(context, customerId, startedAt, cancellationToken);
+        if (firstSyncStateStore.IsCompleted(registration))
+            _ = photoSyncOrchestrator.Start(registration, customerId, cancellationToken);
+
+        var incremental = await RunPullAckThenPushAsync(context, customerId, startedAt, cancellationToken);
+        if (firstSync is { Succeeded: false } && incremental.Status == SyncRunStatus.Succeeded)
+        {
+            return incremental with
+            {
+                Status = SyncRunStatus.Failed,
+                ErrorMessage = firstSync.ErrorMessage ?? "Core first sync failed.",
+                FailedCount = Math.Max(incremental.FailedCount, 1),
+            };
+        }
+
+        return incremental;
     }
 
     private async Task<SyncRunResult> RunPullAckThenPushAsync(
@@ -322,8 +332,18 @@ public sealed class ClinicPullSyncEngine(
             return exact;
         }
 
-        // On-premise provisional registry ids are overlaid with the licensed customer id at schedule time.
-        return tenants.Count == 1 ? tenants[0] : null;
+        // A single on-prem install still uses the provisional id until the licensed customer id is saved.
+        // A real customer id that does not match is never mapped onto that install.
+        if (tenants.Count == 1
+            && string.Equals(
+                tenants[0].CustomerId,
+                TenantRegistration.OnPremiseProvisionalCustomerId,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return tenants[0];
+        }
+
+        return null;
     }
 
     private static SyncRunResult Failed(TenantSyncContext context, DateTimeOffset startedAt, string errorMessage) =>

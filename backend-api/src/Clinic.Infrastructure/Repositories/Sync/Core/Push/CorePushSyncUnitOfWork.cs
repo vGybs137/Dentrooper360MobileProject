@@ -1,6 +1,9 @@
 using Clinic.Infrastructure.Persistence;
+using Clinic.Sync.Common;
 using Clinic.Sync.Core.Push.Abstraction;
+using Clinic.Sync.Mobile.Push;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.Push;
 
@@ -8,29 +11,43 @@ public sealed class CorePushSyncUnitOfWork(ClinicDbContext db) : ICorePushSyncUn
 {
     private readonly ClinicDbContext _db = db;
 
-    public Task ExecuteInTransactionAsync(
+    public async Task ExecuteInTransactionAsync(
         Func<CancellationToken, Task> action,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool retryOnFailure = true)
     {
         ArgumentNullException.ThrowIfNull(action);
 
-        var strategy = _db.Database.CreateExecutionStrategy();
+        IExecutionStrategy strategy = retryOnFailure
+            || _db.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) != true
+            ? _db.Database.CreateExecutionStrategy()
+            : new SqlServerRetryingExecutionStrategy(_db, 0, TimeSpan.Zero, errorNumbersToAdd: null);
 
-        return strategy.ExecuteAsync(async () =>
+        try
         {
-            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+            await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
-            try
-            {
-                await action(cancellationToken);
-                await _db.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
-        });
+                try
+                {
+                    await action(cancellationToken);
+                    await _db.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                }
+                catch
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    throw;
+                }
+            });
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException
+            and not SyncBatchRejectedException
+            and not MobilePushConflictException)
+        {
+            // Retries already ran against the original provider exception. Hide its message from callers.
+            throw new InvalidOperationException(SyncClientError.Message, exception);
+        }
     }
 }

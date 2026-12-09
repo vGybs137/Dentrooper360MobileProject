@@ -25,7 +25,7 @@ public sealed class CrmCustomerValidationClientTests
             CancellationToken.None);
 
         Assert.True(result.IsValid);
-        Assert.Equal("X-Api-Key", handler.LastApiKeyHeaderName);
+        Assert.Equal("X-Platform-Api-Key", handler.LastApiKeyHeaderName);
         Assert.Equal(FakeCrmCustomerValidationClient.ApiKey, handler.LastApiKey);
         Assert.StartsWith("https://crm.dentrooper.com/api/customers/validate?", handler.LastUri, StringComparison.Ordinal);
         Assert.Contains("CUST_ID=" + customerId.ToString("D"), handler.LastUri, StringComparison.Ordinal);
@@ -89,9 +89,9 @@ public sealed class CrmCustomerValidationClientTests
             CancellationToken cancellationToken)
         {
             LastUri = request.RequestUri?.ToString() ?? string.Empty;
-            if (request.Headers.TryGetValues("X-Api-Key", out IEnumerable<string>? values))
+            if (request.Headers.TryGetValues(CrmOptions.PlatformApiKeyHeaderName, out IEnumerable<string>? values))
             {
-                LastApiKeyHeaderName = "X-Api-Key";
+                LastApiKeyHeaderName = CrmOptions.PlatformApiKeyHeaderName;
                 LastApiKey = values.FirstOrDefault();
             }
 

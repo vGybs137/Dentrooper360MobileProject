@@ -16,7 +16,7 @@ public sealed class CorePushSyncTitleRepository(ClinicDbContext db) : ICorePushS
 
     public async Task ApplyAsync(CorePushSyncContext context, List<CorePushTitleSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
-        if (syncEntities.Count == 0)
+        if (syncEntities.Count == 0 || context.CustomerId == SyncServerScope.ServerCustomerId)
             return;
 
         if (context.PreferBulkPersist)

@@ -87,12 +87,12 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
             {
                 throw;
             }
-            catch (Exception exception)
+            catch (Exception)
             {
                 context.Results.AddError(new ResponseError
                 {
                     Code = "CORE_PUSH_ROW_PROCESSING_FAILED",
-                    Message = $"{TableName} failed: {exception.Message}"
+                    Message = $"{TableName} could not be saved."
                 });
             }
 
@@ -220,22 +220,22 @@ public abstract class CorePushSyncTableHandlerBase<TPayload, TSyncEntity>(
                 Payload = payload
             };
         }
-        catch (JsonException exception)
+        catch (JsonException)
         {
             context.Results.AddError(new ResponseError
             {
                 Code = "DESERIALIZATION_FAILED",
-                Message = $"{TableName} at index {FormatLocation(operation, index)} could not be deserialized: {exception.Message}"
+                Message = $"{TableName} at index {FormatLocation(operation, index)} could not be read."
             });
 
             return default;
         }
-        catch (NotSupportedException exception)
+        catch (NotSupportedException)
         {
             context.Results.AddError(new ResponseError
             {
                 Code = "DESERIALIZATION_FAILED",
-                Message = $"{TableName} at index {FormatLocation(operation, index)} uses an unsupported JSON shape: {exception.Message}"
+                Message = $"{TableName} at index {FormatLocation(operation, index)} could not be read."
             });
 
             return default;

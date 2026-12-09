@@ -15,8 +15,12 @@ import { flushPendingClinicSqliteDeletes } from "@/database/clinicSqliteFiles";
 import { clearScheduleAppointmentsPrefetch } from "@/helpers/schedule/prefetchScheduleAppointments";
 import {
   hydrateActiveClinicSyncStatus,
+  useAccessToken,
+  useAuthStore,
+  useAuthUser,
   useCustomerId,
   useHasHydrated,
+  useOfflineAccessGranted,
 } from "@/stores";
 
 type ClinicSessionValue = {
@@ -58,6 +62,12 @@ function resolveManagerDatabase(customerId: string | null): Database | null {
 export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) {
   const hasHydrated = useHasHydrated();
   const customerId = useCustomerId();
+  const user = useAuthUser();
+  const accessToken = useAccessToken();
+  const offlineAccessGranted = useOfflineAccessGranted();
+  const sessionMayOpenDatabase = Boolean(
+    customerId && user && (accessToken || offlineAccessGranted),
+  );
   const [database, setDatabase] = useState<Database | null>(null);
   const [readyCustomerId, setReadyCustomerId] = useState<string | null>(null);
 
@@ -106,13 +116,27 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
         return;
       }
 
-      if (!customerId) {
-        if (!cancelled) {
-          setDatabase(null);
-          setReadyCustomerId(null);
+      if (!sessionMayOpenDatabase) {
+        const latest = useAuthStore.getState();
+        const sessionOpenedWhileWaiting = Boolean(
+          latest.customerId &&
+            latest.user &&
+            (latest.accessToken || latest.offlineAccessGranted),
+        );
+        if (cancelled || sessionOpenedWhileWaiting) {
+          return;
         }
-        clearScheduleAppointmentsPrefetch();
-        void hydrateActiveClinicSyncStatus(null);
+
+        await clinicDatabaseManager.releaseOpenDatabases();
+        if (cancelled) {
+          return;
+        }
+        setDatabase(null);
+        setReadyCustomerId(null);
+        if (!customerId || !useAuthStore.getState().user) {
+          clearScheduleAppointmentsPrefetch();
+          void hydrateActiveClinicSyncStatus(null);
+        }
         return;
       }
 
@@ -120,7 +144,7 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
         return;
       }
 
-      if (resolveManagerDatabase(customerId)) {
+      if (!customerId || resolveManagerDatabase(customerId)) {
         return;
       }
 
@@ -147,7 +171,7 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
     return () => {
       cancelled = true;
     };
-  }, [customerId, hasHydrated]);
+  }, [customerId, hasHydrated, sessionMayOpenDatabase, user]);
 
   const value = useMemo<ClinicSessionValue>(
     () => ({

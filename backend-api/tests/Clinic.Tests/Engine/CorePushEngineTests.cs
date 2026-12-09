@@ -1,5 +1,8 @@
 using System.Net;
+using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
+using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -242,8 +245,238 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
         var person = db.Persons.Single(item => item.Id == mobileId);
         Assert.Equal(CoreSyncIdHelper.BuildId(customerId, genderCoreId), person.GenderId);
+        Assert.Equal(customerId, db.Genders.Single(item => item.CoreId == genderCoreId).CustomerId);
         Assert.Equal(CoreSyncIdHelper.BuildId(customerId, titleCoreId), person.TitleId);
+        Assert.Equal(customerId, db.Titles.Single(item => item.CoreId == titleCoreId).CustomerId);
     }
+
+    [Fact]
+    public async Task Person_UsesSharedCatalogLookupsForAnyCustomer()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid mobileId = Guid.NewGuid();
+        string genderCoreId = UniqueCoreId();
+        string sharedGenderId = CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            db.Genders.Add(new Gender
+            {
+                Id = sharedGenderId,
+                CoreId = genderCoreId,
+                CustomerId = Guid.Empty,
+                NameEn = "Shared",
+                CreatedAt = DateTimeOffset.UtcNow,
+                LastSyncedAt = DateTimeOffset.UtcNow,
+                LastModifiedAt = DateTimeOffset.UtcNow,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var (_, body) = await Push(customerId, $$"""
+            {
+              "persons": {
+                "created": [{
+                  "mobile_id": "{{mobileId}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z",
+                  "gender_id": "{{genderCoreId}}",
+                  "first_name": "shared"
+                }]
+              }
+            }
+            """);
+
+        Assert.Equal(1, DataInt(body, "createdCount"));
+        Assert.DoesNotContain("CORE_PUSH_PERSON_GENDER_NOT_FOUND", CorePushHttp.WarningCodes(body));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            Assert.Equal(sharedGenderId, db.Persons.Single(item => item.Id == mobileId).GenderId);
+        }
+    }
+
+    [Fact]
+    public async Task Person_UsesClinicCatalogRowInsteadOfClearingTheReference()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid mobileId = Guid.NewGuid();
+        string genderCoreId = UniqueCoreId();
+        string bloodTypeCoreId = UniqueCoreId();
+        string titleCoreId = UniqueCoreId();
+        string clinicGenderId = CoreSyncIdHelper.BuildId(customerId, genderCoreId);
+        string sharedGenderId = CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId);
+        string clinicBloodTypeId = CoreSyncIdHelper.BuildId(customerId, bloodTypeCoreId);
+        string clinicTitleId = CoreSyncIdHelper.BuildId(customerId, titleCoreId);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            db.Genders.Add(CatalogGender(sharedGenderId, genderCoreId, Guid.Empty, "Shared", now));
+            db.Genders.Add(CatalogGender(clinicGenderId, genderCoreId, customerId, "Clinic", now));
+            db.BloodTypes.Add(new BloodType
+            {
+                Id = clinicBloodTypeId,
+                CoreId = bloodTypeCoreId,
+                CustomerId = customerId,
+                Name = "AB+",
+                CreatedAt = now,
+                LastSyncedAt = now,
+                LastModifiedAt = now,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            db.Titles.Add(new Title
+            {
+                Id = clinicTitleId,
+                CoreId = titleCoreId,
+                CustomerId = customerId,
+                NameEn = "Clinic",
+                CreatedAt = now,
+                LastSyncedAt = now,
+                LastModifiedAt = now,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var (_, body) = await Push(customerId, $$"""
+            {
+              "persons": {
+                "created": [{
+                  "mobile_id": "{{mobileId}}",
+                  "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T01:00:00Z",
+                  "gender_id": "{{genderCoreId}}",
+                  "blood_type_id": "{{bloodTypeCoreId}}",
+                  "title_id": "{{titleCoreId}}",
+                  "first_name": "clinic"
+                }]
+              }
+            }
+            """);
+
+        Assert.Equal(1, DataInt(body, "createdCount"));
+        Assert.DoesNotContain("CORE_PUSH_PERSON_GENDER_NOT_FOUND", CorePushHttp.WarningCodes(body));
+        Assert.DoesNotContain("CORE_PUSH_PERSON_BLOOD_TYPE_NOT_FOUND", CorePushHttp.WarningCodes(body));
+        Assert.DoesNotContain("CORE_PUSH_PERSON_TITLE_NOT_FOUND", CorePushHttp.WarningCodes(body));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            var person = db.Persons.Single(item => item.Id == mobileId);
+            Assert.Equal(clinicGenderId, person.GenderId);
+            Assert.Equal(clinicBloodTypeId, person.BloodTypeId);
+            Assert.Equal(clinicTitleId, person.TitleId);
+        }
+    }
+
+    [Fact]
+    public async Task SharedCatalog_IsNotChangedOrDeletedByClinicSync()
+    {
+        Guid customerId = Guid.NewGuid();
+        string genderCoreId = UniqueCoreId();
+        string bloodTypeCoreId = UniqueCoreId();
+        string titleCoreId = UniqueCoreId();
+        string sharedGenderId = CoreSyncIdHelper.BuildId(Guid.Empty, genderCoreId);
+        string sharedBloodTypeId = CoreSyncIdHelper.BuildId(Guid.Empty, bloodTypeCoreId);
+        string sharedTitleId = CoreSyncIdHelper.BuildId(Guid.Empty, titleCoreId);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            db.Genders.Add(CatalogGender(sharedGenderId, genderCoreId, Guid.Empty, "Shared", now));
+            db.BloodTypes.Add(new BloodType
+            {
+                Id = sharedBloodTypeId,
+                CoreId = bloodTypeCoreId,
+                CustomerId = Guid.Empty,
+                Name = "O+",
+                CreatedAt = now,
+                LastSyncedAt = now,
+                LastModifiedAt = now,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            db.Titles.Add(new Title
+            {
+                Id = sharedTitleId,
+                CoreId = titleCoreId,
+                CustomerId = Guid.Empty,
+                NameEn = "Shared",
+                CreatedAt = now,
+                LastSyncedAt = now,
+                LastModifiedAt = now,
+                CreatedByProviderId = SyncServerScope.ServerId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await Push(customerId, $$"""
+            {
+              "genders": {
+                "updated": [{ "core_id": "{{genderCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T02:00:00Z", "name_en": "changed" }]
+              },
+              "blood_types": {
+                "updated": [{ "core_id": "{{bloodTypeCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T02:00:00Z", "name": "zz" }]
+              },
+              "titles": {
+                "updated": [{ "core_id": "{{titleCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T02:00:00Z", "name_en": "changed" }]
+              }
+            }
+            """);
+
+        await Push(customerId, $$"""
+            {
+              "genders": {
+                "deleted": [{ "core_id": "{{genderCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T03:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }]
+              },
+              "blood_types": {
+                "deleted": [{ "core_id": "{{bloodTypeCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T03:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }]
+              },
+              "titles": {
+                "deleted": [{ "core_id": "{{titleCoreId}}", "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T03:00:00Z", "deleted_at": "2026-01-02T00:00:00Z" }]
+              }
+            }
+            """);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            Gender sharedGender = db.Genders.Single(item => item.Id == sharedGenderId);
+            BloodType sharedBloodType = db.BloodTypes.Single(item => item.Id == sharedBloodTypeId);
+            Title sharedTitle = db.Titles.Single(item => item.Id == sharedTitleId);
+            Assert.Equal("Shared", sharedGender.NameEn);
+            Assert.Null(sharedGender.DeletedAt);
+            Assert.Equal("O+", sharedBloodType.Name);
+            Assert.Null(sharedBloodType.DeletedAt);
+            Assert.Equal("Shared", sharedTitle.NameEn);
+            Assert.Null(sharedTitle.DeletedAt);
+
+            Assert.NotNull(db.Genders.Single(item => item.CustomerId == customerId && item.CoreId == genderCoreId).DeletedAt);
+            Assert.NotNull(db.BloodTypes.Single(item => item.CustomerId == customerId && item.CoreId == bloodTypeCoreId).DeletedAt);
+            Assert.NotNull(db.Titles.Single(item => item.CustomerId == customerId && item.CoreId == titleCoreId).DeletedAt);
+        }
+    }
+
+    private static Gender CatalogGender(
+        string id,
+        string coreId,
+        Guid customerId,
+        string nameEn,
+        DateTimeOffset now) =>
+        new()
+        {
+            Id = id,
+            CoreId = coreId,
+            CustomerId = customerId,
+            NameEn = nameEn,
+            CreatedAt = now,
+            LastSyncedAt = now,
+            LastModifiedAt = now,
+            CreatedByProviderId = SyncServerScope.ServerId
+        };
 
     [Fact]
     public async Task Patient_CurrencyIsOptional_PersonIsRequired()
@@ -408,6 +641,129 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
             }
             """);
         Assert.Contains("CORE_PUSH_PROVIDER_PASSWORD_INVALID", CorePushHttp.ErrorCodes(invalid.Body));
+    }
+
+    [Fact]
+    public async Task Provider_ResolvesRoleIdAsEmptyGuidPrefix()
+    {
+        const string administrators = "00000000-0000-0000-0000-000000000000@ADM";
+        const string doctors = "00000000-0000-0000-0000-000000000000@DTR";
+        const string lab = "00000000-0000-0000-0000-000000000000@LAB";
+        const string manager = "00000000-0000-0000-0000-000000000000@MAN";
+        const string secretary = "00000000-0000-0000-0000-000000000000@SEC";
+        const string ere = "00000000-0000-0000-0000-000000000000@TRR";
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            SeedRole(db, administrators, "Administrators", "ADMINISTRATORS", MobileSyncScope.FullClinic);
+            SeedRole(db, doctors, "Doctors", "DOCTORS", MobileSyncScope.ProviderPanel);
+            SeedRole(db, lab, "Lab", "LAB", (MobileSyncScope)3);
+            SeedRole(db, manager, "Manager", "MANAGER", MobileSyncScope.FullClinic);
+            SeedRole(db, secretary, "Secretary", "SECRETARY", MobileSyncScope.FullClinic);
+            SeedRole(db, ere, "ere", "ERE", (MobileSyncScope)3);
+            await db.SaveChangesAsync();
+        }
+
+        Guid customerId = Guid.NewGuid();
+        (Guid PersonId, string CoreId, string Username, string RoleCode, string RoleId)[] providers =
+        [
+            (Guid.NewGuid(), UniqueCoreId(), "roleadm", "ADM", administrators),
+            (Guid.NewGuid(), UniqueCoreId(), "roledtr", "DTR", doctors),
+            (Guid.NewGuid(), UniqueCoreId(), "rolelab", "LAB", lab),
+            (Guid.NewGuid(), UniqueCoreId(), "roleman", "MAN", manager),
+            (Guid.NewGuid(), UniqueCoreId(), "rolesec", "SEC", secretary),
+            (Guid.NewGuid(), UniqueCoreId(), "roletrr", "TRR", ere)
+        ];
+
+        string persons = string.Join(",\n", providers.Select(provider =>
+            $$"""{ "mobile_id": "{{provider.PersonId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "{{provider.Username}}" }"""));
+
+        await Push(customerId, $$"""
+            {
+              "persons": { "created": [ {{persons}} ] }
+            }
+            """);
+
+        string createdProviders = string.Join(",\n", providers.Select(provider =>
+            $$"""
+            {
+              "core_id": "{{provider.CoreId}}", "created_at": "2026-01-01T00:00:00Z",
+              "person_id": "{{provider.PersonId}}", "username": "{{provider.Username}}",
+              "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+              "role_id": "{{provider.RoleCode}}"
+            }
+            """));
+
+        var created = await Push(customerId, $$"""
+            {
+              "providers": { "created": [ {{createdProviders}} ] }
+            }
+            """);
+
+        Assert.Equal(providers.Length, DataInt(created.Body, "createdCount"));
+        Assert.Empty(CorePushHttp.ErrorCodes(created.Body));
+
+        using var read = _factory.Services.CreateScope();
+        var saved = read.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        foreach ((Guid _, string coreId, string _, string _, string roleId) in providers)
+        {
+            Assert.Equal(roleId, saved.Providers.Single(item => item.CustomerId == customerId && item.CoreId == coreId).RoleId);
+        }
+
+        Guid unmatchedPersonId = Guid.NewGuid();
+        await Push(customerId, $$"""
+            {
+              "persons": { "created": [{ "mobile_id": "{{unmatchedPersonId}}", "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z", "first_name": "unmatched" }] }
+            }
+            """);
+
+        var unmatched = await Push(customerId, $$"""
+            {
+              "providers": {
+                "created": [
+                  {
+                    "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z",
+                    "person_id": "{{unmatchedPersonId}}", "username": "roleseed",
+                    "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+                    "role_id": "admin"
+                  },
+                  {
+                    "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z",
+                    "person_id": "{{unmatchedPersonId}}", "username": "rolename",
+                    "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+                    "role_id": "ADMINISTRATORS"
+                  },
+                  {
+                    "core_id": "{{UniqueCoreId()}}", "created_at": "2026-01-01T00:00:00Z",
+                    "person_id": "{{unmatchedPersonId}}", "username": "rolefull",
+                    "password": "2bb80d537b1da3e38bd30361aa855686bde0eacd7162fef6a25fe97bf527a25b",
+                    "role_id": "{{administrators}}"
+                  }
+                ]
+              }
+            }
+            """);
+
+        Assert.Equal(0, DataInt(unmatched.Body, "createdCount"));
+        Assert.NotEmpty(CorePushHttp.ErrorCodes(unmatched.Body));
+        Assert.All(
+            CorePushHttp.ErrorCodes(unmatched.Body),
+            code => Assert.Equal("CORE_PUSH_PROVIDER_ROLE_NOT_FOUND", code));
+    }
+
+    private static void SeedRole(ClinicDbContext db, string id, string name, string normalizedName, MobileSyncScope syncScope)
+    {
+        if (db.Roles.Any(role => role.Id == id))
+            return;
+
+        db.Roles.Add(new Role
+        {
+            Id = id,
+            Name = name,
+            NormalizedName = normalizedName,
+            SyncScope = syncScope
+        });
     }
 
     [Fact]

@@ -75,7 +75,7 @@ Configure via environment variables on the app pool/site, or a protected server-
 |---------|---------|
 | `ConnectionStrings__DefaultConnection` | `Server=localhost;Database=<DbName>;Trusted_Connection=True;TrustServerCertificate=True;` |
 | `Jwt__Secret` | ≥ 32 characters |
-| `Crm__ApiKey` | CRM API key |
+| `X_API_KEY` or `Crm__ApiKey` | CRM API key. Leave `Crm:ApiKey` empty in appsettings. |
 
 ### Windows auth + app pool identity
 
@@ -103,10 +103,10 @@ Hit a known API route (auth or health). Check Windows Event Log / stdout logs un
 
 ## 8. Mobile app (production builds)
 
-Point production Expo/EAS builds at this host:
+A release build uses `https://mobile.dentrooper.com` when `EXPO_PUBLIC_API_URL` is unset. Set the variable only to a public HTTPS URL:
 
 ```bash
 EXPO_PUBLIC_API_URL=https://mobile.dentrooper.com
 ```
 
-See `mobile-app/src/constants/api.ts` — `API_BASE_URL` is resolved from `EXPO_PUBLIC_API_URL`.
+HTTP and development hosts (localhost, LAN addresses, tunnels) are refused. Android release builds disallow cleartext traffic. See `mobile-app/src/constants/apiBaseUrl.ts`.

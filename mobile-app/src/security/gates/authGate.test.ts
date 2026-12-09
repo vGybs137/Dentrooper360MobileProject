@@ -11,6 +11,7 @@ type Snapshot = {
   accessToken: string | null;
   user: { id: string } | null;
   hasRefreshCredential: boolean;
+  offlineAccessGranted?: boolean;
 };
 
 function resolveAuthGateState(snapshot: Snapshot): AuthGateState {
@@ -19,6 +20,16 @@ function resolveAuthGateState(snapshot: Snapshot): AuthGateState {
   }
 
   if (snapshot.accessToken && snapshot.user) {
+    return "authenticated";
+  }
+
+  if (
+    snapshot.offlineAccessGranted &&
+    snapshot.user &&
+    snapshot.customerId &&
+    snapshot.hasRefreshCredential &&
+    !snapshot.accessToken
+  ) {
     return "authenticated";
   }
 
@@ -60,8 +71,31 @@ assert.equal(
     accessToken: null,
     user: { id: "p1" },
     hasRefreshCredential: true,
+    offlineAccessGranted: false,
   }),
   "needs_unlock",
+);
+
+assert.equal(
+  resolveAuthGateState({
+    customerId: "clinic-a",
+    accessToken: null,
+    user: { id: "p1" },
+    hasRefreshCredential: true,
+    offlineAccessGranted: true,
+  }),
+  "authenticated",
+);
+
+assert.equal(
+  resolveAuthGateState({
+    customerId: "clinic-a",
+    accessToken: null,
+    user: null,
+    hasRefreshCredential: false,
+    offlineAccessGranted: true,
+  }),
+  "needs_login",
 );
 
 assert.equal(

@@ -62,8 +62,7 @@ public abstract class MobilePushSyncTableHandlerBase<TRecord>(
         catch (JsonException exception)
         {
             throw new InvalidOperationException(
-                $"Failed to deserialize {operation.ToString().ToLowerInvariant()} record for table '{TableName}'. " +
-                "Ensure ids are GUIDs and date fields are unix milliseconds.",
+                $"Failed to deserialize {operation.ToString().ToLowerInvariant()} record for table '{TableName}'.",
                 exception);
         }
 

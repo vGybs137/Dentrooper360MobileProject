@@ -6,6 +6,7 @@ import {
 } from "@/database/ClinicRegistry";
 import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import { waitForAllClinicSyncsIdle } from "@/database/synchronize";
+import { cancelRequestSync } from "@/helpers/sync/requestSync";
 import { applyRtlForLocale } from "@/helpers/i18n/applyRtl";
 import { changeAppLanguage } from "@/i18n";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -41,6 +42,7 @@ export const FORCE_CLEAR_APPLICATION_DATA_ON_LAUNCH = false;
  * Caller should clear React Query and navigate to onboarding after this resolves.
  */
 export async function clearApplicationData(): Promise<void> {
+  cancelRequestSync();
   await waitForAllClinicSyncsIdle();
 
   const registry = await loadClinicRegistry();

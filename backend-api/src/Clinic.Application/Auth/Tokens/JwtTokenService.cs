@@ -88,57 +88,8 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             sessionId ?? Guid.NewGuid());
     }
 
-    public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now)
-    {
-        if (string.IsNullOrWhiteSpace(refreshToken) || !LooksLikeJwt(refreshToken))
-            return null;
-
-        JwtSecurityTokenHandler handler = new();
-        JwtSecurityToken unverified;
-
-        try
-        {
-            unverified = handler.ReadJwtToken(refreshToken);
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
-        catch (SecurityTokenException)
-        {
-            return null;
-        }
-
-        string? tokenKind = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.TokenKind)?.Value;
-
-        if (tokenKind is not AuthTokenKinds.CoreRefresh)
-            return null;
-
-        string? customerId = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.CustomerId)?.Value;
-        string? productId = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.ProductId)?.Value;
-
-        if (string.IsNullOrWhiteSpace(customerId) || string.IsNullOrWhiteSpace(productId))
-            return null;
-
-        TokenValidationParameters parameters = CreateCoreValidationParameters(customerId, productId);
-
-        try
-        {
-            handler.ValidateToken(refreshToken, parameters, out _);
-        }
-        catch (SecurityTokenException)
-        {
-            return null;
-        }
-
-        Guid sessionId = Guid.TryParse(
-            unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.SessionId)?.Value,
-            out Guid parsedSession)
-            ? parsedSession
-            : Guid.NewGuid();
-
-        return CreateCoreSession(customerId, productId, now, sessionId);
-    }
+    public SessionRefreshIdentity? TryReadCoreRefresh(string refreshToken) =>
+        TryReadRefresh(refreshToken, AuthTokenKinds.CoreRefresh);
 
     public DeviceSessionTokens GenerateDeviceSession(
         Guid customerId,
@@ -163,7 +114,10 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             sessionId ?? Guid.NewGuid());
     }
 
-    public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now)
+    public SessionRefreshIdentity? TryReadDeviceRefresh(string refreshToken) =>
+        TryReadRefresh(refreshToken, AuthTokenKinds.DeviceRefresh);
+
+    private SessionRefreshIdentity? TryReadRefresh(string refreshToken, string expectedKind)
     {
         if (string.IsNullOrWhiteSpace(refreshToken) || !LooksLikeJwt(refreshToken))
             return null;
@@ -184,47 +138,67 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             return null;
         }
 
-        string? tokenKind = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.TokenKind)?.Value;
-
-        if (tokenKind is not AuthTokenKinds.DeviceRefresh)
+        string? tokenKind = Claim(unverified, SecurityClaimTypes.TokenKind);
+        if (!string.Equals(tokenKind, expectedKind, StringComparison.Ordinal))
             return null;
 
-        string? customerId = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.CustomerId)?.Value;
-        string? productId = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.ProductId)?.Value;
-        string? deviceId = unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.DeviceId)?.Value;
-
-        if (!Guid.TryParse(customerId, out Guid customerGuid) ||
-            customerGuid == Guid.Empty ||
-            string.IsNullOrWhiteSpace(productId) ||
-            !Guid.TryParse(deviceId, out Guid deviceGuid) ||
-            deviceGuid == Guid.Empty)
+        if (!Guid.TryParse(Claim(unverified, SecurityClaimTypes.CustomerId), out Guid customerId) ||
+            customerId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(Claim(unverified, SecurityClaimTypes.ProductId)))
         {
             return null;
         }
 
+        string productId = Claim(unverified, SecurityClaimTypes.ProductId)!.Trim();
+        Guid? deviceId = null;
+        if (expectedKind == AuthTokenKinds.DeviceRefresh)
+        {
+            if (!Guid.TryParse(Claim(unverified, SecurityClaimTypes.DeviceId), out Guid parsedDevice) ||
+                parsedDevice == Guid.Empty)
+            {
+                return null;
+            }
+
+            deviceId = parsedDevice;
+        }
+
+        if (!Guid.TryParse(Claim(unverified, JwtRegisteredClaimNames.Jti), out Guid tokenId) ||
+            tokenId == Guid.Empty ||
+            !Guid.TryParse(Claim(unverified, SecurityClaimTypes.SessionId), out Guid sessionId) ||
+            sessionId == Guid.Empty)
+        {
+            return null;
+        }
+
+        TokenValidationParameters parameters = expectedKind == AuthTokenKinds.CoreRefresh
+            ? CreateCoreValidationParameters(customerId.ToString("D"), productId)
+            : CreateAppValidationParameters();
+
+        SecurityToken validated;
         try
         {
-            handler.ValidateToken(refreshToken, CreateAppValidationParameters(), out _);
+            handler.ValidateToken(refreshToken, parameters, out validated);
         }
         catch (SecurityTokenException)
         {
             return null;
         }
 
-        Guid sessionId = Guid.TryParse(
-            unverified.Claims.FirstOrDefault(claim => claim.Type == SecurityClaimTypes.SessionId)?.Value,
-            out Guid parsedSession) &&
-            parsedSession != Guid.Empty
-            ? parsedSession
-            : Guid.NewGuid();
-
-        return CreateDeviceSession(
-            customerGuid.ToString("D"),
-            productId.Trim(),
-            deviceGuid.ToString("D"),
-            now,
-            sessionId);
+        return new SessionRefreshIdentity
+        {
+            TokenId = tokenId,
+            SessionId = sessionId,
+            TokenKind = expectedKind,
+            CustomerId = customerId,
+            ProductId = productId,
+            DeviceId = deviceId,
+            TokenHash = RefreshTokenGenerator.HashToken(refreshToken),
+            ExpiresAt = new DateTimeOffset(DateTime.SpecifyKind(validated.ValidTo, DateTimeKind.Utc))
+        };
     }
+
+    private static string? Claim(JwtSecurityToken token, string type) =>
+        token.Claims.FirstOrDefault(claim => claim.Type == type)?.Value;
 
     private CoreSessionTokens CreateCoreSession(
         string customerId,

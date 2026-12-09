@@ -11,6 +11,8 @@ export type BiometricLoginResult =
   | { status: "unavailable" }
   | { status: "no_session" };
 
+export type OfflineUnlockStatus = "unlocked" | "cancelled" | "unavailable";
+
 /**
  * Fingerprint / Face ID gate, then the existing device-only session restore.
  * A successful prompt also clears app lock so cold start does not ask twice.
@@ -33,6 +35,24 @@ export async function loginWithBiometrics(): Promise<BiometricLoginResult> {
 
   markAppUnlocked();
   return { status: "signed_in", session };
+}
+
+/**
+ * Fingerprint / Face ID gate for offline entry. Does not call the network.
+ * Success marks the app unlocked. Cancelling leaves the refresh token in place.
+ */
+export async function unlockForOfflineEntry(): Promise<OfflineUnlockStatus> {
+  if (!(await canOfferBiometricLock())) {
+    return "unavailable";
+  }
+
+  const unlocked = await authenticateDeviceOwner(t("auth:login.biometricPrompt"));
+  if (!unlocked) {
+    return "cancelled";
+  }
+
+  markAppUnlocked();
+  return "unlocked";
 }
 
 /**

@@ -4,6 +4,11 @@ import {
   withSessionWriteLock,
 } from "@/helpers/auth/sessionLock";
 import { userForDeviceSession } from "@/helpers/auth/sessionUser";
+import { revokeRefreshTokenBestEffort } from "@/security/session/revokeRefreshToken";
+import {
+  commitCredentialWrite,
+  CredentialWriteRejectedError,
+} from "@/session/deviceLogoutCore";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
 import type {
   AuthSession,
@@ -126,21 +131,46 @@ export function toUnpairClinicPayload(request: UnpairClinicRequest) {
 export async function persistSession(
   session: AuthSession,
   customerId?: string | null,
-  options?: { capturedCustomerId?: string | null },
+  options?: { capturedCustomerId?: string | null; capturedEpoch?: number },
 ): Promise<AuthSession> {
-  return withSessionWriteLock(() =>
-    writeSession(session, customerId, options?.capturedCustomerId),
-  );
+  const capturedEpoch =
+    options?.capturedEpoch ?? useAuthStore.getState().sessionEpoch;
+
+  return withSessionWriteLock(() => {
+    const state = useAuthStore.getState();
+    return commitCredentialWrite({
+      logoutInProgress: state.logoutInProgress,
+      sessionEpoch: state.sessionEpoch,
+      capturedEpoch,
+      refreshToken: session.refreshToken || null,
+      revoke: revokeRefreshTokenBestEffort,
+      commit: () =>
+        writeSession(
+          session,
+          customerId,
+          options?.capturedCustomerId,
+          capturedEpoch,
+        ),
+    });
+  });
 }
 
 async function writeSession(
   session: AuthSession,
   customerId: string | null | undefined,
   capturedCustomerId: string | null | undefined,
+  capturedEpoch: number,
 ): Promise<AuthSession> {
   await hydrateAuthStore();
 
   const store = useAuthStore.getState();
+  if (
+    store.logoutInProgress ||
+    store.sessionEpoch !== capturedEpoch
+  ) {
+    throw new CredentialWriteRejectedError(session.refreshToken || null);
+  }
+
   if (shouldDiscardStaleRefresh(store.customerId, capturedCustomerId)) {
     return {
       accessToken: store.accessToken ?? session.accessToken,
@@ -169,7 +199,14 @@ async function writeSession(
     const { persistClinicRefreshToken } = await import(
       "@/security/vault/clinicRefreshTokenVault"
     );
-    await persistClinicRefreshToken(previousCustomerId, previousRefresh);
+    const savedPrevious = await persistClinicRefreshToken(
+      previousCustomerId,
+      previousRefresh,
+      capturedEpoch,
+    );
+    if (!savedPrevious) {
+      throw new CredentialWriteRejectedError(session.refreshToken || null);
+    }
   }
 
   if (resolvedCustomerId) {
@@ -193,13 +230,26 @@ async function writeSession(
   const { persistRefreshTokenSecurely } = await import(
     "@/security/vault/refreshTokenVault"
   );
-  await persistRefreshTokenSecurely(merged.refreshToken);
+  const savedActive = await persistRefreshTokenSecurely(
+    merged.refreshToken,
+    capturedEpoch,
+  );
+  if (!savedActive) {
+    throw new CredentialWriteRejectedError(merged.refreshToken || null);
+  }
 
   if (resolvedCustomerId) {
     const { persistClinicRefreshToken } = await import(
       "@/security/vault/clinicRefreshTokenVault"
     );
-    await persistClinicRefreshToken(resolvedCustomerId, merged.refreshToken);
+    const savedClinic = await persistClinicRefreshToken(
+      resolvedCustomerId,
+      merged.refreshToken,
+      capturedEpoch,
+    );
+    if (!savedClinic) {
+      throw new CredentialWriteRejectedError(merged.refreshToken || null);
+    }
   }
 
   return merged;

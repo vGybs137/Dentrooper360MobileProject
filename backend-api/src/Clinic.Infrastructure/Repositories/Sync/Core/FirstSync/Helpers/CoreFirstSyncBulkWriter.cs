@@ -15,6 +15,14 @@ public static class CoreFirstSyncBulkWriter
     /// </summary>
     public const int BulkCommandTimeoutSeconds = 120;
 
+    /// <summary>
+    /// SqlClient starts <see cref="BulkCommandTimeoutSeconds"/> over on every attempt.
+    /// A process-wide command retry policy would otherwise replay one failed statement
+    /// several times and hold this request's SQL connection for minutes.
+    /// </summary>
+    private static readonly SqlRetryLogicBaseProvider NoCommandRetry =
+        SqlConfigurableRetryFactory.CreateNoneRetryProvider();
+
     public sealed record Column(string Name, Type ClrType, int? Size = null);
 
     public static bool CanUseSqlBulkCopy(ClinicDbContext db) => db.Database.IsSqlServer();
@@ -76,38 +84,59 @@ public static class CoreFirstSyncBulkWriter
 
         try
         {
-            await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
-            await ExecuteNonQueryAsync(
-                connection,
-                transaction,
-                BuildCreateStagingSql(stagingTable, columns),
-                cancellationToken);
-            stagingCreated = true;
-
-            using (var dataTable = ToDataTable(columns, rows, valuesSelector))
-            using (var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction))
+            try
             {
-                bulkCopy.DestinationTableName = stagingTable;
-                bulkCopy.BulkCopyTimeout = BulkCommandTimeoutSeconds;
-                bulkCopy.BatchSize = Math.Max(rows.Count, 1);
-                foreach (Column column in columns)
-                    bulkCopy.ColumnMappings.Add(column.Name, column.Name);
+                await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
+                await ExecuteNonQueryAsync(
+                    connection,
+                    transaction,
+                    BuildCreateStagingSql(stagingTable, columns),
+                    cancellationToken);
+                stagingCreated = true;
 
-                await bulkCopy.WriteToServerAsync(dataTable, cancellationToken);
+                using (var dataTable = ToDataTable(columns, rows, valuesSelector))
+                using (var bulkCopy = new SqlBulkCopy(connection, SqlBulkCopyOptions.Default, transaction))
+                {
+                    bulkCopy.DestinationTableName = stagingTable;
+                    bulkCopy.BulkCopyTimeout = BulkCommandTimeoutSeconds;
+                    bulkCopy.BatchSize = Math.Max(rows.Count, 1);
+                    foreach (Column column in columns)
+                        bulkCopy.ColumnMappings.Add(column.Name, column.Name);
+
+                    // Reconnect recovery waits for BulkCopyTimeout, then the copy starts that
+                    // timeout over. One linked deadline keeps a failed copy to a single attempt.
+                    using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    attempt.CancelAfter(TimeSpan.FromSeconds(BulkCommandTimeoutSeconds));
+                    try
+                    {
+                        await bulkCopy.WriteToServerAsync(dataTable, attempt.Token);
+                    }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        throw new TimeoutException(
+                            $"Bulk copy into {tableName} exceeded {BulkCommandTimeoutSeconds} seconds.");
+                    }
+                }
+
+                await ExecuteNonQueryAsync(
+                    connection,
+                    transaction,
+                    BuildCrossTenantGuardSql(tableName, stagingTable),
+                    cancellationToken);
+                await ExecuteNonQueryAsync(
+                    connection,
+                    transaction,
+                    BuildMergeSql(tableName, stagingTable, columns),
+                    cancellationToken);
+                await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
+                stagingCreated = false;
             }
-
-            await ExecuteNonQueryAsync(
-                connection,
-                transaction,
-                BuildCrossTenantGuardSql(tableName, stagingTable),
-                cancellationToken);
-            await ExecuteNonQueryAsync(
-                connection,
-                transaction,
-                BuildMergeSql(tableName, stagingTable, columns),
-                cancellationToken);
-            await ExecuteNonQueryAsync(connection, transaction, DropStagingSql(stagingTable), cancellationToken);
-            stagingCreated = false;
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                throw new InvalidOperationException(
+                    $"Bulk upsert into {tableName} failed.",
+                    exception);
+            }
         }
         finally
         {
@@ -166,8 +195,19 @@ public static class CoreFirstSyncBulkWriter
         var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = sql;
-        command.CommandTimeout = BulkCommandTimeoutSeconds;
+        ConfigureBulkCommand(command);
         return command;
+    }
+
+    /// <summary>
+    /// One attempt, then fail. First sync already refuses to replay the transaction;
+    /// the statement itself must not be replayed for another full timeout.
+    /// </summary>
+    internal static void ConfigureBulkCommand(SqlCommand command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        command.CommandTimeout = BulkCommandTimeoutSeconds;
+        command.RetryLogicProvider = NoCommandRetry;
     }
 
     private static DataTable ToDataTable<TEntity>(

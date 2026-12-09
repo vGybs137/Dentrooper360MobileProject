@@ -19,19 +19,21 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Patient> rows = await QueryPatients()
-            .Where(patient =>
-                patient.CustomerId == context.CustomerId &&
-                (patient.LastModifiedAt > context.LastPulledSince ||
-                 patient.Person.LastModifiedAt > context.LastPulledSince))
-            .ToListAsync(cancellationToken);
+        List<PatientPullRow> rows = await LoadRowsAsync(
+            QueryPatients()
+                .Where(patient =>
+                    patient.CustomerId == context.CustomerId &&
+                    (patient.LastModifiedAt > context.LastPulledSince ||
+                     patient.Person.LastModifiedAt > context.LastPulledSince)),
+            context,
+            cancellationToken);
 
         if (rows.Count == 0)
             return [];
 
         List<MobilePullTableChange<MobilePullPatientRecord>> changes = new(rows.Count);
 
-        foreach (Patient patient in rows)
+        foreach (PatientPullRow patient in rows)
         {
             SyncEntityOperation operation = Classify(patient, context.LastPulledSince);
 
@@ -46,7 +48,7 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
                 operation,
-                Map(patient),
+                Map(patient, context.IncludeProfilePhotos),
                 null));
         }
 
@@ -57,11 +59,12 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         MobilePullSyncContext context,
         CancellationToken cancellationToken)
     {
-        List<Patient> rows = await QueryPatients()
-            .Where(patient => patient.CustomerId == context.CustomerId)
-            .ToListAsync(cancellationToken);
+        List<PatientPullRow> rows = await LoadRowsAsync(
+            QueryPatients().Where(patient => patient.CustomerId == context.CustomerId),
+            context,
+            cancellationToken);
 
-        return BuildFullSyncChanges(rows);
+        return BuildFullSyncChanges(rows, context.IncludeProfilePhotos);
     }
 
     public async Task<IReadOnlyList<MobilePullTableChange<MobilePullPatientRecord>>> LoadForMigrationColumnsAsync(
@@ -72,23 +75,25 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         if (columns.Count == 0)
             return [];
 
-        List<Patient> rows = await QueryPatients()
-            .Where(patient =>
-                patient.CustomerId == context.CustomerId &&
-                patient.DeletedAt == null &&
-                patient.Person.DeletedAt == null)
-            .ToListAsync(cancellationToken);
+        List<PatientPullRow> rows = await LoadRowsAsync(
+            QueryPatients()
+                .Where(patient =>
+                    patient.CustomerId == context.CustomerId &&
+                    patient.DeletedAt == null &&
+                    patient.Person.DeletedAt == null),
+            context,
+            cancellationToken);
 
         List<MobilePullTableChange<MobilePullPatientRecord>> changes = [];
 
-        foreach (Patient patient in rows)
+        foreach (PatientPullRow patient in rows)
         {
             if (!MobilePullMigrationColumnMatchers.MatchesAny(patient, columns))
                 continue;
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
                 SyncEntityOperation.Updated,
-                Map(patient),
+                Map(patient, context.IncludeProfilePhotos),
                 null));
         }
 
@@ -96,24 +101,117 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
     }
 
     private IQueryable<Patient> QueryPatients() =>
-        _db.Patients
-            .AsNoTracking()
-            .Include(patient => patient.Currency)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.Gender)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.BloodType)
-            .Include(patient => patient.Person)
-                .ThenInclude(person => person.Title);
+        _db.Patients.AsNoTracking();
+
+    private async Task<List<PatientPullRow>> LoadRowsAsync(
+        IQueryable<Patient> query,
+        MobilePullSyncContext context,
+        CancellationToken cancellationToken)
+    {
+        List<PatientPullRow> rows = await Project(ApplyPatientPage(query, context), context.IncludeProfilePhotos)
+            .ToListAsync(cancellationToken);
+        NotePatientPage(context, rows);
+        return rows;
+    }
+
+    private IQueryable<Patient> ApplyPatientPage(IQueryable<Patient> query, MobilePullSyncContext context)
+    {
+        if (context.PageSize is not int pageSize || pageSize <= 0)
+            return query;
+
+        query = query.OrderBy(patient => patient.Id);
+        if (context.PatientAfterId is Guid afterId)
+            query = query.Where(patient => patient.Id.CompareTo(afterId) > 0);
+
+        return query.Take(pageSize);
+    }
+
+    private static IQueryable<PatientPullRow> Project(IQueryable<Patient> query, bool includeProfilePhotos)
+    {
+        if (!includeProfilePhotos)
+        {
+            return query.Select(patient => new PatientPullRow
+            {
+                Id = patient.Id,
+                CreatedAt = patient.CreatedAt,
+                DeletedAt = patient.DeletedAt,
+                PersonDeletedAt = patient.Person.DeletedAt,
+                CurrencyId = patient.CurrencyId,
+                Currency = patient.Currency != null ? patient.Currency.Symbol : null,
+                IsVip = patient.IsVip,
+                FileDate = patient.FileDate,
+                ReferralSource = patient.ReferralSource,
+                Balance = patient.Balance,
+                GenderId = patient.Person.GenderId,
+                Gender = patient.Person.Gender != null ? patient.Person.Gender.NameEn : null,
+                BloodTypeId = patient.Person.BloodTypeId,
+                BloodType = patient.Person.BloodType != null ? patient.Person.BloodType.Name : null,
+                TitleId = patient.Person.TitleId,
+                Title = patient.Person.Title != null ? patient.Person.Title.NameEn : null,
+                FirstName = patient.Person.FirstName,
+                FatherName = patient.Person.FatherName,
+                LastName = patient.Person.LastName,
+                BirthDate = patient.Person.BirthDate,
+                Address = patient.Person.Address,
+                CountryCode = patient.Person.CountryCode,
+                PhoneNumber = patient.Person.PhoneNumber,
+                EmailAddress = patient.Person.EmailAddress,
+                IsActive = patient.Person.IsActive,
+                HasProfilePhoto = patient.Person.ProfilePhoto != null && patient.Person.ProfilePhoto.Length > 0,
+                ProfilePhoto = null
+            });
+        }
+
+        return query.Select(patient => new PatientPullRow
+        {
+            Id = patient.Id,
+            CreatedAt = patient.CreatedAt,
+            DeletedAt = patient.DeletedAt,
+            PersonDeletedAt = patient.Person.DeletedAt,
+            CurrencyId = patient.CurrencyId,
+            Currency = patient.Currency != null ? patient.Currency.Symbol : null,
+            IsVip = patient.IsVip,
+            FileDate = patient.FileDate,
+            ReferralSource = patient.ReferralSource,
+            Balance = patient.Balance,
+            GenderId = patient.Person.GenderId,
+            Gender = patient.Person.Gender != null ? patient.Person.Gender.NameEn : null,
+            BloodTypeId = patient.Person.BloodTypeId,
+            BloodType = patient.Person.BloodType != null ? patient.Person.BloodType.Name : null,
+            TitleId = patient.Person.TitleId,
+            Title = patient.Person.Title != null ? patient.Person.Title.NameEn : null,
+            FirstName = patient.Person.FirstName,
+            FatherName = patient.Person.FatherName,
+            LastName = patient.Person.LastName,
+            BirthDate = patient.Person.BirthDate,
+            Address = patient.Person.Address,
+            CountryCode = patient.Person.CountryCode,
+            PhoneNumber = patient.Person.PhoneNumber,
+            EmailAddress = patient.Person.EmailAddress,
+            IsActive = patient.Person.IsActive,
+            HasProfilePhoto = patient.Person.ProfilePhoto != null && patient.Person.ProfilePhoto.Length > 0,
+            ProfilePhoto = patient.Person.ProfilePhoto
+        });
+    }
+
+    private static void NotePatientPage(MobilePullSyncContext context, IReadOnlyList<PatientPullRow> rows)
+    {
+        if (context.PageSize is not int pageSize || pageSize <= 0 || rows.Count < pageSize)
+            return;
+
+        context.HasMore = true;
+        context.NextPatientId = rows[^1].Id;
+    }
 
     private static List<MobilePullTableChange<MobilePullPatientRecord>> BuildFullSyncChanges(
-        IReadOnlyList<Patient> rows)
+        IReadOnlyList<PatientPullRow> rows,
+        bool includeProfilePhotos)
     {
         List<MobilePullTableChange<MobilePullPatientRecord>> changes = new(rows.Count);
 
-        foreach (Patient patient in rows)
+        foreach (PatientPullRow patient in rows)
         {
-            if (patient.DeletedAt is not null || patient.Person.DeletedAt is not null)
+            if (patient.DeletedAt is not null || patient.PersonDeletedAt is not null)
             {
                 changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
                     SyncEntityOperation.Deleted,
@@ -124,16 +222,16 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
 
             changes.Add(new MobilePullTableChange<MobilePullPatientRecord>(
                 SyncEntityOperation.Updated,
-                Map(patient),
+                Map(patient, includeProfilePhotos),
                 null));
         }
 
         return changes;
     }
 
-    private static SyncEntityOperation Classify(Patient patient, DateTimeOffset lastPulledSince)
+    private static SyncEntityOperation Classify(PatientPullRow patient, DateTimeOffset lastPulledSince)
     {
-        if (patient.DeletedAt is not null || patient.Person.DeletedAt is not null)
+        if (patient.DeletedAt is not null || patient.PersonDeletedAt is not null)
             return SyncEntityOperation.Deleted;
 
         if (patient.CreatedAt > lastPulledSince && lastPulledSince <= TimeHelper.UnixEpoch)
@@ -142,31 +240,30 @@ public sealed class MobilePullSyncPatientRepository(ClinicDbContext db)
         return SyncEntityOperation.Updated;
     }
 
-    private static MobilePullPatientRecord Map(Patient patient)
+    private static MobilePullPatientRecord Map(PatientPullRow patient, bool includeProfilePhotos)
     {
-        Person person = patient.Person;
-
         return new MobilePullPatientRecord
         {
             Id = patient.Id,
-            Currency = patient.Currency?.Symbol,
+            Currency = patient.Currency,
             IsVip = patient.IsVip,
             FileDate = patient.FileDate,
             ReferralSource = patient.ReferralSource,
             Balance = patient.Balance,
-            Gender = person.Gender?.NameEn,
-            BloodType = person.BloodType?.Name,
-            Title = person.Title?.NameEn,
-            FirstName = person.FirstName,
-            FatherName = person.FatherName,
-            LastName = person.LastName,
-            BirthDate = person.BirthDate,
-            Address = person.Address,
-            CountryCode = person.CountryCode,
-            PhoneNumber = person.PhoneNumber,
-            EmailAddress = person.EmailAddress,
-            IsActive = person.IsActive,
-            ProfilePhoto = EncodeProfilePhoto(person.ProfilePhoto)
+            Gender = patient.Gender,
+            BloodType = patient.BloodType,
+            Title = patient.Title,
+            FirstName = patient.FirstName,
+            FatherName = patient.FatherName,
+            LastName = patient.LastName,
+            BirthDate = patient.BirthDate,
+            Address = patient.Address,
+            CountryCode = patient.CountryCode,
+            PhoneNumber = patient.PhoneNumber,
+            EmailAddress = patient.EmailAddress,
+            IsActive = patient.IsActive,
+            IncludeProfilePhoto = includeProfilePhotos,
+            ProfilePhoto = includeProfilePhotos ? EncodeProfilePhoto(patient.ProfilePhoto) : null
         };
     }
 

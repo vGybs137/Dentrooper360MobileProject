@@ -1,11 +1,15 @@
 import { Q } from "@nozbe/watermelondb";
+import type { Database } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
+import type Patient from "@/database/models/Patient";
 import type Payment from "@/database/models/Payment";
 import {
   formatPatientName,
   patientMatchesSearch,
 } from "@/helpers/patients/patientDisplay";
+import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
+import { rawColumnId } from "@/hooks/data/idLookup";
 import { useObservedQuery } from "@/hooks/data/useObservedQuery";
 import { t } from "@/i18n";
 import { useAuthUser } from "@/stores/authStore";
@@ -44,23 +48,12 @@ export type UseProviderPaymentsResult = {
   error: Error | null;
 };
 
-async function mapPayment(record: Payment): Promise<ProviderPaymentItem> {
-  let patientId = "";
-  let patientName = t("common:patient.unknown");
-  let countryCode: string | null = null;
-  let phoneNumber: string | null = null;
-
-  try {
-    const patient = await record.patient.fetch();
-    patientId = patient.id;
-    patientName =
-      formatPatientName(patient) || t("common:patient.unnamed");
-    countryCode = patient.countryCode?.trim() || null;
-    phoneNumber = patient.phoneNumber?.trim() || null;
-  } catch {
-    const rawPatientId = (record._raw as { patient_id?: string }).patient_id;
-    patientId = rawPatientId ?? "";
-  }
+function mapPayment(
+  record: Payment,
+  patients: Map<string, Patient>,
+): ProviderPaymentItem {
+  const patientId = rawColumnId(record, "patient_id") ?? "";
+  const patient = patientId ? patients.get(patientId) : undefined;
 
   return {
     id: record.id,
@@ -71,10 +64,25 @@ async function mapPayment(record: Payment): Promise<ProviderPaymentItem> {
     method: record.method,
     description: record.description?.trim() || null,
     patientId,
-    patientName,
-    countryCode,
-    phoneNumber,
+    patientName: patient
+      ? formatPatientName(patient) || t("common:patient.unnamed")
+      : t("common:patient.unknown"),
+    countryCode: patient?.countryCode?.trim() || null,
+    phoneNumber: patient?.phoneNumber?.trim() || null,
   };
+}
+
+async function mapPayments(
+  database: Database,
+  records: Payment[],
+): Promise<ProviderPaymentItem[]> {
+  const patients = await fetchRecordsByIds<Patient>(
+    database,
+    "patients",
+    records.map((record) => rawColumnId(record, "patient_id")),
+  );
+
+  return records.map((record) => mapPayment(record, patients));
 }
 
 export function useProviderPayments(
@@ -99,7 +107,7 @@ export function useProviderPayments(
         Q.where("is_active", true),
         Q.sortBy("date", Q.desc),
       ),
-    mapRecords: (records) => Promise.all(records.map(mapPayment)),
+    mapRecords: (records) => mapPayments(database, records),
   });
 
   return { payments: data, isLoading, error };

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Records;
 using Clinic.Sync.Mobile.Pull.Abstraction;
+using Clinic.Sync.Mobile.Pull.Records;
 
 namespace Clinic.Sync.Mobile.Pull.Helpers;
 
@@ -46,7 +47,7 @@ public static class MobilePullChangeMerger
         if (deletedIds.Contains(id) || createdIds.Contains(id) || updatedIds.Contains(id))
             return;
 
-        target.Created.Add(JsonSerializer.SerializeToElement(record, jsonOptions));
+        target.Created.Add(SerializeRecord(record, jsonOptions));
         createdIds.Add(id);
     }
 
@@ -63,7 +64,7 @@ public static class MobilePullChangeMerger
         if (deletedIds.Contains(id) || createdIds.Contains(id) || updatedIds.Contains(id))
             return;
 
-        target.Updated.Add(JsonSerializer.SerializeToElement(record, jsonOptions));
+        target.Updated.Add(SerializeRecord(record, jsonOptions));
         updatedIds.Add(id);
     }
 
@@ -123,6 +124,36 @@ public static class MobilePullChangeMerger
         }
 
         return ids;
+    }
+
+    private static JsonElement SerializeRecord<TRecord>(TRecord record, JsonSerializerOptions jsonOptions)
+    {
+        JsonElement element = JsonSerializer.SerializeToElement(record, jsonOptions);
+        if (record is MobilePullPatientRecord { IncludeProfilePhoto: false })
+            return RemoveProperty(element, "profile_photo");
+
+        return element;
+    }
+
+    private static JsonElement RemoveProperty(JsonElement element, string name)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            foreach (JsonProperty property in element.EnumerateObject())
+            {
+                if (property.NameEquals(name))
+                    continue;
+
+                property.WriteTo(writer);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        using JsonDocument document = JsonDocument.Parse(stream.ToArray());
+        return document.RootElement.Clone();
     }
 
     private static string ExtractRecordId<TRecord>(TRecord record, JsonSerializerOptions jsonOptions)

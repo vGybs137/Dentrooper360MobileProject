@@ -6,6 +6,7 @@ using Dentrooper360SyncService.Configuration;
 using Dentrooper360SyncService.Data;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -14,7 +15,7 @@ namespace Dentrooper360SyncService.Tests;
 public class TenantResourceTests
 {
     [Fact]
-    public void Clinic_settings_resolver_uses_the_shared_api_key_for_every_tenant()
+    public void Clinic_settings_resolver_uses_the_stored_url_and_key()
     {
         using var root = new TempTenantRoot();
         var customerId = Guid.NewGuid();
@@ -27,13 +28,13 @@ public class TenantResourceTests
         var settings = resolver.Resolve(registration);
 
         Assert.True(settings.IsConfigured);
-        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.Equal("https://tenant.example", settings.BaseUrl);
+        Assert.Equal("tenant-secret", settings.ApiKey);
         Assert.Equal(customerId, settings.CustomerId);
     }
 
     [Fact]
-    public void Clinic_settings_resolver_uses_the_shared_api_key_when_the_tenant_has_no_secret()
+    public void Clinic_settings_resolver_is_not_configured_without_a_stored_key()
     {
         using var root = new TempTenantRoot();
         var customerId = Guid.NewGuid();
@@ -42,16 +43,62 @@ public class TenantResourceTests
         var resolver = new TenantClinicSettingsResolver();
         var settings = resolver.Resolve(CreateRegistration(customerId, tenantDir, "https://tenant.example/"));
 
-        Assert.True(settings.IsConfigured);
-        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
+        Assert.False(settings.IsConfigured);
+        Assert.Equal("https://tenant.example", settings.BaseUrl);
+        Assert.Null(settings.ApiKey);
     }
 
     [Fact]
-    public void Clinic_settings_resolver_uses_the_shared_url_for_on_premise_tenants()
+    public void Clinic_settings_resolver_uses_appsettings_when_the_tenant_stores_neither_url_nor_key()
+    {
+        using var root = new TempTenantRoot();
+        var customerId = Guid.NewGuid();
+        var tenantDir = WriteCloudTenant(root, customerId);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Clinic:BaseUrl"] = "https://clinic.example",
+                ["Clinic:ApiKey"] = "app-key",
+            })
+            .Build();
+
+        var settings = new TenantClinicSettingsResolver(configuration)
+            .Resolve(CreateRegistration(customerId, tenantDir));
+
+        Assert.True(settings.IsConfigured);
+        Assert.Equal("https://clinic.example", settings.BaseUrl);
+        Assert.Equal("app-key", settings.ApiKey);
+        Assert.Equal(customerId, settings.CustomerId);
+    }
+
+    [Fact]
+    public void Clinic_settings_resolver_keeps_a_stored_url_and_key_ahead_of_appsettings()
+    {
+        using var root = new TempTenantRoot();
+        var customerId = Guid.NewGuid();
+        var tenantDir = WriteCloudTenant(root, customerId, clinicApiUrl: "https://tenant.example/");
+        WriteClinicApiKey(tenantDir, "tenant-secret");
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Clinic:BaseUrl"] = "https://appsettings.example",
+                ["Clinic:ApiKey"] = "app-key",
+            })
+            .Build();
+
+        var settings = new TenantClinicSettingsResolver(configuration)
+            .Resolve(CreateRegistration(customerId, tenantDir, "https://tenant.example/"));
+
+        Assert.Equal("https://tenant.example", settings.BaseUrl);
+        Assert.Equal("tenant-secret", settings.ApiKey);
+    }
+
+    [Fact]
+    public void Clinic_settings_resolver_rejects_a_public_http_url()
     {
         using var root = new TempTenantRoot(createLayout: false);
         Directory.CreateDirectory(root.Path);
+        WriteClinicApiKey(root.Path, "tenant-secret");
 
         var resolver = new TenantClinicSettingsResolver();
         var registration = new TenantRegistration(
@@ -61,13 +108,14 @@ public class TenantResourceTests
             root.Path,
             "server",
             "db",
-            "login");
+            "login",
+            "http://clinic.example");
 
         var settings = resolver.Resolve(registration);
 
-        Assert.True(settings.IsConfigured);
-        Assert.Equal(SharedClinicApiKey.Value, settings.ApiKey);
-        Assert.Equal(SharedClinicApiUrl.Value, settings.BaseUrl);
+        Assert.False(settings.IsConfigured);
+        Assert.Null(settings.BaseUrl);
+        Assert.Equal("tenant-secret", settings.ApiKey);
     }
 
     [Fact]
@@ -158,7 +206,7 @@ public class TenantResourceTests
         Assert.True((await sessionA.EstablishAsync(customerA, "prod-a", CancellationToken.None)).Succeeded);
         Assert.True((await sessionB.EstablishAsync(customerB, "prod-b", CancellationToken.None)).Succeeded);
 
-        Assert.Equal([SharedClinicApiKey.Value, SharedClinicApiKey.Value], api.VerifyApiKeys);
+        Assert.Equal(["key-a", "key-b"], api.VerifyApiKeys);
         Assert.Equal($"refresh-{customerA:N}", new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.RefreshToken);
         Assert.Equal($"refresh-{customerB:N}", new DpapiCoreAuthRefreshTokenStore(dirB).Read()!.RefreshToken);
 

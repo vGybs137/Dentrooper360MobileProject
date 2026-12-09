@@ -8,7 +8,7 @@ public sealed class SyncScheduler(
     TenantSyncCoordinator coordinator,
     ILogger<SyncScheduler> logger)
 {
-    public static readonly TimeSpan DefaultInterval = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan DefaultInterval = TimeSpan.FromMinutes(2);
 
     public TimeSpan Interval { get; init; } = DefaultInterval;
 

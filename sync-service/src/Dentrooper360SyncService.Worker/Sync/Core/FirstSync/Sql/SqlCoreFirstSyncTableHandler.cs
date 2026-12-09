@@ -22,6 +22,12 @@ public sealed class SqlCoreFirstSyncTableHandler(
 
     public string ProcedureName { get; } = procedureName;
 
+    /// <summary>
+    /// A page of 1,000 clinical rows can outlast the 30-second SQL default.
+    /// Matches the 120-second bulk flush and stays inside the 3-minute HTTP client timeout.
+    /// </summary>
+    public const int CommandTimeoutSeconds = 120;
+
     public Task<IReadOnlyList<JsonElement>> ReadPageAsync(
         string? afterKey,
         int limit,
@@ -47,6 +53,7 @@ public sealed class SqlCoreFirstSyncTableHandler(
         await using var command = new SqlCommand(procedureName, connection)
         {
             CommandType = CommandType.StoredProcedure,
+            CommandTimeout = CommandTimeoutSeconds,
         };
         command.Parameters.Add("@AfterKey", SqlDbType.NVarChar, 150).Value =
             string.IsNullOrWhiteSpace(afterKey) ? DBNull.Value : afterKey;

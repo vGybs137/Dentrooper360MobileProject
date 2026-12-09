@@ -8,11 +8,8 @@ public static class CorePushTableHandlers
 {
     public static readonly (string TableName, string ProcedureName)[] Registrations =
     [
-        (SyncTableNames.BloodTypes, "SP_ClaimPushBloodTypes"),
-        (SyncTableNames.Genders, "SP_ClaimPushGenders"),
         (SyncTableNames.Locations, "SP_ClaimPushLocations"),
         (SyncTableNames.Currencies, "SP_ClaimPushCurrencies"),
-        (SyncTableNames.Titles, "SP_ClaimPushTitles"),
         (SyncTableNames.AppointmentTypes, "SP_ClaimPushAppointmentTypes"),
         (SyncTableNames.ServiceStatuses, "SP_ClaimPushServiceStatuses"),
         (SyncTableNames.PaymentMethods, "SP_ClaimPushPaymentMethods"),

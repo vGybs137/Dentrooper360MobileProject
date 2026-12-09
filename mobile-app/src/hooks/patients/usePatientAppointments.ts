@@ -1,8 +1,11 @@
 import { Q } from "@nozbe/watermelondb";
+import type { Database } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
 import type Appointment from "@/database/models/Appointment";
+import type AppointmentType from "@/database/models/AppointmentType";
 import { pickLocalizedName } from "@/helpers/i18n/pickLocalizedName";
+import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
 import { useObservedQuery } from "@/hooks/data/useObservedQuery";
 import { t } from "@/i18n";
 import { useAuthUser } from "@/stores/authStore";
@@ -34,6 +37,31 @@ export type UsePatientAppointmentsResult = {
   error: Error | null;
 };
 
+async function mapAppointments(
+  database: Database,
+  records: Appointment[],
+  locale: ReturnType<typeof useResolvedLocale>,
+): Promise<PatientAppointmentItem[]> {
+  const types = await fetchRecordsByIds<AppointmentType>(
+    database,
+    "appointment_types",
+    records.map((record) => record.typeId),
+  );
+
+  return records.map((record) => {
+    const type = record.typeId ? types.get(record.typeId) : undefined;
+    return {
+      id: record.id,
+      subject: record.subject?.trim() || t("schedule:add.defaultSubject"),
+      status: record.status,
+      startTime: record.startTime,
+      endTime: record.endTime,
+      typeName: type ? pickLocalizedName(type, locale) || null : null,
+      typeColor: type?.color ?? null,
+    };
+  });
+}
+
 export function usePatientAppointments(
   patientId: string | undefined,
 ): UsePatientAppointmentsResult {
@@ -56,34 +84,7 @@ export function usePatientAppointments(
         Q.where("provider_id", providerId!),
         Q.sortBy("start_time", Q.desc),
       ),
-    mapRecords: (records) =>
-      Promise.all(
-        records.map(async (record) => {
-          let typeName: string | null = null;
-          let typeColor: string | null = null;
-
-          if (record.typeId) {
-            try {
-              const type = await record.type.fetch();
-              typeName = pickLocalizedName(type, locale) || null;
-              typeColor = type.color ?? null;
-            } catch {
-              // Type may have been deleted.
-            }
-          }
-
-          return {
-            id: record.id,
-            subject:
-              record.subject?.trim() || t("schedule:add.defaultSubject"),
-            status: record.status,
-            startTime: record.startTime,
-            endTime: record.endTime,
-            typeName,
-            typeColor,
-          };
-        }),
-      ),
+    mapRecords: (records) => mapAppointments(database, records, locale),
   });
 
   return { appointments: data, isLoading, error };

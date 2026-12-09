@@ -7,6 +7,10 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingCustomerId: string | null = null;
 
 async function flushRequestSync(customerId: string): Promise<void> {
+  if (useAuthStore.getState().customerId !== customerId) {
+    return;
+  }
+
   const syncStatus = useSyncStatusStore.getState();
   if (syncStatus.isOfflineMode) {
     return;
@@ -22,6 +26,16 @@ async function flushRequestSync(customerId: string): Promise<void> {
   } catch {
     // Periodic sync and reconnect will retry.
   }
+}
+
+/** Drop a debounced sync so it cannot run after logout or a local wipe. */
+export function cancelRequestSync(): void {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+
+  pendingCustomerId = null;
 }
 
 /**

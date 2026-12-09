@@ -16,7 +16,7 @@ public sealed class CorePushSyncBloodTypeRepository(ClinicDbContext db) : ICoreP
 
     public async Task ApplyAsync(CorePushSyncContext context, List<CorePushBloodTypeSyncEntity> syncEntities, CancellationToken cancellationToken = default)
     {
-        if (syncEntities.Count == 0)
+        if (syncEntities.Count == 0 || context.CustomerId == SyncServerScope.ServerCustomerId)
             return;
 
         if (context.PreferBulkPersist)

@@ -58,6 +58,7 @@ export function MonthCalendar({ weekStartsOn = 0 }: MonthCalendarProps) {
                   ]}
                 >
                   <MonthPager
+                    key={session.monthWindowKey}
                     ref={session.pagerRef}
                     months={session.months}
                     initialIndex={session.initialIndex}
@@ -83,6 +84,7 @@ export function MonthCalendar({ weekStartsOn = 0 }: MonthCalendarProps) {
                   ]}
                 >
                   <MonthWeekPager
+                    key={session.weekWindowKey}
                     ref={session.weekPagerRef}
                     weeks={session.weeks}
                     initialIndex={session.weekInitialIndex}

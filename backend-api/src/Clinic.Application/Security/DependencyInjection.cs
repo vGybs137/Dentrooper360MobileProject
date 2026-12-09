@@ -51,13 +51,22 @@ public static class DependencyInjection
 
         services.AddOptions<CrmOptions>()
             .Bind(configuration.GetSection(CrmOptions.SectionName))
+            .PostConfigure(options =>
+            {
+                if (!string.IsNullOrWhiteSpace(options.ApiKey))
+                    return;
+
+                string? fromEnvironment = Environment.GetEnvironmentVariable(CrmOptions.ApiKeyEnvironmentVariableName);
+                if (!string.IsNullOrWhiteSpace(fromEnvironment))
+                    options.ApiKey = fromEnvironment;
+            })
             .Validate(
                 options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out Uri? uri) &&
                            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp),
                 "Crm:BaseUrl must be an absolute HTTP(S) URL.")
             .Validate(
                 options => !string.IsNullOrWhiteSpace(options.ApiKey) && options.ApiKey.Length >= 16,
-                "Crm:ApiKey is required and must be at least 16 characters. Store it in user secrets or environment variables.")
+                "Crm:ApiKey is required and must be at least 16 characters. Set the X_API_KEY or Crm__ApiKey environment variable.")
             .ValidateOnStart();
 
         // Provider passwords stay as the Core hash for desktop/mobile interchangeability.
@@ -65,6 +74,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<ISessionRefreshTokenService, SessionRefreshTokenService>();
 
         services.AddScoped<AuthService>();
         services.AddScoped<IAuthSessionService>(sp => sp.GetRequiredService<AuthService>());

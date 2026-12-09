@@ -1,6 +1,7 @@
 using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
@@ -160,15 +161,23 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
             locationIds,
             cancellationToken);
 
+        Dictionary<string, Appointment> appointmentsByCoreId = await LoadByCoreIdAsync(
+            context,
+            syncEntities,
+            cancellationToken);
+        foreach (Appointment match in appointmentsByCoreId.Values)
+            appointmentsById.TryAdd(match.Id, match);
+
         bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
         List<Appointment> rows = new(syncEntities.Count);
+        HashSet<Guid> queued = [];
 
         foreach (CorePushAppointmentSyncEntity entity in syncEntities)
         {
             if (entity.Operation == SyncEntityOperation.Deleted)
                 continue;
 
-            if (!CorePushLookups.TryGetCanonicalId(validProviderIds, entity.ProviderId, out string _))
+            if (!CorePushLookups.TryGetCanonicalId(validProviderIds, entity.ProviderId, out string canonicalProviderId))
             {
                 context.Results.AddError(new ResponseError
                 {
@@ -178,6 +187,7 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
                 continue;
             }
 
+            entity.ProviderId = canonicalProviderId;
             entity.PatientId = CorePushLookups.ClearMissingOptional(
                 context,
                 entity.PatientId,
@@ -199,19 +209,34 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
                 "CORE_PUSH_APPOINTMENT_LOCATION_NOT_FOUND",
                 $"Appointment with mobile_id '{entity.Id}' references location_id '{entity.LocationId}' that does not exist, so location_id was left empty.");
 
-            if (appointmentsById.TryGetValue(entity.Id, out Appointment? existing))
+            if (!appointmentsById.TryGetValue(entity.Id, out Appointment? existing)
+                && !string.IsNullOrWhiteSpace(entity.CoreId))
             {
+                appointmentsByCoreId.TryGetValue(entity.CoreId, out existing);
+            }
+
+            if (existing is not null)
+            {
+                if (!queued.Add(existing.Id))
+                    continue;
+
                 ApplyValues(existing, entity, context, isUpdate: true);
+                appointmentsById[existing.Id] = existing;
                 rows.Add(existing);
                 context.Results.AddUpdated();
                 continue;
             }
+
+            if (!queued.Add(entity.Id))
+                continue;
 
             Appointment created = Create(context, entity);
             CorePushAudit.ClearSoftDelete(created);
             CorePushAudit.StampCreate(created, context);
             rows.Add(created);
             appointmentsById[entity.Id] = created;
+            if (!string.IsNullOrWhiteSpace(created.CoreId))
+                appointmentsByCoreId[created.CoreId] = created;
             context.Results.AddCreated();
 
             if (!useSqlBulk)
@@ -250,6 +275,40 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
             cancellationToken);
     }
 
+    private async Task<Dictionary<string, Appointment>> LoadByCoreIdAsync(
+        CorePushSyncContext context,
+        List<CorePushAppointmentSyncEntity> syncEntities,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<string, Appointment> byCoreId = new(StringComparer.OrdinalIgnoreCase);
+        string[] coreIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.CoreId));
+        if (coreIds.Length == 0)
+            return byCoreId;
+
+        List<Appointment> matches = await _db.Appointments
+            .Where(appointment =>
+                appointment.CustomerId == context.CustomerId &&
+                appointment.CoreId != null &&
+                coreIds.Contains(appointment.CoreId))
+            .ToListAsync(cancellationToken);
+
+        foreach (Appointment match in matches)
+        {
+            if (match.CoreId is not null)
+                byCoreId.TryAdd(match.CoreId, match);
+        }
+
+        return byCoreId;
+    }
+
+    private static string? Limit(string? value, int maxLength)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length <= maxLength)
+            return value;
+
+        return value[..maxLength];
+    }
+
     private static Appointment Create(CorePushSyncContext context, CorePushAppointmentSyncEntity entity)
     {
         Appointment appointment = new()
@@ -272,9 +331,9 @@ public sealed class CorePushSyncAppointmentRepository(ClinicDbContext db) : ICor
         appointment.PatientId = entity.PatientId;
         appointment.TypeId = entity.TypeId;
         appointment.LocationId = entity.LocationId;
-        appointment.Subject = entity.Subject;
-        appointment.Status = entity.Status;
-        appointment.Description = entity.Description;
+        appointment.Subject = Limit(entity.Subject, 250) ?? string.Empty;
+        appointment.Status = Limit(entity.Status, 50) ?? "New";
+        appointment.Description = Limit(entity.Description, 150);
         appointment.StartTime = entity.StartTime;
         appointment.EndTime = entity.EndTime;
         if (isUpdate)

@@ -8,7 +8,6 @@
     "scheme": "dentrooper360",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -20,13 +19,14 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "adjustResize",
+      "allowBackup": false,
       "package": "com.gabielchabab.Dentrooper360",
       "permissions": [
         "android.permission.CAMERA",
@@ -39,14 +39,6 @@
       "bundler": "metro"
     },
     "plugins": [
-      [
-        "@sentry/react-native/expo",
-        {
-          "url": "https://sentry.io/",
-          "organization": "sol-t",
-          "project": "dentrooper360-mobile"
-        }
-      ],
       "expo-router",
       [
         "expo-camera",
@@ -57,16 +49,16 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 200
         }
       ],
       [
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": false
           },
           "ios": {
             "extraPods": [
@@ -94,7 +86,15 @@
         {
           "faceIDPermission": "Allow Dentrooper to use Face ID to unlock your clinic session."
         }
-      ]
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "./plugins/withClinicBackupRules",
+      "./plugins/withReleaseTransport"
     ],
     "experiments": {
       "typedRoutes": true,

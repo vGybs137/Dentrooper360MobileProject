@@ -6,22 +6,31 @@ import { useTranslation } from "react-i18next";
 import { BrandedSplash } from "@/components/app/BrandLogo";
 import { Button, ThemedText, ThemedView } from "@/components/ui";
 import { hideNativeSplash } from "@/helpers/auth/nativeSplash";
+import {
+  grantOfflineAccess,
+  prepareOfflineScheduleEntry,
+} from "@/helpers/auth/offlineEntry";
+import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
 import { restoreSavedSession } from "@/helpers/auth/sessionRefresh";
-import { loginWithBiometrics } from "@/security";
+import { isDeviceOnline } from "@/helpers/sync/connectivity";
+import { loginWithBiometrics, unlockForOfflineEntry } from "@/security";
 import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import { prepareScheduleAppointments } from "@/helpers/schedule/prefetchScheduleAppointments";
 import { useStartupSessionCheck } from "@/hooks/auth/useStartupSessionCheck";
 import { useStartupSync } from "@/hooks/auth/useStartupSync";
 import {
   lockApp,
+  markAppUnlocked,
   setOfflineMode,
   useAppLockHasHydrated,
   useAppLockStore,
   useCanEnterOffline,
   useCanUnlockSession,
   useCustomerId,
+  useAuthStore,
   useHasHydrated,
   useIsAuthenticated,
+  useOfflineAccessGranted,
   useSyncStatusHasHydrated,
 } from "@/stores";
 
@@ -33,6 +42,7 @@ export default function Index() {
   const hasHydrated = useHasHydrated();
   const syncStatusHydrated = useSyncStatusHasHydrated();
   const isAuthenticated = useIsAuthenticated();
+  const offlineAccessGranted = useOfflineAccessGranted();
   const canUnlock = useCanUnlockSession();
   const canEnterOffline = useCanEnterOffline();
   const appLockHydrated = useAppLockHasHydrated();
@@ -48,11 +58,16 @@ export default function Index() {
   const isMountedRef = useRef(true);
   const [isEntering, setIsEntering] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [offlineEntryReady, setOfflineEntryReady] = useState(false);
   const [pairingReconciled, setPairingReconciled] = useState(false);
   const {
     isPending: isValidatingSession,
     isSuccess: isSessionValid,
     isError: isSessionInvalid,
+    error: sessionError,
+    refetch: retrySessionCheck,
+    isFetching: isCheckingSession,
   } = useStartupSessionCheck();
   const {
     isSuccess: isSyncComplete,
@@ -135,6 +150,15 @@ export default function Index() {
         return;
       }
 
+      const { resumePendingDeviceLogout } = await import(
+        "@/session/deviceLogout"
+      );
+      try {
+        await resumePendingDeviceLogout();
+      } catch {
+        // The marker stays set so the next launch deletes any remaining tokens.
+      }
+
       const { resumePendingClinicRemovals } = await import(
         "@/session/removeClinic"
       );
@@ -175,7 +199,55 @@ export default function Index() {
       };
     }
 
-    if (!isAuthenticated && canUnlock && !restoreAttemptedRef.current) {
+    if (restoreFailed) {
+      void hideNativeSplash();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const appLockBlocking =
+      appLockEnabled &&
+      !passwordFallback &&
+      (lastUnlockedAt == null || isAppLocked);
+
+    if (!isAuthenticated && (offlineAccessGranted || offlineEntryReady)) {
+      if (!appLockHydrated || passwordFallback) {
+        return () => {
+          cancelled = true;
+        };
+      }
+
+      if (appLockBlocking) {
+        if (!isAppLocked) {
+          lockApp();
+        }
+        void hideNativeSplash();
+        return () => {
+          cancelled = true;
+        };
+      }
+
+      if (!offlineAccessGranted) {
+        if (grantOfflineAccess()) {
+          return () => {
+            cancelled = true;
+          };
+        }
+      } else {
+        void enterSchedule(true);
+        return () => {
+          cancelled = true;
+        };
+      }
+    }
+
+    if (
+      !isAuthenticated &&
+      canUnlock &&
+      !offlineEntryReady &&
+      !restoreAttemptedRef.current
+    ) {
       if (!appLockHydrated) {
         return () => {
           cancelled = true;
@@ -187,10 +259,57 @@ export default function Index() {
       if (biometricLoginEnabled) {
         void hideNativeSplash();
       }
-      const restore = biometricLoginEnabled
-        ? loginWithBiometrics()
-        : restoreSavedSession();
-      void restore.finally(() => {
+      void (async () => {
+        let deviceOffline = false;
+        try {
+          deviceOffline = !(await isDeviceOnline());
+        } catch {
+          deviceOffline = false;
+        }
+
+        if (!isMountedRef.current) {
+          return;
+        }
+
+        if (deviceOffline && (await prepareOfflineScheduleEntry(customerId))) {
+          if (!isMountedRef.current) {
+            return;
+          }
+          if (biometricLoginEnabled) {
+            const status = await unlockForOfflineEntry();
+            if (!isMountedRef.current || status !== "unlocked") {
+              return;
+            }
+          }
+          setOfflineEntryReady(true);
+          return;
+        }
+
+        try {
+          if (biometricLoginEnabled) {
+            await loginWithBiometrics();
+          } else {
+            await restoreSavedSession();
+          }
+        } catch (error: unknown) {
+          if (!isMountedRef.current || isTerminalRefreshFailure(error)) {
+            return;
+          }
+
+          if (await prepareOfflineScheduleEntry(customerId)) {
+            if (biometricLoginEnabled) {
+              markAppUnlocked();
+            }
+            setOfflineEntryReady(true);
+            return;
+          }
+
+          const stillRestorable = useAuthStore.getState().hasRefreshCredential;
+          if (stillRestorable) {
+            setRestoreFailed(true);
+          }
+        }
+      })().finally(() => {
         if (isMountedRef.current) {
           setIsRestoring(false);
         }
@@ -214,13 +333,17 @@ export default function Index() {
     }
 
     if (isSessionInvalid) {
-      void (async () => {
-        const { clearSession } = await import("@/security/session/sessionVault");
-        await clearSession();
-        if (!cancelled) {
-          router.replace("/(auth)/login?intro=1" as Href);
-        }
-      })();
+      if (isTerminalRefreshFailure(sessionError)) {
+        void (async () => {
+          const { clearSession } = await import("@/security/session/sessionVault");
+          await clearSession();
+          if (!cancelled) {
+            router.replace("/(auth)/login?intro=1" as Href);
+          }
+        })();
+      } else {
+        void hideNativeSplash();
+      }
       return () => {
         cancelled = true;
       };
@@ -285,6 +408,8 @@ export default function Index() {
     biometricLoginEnabled,
     canEnterOffline,
     canUnlock,
+    offlineAccessGranted,
+    offlineEntryReady,
     isAppLocked,
     lastUnlockedAt,
     passwordFallback,
@@ -294,6 +419,8 @@ export default function Index() {
     isAuthenticated,
     isSessionInvalid,
     isSessionValid,
+    restoreFailed,
+    sessionError,
     hasSyncedThisVisit,
     isSyncComplete,
     isSyncFailed,
@@ -304,14 +431,43 @@ export default function Index() {
     syncStatusHydrated,
   ]);
 
-  const showSyncRetry = isSyncFailed && !canEnterOffline;
-  const showContinueOffline = isSyncFailed && canEnterOffline;
+  const showSessionRetry =
+    isSessionInvalid && !isTerminalRefreshFailure(sessionError);
+  const showRestoreRetry = restoreFailed || showSessionRetry;
+  const showSyncRetry = isSyncFailed && !canEnterOffline && !showRestoreRetry;
+  const showContinueOffline =
+    isSyncFailed && canEnterOffline && !showRestoreRetry;
   const retrySyncLabel = isRetryingSync
     ? t("splash.retryingSync")
     : t("splash.retrySync");
 
   return (
     <BrandedSplash>
+      {showRestoreRetry ? (
+        <ThemedView align="center" space="compact" variant="stack">
+          <ThemedText align="center" tone="muted">
+            {t("splash.unableRestore")}
+          </ThemedText>
+          <Button
+            disabled={isRestoring || isCheckingSession || isEntering}
+            label={
+              isRestoring || isCheckingSession
+                ? t("splash.retryingRestore")
+                : t("splash.retryRestore")
+            }
+            onPress={() => {
+              if (restoreFailed) {
+                restoreAttemptedRef.current = false;
+                setRestoreFailed(false);
+                return;
+              }
+
+              void retrySessionCheck();
+            }}
+            tone="brand"
+          />
+        </ThemedView>
+      ) : null}
       {showSyncRetry ? (
         <ThemedView align="center" space="compact" variant="stack">
           <ThemedText align="center" tone="muted">

@@ -71,7 +71,7 @@ internal sealed class TenantEditForm : Form
         AddRow("SQL Server", _server);
         AddRow("Database", _database);
         AddRow("Runtime SQL login", _runtimeSqlLogin);
-        AddRow("Clinic API URL", _clinicApiUrl, "Optional. Every tenant uses https://mobile.dentrooper.com.");
+        AddRow("Clinic API URL", _clinicApiUrl, "Optional. Every tenant uses http://127.0.0.1:5184.");
         AddRow(
             "SQL password",
             _runtimeSqlPassword,

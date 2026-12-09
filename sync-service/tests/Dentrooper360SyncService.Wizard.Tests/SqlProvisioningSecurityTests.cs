@@ -169,6 +169,16 @@ public class SqlProvisioningSecurityTests
     }
 
     [Fact]
+    public void This_computers_sql_server_name_may_trust_its_certificate()
+    {
+        var sql = new SqlConnectionStringBuilder { DataSource = Environment.MachineName, InitialCatalog = "Core" };
+        SqlTransportSecurity.Apply(sql);
+
+        Assert.Equal(SqlConnectionEncryptOption.Mandatory, sql.Encrypt);
+        Assert.True(sql.TrustServerCertificate);
+    }
+
+    [Fact]
     public void Service_account_sid_matches_the_windows_service_name()
     {
         var sid = ServiceAccountSid.ForServiceName(CoreSql.WindowsServiceName);
@@ -177,12 +187,33 @@ public class SqlProvisioningSecurityTests
     }
 
     [Fact]
+    public void Repair_grants_the_existing_login_when_the_package_is_newer()
+    {
+        Assert.True(RepairProcedureGrant.PackageIsNewer(9, 10));
+        Assert.False(RepairProcedureGrant.PackageIsNewer(10, 10));
+        Assert.Contains("existing runtime login", RepairProcedureGrant.CredentialsRequiredMessage, StringComparison.Ordinal);
+        Assert.Contains("new login is not required", RepairProcedureGrant.CredentialsRequiredMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Granting_the_existing_login_requires_provisioning_credentials()
+    {
+        var result = CoreSql.GrantExistingRuntimeLogin(new SetupRequest
+        {
+            RuntimeSqlLogin = "sync_61e96ddc-5d40-4436-9ad8-3d7bacf8eac7",
+        });
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("Provisioning credentials", result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Shipped_procedure_package_includes_license_and_entity_sync()
     {
         var package = SqlProcedurePackage.Load(ShippedSqlDirectory());
 
         Assert.Equal(SqlPackageState.Ready, package.State);
-        Assert.Equal(6, package.SchemaVersion);
+        Assert.Equal(10, package.SchemaVersion);
         Assert.Equal(
             [
                 "SP_GetLicenseData",
@@ -195,9 +226,6 @@ public class SqlProvisioningSecurityTests
                 "SP_ClaimPushProviders",
                 "SP_ClaimPushPatients",
                 "SP_ClaimPushAppointments",
-                "SP_ClaimPushBloodTypes",
-                "SP_ClaimPushGenders",
-                "SP_ClaimPushTitles",
                 "SP_ClaimPushCurrencies",
                 "SP_ClaimPushAppointmentTypes",
                 "SP_ClaimPushServiceStatuses",
@@ -207,11 +235,8 @@ public class SqlProvisioningSecurityTests
                 "SP_ClaimPushServices",
                 "SP_ClaimPushPayments",
                 "SP_ClaimPushRecalls",
-                "SP_FirstSyncBloodTypes",
-                "SP_FirstSyncGenders",
                 "SP_FirstSyncLocations",
                 "SP_FirstSyncCurrencies",
-                "SP_FirstSyncTitles",
                 "SP_FirstSyncAppointmentTypes",
                 "SP_FirstSyncServiceStatuses",
                 "SP_FirstSyncPaymentMethods",
@@ -224,10 +249,12 @@ public class SqlProvisioningSecurityTests
                 "SP_FirstSyncServices",
                 "SP_FirstSyncPayments",
                 "SP_FirstSyncRecalls",
+                "SP_FirstSyncPersonPhotos",
+                "SP_ReadPersonPhotosByIds",
             ],
             package.Procedures);
         Assert.Empty(package.Types);
-        Assert.Equal(58, package.Scripts.Count);
+        Assert.Equal(52, package.Scripts.Count);
     }
 
     private static string ShippedSqlDirectory()

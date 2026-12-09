@@ -81,6 +81,22 @@ public static class CorePushHttp
             bearerToken: bearerToken);
     }
 
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPersonPhotosAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default,
+        bool attachCoreAuth = true,
+        string? bearerToken = null)
+    {
+        return await PostAsync(
+            client,
+            "/api/sync/core/person-photos",
+            json,
+            cancellationToken,
+            attachCoreAuth: attachCoreAuth,
+            bearerToken: bearerToken);
+    }
+
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAckAsync(
         HttpClient client,
         string json,
@@ -109,6 +125,15 @@ public static class CorePushHttp
             cancellationToken,
             attachMobileAuth: false,
             attachCoreAuth: false);
+    }
+
+    public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePatientPhotosAsync(
+        HttpClient client,
+        string json,
+        CancellationToken cancellationToken = default,
+        bool attachAuth = true)
+    {
+        return await PostAsync(client, "/api/sync/mobile/patient-photos", json, cancellationToken, attachAuth);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostMobilePullAsync(

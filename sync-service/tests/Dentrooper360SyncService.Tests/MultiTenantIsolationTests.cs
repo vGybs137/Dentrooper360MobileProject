@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Dentrooper360SyncService.Clinic;
 using Dentrooper360SyncService.Clinic.Auth;
@@ -14,6 +16,7 @@ using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Sync.Core.Push.Context;
 using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Orchestration;
@@ -67,6 +70,24 @@ public class MultiTenantIsolationTests
 
         var result = await engine.RunAsync(
             TenantSyncContext.ForTenant(Guid.NewGuid().ToString("D"), "prod").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal("No tenant registration was found for the sync run.", result.ErrorMessage);
+        Assert.Equal(0, api.PullCount);
+    }
+
+    [Fact]
+    public async Task Engine_does_not_map_a_licensed_customer_onto_a_different_single_tenant()
+    {
+        using var directory = new TempConfigDirectory();
+        var registry = new StaticRegistry(
+            Registration(OtherCustomerId.ToString("D"), directory.Path, "https://other.example/"));
+        var api = new FakeClinicApi();
+        var engine = CreateEngine(registry, directory.Path, api);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(LicensedCustomerId.ToString("D"), "prod").BeginRun(),
             CancellationToken.None);
 
         Assert.Equal(SyncRunStatus.Failed, result.Status);
@@ -240,6 +261,8 @@ public class MultiTenantIsolationTests
             new CorePullAppointmentTableHandler(new NoOpAppointmentApplicator(), NullLogger<CorePullAppointmentTableHandler>.Instance),
         ];
 
+        WriteClinicApiKey(directory);
+
         return new ClinicPullSyncEngine(
             registry,
             new TenantClinicSettingsResolver(),
@@ -251,7 +274,19 @@ public class MultiTenantIsolationTests
             new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
             new NoOpPushOrchestrator(),
+            new NoOpPersonPhotoSyncOrchestrator(),
             NullLogger<ClinicPullSyncEngine>.Instance);
+    }
+
+    private static void WriteClinicApiKey(string directory)
+    {
+        var protectedKey = ProtectedData.Protect(
+            Encoding.UTF8.GetBytes("test-clinic-key"),
+            null,
+            DataProtectionScope.LocalMachine);
+        File.WriteAllBytes(
+            Path.Combine(directory, InstalledServiceSettings.ClinicApiSecretFileName),
+            protectedKey);
     }
 
     private sealed class CompletedFirstSyncStateStore : ICoreFirstSyncStateStore

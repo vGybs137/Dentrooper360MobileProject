@@ -1,9 +1,11 @@
+using Clinic.Domain;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push.Helpers;
 using Clinic.Sync.Common.Constants;
+using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Context;
 using Clinic.Sync.Core.Push.Tables.Persons;
@@ -36,26 +38,15 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         string[] bloodTypeIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.BloodTypeId));
         string[] titleIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.TitleId));
 
-        HashSet<string> validGenderIds = await CorePushLookups.LoadValidStringIds(
-            _db.Genders,
-            context.CustomerId,
-            genderIds,
-            cancellationToken);
-        HashSet<string> validBloodTypeIds = await CorePushLookups.LoadValidStringIds(
-            _db.BloodTypes,
-            context.CustomerId,
-            bloodTypeIds,
-            cancellationToken);
-        HashSet<string> validTitleIds = await CorePushLookups.LoadValidStringIds(
-            _db.Titles,
-            context.CustomerId,
-            titleIds,
-            cancellationToken);
+        HashSet<string> validGenderIds = await LoadPersonLookupIds(_db.Genders, context.CustomerId, genderIds, cancellationToken);
+        HashSet<string> validBloodTypeIds = await LoadPersonLookupIds(_db.BloodTypes, context.CustomerId, bloodTypeIds, cancellationToken);
+        HashSet<string> validTitleIds = await LoadPersonLookupIds(_db.Titles, context.CustomerId, titleIds, cancellationToken);
 
         foreach (CorePushPersonSyncEntity entity in syncEntities)
         {
             if (entity.Operation != SyncEntityOperation.Deleted)
             {
+                ResolveCatalogLookups(entity, context.CustomerId, validGenderIds, validBloodTypeIds, validTitleIds);
                 ClearMissingOptionalLookups(context, entity, validGenderIds, validBloodTypeIds, validTitleIds);
             }
 
@@ -90,21 +81,9 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         string[] bloodTypeIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.BloodTypeId));
         string[] titleIds = CorePushLookups.DistinctIds(syncEntities.Select(entity => entity.TitleId));
 
-        HashSet<string> validGenderIds = await CorePushLookups.LoadValidStringIds(
-            _db.Genders,
-            context.CustomerId,
-            genderIds,
-            cancellationToken);
-        HashSet<string> validBloodTypeIds = await CorePushLookups.LoadValidStringIds(
-            _db.BloodTypes,
-            context.CustomerId,
-            bloodTypeIds,
-            cancellationToken);
-        HashSet<string> validTitleIds = await CorePushLookups.LoadValidStringIds(
-            _db.Titles,
-            context.CustomerId,
-            titleIds,
-            cancellationToken);
+        HashSet<string> validGenderIds = await LoadPersonLookupIds(_db.Genders, context.CustomerId, genderIds, cancellationToken);
+        HashSet<string> validBloodTypeIds = await LoadPersonLookupIds(_db.BloodTypes, context.CustomerId, bloodTypeIds, cancellationToken);
+        HashSet<string> validTitleIds = await LoadPersonLookupIds(_db.Titles, context.CustomerId, titleIds, cancellationToken);
 
         bool useSqlBulk = CoreFirstSyncBulkWriter.CanUseSqlBulkCopy(_db);
         List<Person> rows = new(syncEntities.Count);
@@ -114,6 +93,7 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
             if (entity.Operation == SyncEntityOperation.Deleted)
                 continue;
 
+            ResolveCatalogLookups(entity, context.CustomerId, validGenderIds, validBloodTypeIds, validTitleIds);
             ClearMissingOptionalLookups(context, entity, validGenderIds, validBloodTypeIds, validTitleIds);
 
             if (personsById.TryGetValue(entity.Id, out Person? existing))
@@ -158,6 +138,7 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
                 person.EmailAddress,
                 person.IsActive,
                 person.ProfilePhoto,
+                person.ProfilePhotoUpdatedAt,
                 .. CoreFirstSyncBulkColumns.AuditValues(
                     person.CreatedByProviderId!,
                     person.UpdatedByProviderId,
@@ -201,11 +182,90 @@ public sealed class CorePushSyncPersonRepository(ClinicDbContext db) : ICorePush
         person.PhoneNumber = entity.PhoneNumber;
         person.EmailAddress = entity.EmailAddress;
         person.IsActive = entity.IsActive;
-        person.ProfilePhoto = entity.ProfilePhoto;
+        if (entity.ProfilePhotoSpecified)
+        {
+            person.ProfilePhoto = entity.ProfilePhoto;
+            person.ProfilePhotoUpdatedAt = context.SyncTimestamp;
+        }
+        else if (!isUpdate)
+        {
+            person.ProfilePhoto = null;
+            person.ProfilePhotoUpdatedAt = null;
+        }
+
         if (isUpdate)
             CorePushAudit.RestoreAndStampUpdate(person, entity.UpdatedAt, context);
         else
             CorePushAudit.ClearSoftDelete(person);
+    }
+
+    private static async Task<HashSet<string>> LoadPersonLookupIds<T>(
+        IQueryable<T> query,
+        Guid customerId,
+        string[] referenceIds,
+        CancellationToken cancellationToken)
+        where T : class, IStringKeyedEntity, IAuditableEntity
+    {
+        if (referenceIds.Length == 0)
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        List<string> clinicOwnedIds = [];
+        List<string> sharedIds = [];
+        foreach (string referenceId in referenceIds)
+        {
+            if (!CoreSyncIdHelper.TryGetCoreId(referenceId, out string coreId))
+                continue;
+
+            sharedIds.Add(CoreSyncIdHelper.BuildId(SyncServerScope.ServerCustomerId, coreId));
+            if (customerId != SyncServerScope.ServerCustomerId)
+                clinicOwnedIds.Add(CoreSyncIdHelper.BuildId(customerId, coreId));
+        }
+
+        HashSet<string> valid = await CorePushLookups.LoadValidStringIds(
+            query,
+            customerId,
+            clinicOwnedIds.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            cancellationToken);
+        valid.UnionWith(await CorePushLookups.LoadValidStringIds(
+            query,
+            SyncServerScope.ServerCustomerId,
+            sharedIds.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            cancellationToken));
+        return valid;
+    }
+
+    /// <summary>
+    /// A clinic-owned catalog row wins. The shared row is used only when that clinic has no copy.
+    /// </summary>
+    private static void ResolveCatalogLookups(
+        CorePushPersonSyncEntity entity,
+        Guid customerId,
+        HashSet<string> validGenderIds,
+        HashSet<string> validBloodTypeIds,
+        HashSet<string> validTitleIds)
+    {
+        entity.GenderId = PreferClinicOrSharedLookup(entity.GenderId, customerId, validGenderIds);
+        entity.BloodTypeId = PreferClinicOrSharedLookup(entity.BloodTypeId, customerId, validBloodTypeIds);
+        entity.TitleId = PreferClinicOrSharedLookup(entity.TitleId, customerId, validTitleIds);
+    }
+
+    private static string? PreferClinicOrSharedLookup(string? id, Guid customerId, HashSet<string> validIds)
+    {
+        if (string.IsNullOrWhiteSpace(id) || !CoreSyncIdHelper.TryGetCoreId(id, out string coreId))
+            return id;
+
+        if (customerId != SyncServerScope.ServerCustomerId)
+        {
+            string clinicId = CoreSyncIdHelper.BuildId(customerId, coreId);
+            if (CorePushLookups.TryGetCanonicalId(validIds, clinicId, out string clinicCanonical))
+                return clinicCanonical;
+        }
+
+        string sharedId = CoreSyncIdHelper.BuildId(SyncServerScope.ServerCustomerId, coreId);
+        if (CorePushLookups.TryGetCanonicalId(validIds, sharedId, out string sharedCanonical))
+            return sharedCanonical;
+
+        return id;
     }
 
     private static void ClearMissingOptionalLookups(

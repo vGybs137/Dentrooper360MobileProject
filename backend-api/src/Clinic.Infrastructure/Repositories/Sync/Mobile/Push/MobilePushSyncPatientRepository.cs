@@ -3,6 +3,7 @@ using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Push.Helpers;
+using Clinic.Sync.Common;
 using Clinic.Sync.Common.Constants;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Mobile.Push;
@@ -230,6 +231,9 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
+
+        if (ProfilePhotoLimit.ExceedsEncodedLimit(value))
+            throw new InvalidOperationException("Photo exceeds the 4 MB encoded limit.");
 
         try
         {

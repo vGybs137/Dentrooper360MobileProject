@@ -25,7 +25,7 @@ import {
 } from "./ClinicRegistry";
 import { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames";
 import { waitForClinicSyncIdle } from "./clinicSyncLock";
-import { createClinicDatabase } from "./createClinicDatabase";
+import { openClinicDatabase } from "./createClinicDatabase";
 import {
   recordDemoteBlockedUnsynced,
   recordDemoteSkippedActive,
@@ -66,6 +66,19 @@ class ClinicDatabaseManager {
 
   isExclusiveWipe(): boolean {
     return this.exclusiveWipe;
+  }
+
+  /**
+   * Closes open connections and leaves the encrypted files on disk.
+   * Used when the device signs out and the next session must open them again.
+   */
+  async releaseOpenDatabases(): Promise<void> {
+    const pending = [...this.inFlightOpens.values()];
+    await Promise.allSettled(pending);
+    this.activeCustomerId = null;
+    for (const id of [...this.openDatabases.keys()]) {
+      await this.closeOpenHandle(id);
+    }
   }
 
   /** Map handles opened under a differently cased id onto the canonical key. */
@@ -176,14 +189,35 @@ class ClinicDatabaseManager {
       return existing;
     }
 
+    if (useAuthStore.getState().logoutInProgress) {
+      throw new Error(
+        "Clinic database opens are suspended while signing out.",
+      );
+    }
+
     const inFlight = this.inFlightOpens.get(id);
     if (inFlight) {
       return inFlight;
     }
 
     const openPromise = (async () => {
+      if (useAuthStore.getState().logoutInProgress || this.exclusiveWipe) {
+        throw new Error(
+          "Clinic database opens are suspended while signing out.",
+        );
+      }
       const entry = await getOrCreateClinicRegistryEntry(id);
-      const database = createClinicDatabase(entry.dbName);
+      const database = await openClinicDatabase(entry.dbName);
+      if (useAuthStore.getState().logoutInProgress || this.exclusiveWipe) {
+        try {
+          await closeClinicDatabase(database);
+        } catch {
+          // The handle must not stay open after sign-out.
+        }
+        throw new Error(
+          "Clinic database opens are suspended while signing out.",
+        );
+      }
       this.openDatabases.set(id, database);
       return database;
     })().finally(() => {
@@ -429,6 +463,8 @@ class ClinicDatabaseManager {
       await this.unlinkClinicFiles(dbName);
     }
 
+    const { deleteClinicSqliteKey } = await import("./sqlcipher/clinicSqliteKey");
+    await deleteClinicSqliteKey();
     await clearClinicRegistry();
   }
 

@@ -31,17 +31,33 @@ public sealed class FileCoreFirstSyncStateStore : ICoreFirstSyncStateStore
 
         try
         {
-            var json = File.ReadAllText(path);
-            var state = JsonSerializer.Deserialize<CoreFirstSyncState>(json, JsonOptions);
-            return state ?? new CoreFirstSyncState { Status = CoreFirstSyncStatus.Pending };
+            return ReadFile(path) ?? new CoreFirstSyncState { Status = CoreFirstSyncStatus.Pending };
         }
         catch (Exception)
         {
+            var backup = BackupPath(path);
+            if (File.Exists(backup))
+            {
+                try
+                {
+                    var recovered = ReadFile(backup) ?? new CoreFirstSyncState();
+                    recovered.Status = CoreFirstSyncStatus.Failed;
+                    recovered.LastError = "FIRST_SYNC_STATE_UNREADABLE";
+                    recovered.Blocked = false;
+                    return recovered;
+                }
+                catch (Exception)
+                {
+                    // The backup is unreadable too. Fall through and stop the sync.
+                }
+            }
+
             return new CoreFirstSyncState
             {
-                Status = CoreFirstSyncStatus.Pending,
+                Status = CoreFirstSyncStatus.Failed,
                 UpdatedAt = DateTimeOffset.UtcNow,
-                LastError = "First-sync state file could not be read; treating as pending.",
+                Blocked = true,
+                LastError = "FIRST_SYNC_STATE_UNREADABLE",
             };
         }
     }
@@ -55,6 +71,19 @@ public sealed class FileCoreFirstSyncStateStore : ICoreFirstSyncStateStore
         var path = TenantLayout.FirstSyncStatePath(registration.ConfigDirectory);
         state.UpdatedAt = DateTimeOffset.UtcNow;
         var json = JsonSerializer.Serialize(state, JsonOptions) + Environment.NewLine;
-        File.WriteAllText(path, json);
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, json);
+        if (File.Exists(path))
+            File.Replace(temporary, path, BackupPath(path), ignoreMetadataErrors: true);
+        else
+            File.Move(temporary, path, overwrite: true);
     }
+
+    private static CoreFirstSyncState? ReadFile(string path)
+    {
+        var json = File.ReadAllText(path);
+        return JsonSerializer.Deserialize<CoreFirstSyncState>(json, JsonOptions);
+    }
+
+    private static string BackupPath(string path) => path + ".bak";
 }

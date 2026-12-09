@@ -44,7 +44,8 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
     {
         Guid customerId = Guid.NewGuid();
         Guid batchId = Guid.NewGuid();
-        string[] coreIds = [.. Enumerable.Range(0, 80).Select(index => $"t-{index:D4}")];
+        string prefix = Guid.NewGuid().ToString("N")[..8];
+        string[] coreIds = [.. Enumerable.Range(0, 80).Select(index => $"{prefix}-{index:D4}")];
         string changes = TitleCreatedChanges(coreIds);
 
         var first = await CorePushHttp.PostPushAsync(_client, CorePushHttp.PushRequest(customerId, batchId, changes));
@@ -58,14 +59,16 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(80, db.Titles.Count(item => item.CustomerId == customerId));
+        Assert.Equal(80, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
     }
 
     [Fact]
     public async Task Push_DroppedConnection_RetryStillAppliesOnce()
     {
         Guid customerId = Guid.NewGuid();
-        string changes = TitleCreatedChanges(["net-1", "net-2", "net-3"]);
+        string prefix = Guid.NewGuid().ToString("N")[..8];
+        string[] coreIds = [$"{prefix}-1", $"{prefix}-2", $"{prefix}-3"];
+        string changes = TitleCreatedChanges(coreIds);
 
         var first = await CorePushHttp.PostPushAsync(
             _client,
@@ -88,7 +91,7 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(3, db.Titles.Count(item => item.CustomerId == customerId));
+        Assert.Equal(3, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
     }
 
     [Fact]
@@ -130,13 +133,14 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
     public async Task Push_ConcurrentDistinctBatches_AllPersist()
     {
         Guid customerId = Guid.NewGuid();
+        string prefix = Guid.NewGuid().ToString("N")[..8];
 
         Task<(HttpResponseMessage Response, System.Text.Json.JsonDocument Body)>[] pushes =
         [
-            PushTitlesAsync(customerId, 0, 25),
-            PushTitlesAsync(customerId, 25, 25),
-            PushTitlesAsync(customerId, 50, 25),
-            PushTitlesAsync(customerId, 75, 25)
+            PushTitlesAsync(customerId, prefix, 0, 25),
+            PushTitlesAsync(customerId, prefix, 25, 25),
+            PushTitlesAsync(customerId, prefix, 50, 25),
+            PushTitlesAsync(customerId, prefix, 75, 25)
         ];
 
         await Task.WhenAll(pushes);
@@ -149,14 +153,16 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(100, db.Titles.Count(item => item.CustomerId == customerId));
+        string[] coreIds = [.. Enumerable.Range(0, 100).Select(index => $"{prefix}-{index:D4}")];
+        Assert.Equal(100, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
     }
 
     [Fact]
     public async Task Push_MixedCreateUpdateDelete_StaysConsistent()
     {
         Guid customerId = Guid.NewGuid();
-        string[] coreIds = [.. Enumerable.Range(0, 120).Select(index => $"mix-{index:D3}")];
+        string prefix = Guid.NewGuid().ToString("N")[..8];
+        string[] coreIds = [.. Enumerable.Range(0, 120).Select(index => $"{prefix}-{index:D3}")];
 
         var created = await CorePushHttp.PostPushAsync(
             _client,
@@ -182,8 +188,8 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(120, db.Titles.Count(item => item.CustomerId == customerId));
-        Assert.Equal(40, db.Titles.Count(item => item.CustomerId == customerId && item.DeletedAt != null));
+        Assert.Equal(120, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
+        Assert.Equal(40, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId) && item.DeletedAt != null));
     }
 
     [Fact]
@@ -222,7 +228,8 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
     private async Task AssertTitleBatchCompletesAsync(int count, int expectedCreated)
     {
         Guid customerId = Guid.NewGuid();
-        string[] coreIds = [.. Enumerable.Range(0, count).Select(index => $"perf-{index:D4}")];
+        string prefix = Guid.NewGuid().ToString("N")[..8];
+        string[] coreIds = [.. Enumerable.Range(0, count).Select(index => $"{prefix}-{index:D4}")];
 
         var stopwatch = Stopwatch.StartNew();
         var (response, body) = await CorePushHttp.PostPushAsync(
@@ -238,18 +245,19 @@ public sealed class CorePushPerformanceTests : IClassFixture<CorePushWebApplicat
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.Equal(count, db.Titles.Count(item => item.CustomerId == customerId));
+        Assert.Equal(count, db.Titles.Count(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)));
         Assert.All(
-            db.Titles.Where(item => item.CustomerId == customerId),
+            db.Titles.Where(item => item.CustomerId == customerId && coreIds.Contains(item.CoreId)),
             title => Assert.Equal(CoreSyncIdHelper.BuildId(customerId, title.CoreId!), title.Id));
     }
 
     private Task<(HttpResponseMessage Response, System.Text.Json.JsonDocument Body)> PushTitlesAsync(
         Guid customerId,
+        string prefix,
         int start,
         int count)
     {
-        string[] coreIds = [.. Enumerable.Range(start, count).Select(index => $"c-{index:D4}")];
+        string[] coreIds = [.. Enumerable.Range(start, count).Select(index => $"{prefix}-{index:D4}")];
         return CorePushHttp.PostPushAsync(
             _client,
             CorePushHttp.PushRequest(customerId, Guid.NewGuid(), TitleCreatedChanges(coreIds)));

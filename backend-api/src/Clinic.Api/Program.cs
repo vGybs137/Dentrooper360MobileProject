@@ -1,4 +1,4 @@
-using System.Threading.RateLimiting;
+using System.Net;
 using Clinic.Application.Auth.Options;
 using Clinic.Application.Auth.Security;
 using Clinic.Application.Security;
@@ -9,7 +9,7 @@ using Clinic.Infrastructure.Repositories.Sync.Core.Push;
 using Clinic.Infrastructure.Security.Audit;
 using Clinic.Sync;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -59,21 +59,25 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 builder.Services.AddCors();
-builder.Services.AddRateLimiter(options =>
+
+// IIS (ANCM) connects from loopback and appends the client to X-Forwarded-For.
+// Trust only that hop. A wider allow-list, or reading the header directly,
+// lets a caller pick the rate-limit key and hide the real address.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("auth", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 30,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+    options.KnownProxies.Add(IPAddress.Loopback);
+    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+    options.KnownProxies.Add(IPAddress.Loopback.MapToIPv6());
 });
+builder.Services.AddClinicRateLimiter(builder.Configuration);
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
@@ -90,8 +94,9 @@ else
     app.UseHttpsRedirection();
 }
 
-app.UseRateLimiter();
+app.UseRouting();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

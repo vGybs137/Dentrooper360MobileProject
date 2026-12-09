@@ -1,8 +1,11 @@
 import { Q } from "@nozbe/watermelondb";
+import type { Database } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 import dayjs from "dayjs";
 import { useMemo } from "react";
 
+import type Appointment from "@/database/models/Appointment";
+import type Patient from "@/database/models/Patient";
 import type Recall from "@/database/models/Recall";
 import { pickLocalizedServiceName } from "@/helpers/i18n/pickLocalizedName";
 import {
@@ -16,6 +19,8 @@ import {
   getRecallDueBounds,
   type RecallListKpis,
 } from "@/helpers/recalls/recallKpis";
+import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
+import { rawColumnId } from "@/hooks/data/idLookup";
 import { useObservedQuery } from "@/hooks/data/useObservedQuery";
 import { t } from "@/i18n";
 import {
@@ -67,43 +72,28 @@ export type UseProviderRecallsResult = {
   error: Error | null;
 };
 
-async function mapRecall(record: Recall): Promise<ProviderRecallItem> {
-  let patientId = "";
-  let patientName = t("common:patient.unknown");
-  let countryCode: string | null = null;
-  let phoneNumber: string | null = null;
-  let appointmentStartTime: Date | null = null;
-
-  try {
-    const patient = await record.patient.fetch();
-    patientId = patient.id;
-    patientName =
-      formatPatientName(patient) || t("common:patient.unnamed");
-    countryCode = patient.countryCode?.trim() || null;
-    phoneNumber = patient.phoneNumber?.trim() || null;
-  } catch {
-    const rawPatientId = (record._raw as { patient_id?: string }).patient_id;
-    patientId = rawPatientId ?? "";
-  }
-
+function mapRecall(
+  record: Recall,
+  patients: Map<string, Patient>,
+  appointments: Map<string, Appointment>,
+): ProviderRecallItem {
+  const patientId = rawColumnId(record, "patient_id") ?? "";
+  const patient = patientId ? patients.get(patientId) : undefined;
   const appointmentId = record.appointmentId?.trim() || null;
-  if (appointmentId) {
-    try {
-      const appointment = await record.appointment.fetch();
-      appointmentStartTime = appointment.startTime ?? null;
-    } catch {
-      appointmentStartTime = null;
-    }
-  }
+  const appointment = appointmentId
+    ? appointments.get(appointmentId)
+    : undefined;
 
   return {
     id: record.id,
     patientId,
-    patientName,
-    countryCode,
-    phoneNumber,
+    patientName: patient
+      ? formatPatientName(patient) || t("common:patient.unnamed")
+      : t("common:patient.unknown"),
+    countryCode: patient?.countryCode?.trim() || null,
+    phoneNumber: patient?.phoneNumber?.trim() || null,
     appointmentId,
-    appointmentStartTime,
+    appointmentStartTime: appointment?.startTime ?? null,
     serviceCode: record.serviceCode,
     serviceName: pickLocalizedServiceName(
       record,
@@ -116,6 +106,26 @@ async function mapRecall(record: Recall): Promise<ProviderRecallItem> {
     dueDate: record.dueDate,
     note: record.note?.trim() || null,
   };
+}
+
+async function mapRecalls(
+  database: Database,
+  records: Recall[],
+): Promise<ProviderRecallItem[]> {
+  const [patients, appointments] = await Promise.all([
+    fetchRecordsByIds<Patient>(
+      database,
+      "patients",
+      records.map((record) => rawColumnId(record, "patient_id")),
+    ),
+    fetchRecordsByIds<Appointment>(
+      database,
+      "appointments",
+      records.map((record) => record.appointmentId),
+    ),
+  ]);
+
+  return records.map((record) => mapRecall(record, patients, appointments));
 }
 
 export function useProviderRecalls(
@@ -141,7 +151,7 @@ export function useProviderRecalls(
         Q.where("is_active", true),
         Q.sortBy("due_date", Q.asc),
       ),
-    mapRecords: (records) => Promise.all(records.map(mapRecall)),
+    mapRecords: (records) => mapRecalls(database, records),
   });
 
   const sortedRecalls = useMemo(() => {

@@ -1,6 +1,8 @@
 import { Database } from "@nozbe/watermelondb";
 import SQLiteAdapter from "@nozbe/watermelondb/adapters/sqlite";
+import { Platform } from "react-native";
 
+import { clinicSqliteFileUri } from "./clinicSqliteFiles";
 import migrations from "./migrations";
 import {
   Appointment,
@@ -12,7 +14,13 @@ import {
   Recall,
   Service,
 } from "./models";
+import { ensurePerformanceIndexes } from "./performanceIndexes";
 import schema from "./schema";
+import { prepareClinicSqliteKey } from "./sqlcipher/prepareClinicSqliteKey";
+import { protectClinicSqliteFiles } from "./sqlcipher/protectClinicSqliteFiles";
+import { sqliteOpenLocation } from "./sqlcipher/sqliteKeyFormat";
+import { SqlcipherAdapter } from "./sqlcipher/SqlcipherAdapter";
+import { SqliteCipherDispatcher } from "./sqlcipher/SqliteCipherDispatcher";
 
 const MODEL_CLASSES = [
   AppointmentType,
@@ -25,19 +33,65 @@ const MODEL_CLASSES = [
   Recall,
 ];
 
+function onSetUpError(dbName: string, error: Error): void {
+  console.error(`[ClinicDatabase] Failed to set up "${dbName}"`, error);
+}
+
+/** Web only. Native clinic files are opened through SQLCipher. */
 export function createClinicDatabase(dbName: string): Database {
   const adapter = new SQLiteAdapter({
     schema,
     migrations,
     dbName,
     jsi: true,
-    onSetUpError: (error) => {
-      console.error(`[ClinicDatabase] Failed to set up "${dbName}"`, error);
-    },
+    onSetUpError: (error) => onSetUpError(dbName, error),
   });
 
   return new Database({
     adapter,
     modelClasses: MODEL_CLASSES,
   });
+}
+
+/**
+ * Opens one clinic database.
+ * iOS and Android encrypt the existing Watermelon file with the device key.
+ * Web keeps the unencrypted adapter; production secrets are native-only.
+ */
+export async function openClinicDatabase(dbName: string): Promise<Database> {
+  if (Platform.OS === "web") {
+    const database = createClinicDatabase(dbName);
+    await ensurePerformanceIndexes(database);
+    return database;
+  }
+
+  const keyHex = await prepareClinicSqliteKey(dbName);
+  const { directory, databaseName } = sqliteOpenLocation(
+    clinicSqliteFileUri(dbName),
+  );
+  const dispatcher = new SqliteCipherDispatcher({
+    directory,
+    databaseName,
+    keyHex,
+  });
+  const adapter = new SqlcipherAdapter({
+    schema,
+    migrations,
+    dbName,
+    dispatcher,
+    onSetUpError: (error) => onSetUpError(dbName, error),
+  });
+
+  protectClinicSqliteFiles(dbName);
+  if (adapter.setupError) {
+    dispatcher.call("unsafeClose", [], () => undefined);
+    throw adapter.setupError;
+  }
+
+  const database = new Database({
+    adapter,
+    modelClasses: MODEL_CLASSES,
+  });
+  await ensurePerformanceIndexes(database);
+  return database;
 }

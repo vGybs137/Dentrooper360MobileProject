@@ -22,4 +22,16 @@ public sealed class MobilePullRequestPayload
     /// </summary>
     [JsonPropertyName("sync_scope")]
     public string? SyncScope { get; init; }
+
+    [JsonPropertyName("limit")]
+    public int? Limit { get; init; }
+
+    [JsonPropertyName("patient_after_id")]
+    public string? PatientAfterId { get; init; }
+
+    /// <summary>
+    /// Older clients omit this and still receive photos. A paged client sets it to false.
+    /// </summary>
+    [JsonPropertyName("include_profile_photos")]
+    public bool? IncludeProfilePhotos { get; init; }
 }

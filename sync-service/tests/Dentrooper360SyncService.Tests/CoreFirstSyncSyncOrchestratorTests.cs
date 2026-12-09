@@ -195,6 +195,39 @@ public class CoreFirstSyncSyncOrchestratorTests
     }
 
     [Fact]
+    public async Task HandleAsync_refreshes_service_statuses_before_resuming_persons()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Failed);
+        store.State.LastTable = SyncTableNames.Persons;
+        store.State.LastKey = "100";
+        var statuses = new FakeFirstSyncHandler(SyncTableNames.ServiceStatuses)
+        {
+            Pages = [[Row("""{"core_id":"4","name_en":"Completed"}""")]],
+        };
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [[Row("""{"core_id":"101"}""")]],
+        };
+        var services = new FakeFirstSyncHandler(SyncTableNames.Services)
+        {
+            Pages = [[Row("""{"core_id":"1","status_id":"4"}""")]],
+        };
+        var orchestrator = CreateOrchestrator(api, store, statuses, persons, services);
+
+        var result = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal([null], statuses.AfterKeys);
+        Assert.Equal(["100"], persons.AfterKeys);
+        Assert.Equal(SyncTableNames.ServiceStatuses, api.Requests[0].Changes!.Keys.Single());
+        Assert.Equal("4", api.Requests[0].Changes![SyncTableNames.ServiceStatuses][0].GetProperty("core_id").GetString());
+        Assert.DoesNotContain(api.Requests[0].Changes!.Keys, key => key == SyncTableNames.Services);
+        Assert.Contains(api.Requests.Skip(1), request => request.Changes!.ContainsKey(SyncTableNames.Services));
+        Assert.Equal(CoreFirstSyncStatus.Completed, store.State.Status);
+    }
+
+    [Fact]
     public async Task HandleAsync_resumes_at_the_checkpoint_and_skips_earlier_tables()
     {
         var api = new FakeClinicApi();
@@ -257,6 +290,159 @@ public class CoreFirstSyncSyncOrchestratorTests
         Assert.Equal([SyncTableNames.CoreFirstSyncRowBudget.ToString()], resumedPersons.AfterKeys);
     }
 
+    [Fact]
+    public async Task HandleAsync_pages_fifty_thousand_persons_in_thousand_row_reads()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        const int total = 50_000;
+        var pages = new List<IReadOnlyList<JsonElement>>();
+        for (int start = 1; start <= total; start += SyncTableNames.CoreFirstSyncLimit)
+        {
+            pages.Add(Enumerable.Range(start, SyncTableNames.CoreFirstSyncLimit)
+                .Select(id => Row($$"""{"core_id":"{{id}}"}"""))
+                .ToArray());
+        }
+
+        pages.Add([]);
+        var handler = new FakeFirstSyncHandler(SyncTableNames.Persons) { Pages = pages };
+        var orchestrator = CreateOrchestrator(api, store, handler);
+
+        var result = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(total, result.PostedCount);
+        Assert.Equal(CoreFirstSyncStatus.Completed, store.State.Status);
+        Assert.All(handler.Limits, limit => Assert.Equal(SyncTableNames.CoreFirstSyncLimit, limit));
+        var postedIds = api.Requests
+            .SelectMany(request => request.Changes![SyncTableNames.Persons])
+            .Select(row => row.GetProperty("core_id").GetString())
+            .ToArray();
+        Assert.Equal(total, postedIds.Length);
+        Assert.Equal(total, postedIds.Distinct().Count());
+        Assert.Equal("1", postedIds[0]);
+        Assert.Equal(total.ToString(), postedIds[^1]);
+    }
+
+    [Fact]
+    public async Task HandleAsync_read_failure_posts_unacknowledged_rows_before_the_checkpoint()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        var locations = new FakeFirstSyncHandler(SyncTableNames.Locations)
+        {
+            Pages = [[Row("""{"core_id":"9"}""")]],
+        };
+        var currencies = new FakeFirstSyncHandler(SyncTableNames.Currencies)
+        {
+            ReadException = new InvalidOperationException("currencies read failed"),
+        };
+        var orchestrator = CreateOrchestrator(api, store, locations, currencies);
+
+        var result = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(1, api.FirstSyncCount);
+        var posted = Assert.Single(api.Requests[0].Changes!);
+        Assert.Equal(SyncTableNames.Locations, posted.Key);
+        Assert.Equal("9", posted.Value[0].GetProperty("core_id").GetString());
+        Assert.Equal(CoreFirstSyncStatus.Failed, store.State.Status);
+        Assert.Equal(SyncTableNames.Currencies, store.State.LastTable);
+        Assert.Null(store.State.LastKey);
+    }
+
+    [Fact]
+    public async Task HandleAsync_does_not_repost_lookups_after_they_were_accepted()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Failed);
+        store.State.LastTable = SyncTableNames.Persons;
+        store.State.LastKey = "100";
+        store.State.LookupsAcknowledged = true;
+        var statuses = new FakeFirstSyncHandler(SyncTableNames.ServiceStatuses)
+        {
+            Pages = [[Row("""{"core_id":"4","name_en":"Completed"}""")]],
+        };
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [[Row("""{"core_id":"101"}""")]],
+        };
+        var orchestrator = CreateOrchestrator(api, store, statuses, persons);
+
+        var result = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(0, statuses.ReadCount);
+        Assert.Equal(["100"], persons.AfterKeys);
+    }
+
+    [Fact]
+    public async Task HandleAsync_reuses_the_batch_id_after_an_uncertain_timeout()
+    {
+        var api = new FakeClinicApi();
+        api.ScriptedResults.Enqueue(new ClinicHttpResult<CoreFirstSyncResponse>(false, 0, null, "The request timed out."));
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [[Row("""{"core_id":"1"}""")], [Row("""{"core_id":"1"}""")]],
+        };
+        var orchestrator = CreateOrchestrator(api, store, persons);
+
+        var failed = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.False(failed.Succeeded);
+        Assert.Equal("FIRST_SYNC_TIMEOUT", store.State.LastError);
+        var batchId = Assert.Single(api.Requests).BatchId;
+
+        var resumed = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(resumed.Succeeded);
+        Assert.Equal(batchId, api.Requests[1].BatchId);
+        Assert.Null(store.State.PendingBatchId);
+    }
+
+    [Fact]
+    public async Task HandleAsync_pauses_after_the_time_budget_and_resumes()
+    {
+        var api = new FakeClinicApi();
+        var store = new InMemoryFirstSyncStateStore(CoreFirstSyncStatus.Pending);
+        JsonElement[] page = [.. Enumerable.Range(1, SyncTableNames.CoreFirstSyncLimit).Select(i => Row($$"""{"core_id":"{{i}}"}"""))];
+        var persons = new FakeFirstSyncHandler(SyncTableNames.Persons)
+        {
+            Pages = [page, page, page],
+        };
+        var orchestrator = CreateOrchestrator(api, store, persons);
+        var now = new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero);
+        orchestrator.Clock = () => api.FirstSyncCount == 0
+            ? now
+            : now + CoreFirstSyncSyncOrchestrator.Budget;
+
+        var paused = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(paused.Succeeded);
+        Assert.Equal(CoreFirstSyncStatus.InProgress, store.State.Status);
+        Assert.Equal(1, api.FirstSyncCount);
+        Assert.Equal(2, persons.ReadCount);
+        Assert.Equal(SyncTableNames.CoreFirstSyncRowBudget, paused.PostedCount);
+
+        var resumed = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
+
+        Assert.True(resumed.Succeeded);
+        Assert.Equal(CoreFirstSyncStatus.Completed, store.State.Status);
+        Assert.Equal(2, api.FirstSyncCount);
+        Assert.Equal(SyncTableNames.CoreFirstSyncLimit * 3, paused.PostedCount + resumed.PostedCount);
+    }
+
+    [Fact]
+    public void Large_clinic_first_sync_stays_inside_the_api_rate_limit()
+    {
+        const int patients = 50_000;
+        const int rows = patients * 5;
+        int requests = (int)Math.Ceiling(rows / (double)SyncTableNames.CoreFirstSyncRowBudget);
+
+        Assert.True(requests <= 600);
+    }
+
     private static CoreFirstSyncSyncOrchestrator CreateOrchestrator(
         IClinicApiClient api,
         ICoreFirstSyncStateStore store,
@@ -291,6 +477,10 @@ public class CoreFirstSyncSyncOrchestratorTests
 
         public List<string?> AfterKeys { get; } = [];
 
+        public List<int> Limits { get; } = [];
+
+        public Exception? ReadException { get; init; }
+
         public Task<IReadOnlyList<JsonElement>> ReadPageAsync(
             string? afterKey,
             int limit,
@@ -298,6 +488,9 @@ public class CoreFirstSyncSyncOrchestratorTests
         {
             ReadCount++;
             AfterKeys.Add(afterKey);
+            Limits.Add(limit);
+            if (ReadException is not null)
+                throw ReadException;
             if (ReadCount - 1 < Pages.Count)
             {
                 return Task.FromResult(Pages[ReadCount - 1]);

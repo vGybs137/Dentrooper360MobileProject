@@ -20,6 +20,8 @@ export type WireMobilePullResponse = {
   changes?: Partial<Record<SyncTableName, WireSyncTableChanges>>;
   appliedSyncScope?: string | null;
   scopeVersion?: number | null;
+  hasMore?: boolean;
+  nextPatientId?: string | null;
 };
 
 function mapTableChanges(changes?: WireSyncTableChanges): SyncTableChanges {
@@ -69,6 +71,13 @@ export function toPullPayload(request: MobilePullRequest) {
     last_pulled_at: request.lastPulledAt,
     schema_version: request.schemaVersion ?? schema.version,
     migration: request.migration,
+    ...(request.limit != null ? { limit: request.limit } : {}),
+    ...(request.patientAfterId
+      ? { patient_after_id: request.patientAfterId }
+      : {}),
+    ...(request.includeProfilePhotos != null
+      ? { include_profile_photos: request.includeProfilePhotos }
+      : {}),
   };
 }
 

@@ -31,8 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
-.env*.local
-.env.development
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo
@@ -42,7 +43,8 @@ example
 # generated native folders
 /ios
 /android
-
-.env.local
+# Compiler output inside local Expo modules. A leading slash would only match mobile-app/android.
+**/android/build/
+**/ios/build/
 
 .cursor/

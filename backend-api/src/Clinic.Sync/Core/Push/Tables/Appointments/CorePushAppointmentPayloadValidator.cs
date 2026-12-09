@@ -16,9 +16,7 @@ public sealed class CorePushAppointmentPayloadValidator : AbstractValidator<Core
                 RuleFor(payload => payload.PatientId).OptionalGuid("Appointment", "patient_id");
                 RuleFor(payload => payload.TypeId).OptionalLookupId("Appointment", "type_id");
                 RuleFor(payload => payload.LocationId).OptionalLookupId("Appointment", "location_id");
-                RuleFor(payload => payload.Subject).RequiredText("Appointment", "subject", 250);
-                RuleFor(payload => payload.Status).OptionalText("Appointment", "status", 50);
-                RuleFor(payload => payload.Description).OptionalText("Appointment", "description", 150);
+                RuleFor(payload => payload.Subject).Required("Appointment", "subject");
                 RuleFor(payload => payload.StartTime).RequiredValue("Appointment", "start_time");
                 RuleFor(payload => payload.EndTime).RequiredValue("Appointment", "end_time");
             },

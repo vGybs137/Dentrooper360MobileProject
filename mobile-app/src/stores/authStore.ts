@@ -23,13 +23,28 @@ type AuthStoreState = PersistedAuthState & {
   accessToken: string | null;
   /** Memory-cached refresh after unlock/login — never persisted. */
   refreshToken: string | null;
+  /**
+   * Memory-only permission to read local clinic data without an access token.
+   * Never persisted and never sent as a credential.
+   */
+  offlineAccessGranted: boolean;
+  /** Memory-only. Blocks credential writes until device logout finishes. */
+  logoutInProgress: boolean;
+  /**
+   * Memory-only generation incremented when logout starts.
+   * A refresh that captured an older value must not store its new token.
+   */
+  sessionEpoch: number;
   hasHydrated: boolean;
   setHasHydrated: (value: boolean) => void;
+  beginLogout: () => void;
+  endLogout: () => void;
   setCustomerId: (customerId: string | null) => void;
   setUser: (user: AuthUser | null) => void;
   setAccessToken: (accessToken: string | null) => void;
   setRefreshToken: (refreshToken: string | null) => void;
   setHasRefreshCredential: (value: boolean) => void;
+  setOfflineAccessGranted: (value: boolean) => void;
   setSession: (session: AuthSession) => void;
   clearSession: () => void;
   clearAll: () => void;
@@ -94,10 +109,19 @@ export const useAuthStore = create<AuthStoreState>()(
       customerId: null,
       accessToken: null,
       refreshToken: null,
+      offlineAccessGranted: false,
+      logoutInProgress: false,
+      sessionEpoch: 0,
       expiresAt: null,
       hasRefreshCredential: false,
       hasHydrated: false,
       setHasHydrated: (value) => set({ hasHydrated: value }),
+      beginLogout: () =>
+        set((state) => ({
+          logoutInProgress: true,
+          sessionEpoch: state.sessionEpoch + 1,
+        })),
+      endLogout: () => set({ logoutInProgress: false }),
       setCustomerId: (customerId) =>
         set({ customerId: canonicalCustomerId(customerId) }),
       setUser: (user) => set({ user }),
@@ -105,6 +129,8 @@ export const useAuthStore = create<AuthStoreState>()(
       setRefreshToken: (refreshToken) => set({ refreshToken }),
       setHasRefreshCredential: (hasRefreshCredential) =>
         set({ hasRefreshCredential }),
+      setOfflineAccessGranted: (offlineAccessGranted) =>
+        set({ offlineAccessGranted }),
       setSession: (session) =>
         set({
           user: session.user
@@ -117,6 +143,7 @@ export const useAuthStore = create<AuthStoreState>()(
           refreshToken: session.refreshToken,
           expiresAt: session.expiresAt.toISOString(),
           hasRefreshCredential: Boolean(session.refreshToken),
+          offlineAccessGranted: false,
         }),
       clearSession: () =>
         set({
@@ -125,6 +152,7 @@ export const useAuthStore = create<AuthStoreState>()(
           refreshToken: null,
           expiresAt: null,
           hasRefreshCredential: false,
+          offlineAccessGranted: false,
         }),
       clearAll: () =>
         set({
@@ -134,6 +162,7 @@ export const useAuthStore = create<AuthStoreState>()(
           refreshToken: null,
           expiresAt: null,
           hasRefreshCredential: false,
+          offlineAccessGranted: false,
         }),
     }),
     {
@@ -212,6 +241,11 @@ export function useHasRefreshCredential() {
 
 export function useIsAuthenticated() {
   return useAuthStore((state) => Boolean(state.accessToken && state.user));
+}
+
+/** Local clinic data may be shown; this is not an access token. */
+export function useOfflineAccessGranted() {
+  return useAuthStore((state) => state.offlineAccessGranted);
 }
 
 /** Session can be restored from the device refresh-token vault (cold start). */

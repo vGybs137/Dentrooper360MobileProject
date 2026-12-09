@@ -1,5 +1,14 @@
 export const SYNC_MOBILE_PULL_PATH = "/api/sync/mobile/pull";
 export const SYNC_MOBILE_PUSH_PATH = "/api/sync/mobile/push";
+export const SYNC_MOBILE_PATIENT_PHOTOS_PATH = "/api/sync/mobile/patient-photos";
+
+/** Patients per clinical pull page. Photos are fetched on a separate cursor. */
+export const CLINICAL_PULL_PAGE_SIZE = 200;
+
+/** Profile photos applied after a successful clinical pull, then resumed on the next tick. */
+export const PHOTO_SYNC_BUDGET_MS = 15_000;
+
+export const PATIENT_PHOTO_PAGE_SIZE = 10;
 
 export const MIGRATIONS_ENABLED_AT_VERSION = 1;
 

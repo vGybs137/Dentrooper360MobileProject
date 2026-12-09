@@ -11,10 +11,12 @@ namespace Clinic.Application.Auth.Services;
 public sealed class CoreCustomerAuthService(
     ICrmCustomerValidationClient crm,
     IJwtTokenService jwtTokens,
+    ISessionRefreshTokenService sessionRefresh,
     IAuthAuditService audit) : ICoreCustomerAuthService
 {
     private readonly ICrmCustomerValidationClient _crm = crm;
     private readonly IJwtTokenService _jwtTokens = jwtTokens;
+    private readonly ISessionRefreshTokenService _sessionRefresh = sessionRefresh;
     private readonly IAuthAuditService _audit = audit;
 
     public async Task<ServiceResponse<VerifyCustomerResponse>> VerifyAsync(
@@ -61,6 +63,12 @@ public sealed class CoreCustomerAuthService(
         }
 
         CoreSessionTokens session = _jwtTokens.GenerateCoreSession(customerId, productId, now);
+        await IssuedSessionRefreshRecorder.RecordAsync(
+            _jwtTokens,
+            _sessionRefresh,
+            session.RefreshToken,
+            now,
+            cancellationToken);
 
         await _audit.RecordAsync(
             new AuthAuditEvent

@@ -8,11 +8,8 @@ public static class CoreFirstSyncTableHandlers
 {
     public static readonly (string TableName, string ProcedureName)[] Registrations =
     [
-        (SyncTableNames.BloodTypes, "SP_FirstSyncBloodTypes"),
-        (SyncTableNames.Genders, "SP_FirstSyncGenders"),
         (SyncTableNames.Locations, "SP_FirstSyncLocations"),
         (SyncTableNames.Currencies, "SP_FirstSyncCurrencies"),
-        (SyncTableNames.Titles, "SP_FirstSyncTitles"),
         (SyncTableNames.AppointmentTypes, "SP_FirstSyncAppointmentTypes"),
         (SyncTableNames.ServiceStatuses, "SP_FirstSyncServiceStatuses"),
         (SyncTableNames.PaymentMethods, "SP_FirstSyncPaymentMethods"),
