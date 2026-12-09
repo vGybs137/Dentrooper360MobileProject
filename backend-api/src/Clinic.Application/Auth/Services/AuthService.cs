@@ -22,6 +22,7 @@ public sealed class AuthService(
     IProviderPasswordProtector passwordProtector,
     IJwtTokenService jwtTokens,
     IRefreshTokenService refreshTokens,
+    ISessionRefreshTokenService sessionRefresh,
     IAuthAuditService audit) : IAuthSessionService, IClinicMembershipService
 {
     private readonly IAuthProviderRepository _providers = providers;
@@ -31,6 +32,7 @@ public sealed class AuthService(
     private readonly IProviderPasswordProtector _passwordProtector = passwordProtector;
     private readonly IJwtTokenService _jwtTokens = jwtTokens;
     private readonly IRefreshTokenService _refreshTokens = refreshTokens;
+    private readonly ISessionRefreshTokenService _sessionRefresh = sessionRefresh;
     private readonly IAuthAuditService _audit = audit;
 
     public async Task<ServiceResponse<AuthUserResponse>> LoginAsync(
@@ -171,93 +173,18 @@ public sealed class AuthService(
             return InvalidRefreshToken<RefreshResponse>();
         }
 
-        CoreSessionTokens? coreSession = _jwtTokens.TryRefreshCoreSession(request.RefreshToken, now);
-        if (coreSession is not null)
-        {
-            await _audit.RecordAsync(
-                new AuthAuditEvent
-                {
-                    EventType = AuthAuditEventType.RefreshSucceeded,
-                    OccurredAt = now,
-                    CustomerId = Guid.Parse(coreSession.CustomerId),
-                    SessionId = coreSession.SessionId.ToString(),
-                    Succeeded = true,
-                    Metadata = new Dictionary<string, string>
-                    {
-                        ["product_id"] = coreSession.ProductId,
-                        ["token_kind"] = AuthTokenKinds.Core
-                    }
-                },
-                cancellationToken);
+        string refreshToken = request.RefreshToken.Trim();
 
-            return ServiceResponse.Success(
-                new RefreshResponse
-                {
-                    AccessToken = coreSession.AccessToken,
-                    RefreshToken = coreSession.RefreshToken,
-                    ExpiresAt = coreSession.ExpiresAt
-                },
-                200);
-        }
+        SessionRefreshIdentity? coreRefresh = _jwtTokens.TryReadCoreRefresh(refreshToken);
+        if (coreRefresh is not null)
+            return await RefreshCoreSessionAsync(coreRefresh, now, cancellationToken);
 
-        DeviceSessionTokens? deviceSession = _jwtTokens.TryRefreshDeviceSession(request.RefreshToken, now);
-        if (deviceSession is not null)
-        {
-            ServiceResponse<RefreshResponse>? pairingFailure =
-                await EnsureDevicePairedAsync<RefreshResponse>(
-                    deviceSession.DeviceId,
-                    Guid.Parse(deviceSession.CustomerId),
-                    now,
-                    cancellationToken);
-            if (pairingFailure is not null)
-            {
-                await AuditRefreshFailedAsync(
-                    deviceSession.DeviceId,
-                    pairingFailure.Errors![0].Code,
-                    cancellationToken);
-                return pairingFailure;
-            }
-
-            DevicePairingRecord? pairing = await _devicePairings.GetByDeviceAndCustomerAsync(
-                Guid.Parse(deviceSession.DeviceId),
-                Guid.Parse(deviceSession.CustomerId),
-                cancellationToken);
-            if (pairing is null ||
-                !string.Equals(pairing.ProductId, deviceSession.ProductId, StringComparison.Ordinal))
-            {
-                await AuditRefreshFailedAsync(deviceSession.DeviceId, AuthErrorCodes.InvalidRefreshToken, cancellationToken);
-                return InvalidRefreshToken<RefreshResponse>();
-            }
-
-            await _audit.RecordAsync(
-                new AuthAuditEvent
-                {
-                    EventType = AuthAuditEventType.RefreshSucceeded,
-                    OccurredAt = now,
-                    CustomerId = Guid.Parse(deviceSession.CustomerId),
-                    DeviceId = deviceSession.DeviceId,
-                    SessionId = deviceSession.SessionId.ToString(),
-                    Succeeded = true,
-                    Metadata = new Dictionary<string, string>
-                    {
-                        ["product_id"] = deviceSession.ProductId,
-                        ["token_kind"] = AuthTokenKinds.Device
-                    }
-                },
-                cancellationToken);
-
-            return ServiceResponse.Success(
-                new RefreshResponse
-                {
-                    AccessToken = deviceSession.AccessToken,
-                    RefreshToken = deviceSession.RefreshToken,
-                    ExpiresAt = deviceSession.ExpiresAt
-                },
-                200);
-        }
+        SessionRefreshIdentity? deviceRefresh = _jwtTokens.TryReadDeviceRefresh(refreshToken);
+        if (deviceRefresh is not null)
+            return await RefreshDeviceSessionAsync(deviceRefresh, now, cancellationToken);
 
         IssuedRefreshToken? rotated = await _refreshTokens.ValidateAndRotateAsync(
-            request.RefreshToken,
+            refreshToken,
             now,
             cancellationToken);
 
@@ -335,12 +262,7 @@ public sealed class AuthService(
         string? deviceId = null;
 
         if (!string.IsNullOrWhiteSpace(request.RefreshToken))
-        {
-            await _refreshTokens.RevokeAsync(
-                request.RefreshToken,
-                now,
-                cancellationToken);
-        }
+            await RevokePresentedRefreshAsync(request.RefreshToken, now, cancellationToken);
 
         await _audit.RecordAsync(
             new AuthAuditEvent
@@ -539,6 +461,15 @@ public sealed class AuthService(
             pairing.ProductId,
             sessionDeviceId,
             now);
+        await IssuedSessionRefreshRecorder.RecordAsync(
+            _jwtTokens,
+            _sessionRefresh,
+            session.RefreshToken,
+            now,
+            cancellationToken);
+
+        if (TryReadSessionId(principal) is { } previousSession && previousSession != session.SessionId)
+            await _sessionRefresh.RevokeFamilyAsync(previousSession, now, cancellationToken);
 
         await AuditSwitchSucceededAsync(
             principal,
@@ -683,7 +614,10 @@ public sealed class AuthService(
         }
 
         if (!string.IsNullOrWhiteSpace(request.RefreshToken))
-            await _refreshTokens.RevokeFamilyByRawTokenAsync(request.RefreshToken, now, cancellationToken);
+            await RevokePresentedRefreshFamilyAsync(request.RefreshToken, now, cancellationToken);
+
+        if (TryReadSessionId(principal) is { } activeSession)
+            await _sessionRefresh.RevokeFamilyAsync(activeSession, now, cancellationToken);
 
         await _audit.RecordAsync(
             new AuthAuditEvent
@@ -964,6 +898,189 @@ public sealed class AuthService(
                 FailureReason = failureReason
             },
             cancellationToken);
+
+    private async Task<ServiceResponse<RefreshResponse>> RefreshCoreSessionAsync(
+        SessionRefreshIdentity presented,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        SessionRefreshInspection inspection = await _sessionRefresh.InspectAsync(
+            presented,
+            now,
+            cancellationToken);
+        if (inspection.Status != SessionRefreshStatus.Active || inspection.Active is null)
+        {
+            await AuditRefreshFailedAsync(deviceId: null, AuthErrorCodes.InvalidRefreshToken, cancellationToken);
+            return InvalidRefreshToken<RefreshResponse>();
+        }
+
+        SessionRefreshIdentity active = inspection.Active;
+        CoreSessionTokens session = _jwtTokens.GenerateCoreSession(
+            active.CustomerId,
+            active.ProductId,
+            now,
+            active.SessionId);
+        SessionRefreshIdentity issued = await IssuedSessionRefreshRecorder.RecordAsync(
+            _jwtTokens,
+            _sessionRefresh,
+            session.RefreshToken,
+            now,
+            cancellationToken);
+        await _sessionRefresh.RevokeReplacedAsync(presented.TokenId, issued.TokenId, now, cancellationToken);
+
+        await _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.RefreshSucceeded,
+                OccurredAt = now,
+                CustomerId = active.CustomerId,
+                SessionId = session.SessionId.ToString(),
+                Succeeded = true,
+                Metadata = new Dictionary<string, string>
+                {
+                    ["product_id"] = session.ProductId,
+                    ["token_kind"] = AuthTokenKinds.Core
+                }
+            },
+            cancellationToken);
+
+        return ServiceResponse.Success(
+            new RefreshResponse
+            {
+                AccessToken = session.AccessToken,
+                RefreshToken = session.RefreshToken,
+                ExpiresAt = session.ExpiresAt
+            },
+            200);
+    }
+
+    private async Task<ServiceResponse<RefreshResponse>> RefreshDeviceSessionAsync(
+        SessionRefreshIdentity presented,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        SessionRefreshInspection inspection = await _sessionRefresh.InspectAsync(
+            presented,
+            now,
+            cancellationToken);
+        if (inspection.Status != SessionRefreshStatus.Active ||
+            inspection.Active is not { DeviceId: { } deviceId } ||
+            deviceId == Guid.Empty)
+        {
+            await AuditRefreshFailedAsync(
+                presented.DeviceId?.ToString("D"),
+                AuthErrorCodes.InvalidRefreshToken,
+                cancellationToken);
+            return InvalidRefreshToken<RefreshResponse>();
+        }
+
+        SessionRefreshIdentity active = inspection.Active;
+        string device = deviceId.ToString("D");
+        ServiceResponse<RefreshResponse>? pairingFailure =
+            await EnsureDevicePairedAsync<RefreshResponse>(
+                device,
+                active.CustomerId,
+                now,
+                cancellationToken);
+        if (pairingFailure is not null)
+        {
+            await AuditRefreshFailedAsync(device, pairingFailure.Errors![0].Code, cancellationToken);
+            return pairingFailure;
+        }
+
+        DevicePairingRecord? pairing = await _devicePairings.GetByDeviceAndCustomerAsync(
+            deviceId,
+            active.CustomerId,
+            cancellationToken);
+        if (pairing is null ||
+            !string.Equals(pairing.ProductId, active.ProductId, StringComparison.Ordinal))
+        {
+            await AuditRefreshFailedAsync(device, AuthErrorCodes.InvalidRefreshToken, cancellationToken);
+            return InvalidRefreshToken<RefreshResponse>();
+        }
+
+        DeviceSessionTokens session = _jwtTokens.GenerateDeviceSession(
+            active.CustomerId,
+            active.ProductId,
+            deviceId,
+            now,
+            active.SessionId);
+        SessionRefreshIdentity issued = await IssuedSessionRefreshRecorder.RecordAsync(
+            _jwtTokens,
+            _sessionRefresh,
+            session.RefreshToken,
+            now,
+            cancellationToken);
+        await _sessionRefresh.RevokeReplacedAsync(presented.TokenId, issued.TokenId, now, cancellationToken);
+
+        await _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.RefreshSucceeded,
+                OccurredAt = now,
+                CustomerId = active.CustomerId,
+                DeviceId = session.DeviceId,
+                SessionId = session.SessionId.ToString(),
+                Succeeded = true,
+                Metadata = new Dictionary<string, string>
+                {
+                    ["product_id"] = session.ProductId,
+                    ["token_kind"] = AuthTokenKinds.Device
+                }
+            },
+            cancellationToken);
+
+        return ServiceResponse.Success(
+            new RefreshResponse
+            {
+                AccessToken = session.AccessToken,
+                RefreshToken = session.RefreshToken,
+                ExpiresAt = session.ExpiresAt
+            },
+            200);
+    }
+
+    private async Task RevokePresentedRefreshAsync(
+        string refreshToken,
+        DateTimeOffset revokedAt,
+        CancellationToken cancellationToken)
+    {
+        string token = refreshToken.Trim();
+        SessionRefreshIdentity? signed = _jwtTokens.TryReadCoreRefresh(token)
+            ?? _jwtTokens.TryReadDeviceRefresh(token);
+        if (signed is not null)
+        {
+            await _sessionRefresh.RevokePresentedAsync(signed, revokedAt, cancellationToken);
+            return;
+        }
+
+        await _refreshTokens.RevokeAsync(token, revokedAt, cancellationToken);
+    }
+
+    private async Task RevokePresentedRefreshFamilyAsync(
+        string refreshToken,
+        DateTimeOffset revokedAt,
+        CancellationToken cancellationToken)
+    {
+        string token = refreshToken.Trim();
+        SessionRefreshIdentity? signed = _jwtTokens.TryReadCoreRefresh(token)
+            ?? _jwtTokens.TryReadDeviceRefresh(token);
+        if (signed is not null)
+        {
+            await _sessionRefresh.RevokePresentedAsync(signed, revokedAt, cancellationToken);
+            return;
+        }
+
+        await _refreshTokens.RevokeFamilyByRawTokenAsync(token, revokedAt, cancellationToken);
+    }
+
+    private static Guid? TryReadSessionId(ClaimsPrincipal principal)
+    {
+        string? value = principal.FindFirst(SecurityClaimTypes.SessionId)?.Value;
+        return Guid.TryParse(value, out Guid sessionId) && sessionId != Guid.Empty
+            ? sessionId
+            : null;
+    }
 
     private static string? NormalizeDeviceId(string? deviceId) =>
         string.IsNullOrWhiteSpace(deviceId) ? null : deviceId.Trim();

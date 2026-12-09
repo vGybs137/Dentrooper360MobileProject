@@ -223,7 +223,7 @@ public sealed class DevicePairingServiceTests
         IAuthAuditService? audit = null,
         StubCrm? crm = null,
         IJwtTokenService? jwtTokens = null) =>
-        new(repository, crm ?? new StubCrm(), jwtTokens ?? new StubJwt(), audit ?? new RecordingAuthAuditService());
+        new(repository, crm ?? new StubCrm(), jwtTokens ?? new StubJwt(), new NoOpSessionRefreshTokenService(), audit ?? new RecordingAuthAuditService());
 
     private static PairRequest CreateRequest(string? customerId) =>
         new()
@@ -298,8 +298,7 @@ public sealed class DevicePairingServiceTests
             Guid? sessionId = null) =>
             throw new NotSupportedException();
 
-        public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now) =>
-            throw new NotSupportedException();
+        public SessionRefreshIdentity? TryReadCoreRefresh(string refreshToken) => null;
 
         public DeviceSessionTokens GenerateDeviceSession(
             Guid customerId,
@@ -318,8 +317,20 @@ public sealed class DevicePairingServiceTests
                 SessionId = sessionId ?? Guid.NewGuid()
             };
 
-        public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now) =>
-            throw new NotSupportedException();
+        public SessionRefreshIdentity? TryReadDeviceRefresh(string refreshToken) =>
+            refreshToken == "device-refresh"
+                ? new SessionRefreshIdentity
+                {
+                    TokenId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+                    SessionId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+                    TokenKind = AuthTokenKinds.DeviceRefresh,
+                    CustomerId = CustomerId,
+                    ProductId = "dentrooper360",
+                    DeviceId = DeviceId,
+                    TokenHash = "hash",
+                    ExpiresAt = DateTimeOffset.UtcNow.AddDays(7)
+                }
+                : null;
     }
 
     private sealed class RecordingAuthAuditService : IAuthAuditService

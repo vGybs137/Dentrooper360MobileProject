@@ -57,6 +57,7 @@ public sealed class CoreCustomerAuthServiceTests
         new(
             new StubCrmClient(crmResult),
             new StubJwtTokenService(),
+            new NoOpSessionRefreshTokenService(),
             new NoOpAuthAuditService());
 
     private sealed class StubCrmClient(CrmCustomerValidationResult result) : ICrmCustomerValidationClient
@@ -91,7 +92,19 @@ public sealed class CoreCustomerAuthServiceTests
                 SessionId = sessionId ?? Guid.NewGuid()
             };
 
-        public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now) => null;
+        public SessionRefreshIdentity? TryReadCoreRefresh(string refreshToken) =>
+            refreshToken == "core-refresh-token"
+                ? new SessionRefreshIdentity
+                {
+                    TokenId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+                    SessionId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+                    TokenKind = AuthTokenKinds.CoreRefresh,
+                    CustomerId = CustomerId,
+                    ProductId = "dentrooper360",
+                    TokenHash = "hash",
+                    ExpiresAt = DateTimeOffset.UtcNow.AddDays(7)
+                }
+                : null;
 
         public DeviceSessionTokens GenerateDeviceSession(
             Guid customerId,
@@ -101,7 +114,6 @@ public sealed class CoreCustomerAuthServiceTests
             Guid? sessionId = null) =>
             throw new NotSupportedException();
 
-        public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now) =>
-            throw new NotSupportedException();
+        public SessionRefreshIdentity? TryReadDeviceRefresh(string refreshToken) => null;
     }
 }

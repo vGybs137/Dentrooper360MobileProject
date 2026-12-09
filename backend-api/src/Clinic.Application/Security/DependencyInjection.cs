@@ -74,6 +74,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<ISessionRefreshTokenService, SessionRefreshTokenService>();
 
         services.AddScoped<AuthService>();
         services.AddScoped<IAuthSessionService>(sp => sp.GetRequiredService<AuthService>());

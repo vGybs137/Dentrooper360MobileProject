@@ -58,6 +58,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<ISessionRefreshTokenRepository, SessionRefreshTokenRepository>();
         services.AddScoped<IAuthProviderRepository, AuthProviderRepository>();
         services.AddScoped<IProviderClinicMembershipRepository, ProviderClinicMembershipRepository>();
         services.AddScoped<ICustomerDefaultCurrencyRepository, CustomerDefaultCurrencyRepository>();

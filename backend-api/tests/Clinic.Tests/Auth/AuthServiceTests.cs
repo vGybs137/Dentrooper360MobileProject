@@ -239,6 +239,7 @@ public sealed class AuthServiceTests
             _passwordProtector,
             new FakeJwtTokenService(),
             new FakeRefreshTokenService(provider, rotateSuccessfully),
+            new NoOpSessionRefreshTokenService(),
             new NoOpAuthAuditService());
 
     private sealed class FakeCustomerDefaultCurrencyRepository(string? currencySymbol)
@@ -436,7 +437,7 @@ public sealed class AuthServiceTests
                 SessionId = sessionId ?? Guid.NewGuid()
             };
 
-        public CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now) => null;
+        public SessionRefreshIdentity? TryReadCoreRefresh(string refreshToken) => null;
 
         public DeviceSessionTokens GenerateDeviceSession(
             Guid customerId,
@@ -455,7 +456,7 @@ public sealed class AuthServiceTests
                 SessionId = sessionId ?? Guid.NewGuid()
             };
 
-        public DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now) => null;
+        public SessionRefreshIdentity? TryReadDeviceRefresh(string refreshToken) => null;
     }
 
     private sealed class FakeRefreshTokenService(AuthProviderRecord provider, bool rotateSuccessfully) : IRefreshTokenService

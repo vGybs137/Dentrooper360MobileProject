@@ -42,6 +42,8 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<ProviderRefreshToken> ProviderRefreshTokens => Set<ProviderRefreshToken>();
 
+    public virtual DbSet<SessionRefreshToken> SessionRefreshTokens => Set<SessionRefreshToken>();
+
     public virtual DbSet<DevicePairing> DevicePairings => Set<DevicePairing>();
 
     public virtual DbSet<AuthAuditLog> AuthAuditLogs => Set<AuthAuditLog>();
@@ -75,6 +77,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new ProviderClinicMembershipTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderWorkingHoursTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderRefreshTokenTableConfiguration());
+        modelBuilder.ApplyConfiguration(new SessionRefreshTokenTableConfiguration());
         modelBuilder.ApplyConfiguration(new DevicePairingTableConfiguration());
         modelBuilder.ApplyConfiguration(new AuthAuditLogTableConfiguration());
         modelBuilder.ApplyConfiguration(new RecallTableConfiguration());

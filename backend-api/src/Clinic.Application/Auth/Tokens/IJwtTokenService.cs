@@ -15,7 +15,8 @@ public interface IJwtTokenService
         DateTimeOffset issuedAt,
         Guid? sessionId = null);
 
-    CoreSessionTokens? TryRefreshCoreSession(string refreshToken, DateTimeOffset now);
+    /// <summary>Validates a core refresh JWT. Does not check the server revocation record.</summary>
+    SessionRefreshIdentity? TryReadCoreRefresh(string refreshToken);
 
     DeviceSessionTokens GenerateDeviceSession(
         Guid customerId,
@@ -24,5 +25,6 @@ public interface IJwtTokenService
         DateTimeOffset issuedAt,
         Guid? sessionId = null);
 
-    DeviceSessionTokens? TryRefreshDeviceSession(string refreshToken, DateTimeOffset now);
+    /// <summary>Validates a device refresh JWT. Does not check the server revocation record.</summary>
+    SessionRefreshIdentity? TryReadDeviceRefresh(string refreshToken);
 }

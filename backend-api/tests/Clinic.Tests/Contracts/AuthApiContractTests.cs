@@ -260,6 +260,61 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
     }
 
     [Fact]
+    public async Task Logout_RevokesDeviceRefreshToken()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid deviceId = Guid.NewGuid();
+        var (pairResponse, pairBody) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, customerId));
+        Assert.Equal(HttpStatusCode.OK, pairResponse.StatusCode);
+        string refreshToken = CorePushHttp.Data(pairBody).GetProperty("refresh_token").GetString()!;
+
+        var (logoutResponse, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/logout",
+            $$"""{ "refresh_token": "{{refreshToken}}" }""");
+        Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
+
+        var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{refreshToken}}", "device_id": "{{deviceId}}" }""");
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(refreshBody));
+    }
+
+    [Fact]
+    public async Task Refresh_DeviceSession_ReuseOfRotatedTokenRevokesReplacement()
+    {
+        Guid customerId = Guid.NewGuid();
+        Guid deviceId = Guid.NewGuid();
+        var (_, pairBody) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, customerId));
+        string originalRefresh = CorePushHttp.Data(pairBody).GetProperty("refresh_token").GetString()!;
+
+        var (_, refreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}", "device_id": "{{deviceId}}" }""");
+        string rotatedRefresh = CorePushHttp.Data(refreshBody).GetProperty("refresh_token").GetString()!;
+
+        var (reuseResponse, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{originalRefresh}}", "device_id": "{{deviceId}}" }""");
+        Assert.Equal(HttpStatusCode.Unauthorized, reuseResponse.StatusCode);
+
+        var (successorResponse, successorBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{rotatedRefresh}}", "device_id": "{{deviceId}}" }""");
+        Assert.Equal(HttpStatusCode.Unauthorized, successorResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(successorBody));
+    }
+
+    [Fact]
     public async Task Me_ReturnsProfileWithValidJwt()
     {
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
