@@ -3,6 +3,7 @@ import * as SQLite from "expo-sqlite";
 import type { SQLiteBindValue } from "expo-sqlite";
 import type { ResultCallback } from "@nozbe/watermelondb/utils/fp/Result";
 
+import { RecordIdCache, rememberBatchCache } from "./recordIdCache";
 import { toSqlcipherRawKeyPragma } from "./sqliteKeyFormat";
 
 type SqlArg = string | number | boolean | null;
@@ -21,6 +22,7 @@ export type SqliteCipherLocation = {
 export class SqliteCipherDispatcher {
   private database: SQLite.SQLiteDatabase | null = null;
   private initialized = false;
+  private readonly recordCache = new RecordIdCache();
 
   constructor(private readonly location: SqliteCipherLocation) {}
 
@@ -55,7 +57,11 @@ export class SqliteCipherDispatcher {
       case "find":
         return this.find(args[0] as string, args[1] as string);
       case "query":
-        return this.queryRows(args[1] as string, args[2] as SqlArg[]);
+        return this.cachedQuery(
+          args[0] as string,
+          args[1] as string,
+          args[2] as SqlArg[],
+        );
       case "queryIds":
         return this.queryIds(args[0] as string, args[1] as SqlArg[]);
       case "unsafeQueryRaw":
@@ -128,14 +134,32 @@ export class SqliteCipherDispatcher {
     this.initialized = true;
   }
 
-  private find(table: string, id: string): Record<string, unknown> | null {
+  private find(
+    table: string,
+    id: string,
+  ): Record<string, unknown> | string | null {
+    if (this.recordCache.isCached(table, id)) {
+      return id;
+    }
+
     this.assertReady();
-    return (
+    const row =
       this.requireDatabase().getFirstSync<Record<string, unknown>>(
         `select * from \`${table}\` where id == ? limit 1`,
         id,
-      ) ?? null
-    );
+      ) ?? null;
+    if (row && typeof row.id === "string") {
+      this.recordCache.mark(table, row.id);
+    }
+    return row;
+  }
+
+  private cachedQuery(
+    table: string,
+    sql: string,
+    args: SqlArg[],
+  ): Array<Record<string, unknown> | string> {
+    return this.recordCache.compact(table, this.queryRows(sql, args));
   }
 
   private queryRows(sql: string, args: SqlArg[]): Record<string, unknown>[] {
@@ -199,9 +223,15 @@ export class SqliteCipherDispatcher {
         }
       }
     });
+    rememberBatchCache(this.recordCache, operations);
+  }
+
+  clearCachedRecords(): void {
+    this.recordCache.clear();
   }
 
   private resetWithSchema(schemaSql: string, schemaVersion: number): void {
+    this.recordCache.clear();
     const database = this.requireDatabase();
     database.execSync("PRAGMA foreign_keys = OFF");
     const tables = database.getAllSync<{ name: string }>(

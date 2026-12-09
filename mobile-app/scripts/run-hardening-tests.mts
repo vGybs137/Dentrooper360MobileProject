@@ -6,6 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const tests = [
   "src/database/clinicSyncLock.test.ts",
+  "src/database/sqlcipher/recordIdCache.test.ts",
   "src/database/sqlcipher/sqliteHeader.test.ts",
   "src/database/sqlcipher/sqliteKeyFormat.test.ts",
   "src/database/warmClinicPolicy.test.ts",

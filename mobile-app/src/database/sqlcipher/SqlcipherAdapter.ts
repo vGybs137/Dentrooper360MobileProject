@@ -265,6 +265,11 @@ export class SqlcipherAdapter implements DatabaseAdapter {
     });
   }
 
+  /** Drops adapter-side ids after the JS record cache is reset. */
+  _clearCachedRecords(): void {
+    this._dispatcher.clearCachedRecords();
+  }
+
   unsafeResetDatabase(callback: ResultCallback<void>): void {
     this._dispatcher.call(
       "unsafeResetDatabase",
