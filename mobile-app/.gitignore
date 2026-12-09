@@ -43,5 +43,8 @@ example
 # generated native folders
 /ios
 /android
+# Compiler output inside local Expo modules. A leading slash would only match mobile-app/android.
+**/android/build/
+**/ios/build/
 
 .cursor/
