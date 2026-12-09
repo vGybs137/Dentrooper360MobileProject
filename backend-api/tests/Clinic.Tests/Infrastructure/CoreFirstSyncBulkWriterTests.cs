@@ -1,4 +1,5 @@
 using Clinic.Infrastructure.Repositories.Sync.Core.FirstSync.Helpers;
+using Microsoft.Data.SqlClient;
 using Xunit;
 
 namespace Clinic.Tests.Infrastructure;
@@ -24,6 +25,31 @@ public sealed class CoreFirstSyncBulkWriterTests
             CoreFirstSyncBulkWriter.StagingTableName("provider_working_hours"));
         Assert.Equal(120, CoreFirstSyncBulkWriter.BulkCommandTimeoutSeconds);
         Assert.Throws<ArgumentException>(() => CoreFirstSyncBulkWriter.StagingTableName("patients;drop"));
+    }
+
+    [Fact]
+    public void BulkCommand_FailsOnceInsteadOfReplayingTheTimeout()
+    {
+        using var command = new SqlCommand();
+        CoreFirstSyncBulkWriter.ConfigureBulkCommand(command);
+
+        SqlRetryLogicBaseProvider retrying = SqlConfigurableRetryFactory.CreateFixedRetryProvider(
+            new SqlRetryLogicOption
+            {
+                NumberOfTries = 5,
+                DeltaTime = TimeSpan.FromSeconds(1),
+                MaxTimeInterval = TimeSpan.FromSeconds(30)
+            });
+
+        Assert.Equal(CoreFirstSyncBulkWriter.BulkCommandTimeoutSeconds, command.CommandTimeout);
+        Assert.NotNull(command.RetryLogicProvider);
+        Assert.Equal(
+            SqlConfigurableRetryFactory.CreateNoneRetryProvider().RetryLogic.RetryIntervalEnumerator.GetType(),
+            command.RetryLogicProvider.RetryLogic.RetryIntervalEnumerator.GetType());
+        Assert.False(command.RetryLogicProvider.RetryLogic.TransientPredicate(new TimeoutException()));
+        Assert.NotEqual(
+            retrying.RetryLogic.RetryIntervalEnumerator.GetType(),
+            command.RetryLogicProvider.RetryLogic.RetryIntervalEnumerator.GetType());
     }
 
     [Fact]
