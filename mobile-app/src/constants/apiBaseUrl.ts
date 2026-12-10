@@ -3,8 +3,8 @@
  *
  * A release bundle (`isDev: false`) uses PRODUCTION_API_URL unless
  * EXPO_PUBLIC_API_URL is a public HTTPS URL. HTTP and development hosts
- * are refused so tokens and clinical data cannot leave over cleartext
- * or stay pointed at a machine on the LAN.
+ * are ignored and the production origin is used, so a tunnel or LAN
+ * address left in `.env.local` cannot crash launch or receive clinic data.
  */
 
 export const PRODUCTION_API_URL = "https://mobile.dentrooper.com";
@@ -64,7 +64,19 @@ export function resolveApiBaseUrl(input: ResolveApiBaseUrlInput): string {
       return PRODUCTION_API_URL;
     }
 
-    assertReleaseApiUrl(configured);
+    try {
+      assertReleaseApiUrl(configured);
+    } catch (error) {
+      if (!(error instanceof ReleaseApiUrlError)) {
+        throw error;
+      }
+
+      console.error(
+        `[api] ${error.message} This release build will use ${PRODUCTION_API_URL}.`,
+      );
+      return PRODUCTION_API_URL;
+    }
+
     return configured;
   }
 

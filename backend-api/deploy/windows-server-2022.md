@@ -109,4 +109,4 @@ A release build uses `https://mobile.dentrooper.com` when `EXPO_PUBLIC_API_URL` 
 EXPO_PUBLIC_API_URL=https://mobile.dentrooper.com
 ```
 
-HTTP and development hosts (localhost, LAN addresses, tunnels) are refused. Android release builds disallow cleartext traffic. See `mobile-app/src/constants/apiBaseUrl.ts`.
+HTTP and development hosts (localhost, LAN addresses, tunnels) are ignored. The release build still opens and calls `https://mobile.dentrooper.com`. Android release builds disallow cleartext traffic. See `mobile-app/src/constants/apiBaseUrl.ts`.

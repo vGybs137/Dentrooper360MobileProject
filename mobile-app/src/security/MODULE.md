@@ -18,7 +18,7 @@ Auth HTTP lives in `api/functions/auth.ts`. Session mappers/persist helpers live
 
 ## Transport
 
-Release builds call the API only over public HTTPS. `API_BASE_URL` defaults to `https://mobile.dentrooper.com`. `EXPO_PUBLIC_API_URL` is accepted in a release build only when it is a public HTTPS URL. HTTP, localhost, LAN addresses, and tunnels are refused, so a store binary cannot keep a development address. Android cleartext is off for those builds. Debuggable builds, and the EAS `development` profile, may still use HTTP for Metro and a local API. `.env` is gitignored.
+Release builds call the API only over public HTTPS. `API_BASE_URL` defaults to `https://mobile.dentrooper.com`. `EXPO_PUBLIC_API_URL` is accepted in a release build only when it is a public HTTPS URL. HTTP, localhost, LAN addresses, and tunnels are ignored and the production origin is used, so a development address left in `.env.local` cannot crash launch or receive clinic traffic. Android cleartext is off for those builds. Debuggable builds, and the EAS `development` profile, may still use HTTP for Metro and a local API. `.env` is gitignored.
 
 ## Token policy
 

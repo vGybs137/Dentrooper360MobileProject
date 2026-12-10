@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 
 import {
   PRODUCTION_API_URL,
-  ReleaseApiUrlError,
   isReleaseSafeApiUrl,
   resolveApiBaseUrl,
 } from "./apiBaseUrl";
@@ -21,15 +20,22 @@ function releaseUrl(configuredUrl: string | undefined, platform = "ios") {
   });
 }
 
-function expectReleaseRefusal(configuredUrl: string, pattern: RegExp) {
-  assert.throws(
-    () => releaseUrl(configuredUrl),
-    (error: unknown) => {
-      assert.ok(error instanceof ReleaseApiUrlError);
-      assert.match(error.message, pattern);
-      return true;
-    },
-  );
+function expectReleaseFallback(configuredUrl: string, pattern: RegExp): string {
+  const errors: unknown[][] = [];
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => {
+    errors.push(args);
+  };
+
+  try {
+    assert.equal(releaseUrl(configuredUrl), PRODUCTION_API_URL);
+    const logged = errors.map((args) => args.map(String).join(" ")).join("\n");
+    assert.match(logged, pattern);
+    assert.match(logged, /https:\/\/mobile\.dentrooper\.com/);
+    return logged;
+  } finally {
+    console.error = originalError;
+  }
 }
 
 assert.equal(isReleaseSafeApiUrl(PRODUCTION_API_URL), true);
@@ -60,33 +66,30 @@ assert.equal(
   "HTTPS://Mobile.Dentrooper.com",
 );
 
-expectReleaseRefusal("http://mobile.dentrooper.com", /HTTP/);
-expectReleaseRefusal("http://localhost:5184", /HTTP/);
-expectReleaseRefusal("http://192.168.1.20:5184", /HTTP/);
-expectReleaseRefusal("http://10.0.2.2:5184", /HTTP/);
-expectReleaseRefusal("https://localhost:5184", /development API host/);
-expectReleaseRefusal("https://127.0.0.1:5184", /development API host/);
-expectReleaseRefusal("https://10.0.2.2:5184", /development API host/);
-expectReleaseRefusal("https://192.168.1.20:5184", /development API host/);
-expectReleaseRefusal("https://10.1.2.3", /development API host/);
-expectReleaseRefusal("https://172.16.5.5", /development API host/);
-expectReleaseRefusal("https://2130706433", /127\.0\.0\.1/);
-expectReleaseRefusal("https://[::ffff:192.168.1.1]", /development API host/);
-expectReleaseRefusal("https://foo.ngrok-free.app", /development API host/);
-expectReleaseRefusal("https://dev.local", /development API host/);
-expectReleaseRefusal("https://intranet", /development API host/);
-expectReleaseRefusal("not a url", /unusable/);
+expectReleaseFallback("http://mobile.dentrooper.com", /HTTP/);
+expectReleaseFallback("http://localhost:5184", /HTTP/);
+expectReleaseFallback("http://192.168.1.20:5184", /HTTP/);
+expectReleaseFallback("http://10.0.2.2:5184", /HTTP/);
+expectReleaseFallback("https://localhost:5184", /development API host/);
+expectReleaseFallback("https://127.0.0.1:5184", /development API host/);
+expectReleaseFallback("https://10.0.2.2:5184", /development API host/);
+expectReleaseFallback("https://192.168.1.20:5184", /development API host/);
+expectReleaseFallback("https://10.1.2.3", /development API host/);
+expectReleaseFallback("https://172.16.5.5", /development API host/);
+expectReleaseFallback("https://2130706433", /127\.0\.0\.1/);
+expectReleaseFallback("https://[::ffff:192.168.1.1]", /development API host/);
+expectReleaseFallback("https://foo.ngrok-free.app", /development API host/);
+expectReleaseFallback("https://example.ngrok-free.dev", /development API host/);
+expectReleaseFallback("https://dev.local", /development API host/);
+expectReleaseFallback("https://intranet", /development API host/);
+expectReleaseFallback("not a url", /unusable/);
 
-assert.throws(
-  () => releaseUrl("https://user:s3cret@mobile.dentrooper.com"),
-  (error: unknown) => {
-    assert.ok(error instanceof ReleaseApiUrlError);
-    assert.match(error.message, /embedded credentials/);
-    assert.equal(error.message.includes("s3cret"), false);
-    assert.equal(error.message.includes("user:"), false);
-    return true;
-  },
+const credentialLog = expectReleaseFallback(
+  "https://user:s3cret@mobile.dentrooper.com",
+  /embedded credentials/,
 );
+assert.equal(credentialLog.includes("s3cret"), false);
+assert.equal(credentialLog.includes("user:"), false);
 
 assert.equal(isReleaseSafeApiUrl("http://localhost:5184"), false);
 assert.equal(isReleaseSafeApiUrl("https://192.168.0.5"), false);
