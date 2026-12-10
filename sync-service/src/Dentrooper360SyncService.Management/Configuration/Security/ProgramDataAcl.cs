@@ -6,11 +6,16 @@ namespace Dentrooper360SyncService.Management.Configuration.Security;
 
 /// <summary>
 /// Applies the Wizard/Tenant-Registry ACL model: Administrators and SYSTEM FullControl,
-/// service account ReadAndExecute, inheritance disabled.
+/// service account ReadAndExecute by default (or Modify when serviceWritable is true),
+/// inheritance disabled.
 /// </summary>
 public static class ProgramDataAcl
 {
-    public static void Protect(string path, bool isDirectory, string serviceName = SyncServicePaths.WindowsServiceName)
+    public static void Protect(
+        string path,
+        bool isDirectory,
+        string serviceName = SyncServicePaths.WindowsServiceName,
+        bool serviceWritable = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
@@ -33,7 +38,9 @@ public static class ProgramDataAcl
 
         Allow(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl);
         Allow(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl);
-        Allow(ServiceAccountSid.ForServiceName(serviceName), FileSystemRights.ReadAndExecute);
+        Allow(
+            ServiceAccountSid.ForServiceName(serviceName),
+            serviceWritable ? FileSystemRights.Modify : FileSystemRights.ReadAndExecute);
 
         if (isDirectory)
         {
@@ -54,11 +61,15 @@ public static class ProgramDataAcl
         new FileInfo(path).SetAccessControl(fileSecurity);
     }
 
-    public static void ProtectIfExists(string path, bool isDirectory, string serviceName = SyncServicePaths.WindowsServiceName)
+    public static void ProtectIfExists(
+        string path,
+        bool isDirectory,
+        string serviceName = SyncServicePaths.WindowsServiceName,
+        bool serviceWritable = false)
     {
         if (isDirectory ? Directory.Exists(path) : File.Exists(path))
         {
-            Protect(path, isDirectory, serviceName);
+            Protect(path, isDirectory, serviceName, serviceWritable);
         }
     }
 

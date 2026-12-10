@@ -212,6 +212,22 @@ public class InstallationValidationTests
             serviceSid));
     }
 
+    [Fact]
+    public void Configuration_acl_accepts_modify_for_the_service_account()
+    {
+        var serviceSid = new SecurityIdentifier(WellKnownSidType.BuiltinGuestsSid, null);
+        var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+        var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+        var allowed = new FileSystemAccessRule[]
+        {
+            new(administrators, FileSystemRights.FullControl, AccessControlType.Allow),
+            new(system, FileSystemRights.FullControl, AccessControlType.Allow),
+            new(serviceSid, FileSystemRights.Modify, AccessControlType.Allow),
+        };
+
+        Assert.True(ConfigAcl.Matches(allowed, protectedFromInheritance: true, serviceSid));
+    }
+
     private static InstallationFacts Copy(
         InstallationFacts facts,
         bool? executableExists = null,

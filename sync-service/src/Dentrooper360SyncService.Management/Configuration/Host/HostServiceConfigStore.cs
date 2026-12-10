@@ -104,11 +104,20 @@ public sealed class HostServiceConfigStore
 
         if (_applyAcl)
         {
-            ProgramDataAcl.Protect(_rootDirectory, isDirectory: true, _serviceName);
+            ProgramDataAcl.Protect(_rootDirectory, isDirectory: true, _serviceName, serviceWritable: true);
             ProgramDataAcl.Protect(path, isDirectory: false, _serviceName);
             ProgramDataAcl.ProtectIfExists(SyncServicePaths.RuntimeSqlSecretPath(_rootDirectory), isDirectory: false, _serviceName);
             ProgramDataAcl.ProtectIfExists(SyncServicePaths.ClinicApiSecretPath(_rootDirectory), isDirectory: false, _serviceName);
-            ProgramDataAcl.ProtectIfExists(SyncServicePaths.TenantsDirectory(_rootDirectory), isDirectory: true, _serviceName);
+            ProgramDataAcl.ProtectIfExists(
+                SyncServicePaths.FirstSyncStatePath(_rootDirectory),
+                isDirectory: false,
+                _serviceName,
+                serviceWritable: true);
+            ProgramDataAcl.ProtectIfExists(
+                SyncServicePaths.TenantsDirectory(_rootDirectory),
+                isDirectory: true,
+                _serviceName,
+                serviceWritable: true);
             ProgramDataAcl.ProtectIfExists(SyncServicePaths.TenantsIndexPath(_rootDirectory), isDirectory: false, _serviceName);
         }
     }

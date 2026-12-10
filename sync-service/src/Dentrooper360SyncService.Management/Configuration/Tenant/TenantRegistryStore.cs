@@ -186,12 +186,20 @@ public sealed class TenantRegistryStore
 
         if (_applyAcl)
         {
-            ProgramDataAcl.Protect(SyncServicePaths.TenantsDirectory(_rootDirectory), isDirectory: true, _serviceName);
-            ProgramDataAcl.Protect(tenantDirectory, isDirectory: true, _serviceName);
+            ProgramDataAcl.Protect(
+                SyncServicePaths.TenantsDirectory(_rootDirectory),
+                isDirectory: true,
+                _serviceName,
+                serviceWritable: true);
+            ProgramDataAcl.Protect(tenantDirectory, isDirectory: true, _serviceName, serviceWritable: true);
             ProgramDataAcl.Protect(configPath, isDirectory: false, _serviceName);
             ProgramDataAcl.ProtectIfExists(SyncServicePaths.RuntimeSqlSecretPath(tenantDirectory), isDirectory: false, _serviceName);
             ProgramDataAcl.ProtectIfExists(SyncServicePaths.ClinicApiSecretPath(tenantDirectory), isDirectory: false, _serviceName);
-            ProgramDataAcl.ProtectIfExists(SyncServicePaths.FirstSyncStatePath(tenantDirectory), isDirectory: false, _serviceName);
+            ProgramDataAcl.ProtectIfExists(
+                SyncServicePaths.FirstSyncStatePath(tenantDirectory),
+                isDirectory: false,
+                _serviceName,
+                serviceWritable: true);
         }
 
         return List().Single(tenant =>
@@ -294,7 +302,11 @@ public sealed class TenantRegistryStore
         File.WriteAllText(path, JsonSerializer.Serialize(index, JsonConfig.Options));
         if (_applyAcl)
         {
-            ProgramDataAcl.Protect(SyncServicePaths.TenantsDirectory(_rootDirectory), isDirectory: true, _serviceName);
+            ProgramDataAcl.Protect(
+                SyncServicePaths.TenantsDirectory(_rootDirectory),
+                isDirectory: true,
+                _serviceName,
+                serviceWritable: true);
             ProgramDataAcl.Protect(path, isDirectory: false, _serviceName);
         }
     }

@@ -48,10 +48,10 @@ internal static class RuntimeConfigStore
             CoreFirstSyncStateFiles.MarkPending(CoreSql.ConfigDirectory);
         }
 
-        Protect(CoreSql.ConfigDirectory, isDirectory: true);
+        Protect(CoreSql.ConfigDirectory, isDirectory: true, serviceWritable: true);
         Protect(configPath, isDirectory: false);
         Protect(secretPath, isDirectory: false);
-        ProtectIfExists(TenantLayout.FirstSyncStatePath(CoreSql.ConfigDirectory), isDirectory: false);
+        ProtectIfExists(TenantLayout.FirstSyncStatePath(CoreSql.ConfigDirectory), isDirectory: false, serviceWritable: true);
         Protect(CoreSql.LogDirectory, isDirectory: true);
         EnsureServiceLogDirectory();
         ProtectCloudTenantLayoutIfPresent();
@@ -114,9 +114,10 @@ internal static class RuntimeConfigStore
             }
 
             Directory.CreateDirectory(CoreSql.LogDirectory);
-            Protect(CoreSql.ConfigDirectory, isDirectory: true);
+            Protect(CoreSql.ConfigDirectory, isDirectory: true, serviceWritable: true);
             ProtectIfExists(Path.Combine(CoreSql.ConfigDirectory, "service-config.json"), isDirectory: false);
             ProtectIfExists(Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin"), isDirectory: false);
+            ProtectIfExists(TenantLayout.FirstSyncStatePath(CoreSql.ConfigDirectory), isDirectory: false, serviceWritable: true);
             Protect(Path.Combine(CoreSql.ConfigDirectory, "Installer"), isDirectory: true);
             Protect(CoreSql.LogDirectory, isDirectory: true);
             EnsureServiceLogDirectory();
@@ -163,7 +164,7 @@ internal static class RuntimeConfigStore
 
     private static void ProtectCloudTenantLayoutIfPresent()
     {
-        ProtectIfExists(TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory), isDirectory: true);
+        ProtectIfExists(TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory), isDirectory: true, serviceWritable: true);
         ProtectIfExists(TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory), isDirectory: false);
     }
 
@@ -174,10 +175,10 @@ internal static class RuntimeConfigStore
             return;
         }
 
-        Protect(tenantDirectory, isDirectory: true);
+        Protect(tenantDirectory, isDirectory: true, serviceWritable: true);
         ProtectIfExists(TenantLayout.TenantConfigPath(tenantDirectory), isDirectory: false);
         ProtectIfExists(Path.Combine(tenantDirectory, TenantLayout.RuntimeSqlSecretFileName), isDirectory: false);
-        ProtectIfExists(TenantLayout.FirstSyncStatePath(tenantDirectory), isDirectory: false);
+        ProtectIfExists(TenantLayout.FirstSyncStatePath(tenantDirectory), isDirectory: false, serviceWritable: true);
     }
 
     /// <summary>
@@ -261,11 +262,11 @@ internal static class RuntimeConfigStore
     internal static void ApplyAccess(string path, bool isDirectory, bool serviceWritable = false) =>
         Protect(path, isDirectory, serviceWritable);
 
-    private static void ProtectIfExists(string path, bool isDirectory)
+    private static void ProtectIfExists(string path, bool isDirectory, bool serviceWritable = false)
     {
         if (isDirectory ? Directory.Exists(path) : File.Exists(path))
         {
-            Protect(path, isDirectory);
+            Protect(path, isDirectory, serviceWritable);
         }
     }
 

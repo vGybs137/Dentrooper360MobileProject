@@ -247,6 +247,19 @@ public sealed class ManagementIpcHostedService(
     private static NamedPipeServerStream CreateServer()
     {
         var security = new PipeSecurity();
+        // NamedPipeServerStreamAcl.Create requires the creating identity on the DACL.
+        // Under the Windows service that is NT SERVICE\Dentrooper360SyncService, not LocalSystem.
+        using (var identity = WindowsIdentity.GetCurrent())
+        {
+            if (identity.User is not null)
+            {
+                security.AddAccessRule(new PipeAccessRule(
+                    identity.User,
+                    PipeAccessRights.FullControl,
+                    AccessControlType.Allow));
+            }
+        }
+
         security.AddAccessRule(new PipeAccessRule(
             new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
             PipeAccessRights.FullControl,
