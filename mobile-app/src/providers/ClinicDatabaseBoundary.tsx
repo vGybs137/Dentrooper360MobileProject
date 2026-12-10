@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-import { ThemedText } from "@/components/ui";
+import { Button, ThemedText } from "@/components/ui";
 import { ActivePatientsProvider } from "@/hooks/patients/ActivePatientsProvider";
 import { useClinicSession } from "@/providers/ClinicSessionProvider";
 import { useIsSwitchingClinic } from "@/stores";
@@ -37,7 +37,8 @@ export function useIsOnClinicAppRoute(): boolean {
  * without a provider due to segment timing races.
  */
 export function ClinicDatabaseBoundary({ children }: { children: ReactNode }) {
-  const { customerId, database, isDatabaseReady } = useClinicSession();
+  const { customerId, database, isDatabaseReady, openFailed, retryOpen } =
+    useClinicSession();
   const isSwitchingClinic = useIsSwitchingClinic();
 
   if (!isDatabaseReady || !database || !customerId) {
@@ -45,7 +46,7 @@ export function ClinicDatabaseBoundary({ children }: { children: ReactNode }) {
     if (isSwitchingClinic) {
       return <View style={{ flex: 1 }} />;
     }
-    return <ClinicSessionOpening />;
+    return <ClinicSessionOpening failed={openFailed} onRetry={retryOpen} />;
   }
 
   return (
@@ -82,8 +83,14 @@ function ClinicSessionSubtree({ children }: { children: ReactNode }) {
   return <ActivePatientsProvider>{children}</ActivePatientsProvider>;
 }
 
-function ClinicSessionOpening() {
-  const { t } = useTranslation(["auth", "a11y"]);
+function ClinicSessionOpening({
+  failed,
+  onRetry,
+}: {
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  const { t } = useTranslation(["auth", "a11y", "common"]);
   const native = useNativeColors();
 
   return (
@@ -101,10 +108,19 @@ function ClinicSessionOpening() {
         },
       ]}
     >
-      <ActivityIndicator color={native.brand.default} size="large" />
+      {failed ? null : (
+        <ActivityIndicator color={native.brand.default} size="large" />
+      )}
       <ThemedText align="center" className="font-semibold" variant="body">
-        {t("auth:clinic.opening")}
+        {failed ? t("auth:clinic.openFailed") : t("auth:clinic.opening")}
       </ThemedText>
+      {failed ? (
+        <Button
+          label={t("common:actions.retry")}
+          onPress={onRetry}
+          tone="brand"
+        />
+      ) : null}
     </View>
   );
 }

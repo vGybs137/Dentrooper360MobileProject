@@ -1,0 +1,125 @@
+name: Sync Service
+
+# Four safe test projects, the Manager Release build, and a NuGet advisory audit.
+# D360_RUN_SQLSERVER_TESTS and D360_RUN_LIFECYCLE_INTEGRATION_TESTS stay unset.
+# Guarded SQL and installer-lifecycle tests are skipped and remain in the results.
+# The bundle build is the separate sync-service-installer workflow.
+
+on:
+  push:
+    paths:
+      - "sync-service/**"
+      - "global.json"
+      - ".github/workflows/sync-service.yml"
+      - ".github/scripts/**"
+  pull_request:
+    paths:
+      - "sync-service/**"
+      - "global.json"
+      - ".github/workflows/sync-service.yml"
+      - ".github/scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: sync-service-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Test, build Manager, and audit
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      DOTNET_MULTILEVEL_LOOKUP: "0"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        id: setup
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          check-latest: false
+
+      - name: Verify .NET SDK pin
+        id: sdk
+        shell: pwsh
+        working-directory: sync-service
+        run: |
+          $expected = (Get-Content -Raw -Path (Join-Path $env:GITHUB_WORKSPACE 'global.json') | ConvertFrom-Json).sdk.version
+          $actual = (& dotnet --version).Trim()
+          Write-Host "dotnet $actual"
+          if ($actual -ne $expected) {
+            throw "SDK $actual does not match global.json $expected."
+          }
+
+      - name: Confirm destructive tests are disabled
+        id: optin
+        shell: pwsh
+        run: >
+          ./.github/scripts/Assert-CiOptInsUnset.ps1
+          -Name D360_RUN_SQLSERVER_TESTS,D360_RUN_LIFECYCLE_INTEGRATION_TESTS
+
+      - name: Prepare result directories
+        shell: pwsh
+        working-directory: sync-service
+        run: New-Item -ItemType Directory -Force -Path artifacts/logs, artifacts/test-results, artifacts/audit | Out-Null
+
+      - name: Test the synchronization service
+        shell: pwsh
+        working-directory: sync-service
+        run: dotnet test tests/Dentrooper360SyncService.Tests/Dentrooper360SyncService.Tests.csproj -c Release --nologo --results-directory artifacts/test-results --logger "console;verbosity=minimal" --logger "trx;LogFileName=SyncService.Tests.trx" -bl:artifacts/logs/sync-service-tests.binlog
+
+      - name: Test the synchronization orchestrator
+        if: always() && steps.sdk.outcome == 'success' && steps.optin.outcome == 'success'
+        shell: pwsh
+        working-directory: sync-service
+        run: dotnet test tests/Dentrooper360SyncService.Sync.Tests/Dentrooper360SyncService.Sync.Tests.csproj -c Release --nologo --results-directory artifacts/test-results --logger "console;verbosity=minimal" --logger "trx;LogFileName=Sync.Tests.trx" -bl:artifacts/logs/sync-tests.binlog
+
+      - name: Test the setup wizard
+        if: always() && steps.sdk.outcome == 'success' && steps.optin.outcome == 'success'
+        shell: pwsh
+        working-directory: sync-service
+        run: dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --nologo --results-directory artifacts/test-results --logger "console;verbosity=minimal" --logger "trx;LogFileName=Wizard.Tests.trx" -bl:artifacts/logs/wizard-tests.binlog
+
+      - name: Test management
+        if: always() && steps.sdk.outcome == 'success' && steps.optin.outcome == 'success'
+        shell: pwsh
+        working-directory: sync-service
+        run: dotnet test tests/Dentrooper360SyncService.Management.Tests/Dentrooper360SyncService.Management.Tests.csproj -c Release --nologo --results-directory artifacts/test-results --logger "console;verbosity=minimal" --logger "trx;LogFileName=Management.Tests.trx" -bl:artifacts/logs/management-tests.binlog
+
+      - name: Build Manager
+        if: always() && steps.sdk.outcome == 'success' && steps.optin.outcome == 'success'
+        shell: pwsh
+        working-directory: sync-service
+        run: dotnet build src/Dentrooper360SyncService.Manager/Dentrooper360SyncService.Manager.csproj -c Release --nologo -bl:artifacts/logs/manager.binlog
+
+      - name: NuGet vulnerability audit
+        if: always() && steps.sdk.outcome == 'success' && steps.optin.outcome == 'success'
+        shell: pwsh
+        working-directory: sync-service
+        run: >
+          ../.github/scripts/Invoke-NuGetVulnerabilityAudit.ps1
+          -Root .
+          -OutputDirectory artifacts/audit
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sync-service-${{ github.sha }}
+          path: |
+            sync-service/artifacts/test-results/**/*.trx
+            sync-service/artifacts/logs/**/*.binlog
+            sync-service/artifacts/audit/**/*.json
+          if-no-files-found: warn
+          retention-days: 30

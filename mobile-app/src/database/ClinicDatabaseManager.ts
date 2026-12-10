@@ -51,6 +51,7 @@ class ClinicDatabaseManager {
   private enforceBudgetChain: Promise<void> = Promise.resolve();
   /** When true, refuse new opens so wipe/remove can close + unlink files. */
   private exclusiveWipe = false;
+  private readonly listeners = new Set<() => void>();
 
   getActiveCustomerId(): string | null {
     return this.activeCustomerId;
@@ -68,17 +69,47 @@ class ClinicDatabaseManager {
     return this.exclusiveWipe;
   }
 
+  /** Re-render clinic UI when the active connection appears or goes away. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
+
   /**
    * Closes open connections and leaves the encrypted files on disk.
    * Used when the device signs out and the next session must open them again.
+   * `shouldAbort` lets a stale session-close skip the close after a newer
+   * session has started opening during the wait.
    */
-  async releaseOpenDatabases(): Promise<void> {
+  async releaseOpenDatabases(shouldAbort?: () => boolean): Promise<void> {
+    if (shouldAbort?.()) {
+      return;
+    }
+
     const pending = [...this.inFlightOpens.values()];
     await Promise.allSettled(pending);
+    if (shouldAbort?.()) {
+      return;
+    }
+
     this.activeCustomerId = null;
-    for (const id of [...this.openDatabases.keys()]) {
+    const ids = [...this.openDatabases.keys()];
+    for (const id of ids) {
+      if (shouldAbort?.()) {
+        this.notify();
+        return;
+      }
       await this.closeOpenHandle(id);
     }
+    this.notify();
   }
 
   /** Map handles opened under a differently cased id onto the canonical key. */
@@ -171,6 +202,7 @@ class ClinicDatabaseManager {
 
     const database = await this.getOrOpen(id);
     this.activeCustomerId = id;
+    this.notify();
     await markClinicOpened(id);
     await this.enforceWarmBudget(id);
     return database;
@@ -219,6 +251,7 @@ class ClinicDatabaseManager {
         );
       }
       this.openDatabases.set(id, database);
+      this.notify();
       return database;
     })().finally(() => {
       if (this.inFlightOpens.get(id) === openPromise) {
@@ -375,6 +408,7 @@ class ClinicDatabaseManager {
     }
 
     this.openDatabases.delete(customerId);
+    this.notify();
     try {
       await closeClinicDatabase(database);
     } catch (error) {
@@ -418,6 +452,7 @@ class ClinicDatabaseManager {
     if (this.activeCustomerId === id) {
       this.activeCustomerId = null;
     }
+    this.notify();
 
     await removeClinicRegistryEntry(id);
   }
@@ -455,6 +490,7 @@ class ClinicDatabaseManager {
 
     this.openDatabases.clear();
     this.activeCustomerId = null;
+    this.notify();
 
     // Brief pause so native SQLite can finish releasing file locks after close.
     await new Promise((resolve) => setTimeout(resolve, 100));

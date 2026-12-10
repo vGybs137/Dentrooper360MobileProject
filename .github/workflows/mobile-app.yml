@@ -1,0 +1,127 @@
+name: Mobile app
+
+# Typecheck, hardening tests, i18n validation, the tracked ESLint baseline, and
+# npm audit. Lint diagnostics are printed. eslint-baseline.json records the
+# current debt and fails the job when a diagnostic is added or removed.
+# Native Android and iOS builds are outside this workflow.
+
+on:
+  push:
+    paths:
+      - "mobile-app/**"
+      - ".github/workflows/mobile-app.yml"
+  pull_request:
+    paths:
+      - "mobile-app/**"
+      - ".github/workflows/mobile-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: mobile-app-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Typecheck, test, lint, and audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        id: setup
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: mobile-app/.nvmrc
+          cache: npm
+          cache-dependency-path: mobile-app/package-lock.json
+
+      - name: Verify Node.js and npm pins
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          nvmrc="$(tr -d '\r\n' < .nvmrc)"
+          engines_node="$(node -p "require('./package.json').engines.node")"
+          engines_npm="$(node -p "require('./package.json').engines.npm")"
+          actual_node="$(node -p process.version)"
+          actual_npm="$(npm -v)"
+          echo "node ${actual_node}"
+          echo "npm ${actual_npm}"
+          test "${nvmrc}" = "${engines_node}"
+          test "${actual_node}" = "v${engines_node}"
+          test "${actual_npm}" = "${engines_npm}"
+
+      - name: Install dependencies
+        id: install
+        shell: bash
+        working-directory: mobile-app
+        run: npm ci --engine-strict
+
+      - name: Prepare result directory
+        if: steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: mkdir -p artifacts
+
+      - name: Typecheck
+        if: steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run typecheck 2>&1 | tee artifacts/typecheck.log
+
+      - name: Hardening tests
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run test:hardening 2>&1 | tee artifacts/hardening.log
+
+      - name: Validate i18n keys
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run i18n:check 2>&1 | tee artifacts/i18n.log
+
+      - name: Lint against tracked baseline
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: npm run lint:ci
+
+      - name: Audit npm dependencies
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          set +e
+          npm audit --json > artifacts/npm-audit.json
+          status=$?
+          set -e
+          node --input-type=module -e "import fs from 'node:fs'; const report = JSON.parse(fs.readFileSync('artifacts/npm-audit.json', 'utf8')); const counts = report.metadata && report.metadata.vulnerabilities; console.log(JSON.stringify(counts ?? report));"
+          exit "${status}"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobile-app-${{ github.sha }}
+          path: |
+            mobile-app/artifacts/eslint-report.json
+            mobile-app/artifacts/npm-audit.json
+            mobile-app/artifacts/*.log
+          if-no-files-found: warn
+          retention-days: 30
