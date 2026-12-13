@@ -6,11 +6,17 @@ No findings have been entered in this initial template. This does not imply the 
 
 Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for structural findings that remain in cleanup scope.
 
+Findings recorded during the synchronization-service assessment begin at ISSUE-017. See `sync-service/docs/maintenance/codebase-assessment.md` for structural findings that remain in cleanup scope.
+
 ## Urgent security notes
 
 A High NuGet advisory was reported for a transitive package used by the backend. Details are in ISSUE-004. Dependency upgrades are outside the active cleanup scope.
 
 A local photo-workflow test recreates a dedicated database on the developer machine. Details are in ISSUE-008. No production credentials or patient data are recorded here.
+
+A High NuGet advisory was reported for a transitive package used by the synchronization service. Details are in ISSUE-019. Dependency upgrades are outside the active cleanup scope.
+
+A local synchronization-service photo-workflow test recreates a dedicated database on the developer machine. Details are in ISSUE-017. Lifecycle integration tests can write ProgramData. Details are in ISSUE-018.
 
 ## ISSUE-001 — Core push payment test expects errors for skipped missing-currency rows
 
@@ -523,6 +529,396 @@ Confirm whether any client or monitor depends on this route before later removal
 ### Related references
 
 BE-040
+
+## ISSUE-017 — Photo workflow test recreates a local SQL database without an opt-in guard
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/tests/Dentrooper360SyncService.Tests/PersonPhotoSqlServerWorkflowTests.cs` `CreateDatabaseAsync`
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-030)
+
+### Description
+
+The photo workflow test connects to local SQL Server, drops and recreates a dedicated database, and is part of the default Worker test project. The assessment excluded this test from the safe baseline.
+
+### Evidence (sanitized)
+
+The factory uses local SQL Server and database name `Dentrooper360_Core_PhotoTest`. CI comments mention `D360_RUN_SQLSERVER_TESTS`, which this test does not read.
+
+### Potential impact
+
+A default `dotnet test` of the Worker tests can mutate a local database. The target is a dedicated test database name, not a production catalog, but the operation is destructive.
+
+### Suggested follow-up or investigation
+
+Add an explicit opt-in or skip guard in a later test-infrastructure task. Do not change test behavior during cleanup.
+
+### Related references
+
+SS-030, SS-021
+
+## ISSUE-018 — Lifecycle integration tests write ProgramData and attempt SQL provisioning
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/tests/Dentrooper360SyncService.Wizard.Tests/LifecycleIntegrationTests.cs`
+- Category: Test gap
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-031)
+
+### Description
+
+Lifecycle integration tests write ProgramData when no runtime secret exists and attempt SQL provisioning against local or unreachable servers. They are marked as integration tests but are not skipped unless filtered. The assessment excluded them from the safe baseline.
+
+### Evidence (sanitized)
+
+The tests use the installed ProgramData root and call provisioning helpers. CI comments mention `D360_RUN_LIFECYCLE_INTEGRATION_TESTS`, which the tests do not read.
+
+### Potential impact
+
+A default Wizard test run can alter local machine configuration.
+
+### Suggested follow-up or investigation
+
+Add an explicit opt-in or skip guard in a later test-infrastructure task. Do not change installer test behavior during cleanup.
+
+### Related references
+
+SS-031, SS-021
+
+## ISSUE-019 — High NuGet advisory on transitive cryptography package
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Dentrooper360SyncService.Worker.csproj`, `sync-service/tests/Dentrooper360SyncService.Tests/Dentrooper360SyncService.Tests.csproj`; transitive `System.Security.Cryptography.Pkcs` 9.0.11
+- Category: Security
+- Severity: High
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-029)
+
+### Description
+
+The repository NuGet audit reported High and Moderate advisories for a transitive package used by the Worker and Worker tests. Advisory identifiers are recorded without exploit details.
+
+### Evidence (sanitized)
+
+Audit reported GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7 against `System.Security.Cryptography.Pkcs` 9.0.11. Debug and Release builds emitted NU1903 and NU1902 for the same package.
+
+### Potential impact
+
+The dependency may carry known vulnerabilities until a reviewed upgrade is authorized. Cleanup protocol CL-007 forbids dependency changes.
+
+### Suggested follow-up or investigation
+
+Authorize a separate dependency remediation task and re-run the audit afterwards.
+
+### Related references
+
+SS-029
+
+## ISSUE-020 — SQL connections trust the server certificate
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Data/CoreDatabase.cs` `ApplyTransportSecurity`; `sync-service/src/Dentrooper360SyncService.Wizard/Provisioning/Sql/SqlTransportSecurity.cs`
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-026)
+
+### Description
+
+Runtime and provisioning SQL connections enable encryption and also trust the server certificate. Comments describe the trust setting as temporary.
+
+### Evidence (sanitized)
+
+Both helpers set certificate trust while keeping encryption mandatory.
+
+### Potential impact
+
+A machine-in-the-middle certificate would not be rejected by the current client settings.
+
+### Suggested follow-up or investigation
+
+Review certificate policy in a dedicated security task. Do not change SQL transport behavior during cleanup.
+
+### Related references
+
+SS-026
+
+## ISSUE-021 — Runtime SQL credential is derived from the generated login identity
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Wizard/Provisioning/Sql/CoreSql.cs` `CreateSyncIdentity`
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-027)
+
+### Description
+
+Provisioning creates a generated runtime SQL login and derives its password from that generated identity. The lifecycle matrix documents this as current product behavior.
+
+### Evidence (sanitized)
+
+`CreateSyncIdentity` builds the login and password from the same generated value. The credential values are not repeated here.
+
+### Potential impact
+
+Anyone who can read the login name can reconstruct the current runtime password. Changing the derivation would alter provisioning and installed-secret compatibility.
+
+### Suggested follow-up or investigation
+
+Review credential generation in a dedicated security task. Do not change provisioning during cleanup.
+
+### Related references
+
+SS-027
+
+## ISSUE-022 — License decryption uses TripleDES with compiled key material
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Cryptography/TripleDesCipher.cs`
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-028)
+
+### Description
+
+License records are decrypted with TripleDES and compiled key material so the service can read the existing Core license format.
+
+### Evidence (sanitized)
+
+The cipher constructs TripleDES with fixed key and IV material. The values are not repeated here.
+
+### Potential impact
+
+The current license format depends on this algorithm. Changing it would alter license validation behavior.
+
+### Suggested follow-up or investigation
+
+Review in a dedicated security remediation task. Do not change license cryptography during cleanup.
+
+### Related references
+
+SS-028
+
+## ISSUE-023 — Cloud tenant Clinic API key can fall back to host configuration
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/TenantClinicSettingsResolver.cs` `Resolve`; `sync-service/docs/Tenant-Registry.md`
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-020)
+
+### Description
+
+The tenant settings resolver uses a tenant Clinic API key when present and otherwise falls back to host configuration. The tenant-registry document states that incomplete Cloud tenants are skipped and that there is no shared appsettings API key fallback.
+
+### Evidence (sanitized)
+
+`Resolve` null-coalesces the tenant secret with `Clinic:ApiKey`. The registry document describes a stricter Cloud rule.
+
+### Potential impact
+
+A Cloud tenant without its own API secret may authenticate with a host-level key. Changing the fallback would alter synchronization eligibility.
+
+### Suggested follow-up or investigation
+
+Decide whether the fallback or the document is authoritative, then remediate in a later task. Do not change configuration behavior during cleanup.
+
+### Related references
+
+SS-020
+
+## ISSUE-024 — Nested installer workflow is unused and differs from the root packaging workflow
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/.github/workflows/installer.yml`; `.github/workflows/sync-service-installer.yml`
+- Category: Documentation
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-022)
+
+### Description
+
+A nested installer workflow remains in the project tree. The root packaging workflow states that GitHub Actions does not load workflows from a nested project directory. The nested file still describes an older packaging sequence.
+
+### Evidence (sanitized)
+
+The nested workflow runs tests and builds the bundle on `main`. The root installer workflow is manual, builds the bundle, and does not run the test suite.
+
+### Potential impact
+
+Contributors may follow stale packaging instructions. Changing CI files can alter release behavior.
+
+### Suggested follow-up or investigation
+
+Align or retire the nested workflow only in an authorized CI documentation task.
+
+### Related references
+
+SS-022
+
+## ISSUE-025 — Synchronization run history is stored in process memory
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Sync/Status/InMemorySyncStatusStore.cs`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-024)
+
+### Description
+
+Manager activity history is kept in an in-memory status store with a bounded history list.
+
+### Evidence (sanitized)
+
+`InMemorySyncStatusStore` records results in process memory and does not persist them.
+
+### Potential impact
+
+A service restart clears recent run history shown to the Manager.
+
+### Suggested follow-up or investigation
+
+Evaluate durable status history in a later reliability task. Do not change status behavior during cleanup.
+
+### Related references
+
+SS-024
+
+## ISSUE-026 — Runtime log write failures are swallowed
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Logging/RollingFileLoggerProvider.cs` `Write`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-025)
+
+### Description
+
+If appending a runtime log line fails, the logger catches the I/O or access exception and continues.
+
+### Evidence (sanitized)
+
+`Write` catches `IOException` and `UnauthorizedAccessException` and returns.
+
+### Potential impact
+
+The service can continue without durable diagnostics. The current behavior prefers service availability over log durability.
+
+### Suggested follow-up or investigation
+
+Decide the required logging failure policy in a later reliability task.
+
+### Related references
+
+SS-025
+
+## ISSUE-027 — User license activation helper is unused by the host
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Licensing/Activation/UserLicenseActivation.cs`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-014)
+
+### Description
+
+`UserLicenseActivation` is declared and is not referenced by Worker composition or tests.
+
+### Evidence (sanitized)
+
+Repository search found the declaration only.
+
+### Potential impact
+
+Unused licensing surface remains. Removal requires proof that no reflection or future host path depends on it.
+
+### Suggested follow-up or investigation
+
+Confirm lack of use before any later removal.
+
+### Related references
+
+SS-014
+
+## ISSUE-028 — Core push lists customer default currencies without a claim handler
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Sync/Common/Tables/SyncTableNames.cs` `CorePush`; `sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/Push/Sql/CorePushTableHandlers.cs`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-023)
+
+### Description
+
+The Core push table order includes `customer_default_currencies`. No claim handler or packaged claim procedure is registered for that table, and missing push handlers are skipped.
+
+### Evidence (sanitized)
+
+`SyncTableNamesTests` asserts the table is present in `CorePush`. `CorePushTableHandlers.Registrations` omits it.
+
+### Potential impact
+
+Changes for that table are not claimed by the current push loop.
+
+### Suggested follow-up or investigation
+
+Confirm whether the table is intentionally deferred, then implement support only in a later feature or remediation task.
+
+### Related references
+
+SS-023
+
+## ISSUE-029 — Historical photo sync depends on ambient tenant runtime
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Sync/ClinicPullSyncEngine.cs`; `sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/PersonPhotos/PersonPhotoSyncOrchestrator.cs` `Start`
+- Category: Architecture
+- Severity: Medium
+- Confidence: Suspected
+- Status: Deferred
+- Discovered during: Synchronization service codebase assessment (SS-040)
+
+### Description
+
+Photo synchronization is started in the background from a tenant run and reads SQL through the tenant-scoped database accessor, which requires the ambient tenant runtime.
+
+### Evidence (sanitized)
+
+`Start` uses `Task.Run`. Photo reads go through `ICoreDatabase`, implemented by `TenantScopedCoreDatabase`.
+
+### Potential impact
+
+If the ambient runtime is unavailable when the background read executes, photo synchronization can fail for that slice.
+
+### Suggested follow-up or investigation
+
+Confirm runtime lifetime under concurrent tenant runs in a later reliability investigation. Do not change photo scheduling during cleanup.
+
+### Related references
+
+SS-040, SS-002
 
 ## Entry template
 
