@@ -1,0 +1,9 @@
+# Editor preferences only; no new lint/build gate.
+root = false
+
+[*.{ts,tsx,js,jsx,mjs,mts,cjs,json,css}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
