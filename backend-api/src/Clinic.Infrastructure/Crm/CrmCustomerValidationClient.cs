@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Clinic.Application.Auth.Crm;
-using Clinic.Application.Auth.Options;
+using Clinic.Application.Security.Authentication;
+using Clinic.Application.Security.Options;
 using Microsoft.Extensions.Options;
 
 namespace Clinic.Infrastructure.Crm;

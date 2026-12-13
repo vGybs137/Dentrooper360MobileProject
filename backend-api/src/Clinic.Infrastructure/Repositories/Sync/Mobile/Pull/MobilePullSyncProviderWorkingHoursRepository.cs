@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Mobile.Pull;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
@@ -5,7 +6,6 @@ using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Helpers;
-using Clinic.Sync.Mobile.Pull.Records;
 using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Mobile.Pull;

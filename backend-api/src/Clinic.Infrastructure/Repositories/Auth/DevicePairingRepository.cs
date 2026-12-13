@@ -1,5 +1,4 @@
-using Clinic.Application.Auth;
-using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Security.Pairing;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;

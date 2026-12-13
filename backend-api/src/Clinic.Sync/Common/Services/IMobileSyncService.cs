@@ -1,6 +1,7 @@
+using Clinic.Contracts.Sync.Mobile.Push;
+using Clinic.Contracts.Sync.Mobile.Pull;
 using System.Security.Claims;
 using Clinic.Contracts.Common;
-using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation.Results;
 

@@ -5,22 +5,18 @@ using Clinic.Sync.Common.Constants;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
+public sealed class PersonTableConfiguration : IEntityTypeConfiguration<Person>
 {
     public void Configure(EntityTypeBuilder<Person> builder)
     {
-        // ============================================================
         // Primary Key
-        // ============================================================
 
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
 
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
@@ -28,9 +24,7 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
-        // ============================================================
         // Foreign Keys
-        // ============================================================
 
         builder.Property(e => e.BloodTypeId)
             .HasMaxLength(450)
@@ -44,9 +38,7 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
             .HasMaxLength(450)
             .HasColumnName("title_id");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
 
         builder.Property(e => e.CreatedAt).HasColumnName("created_at");
 
@@ -72,9 +64,7 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
 
         builder.ToTable("persons");
 
@@ -123,17 +113,13 @@ public class PersonTableConfiguration : IEntityTypeConfiguration<Person>
 
         builder.Property(e => e.ProfilePhotoUpdatedAt).HasColumnName("profile_photo_updated_at");
 
-        // ============================================================
         // Indexes
-        // ============================================================
 
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_persons_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
 
         builder.HasOne(d => d.BloodType).WithMany(p => p.People)
             .HasForeignKey(d => d.BloodTypeId)

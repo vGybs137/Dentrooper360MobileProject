@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Mobile.Push;
 using Clinic.Application.Normalization;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;

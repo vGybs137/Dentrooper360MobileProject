@@ -4,22 +4,18 @@ using Clinic.Infrastructure.Persistence.Models;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
+public sealed class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
 {
     public void Configure(EntityTypeBuilder<Recall> builder)
     {
-        // ============================================================
         // Primary Key
-        // ============================================================
 
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
 
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
@@ -27,9 +23,7 @@ public class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
-        // ============================================================
         // Foreign Keys
-        // ============================================================
 
         builder.Property(e => e.PatientId).HasColumnName("patient_id");
 
@@ -39,9 +33,7 @@ public class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
             .HasMaxLength(450)
             .HasColumnName("provider_id");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
 
         builder.Property(e => e.CreatedAt).HasColumnName("created_at");
 
@@ -67,9 +59,7 @@ public class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
 
         builder.ToTable("recalls");
 
@@ -105,17 +95,13 @@ public class RecallTableConfiguration : IEntityTypeConfiguration<Recall>
             .HasMaxLength(255)
             .HasColumnName("service_name_fr");
 
-        // ============================================================
         // Indexes
-        // ============================================================
 
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_recalls_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
 
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.RecallCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)

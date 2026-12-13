@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Common;
 using Clinic.Sync.Common.Records;
 
 namespace Clinic.Sync.Core.Push.Context;

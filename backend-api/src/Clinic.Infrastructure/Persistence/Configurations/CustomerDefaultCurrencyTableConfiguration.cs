@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class CustomerDefaultCurrencyTableConfiguration : IEntityTypeConfiguration<CustomerDefaultCurrency>
+public sealed class CustomerDefaultCurrencyTableConfiguration : IEntityTypeConfiguration<CustomerDefaultCurrency>
 {
     public void Configure(EntityTypeBuilder<CustomerDefaultCurrency> builder)
     {

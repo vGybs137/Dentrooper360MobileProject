@@ -1,4 +1,3 @@
-using System;
 using Clinic.Domain;
 using Clinic.Domain.Enums;
 

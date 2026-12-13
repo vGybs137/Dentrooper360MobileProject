@@ -1,7 +1,5 @@
-using Clinic.Application.Auth.Abstractions;
-using Clinic.Application.Auth.Options;
-using Clinic.Application.Auth.Security;
-using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Tokens;
+using Clinic.Application.Security.Options;
 using Clinic.Application.Security.Audit;
 using Microsoft.Extensions.Options;
 using Xunit;

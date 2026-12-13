@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;

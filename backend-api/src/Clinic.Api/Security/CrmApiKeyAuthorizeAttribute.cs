@@ -1,5 +1,5 @@
-using Clinic.Application.Auth.Options;
-using Clinic.Application.Auth.Security;
+using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Options;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,19 +1,17 @@
-using Clinic.Application.Auth;
-using Clinic.Application.Auth.Options;
-using Clinic.Application.Auth.Services;
-using Clinic.Application.Auth.Tokens;
-using Clinic.Application.Auth.Validation;
+using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
 using Clinic.Application.Security.Clinics;
+using Clinic.Application.Security.Options;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Sessions;
+using Clinic.Application.Security.Tokens;
 using Clinic.Contracts.Auth;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using AuthDevicePairingService = Clinic.Application.Auth.Services.DevicePairingService;
+using AuthDevicePairingService = Clinic.Application.Security.Pairing.DevicePairingService;
 using SecurityCrypto = Clinic.Application.Security.Crypto;
 
 namespace Clinic.Application.Security;

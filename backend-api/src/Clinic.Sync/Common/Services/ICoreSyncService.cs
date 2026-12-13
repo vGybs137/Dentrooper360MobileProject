@@ -1,6 +1,8 @@
+using Clinic.Contracts.Sync.Core.FirstSync;
+using Clinic.Contracts.Sync.Core.Ack;
+using Clinic.Contracts.Sync.Core.Pull;
+using Clinic.Contracts.Sync.Core.Push;
 using Clinic.Contracts.Common;
-using Clinic.Sync.Core.Ack.Records;
-using Clinic.Sync.Core.FirstSync.Records;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
 using FluentValidation.Results;

@@ -1,5 +1,6 @@
-using Clinic.Application.Auth.Abstractions;
-using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Authentication;
+using Clinic.Application.Security.Pairing;
+using Clinic.Application.Security.Tokens;
 using Clinic.Application.Security.Crypto;
 using Clinic.Domain.Auth;
 using Clinic.Infrastructure.Persistence;
@@ -141,8 +142,8 @@ public static class AuthTestSeed
             DeviceName = "Clinic Tablet",
             Platform = "android",
             Version = "1.0.0",
-            ApiKeyHash = Clinic.Application.Auth.Security.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
-            RegistrationKeyHash = Clinic.Application.Auth.Security.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
+            ApiKeyHash = Clinic.Application.Security.Crypto.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
+            RegistrationKeyHash = Clinic.Application.Security.Crypto.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
             PairedAt = customerId is null ? null : now,
             UpdatedAt = now,
             FailedAttempts = failedAttempts,

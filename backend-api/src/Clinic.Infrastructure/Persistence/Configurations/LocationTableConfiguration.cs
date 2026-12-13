@@ -4,32 +4,26 @@ using Clinic.Infrastructure.Persistence.Models;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class LocationTableConfiguration : IEntityTypeConfiguration<Location>
+public sealed class LocationTableConfiguration : IEntityTypeConfiguration<Location>
 {
     public void Configure(EntityTypeBuilder<Location> builder)
     {
         builder.ToTable("locations");
 
-        // ============================================================
         // Primary Key
-        // ============================================================
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
             .HasColumnName("core_id");
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
         builder.Property(e => e.NameAr)
             .HasMaxLength(50)
             .HasColumnName("name_ar");
@@ -42,9 +36,7 @@ public class LocationTableConfiguration : IEntityTypeConfiguration<Location>
             .HasMaxLength(50)
             .HasColumnName("name_fr");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
         builder.Property(e => e.CreatedAt)
             .HasColumnName("created_at");
 
@@ -72,16 +64,12 @@ public class LocationTableConfiguration : IEntityTypeConfiguration<Location>
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Indexes
-        // ============================================================
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_locations_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.LocationCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)
             .OnDelete(DeleteBehavior.ClientSetNull)

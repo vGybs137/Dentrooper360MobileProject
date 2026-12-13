@@ -1,6 +1,6 @@
+using Clinic.Contracts.Sync.Core.FirstSync;
 using System.Text.Json;
 using Clinic.Application.Validation;
-using Clinic.Sync.Core.FirstSync.Records;
 using FluentValidation;
 
 namespace Clinic.Sync.Core.FirstSync.Validation;

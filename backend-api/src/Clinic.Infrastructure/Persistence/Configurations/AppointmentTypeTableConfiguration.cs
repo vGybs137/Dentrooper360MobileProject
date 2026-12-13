@@ -4,32 +4,26 @@ using Clinic.Infrastructure.Persistence.Models;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class AppointmentTypeTableConfiguration : IEntityTypeConfiguration<AppointmentType>
+public sealed class AppointmentTypeTableConfiguration : IEntityTypeConfiguration<AppointmentType>
 {
     public void Configure(EntityTypeBuilder<AppointmentType> builder)
     {
         builder.ToTable("appointment_types");
 
-        // ============================================================
         // Primary Key
-        // ============================================================
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
             .HasColumnName("core_id");
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
         builder.Property(e => e.Color).HasColumnName("color");
 
         builder.Property(e => e.NameAr)
@@ -44,9 +38,7 @@ public class AppointmentTypeTableConfiguration : IEntityTypeConfiguration<Appoin
             .HasMaxLength(50)
             .HasColumnName("name_fr");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
         builder.Property(e => e.CreatedAt)
             .HasColumnName("created_at");
 
@@ -74,16 +66,12 @@ public class AppointmentTypeTableConfiguration : IEntityTypeConfiguration<Appoin
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Indexes
-        // ============================================================
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_appointment_types_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.AppointmentTypeCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)
             .OnDelete(DeleteBehavior.ClientSetNull)

@@ -1,3 +1,7 @@
+using Clinic.Contracts.Sync.Core.FirstSync;
+using Clinic.Contracts.Sync.Core.Ack;
+using Clinic.Contracts.Sync.Core.Pull;
+using Clinic.Contracts.Sync.Core.Push;
 using Clinic.Contracts.Common;
 using Clinic.Sync.Common;
 using Clinic.Domain.Enums;
@@ -5,10 +9,8 @@ using Microsoft.Extensions.Logging;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Ack.Context;
 using Clinic.Sync.Core.Ack.Orchestration;
-using Clinic.Sync.Core.Ack.Records;
 using Clinic.Sync.Core.FirstSync.Context;
 using Clinic.Sync.Core.FirstSync.Orchestration;
-using Clinic.Sync.Core.FirstSync.Records;
 using Clinic.Sync.Core.Pull.Context;
 using Clinic.Sync.Core.Pull.Orchestration;
 using Clinic.Sync.Core.Pull.Records;
@@ -23,14 +25,14 @@ namespace Clinic.Sync.Common.Services;
 
 public sealed class CoreSyncService(
     ICorePushSyncOrchestrator corePushOrchestrator,
-    ICoreFirstSyncSyncOrchestrator coreFirstSyncOrchestrator,
+    ICoreFirstSyncOrchestrator coreFirstSyncOrchestrator,
     ICorePullSyncOrchestrator corePullOrchestrator,
     ICoreAckSyncOrchestrator coreAckOrchestrator,
     ICorePushSyncUnitOfWork unitOfWork,
     ILogger<CoreSyncService> logger) : ICoreSyncService
 {
     private readonly ICorePushSyncOrchestrator _corePushOrchestrator = corePushOrchestrator;
-    private readonly ICoreFirstSyncSyncOrchestrator _coreFirstSyncOrchestrator = coreFirstSyncOrchestrator;
+    private readonly ICoreFirstSyncOrchestrator _coreFirstSyncOrchestrator = coreFirstSyncOrchestrator;
     private readonly ICorePullSyncOrchestrator _corePullOrchestrator = corePullOrchestrator;
     private readonly ICoreAckSyncOrchestrator _coreAckOrchestrator = coreAckOrchestrator;
     private readonly ICorePushSyncUnitOfWork _unitOfWork = unitOfWork;
@@ -94,7 +96,7 @@ public sealed class CoreSyncService(
         IEnumerable<ValidationFailure> validationWarnings,
         CancellationToken cancellationToken = default)
     {
-        CoreFirstSyncSyncContext? context = null;
+        CoreFirstSyncContext? context = null;
 
         try
         {
@@ -102,7 +104,7 @@ public sealed class CoreSyncService(
             var batchId = Guid.Parse(request.BatchId!);
             var syncTimestamp = DateTimeOffset.UtcNow;
 
-            context = new CoreFirstSyncSyncContext
+            context = new CoreFirstSyncContext
             {
                 CustomerId = customerId,
                 BatchId = batchId,

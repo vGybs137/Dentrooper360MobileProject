@@ -4,22 +4,18 @@ using Clinic.Infrastructure.Persistence.Models;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
+public sealed class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
 {
     public void Configure(EntityTypeBuilder<Payment> builder)
     {
-        // ============================================================
         // Primary Key
-        // ============================================================
 
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
 
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
@@ -27,9 +23,7 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
-        // ============================================================
         // Foreign Keys
-        // ============================================================
 
         builder.Property(e => e.CurrencyId)
             .HasMaxLength(450)
@@ -49,9 +43,7 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
             .HasMaxLength(450)
             .HasColumnName("type_id");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
 
         builder.Property(e => e.CreatedAt).HasColumnName("created_at");
 
@@ -77,9 +69,7 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
 
         builder.ToTable("payments");
 
@@ -96,17 +86,13 @@ public class PaymentTableConfiguration : IEntityTypeConfiguration<Payment>
             .HasDefaultValue(true).HasAnnotation("Relational:DefaultConstraintName", "DF_payments_is_active")
             .HasColumnName("is_active");
 
-        // ============================================================
         // Indexes
-        // ============================================================
 
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_payments_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
 
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.PaymentCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)

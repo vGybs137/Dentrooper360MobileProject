@@ -1,7 +1,7 @@
+using Clinic.Contracts.Sync.Core.PersonPhotos;
 using Clinic.Contracts.Common;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Sync.Common;
-using Clinic.Sync.Core.PersonPhotos;
 using Microsoft.EntityFrameworkCore;
 
 namespace Clinic.Infrastructure.Repositories.Sync.Core.PersonPhotos;

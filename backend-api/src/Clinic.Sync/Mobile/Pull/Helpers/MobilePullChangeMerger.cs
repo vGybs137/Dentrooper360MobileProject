@@ -1,8 +1,9 @@
+using Clinic.Contracts.Sync.Mobile.Pull;
+using Clinic.Contracts.Sync.Common;
 using System.Text.Json;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Records;
 using Clinic.Sync.Mobile.Pull.Abstraction;
-using Clinic.Sync.Mobile.Pull.Records;
 
 namespace Clinic.Sync.Mobile.Pull.Helpers;
 

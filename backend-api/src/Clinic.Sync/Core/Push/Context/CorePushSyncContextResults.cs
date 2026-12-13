@@ -3,7 +3,7 @@ using FluentValidation.Results;
 
 namespace Clinic.Sync.Core.Push.Context;
 
-public class CorePushSyncContextResults
+public sealed class CorePushSyncContextResults
 {
     private readonly List<ResponseError> _errors = [];
     private readonly List<ResponseError> _warnings = [];

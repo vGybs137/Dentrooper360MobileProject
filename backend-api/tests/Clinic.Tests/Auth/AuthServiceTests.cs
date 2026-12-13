@@ -1,7 +1,9 @@
 using System.Security.Claims;
-using Clinic.Application.Auth.Abstractions;
-using Clinic.Application.Auth.Services;
-using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Authentication;
+using Clinic.Application.Security.Clinics;
+using Clinic.Application.Security.Pairing;
+using Clinic.Application.Security.Sessions;
+using Clinic.Application.Security.Tokens;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Crypto;

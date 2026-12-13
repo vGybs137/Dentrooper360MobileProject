@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
-using Clinic.Application.Auth.Crm;
-using Clinic.Application.Auth.Options;
+using Clinic.Application.Security.Authentication;
+using Clinic.Application.Security.Options;
 using Clinic.Infrastructure.Crm;
 using Microsoft.Extensions.Options;
 using Xunit;

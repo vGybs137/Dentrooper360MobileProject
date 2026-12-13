@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Push;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Core.Push.Abstraction;
 

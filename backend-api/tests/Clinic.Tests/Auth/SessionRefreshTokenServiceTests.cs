@@ -1,5 +1,4 @@
-using Clinic.Application.Auth.Abstractions;
-using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Tokens;
 using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
 using Xunit;

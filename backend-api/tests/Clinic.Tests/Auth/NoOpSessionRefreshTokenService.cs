@@ -1,4 +1,4 @@
-using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Tokens;
 
 namespace Clinic.Tests.Auth;
 

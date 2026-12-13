@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Push.Patients;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class ProviderWorkingHoursTableConfiguration : IEntityTypeConfiguration<ProviderWorkingHours>
+public sealed class ProviderWorkingHoursTableConfiguration : IEntityTypeConfiguration<ProviderWorkingHours>
 {
     public void Configure(EntityTypeBuilder<ProviderWorkingHours> builder)
     {

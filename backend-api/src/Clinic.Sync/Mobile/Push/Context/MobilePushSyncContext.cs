@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Common;
 using Clinic.Sync.Common.Records;
 using Clinic.Sync.Mobile.Push.Records;
 

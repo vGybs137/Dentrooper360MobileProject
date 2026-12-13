@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Clinic.Application.Auth.Crm;
+using Clinic.Application.Security.Authentication;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Tests.Infrastructure;

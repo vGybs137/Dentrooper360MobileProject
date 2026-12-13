@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Push.Patients;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Pull.Abstraction;
 using Clinic.Sync.Core.Push.Tables.Patients;

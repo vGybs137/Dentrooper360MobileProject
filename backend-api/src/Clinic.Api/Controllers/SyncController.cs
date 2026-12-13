@@ -1,16 +1,20 @@
+using Clinic.Contracts.Sync.Mobile.Photos;
+using Clinic.Contracts.Sync.Mobile.Push;
+using Clinic.Contracts.Sync.Mobile.Pull;
+using Clinic.Contracts.Sync.Core.PersonPhotos;
+using Clinic.Contracts.Sync.Core.FirstSync;
+using Clinic.Contracts.Sync.Core.Ack;
+using Clinic.Contracts.Sync.Core.Pull;
+using Clinic.Contracts.Sync.Core.Push;
 using Clinic.Api.Security;
 using Clinic.Contracts.Common;
 using Clinic.Sync.Common;
 using Clinic.Sync.Common.Services;
-using Clinic.Sync.Core.Ack.Records;
 using Clinic.Infrastructure.Repositories.Sync.Core.PersonPhotos;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Photos;
-using Clinic.Sync.Core.FirstSync.Records;
-using Clinic.Sync.Core.PersonPhotos;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Records;
 using Clinic.Sync.Mobile.Photos;
-using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation;
 using FluentValidation.Results;
@@ -24,7 +28,7 @@ namespace Clinic.Api.Controllers;
 [Authorize]
 [EnableRateLimiting(ClientRateLimitKey.SyncPolicy)]
 [Route("api/[controller]")]
-public class SyncController(
+public sealed class SyncController(
     IValidator<CorePushRequestPayload> corePushValidator,
     IValidator<CoreFirstSyncRequestPayload> coreFirstSyncValidator,
     IValidator<CorePullRequestPayload> corePullValidator,
@@ -38,17 +42,17 @@ public class SyncController(
     MobilePatientPhotoRepository patientPhotos,
     ILogger<SyncController> logger) : ControllerBase
 {
-    public readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
-    public readonly IValidator<CoreFirstSyncRequestPayload> _coreFirstSyncValidator = coreFirstSyncValidator;
-    public readonly IValidator<CorePullRequestPayload> _corePullValidator = corePullValidator;
-    public readonly IValidator<CoreAckRequestPayload> _coreAckValidator = coreAckValidator;
-    public readonly IValidator<MobilePullRequestPayload> _mobilePullValidator = mobilePullValidator;
-    public readonly IValidator<MobilePushRequestPayload> _mobilePushValidator = mobilePushValidator;
-    public readonly IValidator<MobilePatientPhotoRequestPayload> _patientPhotoValidator = patientPhotoValidator;
-    public readonly ICoreSyncService _coreSyncService = coreSyncService;
-    public readonly IMobileSyncService _mobileSyncService = mobileSyncService;
-    public readonly PersonPhotoBatchRepository _personPhotos = personPhotos;
-    public readonly MobilePatientPhotoRepository _patientPhotos = patientPhotos;
+    private readonly IValidator<CorePushRequestPayload> _corePushValidator = corePushValidator;
+    private readonly IValidator<CoreFirstSyncRequestPayload> _coreFirstSyncValidator = coreFirstSyncValidator;
+    private readonly IValidator<CorePullRequestPayload> _corePullValidator = corePullValidator;
+    private readonly IValidator<CoreAckRequestPayload> _coreAckValidator = coreAckValidator;
+    private readonly IValidator<MobilePullRequestPayload> _mobilePullValidator = mobilePullValidator;
+    private readonly IValidator<MobilePushRequestPayload> _mobilePushValidator = mobilePushValidator;
+    private readonly IValidator<MobilePatientPhotoRequestPayload> _patientPhotoValidator = patientPhotoValidator;
+    private readonly ICoreSyncService _coreSyncService = coreSyncService;
+    private readonly IMobileSyncService _mobileSyncService = mobileSyncService;
+    private readonly PersonPhotoBatchRepository _personPhotos = personPhotos;
+    private readonly MobilePatientPhotoRepository _patientPhotos = patientPhotos;
 
     [HttpGet]
     public IActionResult Get()

@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Common;
 using System.Text.Json;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Records;

@@ -4,22 +4,18 @@ using Clinic.Infrastructure.Persistence.Models;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class PatientTableConfiguration : IEntityTypeConfiguration<Patient>
+public sealed class PatientTableConfiguration : IEntityTypeConfiguration<Patient>
 {
     public void Configure(EntityTypeBuilder<Patient> builder)
     {
-        // ============================================================
         // Primary Key
-        // ============================================================
 
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
 
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
@@ -27,9 +23,7 @@ public class PatientTableConfiguration : IEntityTypeConfiguration<Patient>
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
-        // ============================================================
         // Foreign Keys
-        // ============================================================
 
         builder.Property(e => e.CurrencyId)
             .HasMaxLength(450)
@@ -37,9 +31,7 @@ public class PatientTableConfiguration : IEntityTypeConfiguration<Patient>
 
         builder.Property(e => e.PersonId).HasColumnName("person_id");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
 
         builder.Property(e => e.CreatedAt).HasColumnName("created_at");
 
@@ -65,9 +57,7 @@ public class PatientTableConfiguration : IEntityTypeConfiguration<Patient>
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
 
         builder.ToTable("patients");
 
@@ -85,17 +75,13 @@ public class PatientTableConfiguration : IEntityTypeConfiguration<Patient>
             .HasMaxLength(150)
             .HasColumnName("referral_source");
 
-        // ============================================================
         // Indexes
-        // ============================================================
 
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_patients_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
 
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.PatientCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)

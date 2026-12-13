@@ -4,22 +4,18 @@ using Clinic.Infrastructure.Persistence.Models;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class AppointmentTableConfiguration : IEntityTypeConfiguration<Appointment>
+public sealed class AppointmentTableConfiguration : IEntityTypeConfiguration<Appointment>
 {
     public void Configure(EntityTypeBuilder<Appointment> builder)
     {
-        // ============================================================
         // Primary Key
-        // ============================================================
 
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
 
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
@@ -27,9 +23,7 @@ public class AppointmentTableConfiguration : IEntityTypeConfiguration<Appointmen
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
-        // ============================================================
         // Foreign Keys
-        // ============================================================
 
         builder.Property(e => e.LocationId)
             .HasMaxLength(450)
@@ -45,9 +39,7 @@ public class AppointmentTableConfiguration : IEntityTypeConfiguration<Appointmen
             .HasMaxLength(450)
             .HasColumnName("type_id");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
 
         builder.Property(e => e.CreatedAt).HasColumnName("created_at");
 
@@ -73,9 +65,7 @@ public class AppointmentTableConfiguration : IEntityTypeConfiguration<Appointmen
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
 
         builder.ToTable("appointments");
 
@@ -101,17 +91,13 @@ public class AppointmentTableConfiguration : IEntityTypeConfiguration<Appointmen
             .HasMaxLength(250)
             .HasColumnName("subject");
 
-        // ============================================================
         // Indexes
-        // ============================================================
 
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_appointments_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
 
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.AppointmentCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)

@@ -1,7 +1,9 @@
+using Clinic.Contracts.Sync.Mobile.Photos;
+using Clinic.Contracts.Sync.Mobile.Push;
+using Clinic.Contracts.Sync.Mobile.Pull;
 using Clinic.Sync.Common.Services;
 using Clinic.Sync.Mobile.Pull.Abstraction;
 using Clinic.Sync.Mobile.Pull.Orchestration;
-using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Pull.Tables.Appointments;
 using Clinic.Sync.Mobile.Pull.Tables.AppointmentTypes;
 using Clinic.Sync.Mobile.Pull.Tables.Locations;

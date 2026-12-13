@@ -14,7 +14,7 @@ namespace Clinic.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(
+public sealed class AuthController(
     IAuthSessionService sessionService,
     IDevicePairingService pairingService,
     IClinicMembershipService clinicMembershipService,

@@ -1,5 +1,5 @@
+using Clinic.Contracts.Sync.Mobile.Pull;
 using Clinic.Application.Validation;
-using Clinic.Sync.Mobile.Pull.Records;
 using FluentValidation;
 
 namespace Clinic.Sync.Mobile.Pull.Validation;

@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Push.BloodTypes;
 using Clinic.Sync.Core.Push.Helpers;
 using FluentValidation;
 

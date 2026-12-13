@@ -4,23 +4,19 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class ServiceTableConfiguration : IEntityTypeConfiguration<Service>
+public sealed class ServiceTableConfiguration : IEntityTypeConfiguration<Service>
 {
     public void Configure(EntityTypeBuilder<Service> builder)
     {
         builder.ToTable("services");
 
-        // ============================================================
         // Primary Key
-        // ============================================================
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
             .HasColumnName("core_id");
@@ -28,9 +24,7 @@ public class ServiceTableConfiguration : IEntityTypeConfiguration<Service>
         builder.Property(e => e.CustomerId)
             .HasColumnName("customer_id");
 
-        // ============================================================
         // Foreign Keys
-        // ============================================================
         builder.Property(e => e.PatientId)
             .HasColumnName("patient_id");
 
@@ -42,9 +36,7 @@ public class ServiceTableConfiguration : IEntityTypeConfiguration<Service>
             .HasMaxLength(450)
             .HasColumnName("status_id");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
         builder.Property(e => e.CreatedAt)
             .HasColumnName("created_at");
 
@@ -72,9 +64,7 @@ public class ServiceTableConfiguration : IEntityTypeConfiguration<Service>
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
 
 
         builder.Property(e => e.Code)
@@ -110,16 +100,12 @@ public class ServiceTableConfiguration : IEntityTypeConfiguration<Service>
 
         builder.Property(e => e.PostedDate).HasColumnName("posted_date");
 
-        // ============================================================
         // Indexes
-        // ============================================================
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_services_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.ServiceCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)
             .OnDelete(DeleteBehavior.ClientSetNull)
