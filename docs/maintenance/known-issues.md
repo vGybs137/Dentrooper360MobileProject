@@ -8,6 +8,8 @@ Findings below were recorded during the backend assessment. See `backend-api/doc
 
 Findings recorded during the synchronization-service assessment begin at ISSUE-017. See `sync-service/docs/maintenance/codebase-assessment.md` for structural findings that remain in cleanup scope.
 
+Findings recorded during the mobile application assessment begin at ISSUE-030. See `mobile-app/docs/maintenance/codebase-assessment.md` for structural findings that remain in cleanup scope.
+
 ## Urgent security notes
 
 A High NuGet advisory was reported for a transitive package used by the backend. Details are in ISSUE-004. Dependency upgrades are outside the active cleanup scope.
@@ -17,6 +19,8 @@ A local photo-workflow test recreates a dedicated database on the developer mach
 A High NuGet advisory was reported for a transitive package used by the synchronization service. Details are in ISSUE-019. Dependency upgrades are outside the active cleanup scope.
 
 A local synchronization-service photo-workflow test recreates a dedicated database on the developer machine. Details are in ISSUE-017. Lifecycle integration tests can write ProgramData. Details are in ISSUE-018.
+
+Critical and High npm advisories were reported for mobile-app dependencies. Details are in ISSUE-032. Dependency upgrades are outside the active cleanup scope.
 
 ## ISSUE-001 — Core push payment test expects errors for skipped missing-currency rows
 
@@ -919,6 +923,516 @@ Confirm runtime lifetime under concurrent tenant runs in a later reliability inv
 ### Related references
 
 SS-040, SS-002
+
+## ISSUE-030 — Mobile CI workflow references missing package scripts and engine pins
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/package.json`; `.github/workflows/mobile-app.yml`
+- Category: Documentation
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-001)
+
+### Description
+
+The mobile CI workflow runs `npm ci --engine-strict`, `npm run typecheck`, and `npm run lint:ci`, and verifies `engines.node` and `engines.npm`. The current package manifest does not declare `engines`, `typecheck`, or `lint:ci`.
+
+### Evidence (sanitized)
+
+`npm run typecheck` failed with `Missing script: "typecheck"`. `npm run lint:ci` failed with `Missing script: "lint:ci"`. `package.json` has no `engines` field.
+
+### Potential impact
+
+The documented CI verification sequence cannot run against the current package scripts. Changing scripts or CI can alter build acceptance.
+
+### Suggested follow-up or investigation
+
+Restore or realign the CI scripts and engine pins only in an authorized tooling task. Do not change CI configuration during cleanup.
+
+### Related references
+
+FE-001, FE-040
+
+## ISSUE-031 — ESLint baseline does not match current diagnostics
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/eslint-baseline.json`; `mobile-app/scripts/check-lint-baseline.mjs`
+- Category: Test gap
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-002)
+
+### Description
+
+The tracked lint baseline is the CI lint gate. Current diagnostics do not match that baseline.
+
+### Evidence (sanitized)
+
+`node scripts/check-lint-baseline.mjs` exited 1 with `eslint: 134 errors, 72 warnings, 6 suppressed`. Added groups: `src/components/ui/ThemedText.tsx` `react-hooks/rules-of-hooks`; `src/providers/ClinicSessionProvider.tsx` `react-hooks/exhaustive-deps` unnecessary `managerVersion`.
+
+### Potential impact
+
+Cleanup verification must treat the lint baseline as currently red rather than assuming a match.
+
+### Suggested follow-up or investigation
+
+Review the added diagnostics and refresh the baseline only after a reviewed lint change. Do not disable rules or rewrite the baseline during cleanup.
+
+### Related references
+
+FE-002, FE-004
+
+## ISSUE-032 — npm audit reports critical and high advisories
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/package-lock.json`; direct packages include `axios`, `expo-router`, `expo`, `@nozbe/watermelondb`, and `react-native-svg`
+- Category: Security
+- Severity: High
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-003)
+
+### Description
+
+The npm audit reported known advisories in direct and transitive packages. Advisory counts are recorded without exploit details.
+
+### Evidence (sanitized)
+
+`npm audit --json` exited 1 with 37 total advisories: 2 critical, 15 high, 20 moderate, 0 low, 0 info. Direct packages with advisories include `axios` (high), `expo-router` (high), `expo` (moderate), `@nozbe/watermelondb` (moderate), and `react-native-svg` (moderate). Critical reports name transitive `cross-spawn` and `shell-quote`.
+
+### Potential impact
+
+Dependencies may carry known vulnerabilities until a reviewed upgrade is authorized. Cleanup protocol CL-007 forbids dependency changes.
+
+### Suggested follow-up or investigation
+
+Authorize a separate dependency remediation task and re-run the audit afterwards.
+
+### Related references
+
+FE-003
+
+## ISSUE-033 — ThemedText input path is reported as a conditional hook call
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/components/ui/ThemedText.tsx` `ThemedText`
+- Category: Bug
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-004)
+
+### Description
+
+Lint reports that `useNativeColors` is called conditionally in `ThemedText`. The display path calls the hook after an early return for the input path.
+
+### Evidence (sanitized)
+
+The lint baseline comparison added `react-hooks/rules-of-hooks` on `ThemedText.tsx`. The component returns input elements before the display-path hook call.
+
+### Potential impact
+
+Conditional hook order can break input rendering. Changing hook order would alter UI behavior and must not be done during cleanup.
+
+### Suggested follow-up or investigation
+
+Confirm runtime impact and correct the hook order only in an authorized remediation task.
+
+### Related references
+
+FE-004, FE-002
+
+## ISSUE-034 — Some fallback and sync messages remain hardcoded English
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/hooks/auth/useRemoveClinicMutation.ts` `removeClinicErrorMessage`; `mobile-app/src/database/synchronize.ts` `SYNC_WIFI_ONLY_MESSAGE`; `mobile-app/src/constants/patientForm.ts` `PATIENT_FORM_VALIDATION_MESSAGES`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-005)
+
+### Description
+
+Most UI copy is translated. Some fallback or internal messages remain English, and the deprecated patient validation messages are English literals.
+
+### Evidence (sanitized)
+
+`removeClinicErrorMessage` returns `Unable to remove this clinic from the device.` when no error message is available. `SYNC_WIFI_ONLY_MESSAGE` is an English sentence. Deprecated validation messages include `First name is required`.
+
+### Potential impact
+
+Users on French or Arabic locales may see English fallback text. Changing copy alters user-facing behavior.
+
+### Suggested follow-up or investigation
+
+Translate remaining user-visible fallbacks only in an authorized localization task.
+
+### Related references
+
+FE-005, FE-036
+
+## ISSUE-035 — Android RECORD_AUDIO permission is declared without a matching source usage
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/app.json` Android `permissions`
+- Category: Security
+- Severity: Low
+- Confidence: Suspected
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-006)
+
+### Description
+
+The Android permission list includes `CAMERA` and `RECORD_AUDIO`. Camera access is used by QR pairing. Source search found no microphone or audio-recording usage.
+
+### Evidence (sanitized)
+
+`app.json` declares `android.permission.RECORD_AUDIO`. Repository search of `src` found no `RECORD_AUDIO`, `recordAudio`, or microphone usage.
+
+### Potential impact
+
+The installed app may request or declare a permission that current features do not use. Permissions are a protected compatibility boundary.
+
+### Suggested follow-up or investigation
+
+Confirm whether a native dependency requires the permission, then remove it only in an authorized native-configuration task.
+
+### Related references
+
+FE-006
+
+## ISSUE-036 — Hardening test runner omits several passing unit tests
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/scripts/run-hardening-tests.mts`
+- Category: Test gap
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-007)
+
+### Description
+
+The CI hardening list does not include every colocated `*.test.ts` file. The omitted tests passed when executed individually.
+
+### Evidence (sanitized)
+
+Omitted files include `offlineHelpers.test.ts`, `overlap.test.ts`, `scheduleEvents.test.ts`, `layoutTimedDayColumn.test.ts`, `monthViewLayout.test.ts`, and `assignColumns.test.ts`. Each exited 0 when run with `tsx`.
+
+### Potential impact
+
+CI does not execute the full local unit-test set. Adding files to the runner changes the verification contract.
+
+### Suggested follow-up or investigation
+
+Decide whether the omitted tests belong in the hardening suite, then update the runner only in an authorized test-infrastructure task.
+
+### Related references
+
+FE-007
+
+## ISSUE-037 — Quick-add parser script fails under tsx
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/scripts/test-quick-add-parser.ts`
+- Category: Test gap
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-029)
+
+### Description
+
+A manual parser script is present and is not part of the hardening runner. Running it with `tsx` currently fails while loading React Native.
+
+### Evidence (sanitized)
+
+`npx --yes tsx --tsconfig tsconfig.json scripts/test-quick-add-parser.ts` failed with `Unexpected "typeof"` from `react-native/index.js`.
+
+### Potential impact
+
+Quick-add parser checks are not part of the automated baseline.
+
+### Suggested follow-up or investigation
+
+Repair or replace the script only in a later test-infrastructure task.
+
+### Related references
+
+FE-029
+
+## ISSUE-038 — Web export fails on native pager-view
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/components/schedule/monthView/MonthPager.tsx`; `mobile-app/app.json` web configuration
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-030)
+
+### Description
+
+The project declares a web target. A local web export fails because `react-native-pager-view` imports a native-only module during static rendering.
+
+### Evidence (sanitized)
+
+`npx expo export --platform web --output-dir artifacts/web-export` failed with an import of `react-native/Libraries/Utilities/codegenNativeCommands` from `PagerViewNativeComponent`.
+
+### Potential impact
+
+Web is configured but not currently bundleable. Changing pager usage would alter schedule behavior.
+
+### Suggested follow-up or investigation
+
+Decide whether web is a supported target, then address the export failure only in a later platform task.
+
+### Related references
+
+FE-030
+
+## ISSUE-039 — Deprecated patient validation message uses zip wording for country code
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/constants/patientForm.ts` `PATIENT_FORM_VALIDATION_MESSAGES.countryCodeRequired`
+- Category: Bug
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-036)
+
+### Description
+
+The deprecated English validation map labels the country-code requirement as a zip requirement. Current forms prefer translation keys.
+
+### Evidence (sanitized)
+
+`countryCodeRequired` is set to `Zip is required`.
+
+### Potential impact
+
+Any remaining caller of the deprecated map would show misleading copy.
+
+### Suggested follow-up or investigation
+
+Correct or remove the deprecated message only in an authorized remediation task after confirming callers.
+
+### Related references
+
+FE-036, FE-013
+
+## ISSUE-040 — Background synchronization failures are swallowed
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/helpers/sync/requestSync.ts` `flushRequestSync`; `mobile-app/src/services/periodicSync.ts` `tick`; `mobile-app/src/services/connectivitySync.ts` `syncOnReconnect`
+- Category: Technical debt
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-025)
+
+### Description
+
+Debounced, periodic, and reconnect sync catch failures and continue. Comments state that a later trigger will retry.
+
+### Evidence (sanitized)
+
+Each path uses an empty `catch` around `synchronize`.
+
+### Potential impact
+
+A failed background sync may leave local changes unsynced until the next trigger, with limited user-visible diagnostics.
+
+### Suggested follow-up or investigation
+
+Decide the required background-sync failure policy in a later reliability task. Do not change retry behavior during cleanup.
+
+### Related references
+
+FE-025
+
+## ISSUE-041 — HTTP requests have no cancellation
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/api/httpClient.ts`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-024)
+
+### Description
+
+The Axios client does not attach abort signals. Source search found no `AbortController` usage.
+
+### Evidence (sanitized)
+
+Search of `src` for `AbortController` and `signal:` returned no matches.
+
+### Potential impact
+
+In-flight requests can complete after navigation, logout, or clinic switch.
+
+### Suggested follow-up or investigation
+
+Evaluate request cancellation in a later reliability task. Do not change HTTP behavior during cleanup.
+
+### Related references
+
+FE-024
+
+## ISSUE-042 — Development API logs include request bodies after limited redaction
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/api/httpClient.ts` `logBody`, `redact`
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-026)
+
+### Description
+
+Development builds log request and response bodies. Redaction covers a fixed set of credential keys. Sync payloads are summarized by row counts.
+
+### Evidence (sanitized)
+
+`REDACTED_KEYS` includes authorization, password, and token fields. Other body fields are logged when `__DEV__` is true.
+
+### Potential impact
+
+Development logs can include clinical fields from non-sync requests.
+
+### Suggested follow-up or investigation
+
+Review development logging in a dedicated security task. Do not change logging behavior during cleanup.
+
+### Related references
+
+FE-026
+
+## ISSUE-043 — Preference and registry persistence uses the SecureStore helper
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/stores/themePreferencesStore.ts`; `mobile-app/src/database/ClinicRegistry.ts`; `mobile-app/src/security/vault/secureStorage.ts`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-027)
+
+### Description
+
+Several non-secret persisted values, including theme preferences and the clinic registry, are stored through the SecureStore helper.
+
+### Evidence (sanitized)
+
+Preference stores create Zustand persistence adapters that call `getItem` and `setItem` from `secureStorage`.
+
+### Potential impact
+
+Settings storage is coupled to the secret store. Changing storage would alter persistence behavior.
+
+### Suggested follow-up or investigation
+
+Review storage ownership in a later security or persistence task. Do not change storage during cleanup.
+
+### Related references
+
+FE-027
+
+## ISSUE-044 — Non-native secure storage falls back to sessionStorage
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/security/vault/secureStorage.ts` `getItem`, `setItem`
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-028)
+
+### Description
+
+When the platform is not iOS or Android, the secure-storage helper reads and writes `sessionStorage`.
+
+### Evidence (sanitized)
+
+`isNativeSecureStorageAvailable` returns true only for iOS and Android. Other platforms use `sessionStorage`.
+
+### Potential impact
+
+A web session would store values in browser session storage rather than native SecureStore. Production secrets are documented as native-only.
+
+### Suggested follow-up or investigation
+
+Confirm whether web is a supported target before any storage change. Do not change storage behavior during cleanup.
+
+### Related references
+
+FE-028, FE-030
+
+## ISSUE-045 — Mobile README remains the Expo starter template
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/README.md`; `mobile-app/package.json` `reset-project`
+- Category: Documentation
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-019)
+
+### Description
+
+The project README still describes the Expo starter application and a reset command. The referenced reset script file is absent.
+
+### Evidence (sanitized)
+
+README instructs `npm run reset-project`. `scripts/reset-project.js` is not present. The README does not describe clinic pairing, sync, or current verification commands.
+
+### Potential impact
+
+Contributors may follow template instructions that do not match the clinic application.
+
+### Suggested follow-up or investigation
+
+Replace the template README in an authorized documentation task. Do not restore the destructive reset script unless asked.
+
+### Related references
+
+FE-019
+
+## ISSUE-046 — Composite performance index creation failures are logged and ignored
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/database/performanceIndexes.ts` `ensurePerformanceIndexes`
+- Category: Performance
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile application codebase assessment (FE-038)
+
+### Description
+
+After a clinic database opens, composite indexes are created with raw SQL. If creation fails, the error is logged and opening continues.
+
+### Evidence (sanitized)
+
+`ensurePerformanceIndexes` catches failures and writes `[ClinicDatabase] Performance indexes were not created`.
+
+### Potential impact
+
+Schedule and service queries can run without the intended composite indexes.
+
+### Suggested follow-up or investigation
+
+Decide the required index-failure policy in a later reliability task. Do not change database open behavior during cleanup.
+
+### Related references
+
+FE-038
 
 ## Entry template
 
