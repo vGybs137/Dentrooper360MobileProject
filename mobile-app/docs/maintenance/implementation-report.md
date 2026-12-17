@@ -15,7 +15,7 @@
 | Pushed tip at closure | `e93c9e6` includes a later sync-service commit on top of `3497d55`. This closure did not create that commit. |
 | Tracker | `mobile-app/docs/maintenance/implementation-plan.md` |
 | Baseline | FE-B00, section 10 of the tracker, compared again in FE-B09 |
-| Cleanup protocol | Active. `docs/maintenance/cleanup-plan.md` was not retired. Root `AGENTS.md` cleanup references were not edited. |
+| Cleanup protocol | Active at FE-B09. `docs/maintenance/cleanup-plan.md` was not retired. Root `AGENTS.md` cleanup references were not edited. The maintainer retired the protocol on 2026-12-17. |
 
 Expo SDK 57 documentation at `https://docs.expo.dev/versions/v57.0.0/` was read before judgment. SDK 57.0.0 targets React Native 0.86, React 19.2.3, and Node.js 22.13.x minimum. Installed versions were `expo` 57.0.15, `react-native` 0.86.2, `expo-router` 57.0.15, and TypeScript 6.0.3. Local Node was `v24.22.1` and npm was `11.19.1`. Nothing was upgraded.
 
@@ -171,7 +171,7 @@ FE-B09 found no new defect outside ISSUE-030 through ISSUE-046 and did not edit 
 
 ## 7. Cleanup protocol
 
-The root cleanup protocol was not retired. `docs/maintenance/cleanup-plan.md` remains Active. Root `AGENTS.md` and `mobile-app/AGENTS.md` still point at that protocol. Those files were not edited in FE-B09 or in this closure.
+The root cleanup protocol was not retired. `docs/maintenance/cleanup-plan.md` remains Active. Root `AGENTS.md` and `mobile-app/AGENTS.md` still point at that protocol. Those files were not edited in FE-B09 or in this closure. That was the state at FE-B09. The maintainer retired the protocol on 2026-12-17; see `docs/maintenance/final-closure-report.md`.
 
 ## 8. Closure review of the committed baseline
 
@@ -257,7 +257,7 @@ Sync Service workflow [run 50041005695](https://github.com/vGybs137/Dentrooper36
 - FE-B04.2, FE-B05, FE-B06.2, and FE-B07 stay deferred under the obligations in section 8.
 - `reset-project` still points at a missing script.
 - Commit `3497d55` contains the 25 Wizard renames in section 9. They remain in history.
-- The cleanup protocol stays Active.
+- The cleanup protocol stays Active at this closure. The maintainer retired it on 2026-12-17.
 
 ## 12. Acceptance recommendation
 

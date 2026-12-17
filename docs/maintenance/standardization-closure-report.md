@@ -11,6 +11,8 @@
 | Cleanup protocol | Still Active. This report does not retire it. |
 | Recommendation | Accept standardization closure for the ecosystem, with the acknowledgements below. This is not production readiness and not permission to start audit phase A03 or defect remediation. |
 
+The maintainer accepted standardization closure on 2026-12-17 and Retired the cleanup protocol. That decision is recorded in [final-closure-report.md](final-closure-report.md) and AUD-DEC-012. The status line above is the state of this review. It is not an instruction to continue cleanup.
+
 ## 1. Verification scope
 
 The question is whether the standardized `backend-api`, `sync-service`, and `mobile-app` trees are ready for maintainer acceptance and for retirement of the temporary cleanup protocol.
@@ -324,7 +326,7 @@ Standardization acceptance means the structural baseline may be treated as the c
 
 ## 8. Governance consolidation and audit handover
 
-Do this only after the maintainer accepts section 7. This review does not perform it.
+Do this only after the maintainer accepts section 7. This review does not perform it. The maintainer accepted on 2026-12-17. Those steps are recorded as done in [final-closure-report.md](final-closure-report.md). The list below is the proposal this review made.
 
 1. Set `docs/maintenance/cleanup-plan.md` to Retired, with the acceptance date and this report as the evidence.
 2. Retire the three project cleanup plans the same way. Leave them in place as historical decisions. Do not delete DEC, SS-DEC, or FE-DEC identifiers.

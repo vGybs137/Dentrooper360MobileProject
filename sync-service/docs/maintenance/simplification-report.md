@@ -54,4 +54,4 @@ Safe total: 357 passed, 0 failed.
 - Install, upgrade, MSI compile, and bundle compile were not repeated.
 - Package advisories remain. Dependencies were not upgraded.
 - Public contracts, SQL scripts, WiX sources, service identity, IPC names, and sync ordering are unchanged.
-- The cleanup protocol stays Active.
+- The cleanup protocol stays Active. The maintainer retired it on 2026-12-17.

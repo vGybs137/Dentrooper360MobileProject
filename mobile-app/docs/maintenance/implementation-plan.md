@@ -17,7 +17,7 @@
 | Final report | `mobile-app/docs/maintenance/implementation-report.md`, created only in FE-B09 |
 | Historical assessment | Preserved at `mobile-app/docs/maintenance/codebase-assessment.md` (assessed commit `c9caaf1bdb14d8c09ec5fef8107601f83f52f1d8`). Not a fresh baseline. |
 
-Historical as of 2026-12-17. Later sentences that describe this file as a living execution tracker describe it while the batches were running. Retirement of the cleanup protocol is pending maintainer acceptance of `docs/maintenance/final-closure-report.md`.
+Historical as of 2026-12-17. Later sentences that describe this file as a living execution tracker describe it while the batches were running. The maintainer retired the cleanup protocol on 2026-12-17 by accepting `docs/maintenance/final-closure-report.md`. This plan is not an instruction to continue cleanup.
 
 This file is the progress tracker. Later phases must update the progress table and the status field of the phase they execute. They must record verification results, deferrals, and blockers here. They must not create `implementation-report.md` before FE-B09. This plan-writing phase does not implement CI remediation or any structural batch.
 

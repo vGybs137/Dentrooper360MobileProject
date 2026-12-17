@@ -99,4 +99,4 @@ No migration, package, schema, appsettings, solution, or deployment file changed
 - Historical assessment, implementation-plan, and implementation-report text still mention `ProviderRoleDefaults` and the old cutover sentence. Those documents record earlier work and were left as historical evidence.
 - The empty-directory removal is a working-tree cleanup only.
 - Full CI can still run the destructive photo test. This pass did not change workflow files.
-- The cleanup protocol remains Active until maintainers retire it.
+- The cleanup protocol remains Active until maintainers retire it. The maintainer retired it on 2026-12-17.

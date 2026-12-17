@@ -15,7 +15,7 @@
 | Final report | `backend-api/docs/maintenance/implementation-report.md` (written in B08) |
 | Assessment baseline | Commit `c505aba451167b10153895d16a87e48b7c06ffef` (historical evidence only; B00 re-establishes the live baseline) |
 
-Historical as of 2026-12-17. Later sentences that say not to retire the cleanup protocol describe this plan while it was running. Retirement is pending maintainer acceptance of `docs/maintenance/final-closure-report.md`.
+Historical as of 2026-12-17. Later sentences that say not to retire the cleanup protocol, or that the protocol remains Active, describe this plan while it was running. The maintainer retired the protocol on 2026-12-17 by accepting `docs/maintenance/final-closure-report.md`. This plan is not an instruction to continue cleanup.
 
 This plan executes the approved backend structural standardization in batches B00–B08. Work preserves observable behavior, wire contracts, and deferred defects. Batches run sequentially after this document is written.
 

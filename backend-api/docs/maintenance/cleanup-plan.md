@@ -1,6 +1,6 @@
 # Backend Structural Cleanup Plan
 
-Status: Historical. Implementation is complete. The parent protocol is pending retirement, not Retired, until the maintainer accepts [final closure](../../../docs/maintenance/final-closure-report.md). The decisions below are preserved. This plan does not authorize a new cleanup pass.  
+Status: Closed (2026-12-17). The maintainer accepted [final closure](../../../docs/maintenance/final-closure-report.md) and Retired the [parent protocol](../../../docs/maintenance/cleanup-plan.md). The decisions below are preserved. This plan does not authorize a new cleanup pass.  
 Baseline: [Assessment](codebase-assessment.md), assessed commit `c505aba451167b10153895d16a87e48b7c06ffef`.  
 Parent protocol: [Repository cleanup](../../../docs/maintenance/cleanup-plan.md).
 

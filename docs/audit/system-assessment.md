@@ -587,7 +587,7 @@ REC-AUD-0005 is in section 20.2. REC-AUD-0011 now excludes REQ-044. REC-AUD-0013
 
 ### 20.7 Proposed agent instruction
 
-Recorded on 2026-12-17 in root `AGENTS.md` and `sync-service/AGENTS.md` during final closure preparation. The wording below is the text that was recorded. Maintainer acceptance of `docs/maintenance/final-closure-report.md` is still required before the cleanup protocol is Retired.
+Recorded on 2026-12-17 in root `AGENTS.md` and `sync-service/AGENTS.md`. The wording below is the text that was recorded. The maintainer accepted `docs/maintenance/final-closure-report.md` the same day and Retired the cleanup protocol. That acceptance does not resume A03.
 
 ```
 ## Core database safety

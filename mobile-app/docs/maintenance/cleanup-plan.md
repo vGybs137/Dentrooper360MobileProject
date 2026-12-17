@@ -1,6 +1,6 @@
 # Mobile Application Structural Cleanup Plan
 
-Status: Historical. Approved decisions are preserved. Implementation is recorded in the implementation report and the simplification report. The parent protocol is pending retirement, not Retired, until the maintainer accepts [final closure](../../../docs/maintenance/final-closure-report.md). This plan does not authorize a new cleanup pass. Scope: mobile-app under the [root cleanup protocol](../../../docs/maintenance/cleanup-plan.md). Baseline: [assessment](codebase-assessment.md), commit c9caaf1bdb14d8c09ec5fef8107601f83f52f1d8. Preserve the historical assessment.
+Status: Closed (2026-12-17). The maintainer accepted [final closure](../../../docs/maintenance/final-closure-report.md) and Retired the [root cleanup protocol](../../../docs/maintenance/cleanup-plan.md). Approved decisions are preserved. Implementation is recorded in the implementation report and the simplification report. This plan does not authorize a new cleanup pass. Scope: mobile-app under the retired [root cleanup protocol](../../../docs/maintenance/cleanup-plan.md). Baseline: [assessment](codebase-assessment.md), commit c9caaf1bdb14d8c09ec5fef8107601f83f52f1d8. Preserve the historical assessment.
 
 ## 1. Approved decisions
 

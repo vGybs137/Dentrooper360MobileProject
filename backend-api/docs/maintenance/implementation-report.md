@@ -8,7 +8,7 @@
 | Branch | `refactor/codebase-standrization` |
 | HEAD at B08 | `1e7dac206809790dca1f57c7cdd6302bdd200fd8` (`docs(frontend): establish engineering standards and structural cleanup plan`) |
 | Working tree | Uncommitted B01–B07 source, documentation, and tracker changes. Existing user and other-agent work was preserved, including untracked `sync-service/docs/maintenance/implementation-plan.md`. |
-| Cleanup protocol | Remains Active. Root and backend `AGENTS.md` cleanup references were left in place. Backend-only completion does not retire the protocol. |
+| Cleanup protocol | Remains Active at B08. Root and backend `AGENTS.md` cleanup references were left in place. Backend-only completion does not retire the protocol. The maintainer retired the protocol on 2026-12-17; see `docs/maintenance/final-closure-report.md`. |
 
 This report records final verification of the approved backend structural standardization. Changes preserve observable behavior, wire contracts, schema, dependencies, and deployment layout. Pre-existing defects remain deferred.
 
@@ -245,4 +245,4 @@ B08 acceptance is supported by executed inspection and verification:
 - Target framework remains `net9.0`
 - Deferred findings, blockers, and limitations are recorded
 
-The cleanup protocol remains Active pending maintainer review and ecosystem-wide completion.
+The cleanup protocol remains Active pending maintainer review and ecosystem-wide completion. That sentence is the state at the end of this report. The maintainer completed the review and Retired the protocol on 2026-12-17.

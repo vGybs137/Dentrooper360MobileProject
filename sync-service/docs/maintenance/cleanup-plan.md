@@ -1,6 +1,6 @@
 # Synchronization Service Structural Cleanup Plan
 
-Status: Historical. Approved decisions are preserved. Implementation is recorded in the implementation report and the simplification report. The parent protocol is pending retirement, not Retired, until the maintainer accepts [final closure](../../../docs/maintenance/final-closure-report.md). This plan does not authorize a new cleanup pass.  
+Status: Closed (2026-12-17). The maintainer accepted [final closure](../../../docs/maintenance/final-closure-report.md) and Retired the [parent protocol](../../../docs/maintenance/cleanup-plan.md). Approved decisions are preserved. Implementation is recorded in the implementation report and the simplification report. This plan does not authorize a new cleanup pass.  
 Scope: `sync-service/` only, under the [repository cleanup protocol](../../../docs/maintenance/cleanup-plan.md).  
 Baseline: [codebase assessment](codebase-assessment.md), commit `c9caaf1bdb14d8c09ec5fef8107601f83f52f1d8`.
 

@@ -8,10 +8,25 @@
 | Branch | `refactor/codebase-standrization` |
 | Reviewed range | `481591bc40ffc54b5dfe7150d21fdad660424bf3` (exclusive) through `be9bb7b3feb70be030753ddccf71d6d912d86eca` |
 | Committed tip at review | `be9bb7b3feb70be030753ddccf71d6d912d86eca` |
-| Cleanup protocol | Pending retirement. This report does not set it to Retired. |
-| Recommendation | Accept the standardized and simplified tree. No acceptance-blocking regression was found. Do not treat that acceptance as production readiness, defect remediation, or permission to resume the audit. |
+| Cleanup protocol | Retired on 2026-12-17 by maintainer acceptance of this report. |
+| Acceptance | Accepted by the maintainer on 2026-12-17 for `backend-api`, `sync-service`, and `mobile-app`, including the verification limitations and deferred issues in this report. |
+| Recommendation | The review recommended acceptance. The maintainer accepted it. That acceptance is not production readiness, defect remediation, or permission to resume the audit. |
 
 The earlier [standardization closure report](standardization-closure-report.md) remains the evidence for the structural commits through `19c99eaa4e16c43e6b5ee2fbb89a9c909a02d155`. This report does not repeat that review. It verifies the commits after it.
+
+## Formal acceptance
+
+The maintainer accepted this report on 2026-12-17, together with the standardized and simplified codebase of all three projects. The acceptance includes the verification limitations in section 6 and the deferred issues in section 7.
+
+Recorded with that acceptance:
+
+- `docs/maintenance/cleanup-plan.md` is Retired.
+- The three project cleanup plans are Closed. Their decision registers stay.
+- The temporary closure gate was removed from root `AGENTS.md`.
+- AUD-DEC-012 in the audit decision register, and the standardization-closure row in the audit progress baseline register, record the same acceptance.
+- A03–A13 stay suspended under AUD-DEC-011.
+
+Permanent engineering standards, architectural decisions, the known-issues register, Core database safety restrictions, and the historical evidence in the implementation and simplification reports stay in force. This acceptance does not authorize remediation and does not resume the audit.
 
 ## 1. Committed baselines
 
@@ -165,17 +180,17 @@ These edits are in the working tree on top of `be9bb7b`. They are not committed.
 | Removed the active-cleanup sections from agent instructions. Permanent engineering rules stay. | `AGENTS.md`, `backend-api/AGENTS.md`, `sync-service/AGENTS.md`, `mobile-app/AGENTS.md` |
 | Recorded REQ-042. The wording is the text in system-assessment section 20.7. | Root `AGENTS.md` section "Core database safety". Sync `AGENTS.md` engineering rules, including the Wizard SQL package. |
 | Recorded that A03–A13 cannot resume without explicit maintainer authorization. | Root `AGENTS.md`, `docs/audit/audit-protocol.md`, `evaluation-framework.md`, `audit-plan.md`, `progress.md`, and system-assessment sections 20.7 and 20.8. |
-| Set cleanup status to pending retirement. Did not set Retired. | `docs/maintenance/cleanup-plan.md` and the three project cleanup plans. |
+| Prepared cleanup status for retirement. Formal acceptance then set the root protocol to Retired and the project plans to Closed. | `docs/maintenance/cleanup-plan.md` and the three project cleanup plans. |
 | Marked implementation plans historical. Decision identifiers stay. | Backend, sync, and mobile `docs/maintenance/implementation-plan.md`. |
 | Kept the known-issues register. Corrected the stale "no findings" introduction and the "active cleanup scope" upgrade wording. Issue bodies stay. | `docs/maintenance/known-issues.md` |
 | Corrected the suspension note that said nothing was committed. | `docs/audit/progress.md` |
-| Left a one-paragraph closure gate so this preparation is not mistaken for acceptance. | Root `AGENTS.md` section "Closure". |
+| The temporary closure gate was removed from root `AGENTS.md` when the maintainer accepted this report. | Root `AGENTS.md`. |
 
 Standing product constraints that were written as cleanup-only rules now stay in the sync instructions until a separate task changes them: the Cloud credential fallback, background photo execution, and separate SID and ACL helpers. That matches SS-DEC-002, SS-DEC-005, and SS-DEC-011.
 
 Project agent files still point at the root instructions and the engineering principles. That layering stays. The removed text was the temporary cleanup procedure.
 
-When the maintainer accepts this report, the remaining documentation step is small: set `docs/maintenance/cleanup-plan.md` to Retired, and remove the "awaiting maintainer acceptance" paragraph from root `AGENTS.md`. Do that in a documentation commit. Do not bundle product changes into it.
+The maintainer accepted this report on 2026-12-17. The root cleanup protocol is Retired, and the temporary closure paragraph has been removed from root `AGENTS.md`. Those documentation edits are uncommitted.
 
 ## 9. Guide for later development
 
@@ -194,6 +209,6 @@ Do not execute SQL against any Core database. Do not resume the comprehensive au
 
 ## 10. Maintainer decision
 
-Accept or reject section 4. If accepted, retire the cleanup protocol in a documentation change and remove the temporary closure paragraph from root `AGENTS.md`. Leave ISSUE-001 through ISSUE-048 on their current statuses. Leave the commit history unchanged. Do not start A03 from this report.
+Accepted on 2026-12-17. The standardized and simplified codebase is the accepted tree. ISSUE-001 through ISSUE-048 stay on their current statuses. Commit history is unchanged. A03 remains suspended.
 
-This review stops here. Nothing in this report was committed, pushed, merged, or deployed.
+This acceptance is recorded in the working tree and has not been committed, pushed, merged, or deployed.

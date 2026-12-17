@@ -1,6 +1,6 @@
 # Synchronization Service Structural Standardization — Implementation Report
 
-SS-B08 final verification, recorded on 2026-12-17. This report covers batches SS-B00 through SS-B08. It does not retire the cleanup protocol.
+SS-B08 final verification, recorded on 2026-12-17. This report covers batches SS-B00 through SS-B08. This report did not retire the cleanup protocol. The maintainer retired it later on 2026-12-17; see `docs/maintenance/final-closure-report.md`.
 
 Commands in the final verification section were run from `sync-service` on 2026-12-17, before the standardization commits. SDK `dotnet --version` exited 0 and printed `10.0.402`. That verification HEAD was `4a0e7d3a8a49087fafd01791fc3cc04519b993b4`. The SS-B00 baseline was captured at `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`. The structural edits were then committed. The closure addendum records the commits and remote CI. The sentences below that still say "working tree" or "current HEAD" describe the SS-B08 inspection, not the repository after the commits.
 
@@ -192,4 +192,4 @@ The photo failure happened before `DROP DATABASE [Dentrooper360_Core_PhotoTest]`
 
 ### Acceptance
 
-The structural standardization in the combined commits is acceptable as behavior-preserving against the approved plan and the filtered local baseline. Full CI success, install, upgrade, and the two excluded tests are not accepted. The cleanup protocol stays Active. No failing test was suppressed and no workflow was edited. Residual documentation that still describes `UserLicenseActivation` and the nested installer workflow as present is recorded on ISSUE-024 and ISSUE-027. Those removals are already in `e93c9e6`.
+The structural standardization in the combined commits is acceptable as behavior-preserving against the approved plan and the filtered local baseline. Full CI success, install, upgrade, and the two excluded tests are not accepted. The cleanup protocol stays Active at this closure. The maintainer retired it on 2026-12-17. No failing test was suppressed and no workflow was edited. Residual documentation that still describes `UserLicenseActivation` and the nested installer workflow as present is recorded on ISSUE-024 and ISSUE-027. Those removals are already in `e93c9e6`.

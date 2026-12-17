@@ -16,7 +16,7 @@
 | Assessment baseline | Commit `c9caaf1bdb14d8c09ec5fef8107601f83f52f1d8` (historical evidence only; SS-B00 re-establishes the live baseline). `sync-service/AGENTS.md` and `.editorconfig` now exist. |
 | Planning inspection | Branch `refactor/codebase-standrization`, HEAD `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`, working tree clean at planning time. Planning inspection is not a substitute for SS-B00. Rename targets are not implemented. Worker namespaces still omit `.Worker`. Wizard UI still lives under `Wizard/`. `Clinic/Contracts` does not exist yet. |
 
-Historical as of 2026-12-17. Later sentences that say not to retire the cleanup protocol describe this plan while it was running. Retirement is pending maintainer acceptance of `docs/maintenance/final-closure-report.md`.
+Historical as of 2026-12-17. Later sentences that say not to retire the cleanup protocol describe this plan while it was running. The maintainer retired the protocol on 2026-12-17 by accepting `docs/maintenance/final-closure-report.md`. This plan is not an instruction to continue cleanup.
 
 This plan executes the approved synchronization-service structural standardization in batches SS-B00–SS-B08. Work preserves observable behavior, operational contracts, and deferred defects. Batches run sequentially after this document is written. Do not commit, push, merge, or deploy. Do not retire the cleanup protocol or remove cleanup references from `AGENTS.md`.
 
@@ -182,9 +182,9 @@ The standardization is acceptable when:
 - Compatibility risks in section 17 were checked at the batches that introduce them.
 - `sync-service/docs/maintenance/implementation-report.md` is written from executed verification.
 - Installer compatibility is not declared from managed builds alone. MSI/Bundle compile results are disclosed separately from install/upgrade verification.
-- The cleanup protocol remains Active, and `AGENTS.md` cleanup references remain in place.
+- The cleanup protocol remains Active, and `AGENTS.md` cleanup references remain in place. That was the state while this plan was running. The maintainer retired the root protocol on 2026-12-17.
 
-Maintainers review completion. Sync-service-only completion does not retire the root cleanup protocol.
+Maintainers review completion. Sync-service-only completion does not retire the root cleanup protocol. That limit applied while this plan was the active execution record.
 
 ## 8. SS-B00 — Baseline verification
 

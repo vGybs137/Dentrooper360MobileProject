@@ -1,6 +1,6 @@
 # Audit Progress
 
-Status: Comprehensive audit suspended after A02 on 2026-12-17 (AUD-DEC-011). A00 is adopted. A01 is accepted. A02 reconciliation is recorded at `19c99ea`. A03–A13 are suspended, not completed and not rejected. Standardization and the final simplification are complete and are pending maintainer acceptance of `docs/maintenance/final-closure-report.md`. This tracker does not authorize feature work or a resumed audit.
+Status: Comprehensive audit suspended after A02 on 2026-12-17 (AUD-DEC-011). A00 is adopted. A01 is accepted. A02 reconciliation is recorded at `19c99ea`. A03–A13 are suspended, not completed and not rejected. The maintainer accepted standardization closure on 2026-12-17 (AUD-DEC-012). The cleanup protocol is Retired. This tracker does not authorize feature work, remediation, or a resumed audit.
 
 | Phase | Status | Baseline / evidence | Exit gate |
 | --- | --- | --- | --- |
@@ -9,9 +9,9 @@ Status: Comprehensive audit suspended after A02 on 2026-12-17 (AUD-DEC-011). A00
 | A02 | reconciliation_recorded | Product evidence `3497d55bd159ac95921a51ee137f35d44e20ed5c` and `e93c9e659d5be5d7cd9882c9b323a52b9681e920`, combined with audit commit `68744ca37f1e3bac847ba84758dd8faec91fdaf5`. Reconciliation commit `19c99ea`. Backend unchanged since `4a0e7d3`. | [system-assessment.md](system-assessment.md) section 20. Last phase before suspension. Not an implementation start. |
 | A03 | suspended | Direct dependencies listed in the ecosystem inventory. Transitive graphs not expanded. | Was technology assessment. Not started. |
 | A04 | suspended | Standards were read as inputs, not reviewed | Was standards assessment. Not started. |
-| A05 | suspended | Backend register initialized. Eligible 515. Reviewed 0. | Was accepted baseline and review. Not started. |
-| A06 | suspended | Sync register initialized. Eligible 352. Reviewed 0. Engine rename is committed at `e93c9e6`. | Was accepted baseline and review. Not started. |
-| A07 | suspended | Mobile register initialized. Eligible 578. Reviewed 0. Frontend standardization is committed at `3497d55`. | Was accepted baseline and review. Not started. |
+| A05 | suspended | Backend register initialized. Eligible 515. Reviewed 0. Accepted product baseline: `70c45fb` and simplification `6dd6659`. | Was accepted baseline and review. Not started. |
+| A06 | suspended | Sync register initialized. Eligible 352. Reviewed 0. Accepted product baseline: `e93c9e6`, including the Wizard paths from `3497d55`, and simplification `83f9537`. | Was accepted baseline and review. Not started. |
+| A07 | suspended | Mobile register initialized. Eligible 578. Reviewed 0. Accepted product baseline: `3497d55` and simplification `c81fa9d`. | Was accepted baseline and review. Not started. |
 | A08 | suspended | Not started | Was reconciled cross-project recommendations. |
 | A09 | suspended | Not started | Was maintainer dispositions. Recommendation rows stay without a maintainer disposition. |
 | A10 | suspended | Not started | Was scoped plans. |
@@ -37,7 +37,7 @@ Denominator is tracked files at `1c77f210efce67a46ec084567cdc450c8c580f3a` (`git
 
 Eligible handwritten source counts inside those totals: backend 437, sync service 275, mobile 481. Tests: backend 62, sync service 52, mobile 36. Protected rows are EF migrations (59, including generated Designer and snapshot files) and the SQL package (52 scripts plus 3 manifests), plus the mobile license file.
 
-Protection means do not edit them during cleanup. It does not exempt them from assessment. A02 judged the SQL package only as the Core integration boundary and read the patient-apply delete branch. A06 must substantively review each of the 52 handwritten scripts. They stay out of the eligible fraction until that phase's denominator is set, and they are a required review set.
+Protection means those files were out of bounds for cleanup edits. It does not exempt them from assessment if the audit resumes. A02 judged the SQL package only as the Core integration boundary and read the patient-apply delete branch. A06 must substantively review each of the 52 handwritten scripts. They stay out of the eligible fraction until that phase's denominator is set, and they are a required review set.
 
 No register row is `reviewed`. A02 did not perform the A05–A07 file review. Classification labels in the responsibilities column are not reviews.
 
@@ -49,15 +49,16 @@ Architecture recommendations REC-AUD-0001 through REC-AUD-0012 are assessed and 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ecosystem discovery | `refactor/codebase-standrization` | `1c77f210efce67a46ec084567cdc450c8c580f3a` | 2026-12-17 | Not accepted. Cleanup protocol remains Active. | A01 discovery | `docs/audit/ecosystem-inventory.md` | Superseded for audit docs by the next row. Product code is unchanged. |
 | A02 assessment | `refactor/codebase-standrization` | `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` | 2026-12-17 | Not accepted. Frontend and sync standardization were still dirty in the working tree. | A02 assessment | `docs/audit/system-assessment.md` | Superseded for evidence by the next row. |
-| A02 revalidation | `refactor/codebase-standrization` | `68744ca37f1e3bac847ba84758dd8faec91fdaf5` plus product commits `3497d55` and `e93c9e6` | 2026-12-17 | Not accepted. Those commits are the evidence baseline only. | A02 reconciliation | `docs/audit/system-assessment.md` section 20 | Standardization closure still pending. |
+| A02 revalidation | `refactor/codebase-standrization` | `68744ca37f1e3bac847ba84758dd8faec91fdaf5` plus product commits `3497d55` and `e93c9e6` | 2026-12-17 | Not accepted at this row. Those commits are the evidence baseline only. | A02 reconciliation | `docs/audit/system-assessment.md` section 20 | Superseded for acceptance by the next row. |
+| Standardization closure | `refactor/codebase-standrization` | Product tip `be9bb7b3feb70be030753ddccf71d6d912d86eca` | 2026-12-17 | Accepted by the maintainer (AUD-DEC-012), including the documented verification limitations and deferred issues. Cleanup protocol Retired. | Maintainer | `docs/maintenance/final-closure-report.md` | Accepted product baselines: backend `70c45fb` and `6dd6659`; mobile `3497d55` and `c81fa9d`; sync `e93c9e6` and `83f9537`. A03–A13 remain suspended. |
 
 Do not use the branch name alone as the evidence identity. The working tree moved during discovery. The registers match the index at that SHA (`git ls-files -s`), not the untracked renames.
 
 ## Concurrent work
 
-The dirty tree described below was committed before this reconciliation. Do not treat that as formal acceptance of standardization.
+The dirty tree described below was committed before this reconciliation. That commit was not, by itself, formal acceptance of standardization. Formal acceptance is AUD-DEC-012, recorded in the baseline register above.
 
-Frontend `3497d55bd159ac95921a51ee137f35d44e20ed5c` includes 25 Sync Service Wizard renames and mobile path and documentation edits. Sync service `e93c9e659d5be5d7cd9882c9b323a52b9681e920` renames the engine to `ClinicSyncEngine` and aligns the tenant-registry document with the host API-key fallback. Backend product files are unchanged since `4a0e7d3`. A05–A07 still need a baseline the maintainer accepts. Until then, file registers remain at the A01 denominator.
+Frontend `3497d55bd159ac95921a51ee137f35d44e20ed5c` includes 25 Sync Service Wizard renames and mobile path and documentation edits. Sync service `e93c9e659d5be5d7cd9882c9b323a52b9681e920` renames the engine to `ClinicSyncEngine` and aligns the tenant-registry document with the host API-key fallback. Backend product files are unchanged since `4a0e7d3`. The maintainer has accepted those standardized baselines. A05–A07 remain suspended, so the file registers stay at the A01 denominator.
 
 ## Checks
 
@@ -65,7 +66,7 @@ No build, test, installer, SQL, npm, or audit command was run. Historical result
 
 ## Next gate
 
-The comprehensive audit is suspended (AUD-DEC-011). Do not start A03 or any later phase without explicit maintainer authorization. Standardization and the final simplification are complete and are pending maintainer acceptance of `docs/maintenance/final-closure-report.md`. That acceptance is not feature-work authorization by itself, and it is not permission to resume the audit.
+The comprehensive audit is suspended (AUD-DEC-011). Do not start A03 or any later phase without explicit maintainer authorization. The maintainer accepted standardization and the final simplification on 2026-12-17 (AUD-DEC-012). The cleanup protocol is Retired. That acceptance does not authorize feature work or remediation, and it does not resume the audit.
 
 Open product questions stay open, including REQ-Q-020, REQ-Q-027, REQ-Q-028, REQ-Q-030, REQ-Q-031, and REQ-Q-034. Recommendations REC-AUD-0001 through REC-AUD-0021 stay as recorded. None is approved work.
 

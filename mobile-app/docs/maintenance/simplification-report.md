@@ -62,4 +62,4 @@ Not run: `npm audit`, Android and iOS JavaScript export, web export, native comp
 - Native Android compile, a device or emulator visual pass, and native iOS compile were not run.
 - FE-B04.2, FE-B05, FE-B06.2, and FE-B07 stay open.
 - The dangling `reset-project` script remains.
-- The cleanup protocol was not retired. Root `AGENTS.md` was not edited.
+- The cleanup protocol was not retired. Root `AGENTS.md` was not edited. The maintainer retired the protocol on 2026-12-17.

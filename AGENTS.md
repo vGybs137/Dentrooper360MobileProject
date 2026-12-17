@@ -23,10 +23,6 @@ Agents may prepare SQL scripts for maintainer review and may analyze results the
 
 Use isolated synthetic fixtures, mocks, or non-Core test databases for separately authorized verification.
 
-## Closure
-
-Structural cleanup is complete and is awaiting maintainer acceptance of the [final closure report](docs/maintenance/final-closure-report.md). Until that acceptance, do not open another cleanup pass and do not treat the [cleanup protocol](docs/maintenance/cleanup-plan.md) as Retired.
-
 ## Before making changes
 
 1. Identify the requested outcome, affected project and permitted scope.
