@@ -552,6 +552,8 @@ The photo workflow test connects to local SQL Server, drops and recreates a dedi
 
 The factory uses local SQL Server and database name `Dentrooper360_Core_PhotoTest`. CI comments mention `D360_RUN_SQLSERVER_TESTS`, which this test does not read.
 
+GitHub Actions run [50041005695](https://github.com/vGybs137/Dentrooper360MobileProject/actions/runs/50041005695) on `e93c9e659d5be5d7cd9882c9b323a52b9681e920` executed this test. It failed at `Fifty_thousand_persons_sync_photos_and_resume_after_a_failed_batch` line 34 with `Microsoft.Data.SqlClient.SqlException` error 40 (Named Pipes Provider) while opening `Server=localhost`. The Worker result was Failed 1, Passed 162, Total 163. The stack stops at `CreateDatabaseAsync` before `DROP DATABASE`. On that runner the catalog was not dropped. The connection string and the drop/create statements are unchanged from the pre-standardization baseline `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`. The standardization diff of this file is usings, `sealed`, and `Start` to `StartAsync`. Status remains Deferred. The missing skip is ISSUE-048.
+
 ### Potential impact
 
 A default `dotnet test` of the Worker tests can mutate a local database. The target is a dedicated test database name, not a production catalog, but the operation is destructive.
@@ -581,6 +583,8 @@ Lifecycle integration tests write ProgramData when no runtime secret exists and 
 ### Evidence (sanitized)
 
 The tests use the installed ProgramData root and call provisioning helpers. CI comments mention `D360_RUN_LIFECYCLE_INTEGRATION_TESTS`, which the tests do not read.
+
+Run [50041005695](https://github.com/vGybs137/Dentrooper360MobileProject/actions/runs/50041005695) executed both facts. Wizard totals were Failed 1, Passed 160, Total 161. `Provisioning_does_not_write_a_secret_when_sql_is_unreachable_or_untrusted` passed, so on that runner `CoreSql.Provision` against `.\SQLEXPRESS` / `master` returned a connection failure and did not write the runtime secret. `ProgramData_secret_is_restricted_to_the_service_and_omits_the_provisioning_password` failed later, at the tenant-index assertion (ISSUE-047). That fact calls `RuntimeConfigStore.Save` and does not open SQL or register the Windows service. It writes `C:\ProgramData\Dentrooper360` and deletes that tree in `finally` when the root did not already exist. The standardization diff of this file is `sealed` only. Status remains Deferred. The missing skip is ISSUE-048.
 
 ### Potential impact
 
@@ -738,7 +742,11 @@ A Cloud tenant without its own API secret may authenticate with a host-level key
 
 ### Suggested follow-up or investigation
 
-Decide whether the fallback or the document is authoritative, then remediate in a later task. Do not change configuration behavior during cleanup.
+Decide whether the fallback or the stricter policy is authoritative, then remediate in a later task. Do not change configuration behavior during cleanup.
+
+### Register note (2026-12-17)
+
+SS-B01 updated `sync-service/docs/Tenant-Registry.md` so it records host `Clinic:ApiKey` as current `Resolve` behavior and labels a tenant-only key as intended policy, not current behavior. The resolver was not changed. This issue stays Deferred for the behavior. The original sentence above that says the registry document denies the fallback is the pre-SS-B01 assessment and is no longer the document's text.
 
 ### Related references
 
@@ -751,12 +759,12 @@ SS-020
 - Category: Documentation
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Synchronization service codebase assessment (SS-022)
 
 ### Description
 
-A nested installer workflow remains in the project tree. The root packaging workflow states that GitHub Actions does not load workflows from a nested project directory. The nested file still describes an older packaging sequence.
+A nested installer workflow was in the project tree. The root packaging workflow states that GitHub Actions does not load workflows from a nested project directory. The nested file described an older packaging sequence.
 
 ### Evidence (sanitized)
 
@@ -769,6 +777,14 @@ Contributors may follow stale packaging instructions. Changing CI files can alte
 ### Suggested follow-up or investigation
 
 Align or retire the nested workflow only in an authorized CI documentation task.
+
+### Remediation evidence
+
+Recorded 2026-12-17 during synchronization-service standardization closure. The description and discovery evidence above are the historical assessment.
+
+`e93c9e659d5be5d7cd9882c9b323a52b9681e920` deleted `sync-service/.github/workflows/installer.yml` after SS-B07 found no script, project, test, or WiX reference and confirmed that GitHub Actions does not load that nested file. Root `.github/workflows/sync-service-installer.yml` was not edited. No nested behavior was copied into active CI.
+
+Residual documentation still describes the deleted file: `sync-service/docs/audit/feature-inventory.md`, `sync-service/docs/maintenance/codebase-assessment.md`, and `sync-service/docs/maintenance/cleanup-plan.md`. Those historical texts were not rewritten.
 
 ### Related references
 
@@ -841,12 +857,12 @@ SS-025
 - Category: Technical debt
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Synchronization service codebase assessment (SS-014)
 
 ### Description
 
-`UserLicenseActivation` is declared and is not referenced by Worker composition or tests.
+`UserLicenseActivation` was declared and was not referenced by Worker composition or tests.
 
 ### Evidence (sanitized)
 
@@ -859,6 +875,12 @@ Unused licensing surface remains. Removal requires proof that no reflection or f
 ### Suggested follow-up or investigation
 
 Confirm lack of use before any later removal.
+
+### Remediation evidence
+
+Recorded 2026-12-17 during synchronization-service standardization closure. The description and discovery evidence above are the historical assessment.
+
+`e93c9e659d5be5d7cd9882c9b323a52b9681e920` removed `UserLicenseActivation` and the emptied `Licensing/Activation` folder after a repository search found no production, test, reflection, configuration, or packaging consumer. `IClientLicenseValidator` and `ClientLicenseValidator` remain. `sync-service/docs/audit/feature-inventory.md` and `sync-service/docs/maintenance/codebase-assessment.md` still describe the type as present and unused. Those historical texts were not rewritten.
 
 ### Related references
 
@@ -1418,6 +1440,14 @@ Contributors may follow template instructions that do not match the clinic appli
 
 Replace the template README in an authorized documentation task. Do not restore the destructive reset script unless asked.
 
+### Remediation evidence
+
+Recorded 2026-12-17 during frontend standardization closure. The description, discovery evidence, and impact above are the historical assessment and are unchanged.
+
+FE-B01 replaced `mobile-app/README.md`. The current README describes clinic pairing, provider login, per-clinic WatermelonDB, and mobile sync, and it lists the verification commands. It warns that `npm run reset-project` must not be run because `scripts/reset-project.js` is missing. `LICENSE` was not changed.
+
+The residual limitation is intentional and still open for a later tooling decision: `mobile-app/package.json` still has `"reset-project": "node ./scripts/reset-project.js"`, and that file is still absent. This closure did not restore the script and did not remove the package script. A future assessment must decide whether to delete that script entry or restore a non-destructive script. Until then, the README warning is the accepted guard.
+
 ### Related references
 
 FE-019
@@ -1451,6 +1481,70 @@ Decide the required index-failure policy in a later reliability task. Do not cha
 ### Related references
 
 FE-038
+
+## ISSUE-047 — Lifecycle secret test expects an empty tenant index after Cloud registration
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/tests/Dentrooper360SyncService.Wizard.Tests/LifecycleIntegrationTests.cs` `ProgramData_secret_is_restricted_to_the_service_and_omits_the_provisioning_password` line 128; `sync-service/src/Dentrooper360SyncService.Wizard/Provisioning/Config/CloudInstallationTenant.cs` `EnsureRegistered`
+- Category: Test gap
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service standardization closure, GitHub Actions run 50041005695
+
+### Description
+
+The ProgramData secret test saves a Cloud setup and then requires `tenants.json` to contain `"tenants":[]`. `RuntimeConfigStore.Save` for Cloud calls `CloudInstallationTenant.EnsureRegistered`, which creates one enabled tenant when the index is empty. The assertion does not match that behavior.
+
+### Evidence (sanitized)
+
+Run 50041005695 failed `Assert.Contains` at line 128. The actual index began with a `tenants` array and a `customerId` value. The expected substring was `"tenants":[]`. The assertion dates from `3919b70` (2026-11-04). `EnsureRegistered` dates from `266bea0` (2026-11-26) and was already called from `RuntimeConfigStore.Save` at baseline `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`. The standardization diff of the test, `RuntimeConfigStore.cs`, and `CloudInstallationTenant.cs` is `sealed` and the Wizard provisioning namespace only.
+
+The failure is a stale test expectation. The written index is the tenant `Save` just created, so this is not a cross-tenant isolation mix-up and not an application regression from standardization. The product behavior is the one described by `CloudInstallationTenant`: register the installation database when the registry is empty.
+
+### Potential impact
+
+Unfiltered Wizard tests fail on a clean machine. Updating the assertion without a separate test change would also hide the fact that this fact writes the real ProgramData tenant layout (ISSUE-018).
+
+### Suggested follow-up or investigation
+
+In a later test task, expect the single installation tenant that `EnsureRegistered` writes, and move the fact off the installed ProgramData root. Do not change `EnsureRegistered` to satisfy the empty-index assertion.
+
+### Related references
+
+ISSUE-018, ISSUE-048, SS-031
+
+## ISSUE-048 — CI opt-in check does not skip destructive sync tests
+
+- Project: sync-service
+- Location (relative path and symbol/line): `.github/workflows/sync-service.yml`; `.github/scripts/Assert-CiOptInsUnset.ps1`; `sync-service/tests/Dentrooper360SyncService.Tests/PersonPhotoSqlServerWorkflowTests.cs`; `sync-service/tests/Dentrooper360SyncService.Wizard.Tests/LifecycleIntegrationTests.cs`
+- Category: Test gap
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Synchronization service standardization closure, GitHub Actions run 50041005695
+
+### Description
+
+The sync-service workflow says guarded SQL and installer-lifecycle tests are skipped because `D360_RUN_SQLSERVER_TESTS` and `D360_RUN_LIFECYCLE_INTEGRATION_TESTS` stay unset. The tests do not read those variables. `Assert-CiOptInsUnset.ps1` succeeds when the variables are empty and does not filter `dotnet test`. The workflow then runs all four test projects with no `--filter`.
+
+### Evidence (sanitized)
+
+Run 50041005695 on `windows-latest`, head `e93c9e659d5be5d7cd9882c9b323a52b9681e920`, concluded failure. The photo workflow test and the ProgramData secret test both ran. Local standardization verification used `FullyQualifiedName!~PersonPhotoSqlServerWorkflowTests` and `FullyQualifiedName!~LifecycleIntegrationTests`, so those 357 passed results do not cover the tests CI executed. The same unfiltered commands are in the workflow at `9f1ee79`. That commit only changed `docs/rehabilitation/` and does not match the workflow path filters, so its success conclusion is not a passing unfiltered suite. Path-matching runs on 2026-12-10 and 2026-12-13, and run 50024741324 on `4a0e7d3` (2026-12-17, before the standardization commit), concluded failure. Their logs were not re-downloaded for this closure.
+
+The photo test can drop and recreate `Dentrooper360_Core_PhotoTest` on `localhost` when SQL Server answers. The lifecycle provision fact targets `.\SQLEXPRESS` and database `master`, and `CoreSql.Provision` continues into login, script, and ProgramData writes only after the provisioning connection succeeds. Neither fact registers a Windows service. On run 50041005695 the photo test failed before `DROP DATABASE`, and the provision fact returned a connection failure. A developer machine or a runner with SQL Server listening would not have that protection.
+
+### Potential impact
+
+CI fails for reasons outside the filtered local baseline, and a default test run can drop a catalog or provision `master` and write ProgramData when a local instance accepts the connection.
+
+### Suggested follow-up or investigation
+
+Do not edit the workflow or suppress these tests without a separate approval. A later test-infrastructure change should make the tests skip unless the named variable is set, and the workflow should use the same trait or name filter as local verification. Comments should say that an unset variable is not itself a skip. Destructive SQL should refuse `master` and any Core or demonstration catalog, and lifecycle facts should use a temporary root. A green filtered run remains silent about the excluded tests.
+
+### Related references
+
+ISSUE-017, ISSUE-018, ISSUE-047, SS-021, SS-030, SS-031
 
 ## Entry template
 

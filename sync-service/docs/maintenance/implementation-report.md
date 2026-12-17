@@ -2,7 +2,7 @@
 
 SS-B08 final verification, recorded on 2026-12-17. This report covers batches SS-B00 through SS-B08. It does not retire the cleanup protocol.
 
-Commands in the final verification section were run from `sync-service` on 2026-12-17. SDK `dotnet --version` exited 0 and printed `10.0.402`. Current HEAD is `4a0e7d3a8a49087fafd01791fc3cc04519b993b4`. The SS-B00 baseline was captured at `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc` before these source edits. Commits after that SHA did not change synchronization-service application source. The structural edits remain in the working tree.
+Commands in the final verification section were run from `sync-service` on 2026-12-17, before the standardization commits. SDK `dotnet --version` exited 0 and printed `10.0.402`. That verification HEAD was `4a0e7d3a8a49087fafd01791fc3cc04519b993b4`. The SS-B00 baseline was captured at `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`. The structural edits were then committed. The closure addendum records the commits and remote CI. The sentences below that still say "working tree" or "current HEAD" describe the SS-B08 inspection, not the repository after the commits.
 
 ## Completed batches and structural changes
 
@@ -128,7 +128,7 @@ Local compilation of `Dentrooper360SyncService.msi` and `Dentrooper360SyncServic
 
 Blocked tasks: none.
 
-No new pre-existing defect was confirmed in this inspection, so `docs/maintenance/known-issues.md` was not given a new ISSUE id. ISSUE-017 through ISSUE-029 stay in that register and were not fixed. ISSUE-024 and ISSUE-027 were not rewritten. Historical `codebase-assessment.md` was not rewritten.
+No new pre-existing defect was confirmed in the SS-B08 inspection, so `docs/maintenance/known-issues.md` was not given a new ISSUE id at that time. The closure addendum records ISSUE-047 and ISSUE-048 from run 50041005695. ISSUE-017 through ISSUE-029 were not fixed in source. ISSUE-024 and ISSUE-027 later received remediation notes because `e93c9e6` removed the nested workflow and `UserLicenseActivation`. Historical `codebase-assessment.md` was not rewritten.
 
 Still deferred, and not part of this standardization:
 
@@ -152,3 +152,44 @@ Verification limitations:
 ## Cleanup protocol
 
 The root cleanup protocol remains **Active**. `AGENTS.md` and `sync-service/AGENTS.md` still point at the cleanup plans. Those references were not removed. This report does not retire the protocol.
+
+## Closure addendum — commits and CI
+
+Recorded after the standardization commits, without a new source edit and without rerunning the excluded tests, SQL, installers, or service registration.
+
+### Commits
+
+| Commit | What it contains |
+| --- | --- |
+| `3497d55bd159ac95921a51ee137f35d44e20ed5c` | Parent of the standardization commit. Message is `refactor(frontend): complete mobile codebase standardization`. For sync-service it is 25 pure renames (`R100`, no line changes) from `Wizard/Wizard/...` to `Wizard/Presentation/Forms`, `Pages`, and `Session`. |
+| `e93c9e659d5be5d7cd9882c9b323a52b9681e920` | `refactor(sync-service): complete codebase standardization and structural cleanup`. Applies the namespaces and the rest of SS-B00–SS-B08 on top of those renames. |
+
+The combined tree matches the approved Wizard map. The Wizard folder is empty after `e93c9e6`. Splitting the renames into the frontend commit is a process defect relative to that commit message. It is not a second structural design. No `.csproj`, `.wixproj`, `.wxs`, or `.sql` file differs from baseline `70c45fb` except the deletion of `sync-service/.github/workflows/installer.yml`. Root workflows were not edited.
+
+The SS-B08 section above still quotes informational ProductVersion suffix `1.0.2+4a0e7d3a8a49087fafd01791fc3cc04519b993b4` because that was HEAD when the assemblies were compiled. The `Version` property stayed `1.0.2`. A build at `e93c9e6` would change only the commit suffix. That rebuild was not run for this addendum.
+
+### Remote CI
+
+[Run 50041005695](https://github.com/vGybs137/Dentrooper360MobileProject/actions/runs/50041005695), workflow Sync Service, event `push`, branch `refactor/codebase-standrization`, head `e93c9e659d5be5d7cd9882c9b323a52b9681e920`, conclusion **failure**. One job, `Test, build Manager, and audit`, on `windows-latest`.
+
+| Project | Result |
+| --- | --- |
+| Worker tests | Failed 1, Passed 162, Total 163. `PersonPhotoSqlServerWorkflowTests.Fifty_thousand_persons_sync_photos_and_resume_after_a_failed_batch` failed at line 34 with `SqlException` error 40 opening `localhost`, before `DROP DATABASE`. |
+| Sync tests | Passed 15. |
+| Wizard tests | Failed 1, Passed 160, Total 161. `LifecycleIntegrationTests.ProgramData_secret_is_restricted_to_the_service_and_omits_the_provisioning_password` failed at line 128: `Assert.Contains` did not find `"tenants":[]`. The file contained a `tenants` array and a `customerId`. The sibling provision fact passed. |
+| Management tests | Passed 21. |
+| NuGet audit | Exit 1. High GHSA-846f-f764-76mx and moderate GHSA-2fmv-rv2c-59x7 on `System.Security.Cryptography.Pkcs` 9.0.11 for Worker and Worker tests. Same identities as the local baseline. |
+
+The filtered local total of 357 passed tests excluded the two failing facts. CI has no `--filter`. `Assert-CiOptInsUnset.ps1` only fails when the opt-in variables are set. Unset does not skip the tests. The workflow comments that say the guarded tests are skipped do not match the commands. ISSUE-048 records that control gap. ISSUE-017 and ISSUE-018 record the tests. ISSUE-047 records the stale tenant assertion.
+
+Both failures predate standardization. From `70c45fb` to `e93c9e6`, the photo test diff is usings, `sealed`, and `StartAsync`. The lifecycle test diff is `sealed`. `RuntimeConfigStore.cs` and `CloudInstallationTenant.cs` differ by the provisioning namespace only. `EnsureRegistered` has created one tenant on an empty Cloud index since `266bea0` (2026-11-26). The empty-index assertion dates from `3919b70` (2026-11-04).
+
+Path-matching Sync Service runs on 2026-12-10, 2026-12-13, and run 50024741324 on `4a0e7d3` (before `e93c9e6`) concluded failure. Commit `9f1ee79` (2026-12-11) is a listed success and changes only `docs/rehabilitation/`, which is outside the workflow path filters. That success is not a passing unfiltered suite. Older failure logs were not re-downloaded.
+
+### What this run did not do
+
+The photo failure happened before `DROP DATABASE [Dentrooper360_Core_PhotoTest]`. The provision fact returned a connection failure for `.\SQLEXPRESS` and database `master`, so `CoreSql.Provision` did not continue into logins or scripts on that runner. The secret fact writes ProgramData through `RuntimeConfigStore.Save` and does not open SQL or register `Dentrooper360SyncService`. Neither fact is safe to treat as isolated: a machine with SQL Server on `localhost` or `.\SQLEXPRESS` can reach the destructive path, and the secret fact uses `C:\ProgramData\Dentrooper360`.
+
+### Acceptance
+
+The structural standardization in the combined commits is acceptable as behavior-preserving against the approved plan and the filtered local baseline. Full CI success, install, upgrade, and the two excluded tests are not accepted. The cleanup protocol stays Active. No failing test was suppressed and no workflow was edited. Residual documentation that still describes `UserLicenseActivation` and the nested installer workflow as present is recorded on ISSUE-024 and ISSUE-027. Those removals are already in `e93c9e6`.
