@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Sync.Tests;
 
-public class MultiTenantSchedulingTests
+public sealed class MultiTenantSchedulingTests
 {
     [Fact]
     public async Task Schedules_all_enabled_tenants_each_round()

@@ -1,9 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Configuration;
-using Dentrooper360SyncService.Data;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Configuration;
+using Dentrooper360SyncService.Worker.Data;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
@@ -12,7 +17,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class TenantResourceTests
+public sealed class TenantResourceTests
 {
     [Fact]
     public void Clinic_settings_resolver_uses_the_stored_url_and_key()

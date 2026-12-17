@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 using Dentrooper360SyncService.Sync.FirstSync;
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Wizard.Provisioning;
+namespace Dentrooper360SyncService.Wizard.Provisioning.Config;
 
 /// <summary>
 /// Registers the database provisioned at install as the first cloud tenant.

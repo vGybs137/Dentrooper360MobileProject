@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard.Application;
+namespace Dentrooper360SyncService.Wizard.Application.Session;
 
 internal enum DeploymentMode
 {

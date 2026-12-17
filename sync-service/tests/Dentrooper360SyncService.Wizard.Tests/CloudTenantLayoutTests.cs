@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class CloudTenantLayoutTests
+public sealed class CloudTenantLayoutTests
 {
     [Fact]
     public void Cloud_save_creates_empty_tenants_registry_and_on_premise_does_not()

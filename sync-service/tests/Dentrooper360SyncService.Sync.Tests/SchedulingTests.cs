@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Sync.Tests;
 
-public class SchedulingTests
+public sealed class SchedulingTests
 {
     [Fact]
     public async Task Cancellation_during_the_interval_stops_cleanly()

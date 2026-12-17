@@ -5,7 +5,7 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Wizard.Provisioning;
+namespace Dentrooper360SyncService.Wizard.Provisioning.Permissions;
 
 internal static class ProvisioningCapabilityPolicy
 {

@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class InstallationValidationTests
+public sealed class InstallationValidationTests
 {
     private const string Password = "8f4c6d9a-2e71-4a1b-9c32-123456789abc";
     private const string Login = "sync_" + Password;

@@ -1,6 +1,6 @@
-using Dentrooper360SyncService.Cryptography;
+using Dentrooper360SyncService.Worker.Cryptography;
 
-namespace Dentrooper360SyncService.Licensing.Reader;
+namespace Dentrooper360SyncService.Worker.Licensing.Reader;
 
 internal static class LicenseRecordDecryptor
 {

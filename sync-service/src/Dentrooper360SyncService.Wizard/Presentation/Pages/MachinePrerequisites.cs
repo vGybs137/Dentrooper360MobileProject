@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard.Wizard;
+namespace Dentrooper360SyncService.Wizard.Presentation.Pages;
 
 internal sealed record MachinePrerequisites(bool Administrator, bool X64, string? Runtime, bool OdbcDriver)
 {

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Sync.Tests;
 
-public class OrchestrationTests
+public sealed class OrchestrationTests
 {
     [Fact]
     public async Task Valid_tenant_starts_one_engine_run_and_records_success()

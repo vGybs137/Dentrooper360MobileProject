@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class SqlBrowseTests
+public sealed class SqlBrowseTests
 {
     [Fact]
     public void Browse_connect_text_lists_each_server()

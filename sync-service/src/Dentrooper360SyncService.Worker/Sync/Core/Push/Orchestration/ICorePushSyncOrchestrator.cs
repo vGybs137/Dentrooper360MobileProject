@@ -1,6 +1,6 @@
-using Dentrooper360SyncService.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Context;
 
-namespace Dentrooper360SyncService.Sync.Core.Push.Orchestration;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Push.Orchestration;
 
 public interface ICorePushSyncOrchestrator
 {

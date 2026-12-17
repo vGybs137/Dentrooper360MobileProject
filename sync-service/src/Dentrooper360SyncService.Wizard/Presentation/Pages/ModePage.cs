@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard.Wizard;
+namespace Dentrooper360SyncService.Wizard.Presentation.Pages;
 
 internal sealed class ModePage
 {

@@ -1,4 +1,4 @@
-using Dentrooper360SyncService.Logging;
+using Dentrooper360SyncService.Worker.Logging;
 using Microsoft.Extensions.Logging;
 using Xunit;
 

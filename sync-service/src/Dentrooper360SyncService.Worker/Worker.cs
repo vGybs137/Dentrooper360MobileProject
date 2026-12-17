@@ -1,7 +1,7 @@
-using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Worker.Configuration;
 using Dentrooper360SyncService.Sync.Scheduling;
 
-namespace Dentrooper360SyncService;
+namespace Dentrooper360SyncService.Worker;
 
 public sealed class Worker(
     ILogger<Worker> logger,

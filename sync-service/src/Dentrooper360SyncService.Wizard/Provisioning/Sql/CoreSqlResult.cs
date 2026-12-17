@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Wizard.Provisioning;
+namespace Dentrooper360SyncService.Wizard.Provisioning.Sql;
 
 internal readonly record struct CoreSqlResult(bool Succeeded, string Message, CoreSqlTestFailure Failure = CoreSqlTestFailure.None)
 {

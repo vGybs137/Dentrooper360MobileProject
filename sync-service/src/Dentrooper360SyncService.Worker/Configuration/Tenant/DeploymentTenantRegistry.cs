@@ -1,7 +1,7 @@
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Extensions.Logging;
 
-namespace Dentrooper360SyncService.Configuration.Tenant;
+namespace Dentrooper360SyncService.Worker.Configuration.Tenant;
 
 /// <summary>
 /// Selects the cloud file registry or on-premise root-layout adapter based on deployment mode.

@@ -1,7 +1,8 @@
 using System.Text.Json;
-using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
 
-namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Persons;
 
 internal static class CorePullPersonBatch
 {

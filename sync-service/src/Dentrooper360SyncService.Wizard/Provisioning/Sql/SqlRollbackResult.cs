@@ -5,6 +5,6 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Wizard.Provisioning;
+namespace Dentrooper360SyncService.Wizard.Provisioning.Sql;
 
 internal readonly record struct SqlRollbackResult(bool LoginRemoved, bool LocalSecretRemoved);

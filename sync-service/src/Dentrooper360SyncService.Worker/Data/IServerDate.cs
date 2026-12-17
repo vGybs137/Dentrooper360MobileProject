@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Data;
+namespace Dentrooper360SyncService.Worker.Data;
 
 public interface IServerDate
 {

@@ -1,6 +1,6 @@
-using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Worker.Configuration;
 
-namespace Dentrooper360SyncService.Clinic;
+namespace Dentrooper360SyncService.Worker.Clinic;
 
 public sealed class ClinicSettings
 {

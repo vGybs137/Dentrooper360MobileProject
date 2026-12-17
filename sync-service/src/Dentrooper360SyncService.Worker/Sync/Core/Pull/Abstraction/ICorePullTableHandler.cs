@@ -1,6 +1,6 @@
-using Dentrooper360SyncService.Sync.Core.Pull.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Context;
 
-namespace Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Abstraction;
 
 public interface ICorePullTableHandler
 {

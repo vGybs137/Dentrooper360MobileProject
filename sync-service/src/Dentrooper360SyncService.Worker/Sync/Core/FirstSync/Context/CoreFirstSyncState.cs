@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Dentrooper360SyncService.Sync.Core.FirstSync.Context;
+namespace Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
 
 public enum CoreFirstSyncStatus
 {

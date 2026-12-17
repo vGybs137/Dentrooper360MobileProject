@@ -1,17 +1,21 @@
 using System.Text.Json;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class CoreFirstSyncSyncOrchestratorTests
+public sealed class CoreFirstSyncOrchestratorTests
 {
     private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
     private static readonly TenantRegistration Registration = new(
@@ -415,7 +419,7 @@ public class CoreFirstSyncSyncOrchestratorTests
         var now = new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero);
         orchestrator.Clock = () => api.FirstSyncCount == 0
             ? now
-            : now + CoreFirstSyncSyncOrchestrator.Budget;
+            : now + CoreFirstSyncOrchestrator.Budget;
 
         var paused = await orchestrator.HandleAsync(Registration, CustomerId, CancellationToken.None);
 
@@ -443,11 +447,11 @@ public class CoreFirstSyncSyncOrchestratorTests
         Assert.True(requests <= 600);
     }
 
-    private static CoreFirstSyncSyncOrchestrator CreateOrchestrator(
+    private static CoreFirstSyncOrchestrator CreateOrchestrator(
         IClinicApiClient api,
         ICoreFirstSyncStateStore store,
         params ICoreFirstSyncTableHandler[] handlers) =>
-        new(api, handlers, store, NullLogger<CoreFirstSyncSyncOrchestrator>.Instance);
+        new(api, handlers, store, NullLogger<CoreFirstSyncOrchestrator>.Instance);
 
     private static JsonElement Row(string json)
     {

@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class RuntimeSecretAccessTests
+public sealed class RuntimeSecretAccessTests
 {
     [Fact]
     public void Service_account_can_read_the_secret_and_other_identities_cannot()

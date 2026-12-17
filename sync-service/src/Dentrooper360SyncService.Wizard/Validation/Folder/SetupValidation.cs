@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard.Validation;
+namespace Dentrooper360SyncService.Wizard.Validation.Folder;
 
 internal static class SetupValidation
 {

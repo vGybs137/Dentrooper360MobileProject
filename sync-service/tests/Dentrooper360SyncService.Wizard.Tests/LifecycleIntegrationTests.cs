@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 namespace Dentrooper360SyncService.Wizard.Tests;
 
 [Trait("Category", "Integration")]
-public class LifecycleIntegrationTests(ITestOutputHelper output)
+public sealed class LifecycleIntegrationTests(ITestOutputHelper output)
 {
     private const string ProgramDataRoot = @"C:\ProgramData\Dentrooper360";
 

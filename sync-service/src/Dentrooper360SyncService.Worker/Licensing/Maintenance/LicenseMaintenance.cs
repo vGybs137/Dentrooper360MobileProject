@@ -1,7 +1,7 @@
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Licensing.Reader;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Licensing.Reader;
 
-namespace Dentrooper360SyncService.Licensing.Maintenance;
+namespace Dentrooper360SyncService.Worker.Licensing.Maintenance;
 
 internal static class LicenseMaintenance
 {

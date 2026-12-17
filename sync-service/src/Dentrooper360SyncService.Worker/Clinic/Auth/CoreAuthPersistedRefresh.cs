@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Dentrooper360SyncService.Clinic.Auth;
+namespace Dentrooper360SyncService.Worker.Clinic.Auth;
 
 public sealed class CoreAuthPersistedRefresh
 {

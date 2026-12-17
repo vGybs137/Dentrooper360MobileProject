@@ -1,6 +1,6 @@
-using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
 
-namespace Dentrooper360SyncService.Sync.Core.Push.Context;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Push.Context;
 
 public sealed record CorePushSyncResult(
     bool Succeeded,

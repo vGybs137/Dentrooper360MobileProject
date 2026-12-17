@@ -1,7 +1,7 @@
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Extensions.Logging;
 
-namespace Dentrooper360SyncService.Configuration.Tenant;
+namespace Dentrooper360SyncService.Worker.Configuration.Tenant;
 
 /// <summary>
 /// Maps the legacy single-tenant root ProgramData layout into one registry entry.

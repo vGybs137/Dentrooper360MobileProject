@@ -1,16 +1,21 @@
 using System.Text.Json;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
-using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
-using Dentrooper360SyncService.Sync.Core.Push.Sql;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Sql;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class CorePushSyncOrchestratorTests
+public sealed class CorePushSyncOrchestratorTests
 {
     private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
 

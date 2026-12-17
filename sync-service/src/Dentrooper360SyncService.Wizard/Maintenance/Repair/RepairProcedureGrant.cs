@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard.Maintenance;
+namespace Dentrooper360SyncService.Wizard.Maintenance.Repair;
 
 /// <summary>
 /// A newer procedure package has to be granted to the login already in use.

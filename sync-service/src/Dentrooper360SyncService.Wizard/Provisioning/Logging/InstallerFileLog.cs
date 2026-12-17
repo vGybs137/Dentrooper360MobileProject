@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Dentrooper360SyncService.Wizard.Provisioning;
+namespace Dentrooper360SyncService.Wizard.Provisioning.Logging;
 
 /// <summary>
 /// Writes setup diagnostics to <see cref="CoreSql.LogDirectory"/>. Burn Engine.Log alone

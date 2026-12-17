@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Extensions.Logging;
 
-namespace Dentrooper360SyncService.Clinic.Auth;
+namespace Dentrooper360SyncService.Worker.Clinic.Auth;
 
 /// <summary>
 /// Caches one <see cref="CoreAuthSessionService"/> per customer with a tenant-scoped refresh store and API key.

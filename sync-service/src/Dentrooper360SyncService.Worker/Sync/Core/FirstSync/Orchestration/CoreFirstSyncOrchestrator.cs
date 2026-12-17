@@ -1,18 +1,19 @@
 using System.Text.Json;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Sync;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Sync;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
+namespace Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
 
-public sealed class CoreFirstSyncSyncOrchestrator(
+public sealed class CoreFirstSyncOrchestrator(
     IClinicApiClient clinicApi,
     IEnumerable<ICoreFirstSyncTableHandler> handlers,
     ICoreFirstSyncStateStore stateStore,
-    ILogger<CoreFirstSyncSyncOrchestrator> logger) : ICoreFirstSyncSyncOrchestrator
+    ILogger<CoreFirstSyncOrchestrator> logger) : ICoreFirstSyncOrchestrator
 {
     /// <summary>
     /// Time spent posting history before the cycle continues with pull and push.
@@ -25,7 +26,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
     private readonly Dictionary<string, ICoreFirstSyncTableHandler> handlersByTable =
         handlers.ToDictionary(handler => handler.TableName, StringComparer.OrdinalIgnoreCase);
 
-    public async Task<CoreFirstSyncSyncResult> HandleAsync(
+    public async Task<CoreFirstSyncResult> HandleAsync(
         TenantRegistration registration,
         Guid customerId,
         CancellationToken cancellationToken)
@@ -35,7 +36,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         var state = stateStore.Read(registration);
         if (state.Blocked)
         {
-            return new CoreFirstSyncSyncResult(
+            return new CoreFirstSyncResult(
                 false,
                 false,
                 0,
@@ -45,7 +46,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
 
         if (state.Status == CoreFirstSyncStatus.Completed)
         {
-            return new CoreFirstSyncSyncResult(true, false, 0, null, null);
+            return new CoreFirstSyncResult(true, false, 0, null, null);
         }
 
         state.Status = CoreFirstSyncStatus.InProgress;
@@ -134,17 +135,17 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             customerId,
             postedCount);
 
-        return new CoreFirstSyncSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
+        return new CoreFirstSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
     }
 
-    private CoreFirstSyncSyncResult Paused(Guid customerId, int postedCount, CoreFirstSyncResponse? lastResponse)
+    private CoreFirstSyncResult Paused(Guid customerId, int postedCount, CoreFirstSyncResponse? lastResponse)
     {
         logger.LogInformation(
             "Core first sync paused for customer {CustomerId} after {PostedCount} row(s) so incremental sync can run.",
             customerId,
             postedCount);
 
-        return new CoreFirstSyncSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
+        return new CoreFirstSyncResult(true, postedCount > 0, postedCount, lastResponse, null);
     }
 
     private async Task<DrainOutcome> DrainAsync(
@@ -413,7 +414,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         return new DrainOutcome(null, postedCount, lastResponse, false);
     }
 
-    private async Task<(CoreFirstSyncSyncResult? Failure, int PostedCount, CoreFirstSyncResponse? Response)> PostAsync(
+    private async Task<(CoreFirstSyncResult? Failure, int PostedCount, CoreFirstSyncResponse? Response)> PostAsync(
         TenantRegistration registration,
         CoreFirstSyncState state,
         Guid customerId,
@@ -573,7 +574,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
     /// A read failure must not drop rows already packed for an earlier table.
     /// Those rows are posted first. The checkpoint then stops at the table that failed.
     /// </summary>
-    private async Task<CoreFirstSyncSyncResult> FailAfterAcknowledgingBatchAsync(
+    private async Task<CoreFirstSyncResult> FailAfterAcknowledgingBatchAsync(
         TenantRegistration registration,
         CoreFirstSyncState state,
         Guid customerId,
@@ -618,7 +619,7 @@ public sealed class CoreFirstSyncSyncOrchestrator(
             errorMessage);
     }
 
-    private CoreFirstSyncSyncResult Fail(
+    private CoreFirstSyncResult Fail(
         TenantRegistration registration,
         CoreFirstSyncState state,
         string tableName,
@@ -640,11 +641,11 @@ public sealed class CoreFirstSyncSyncOrchestrator(
         state.LastOffset = null;
         stateStore.Write(registration, state);
 
-        return new CoreFirstSyncSyncResult(false, postedCount > 0, postedCount, lastResponse, errorMessage);
+        return new CoreFirstSyncResult(false, postedCount > 0, postedCount, lastResponse, errorMessage);
     }
 
     private sealed record DrainOutcome(
-        CoreFirstSyncSyncResult? Failure,
+        CoreFirstSyncResult? Failure,
         int PostedCount,
         CoreFirstSyncResponse? Response,
         bool Paused);

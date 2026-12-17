@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Dentrooper360SyncService.Cryptography;
+namespace Dentrooper360SyncService.Worker.Cryptography;
 
 public sealed class TripleDesCipher : ITripleDesCipher
 {

@@ -1,38 +1,38 @@
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Configuration;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Sync.Core.Ack.Context;
-using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
-using Dentrooper360SyncService.Sync.Core.Pull.Context;
-using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
-using Dentrooper360SyncService.Sync.Core.PersonPhotos;
-using Dentrooper360SyncService.Sync.Core.Push.Context;
-using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Auth;
+using Dentrooper360SyncService.Worker.Configuration;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Sync.Core.Ack.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Engine;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Tenant;
-using Dentrooper360SyncService.Tenant;
+using Dentrooper360SyncService.Worker.Tenant;
 
-namespace Dentrooper360SyncService.Sync;
+namespace Dentrooper360SyncService.Worker.Sync;
 
-public sealed class ClinicPullSyncEngine(
+public sealed class ClinicSyncEngine(
     ITenantRegistry tenantRegistry,
     ITenantClinicSettingsResolver clinicSettingsResolver,
     ITenantCoreDatabaseFactory databaseFactory,
     ITenantAuthSessionProvider authSessionProvider,
     ITenantRuntimeAccessor runtimeAccessor,
     ICoreFirstSyncStateStore firstSyncStateStore,
-    ICoreFirstSyncSyncOrchestrator firstSyncOrchestrator,
+    ICoreFirstSyncOrchestrator firstSyncOrchestrator,
     ICorePullSyncOrchestrator pullOrchestrator,
     ICoreAckSyncOrchestrator ackOrchestrator,
     ICorePushSyncOrchestrator pushOrchestrator,
     IPersonPhotoSyncOrchestrator photoSyncOrchestrator,
-    ILogger<ClinicPullSyncEngine> logger) : ISyncEngine
+    ILogger<ClinicSyncEngine> logger) : ISyncEngine
 {
     public async Task<SyncRunResult> RunAsync(TenantSyncContext context, CancellationToken cancellationToken)
     {
@@ -139,7 +139,7 @@ public sealed class ClinicPullSyncEngine(
         DateTimeOffset startedAt,
         CancellationToken cancellationToken)
     {
-        CoreFirstSyncSyncResult? firstSync = null;
+        CoreFirstSyncResult? firstSync = null;
         if (!firstSyncStateStore.IsCompleted(registration))
         {
             firstSync = await firstSyncOrchestrator.HandleAsync(registration, customerId, cancellationToken);
@@ -162,7 +162,7 @@ public sealed class ClinicPullSyncEngine(
         }
 
         if (firstSyncStateStore.IsCompleted(registration))
-            _ = photoSyncOrchestrator.Start(registration, customerId, cancellationToken);
+            _ = photoSyncOrchestrator.StartAsync(registration, customerId, cancellationToken);
 
         var incremental = await RunPullAckThenPushAsync(context, customerId, startedAt, cancellationToken);
         if (firstSync is { Succeeded: false } && incremental.Status == SyncRunStatus.Succeeded)

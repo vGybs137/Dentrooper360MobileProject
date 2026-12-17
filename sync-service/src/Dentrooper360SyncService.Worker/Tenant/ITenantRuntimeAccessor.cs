@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Tenant;
+namespace Dentrooper360SyncService.Worker.Tenant;
 
 public interface ITenantRuntimeAccessor
 {

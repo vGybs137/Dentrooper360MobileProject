@@ -1,9 +1,9 @@
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Licensing.Maintenance;
-using Dentrooper360SyncService.Licensing.Reader;
-using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Licensing.Maintenance;
+using Dentrooper360SyncService.Worker.Licensing.Reader;
+using Dentrooper360SyncService.Worker.Licensing.Validator;
 
-namespace Dentrooper360SyncService.Licensing.Evaluation;
+namespace Dentrooper360SyncService.Worker.Licensing.Evaluation;
 
 internal sealed record LicenseFacts(
     bool LicenseValid,

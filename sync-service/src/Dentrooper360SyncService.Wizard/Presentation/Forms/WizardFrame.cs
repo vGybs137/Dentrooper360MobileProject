@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard.Wizard;
+namespace Dentrooper360SyncService.Wizard.Presentation.Forms;
 
 internal static class WizardFrame
 {

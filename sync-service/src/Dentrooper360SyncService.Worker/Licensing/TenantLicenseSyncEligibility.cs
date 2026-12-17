@@ -1,11 +1,11 @@
-using Dentrooper360SyncService.Cryptography;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Licensing.Reader;
-using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Worker.Cryptography;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Licensing.Reader;
+using Dentrooper360SyncService.Worker.Licensing.Validator;
 using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Scheduling;
 
-namespace Dentrooper360SyncService.Licensing;
+namespace Dentrooper360SyncService.Worker.Licensing;
 
 /// <summary>
 /// Validates each tenant's license against that tenant's Core database before sync.

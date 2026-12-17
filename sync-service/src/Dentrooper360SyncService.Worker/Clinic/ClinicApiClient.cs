@@ -3,10 +3,17 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Tenant;
+using Dentrooper360SyncService.Worker.Clinic.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.PersonPhotos;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Tenant;
 
-namespace Dentrooper360SyncService.Clinic;
+namespace Dentrooper360SyncService.Worker.Clinic;
 
 public sealed class ClinicApiClient(
     IHttpClientFactory httpClientFactory,

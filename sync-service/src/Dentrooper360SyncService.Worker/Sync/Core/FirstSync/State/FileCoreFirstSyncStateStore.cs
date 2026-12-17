@@ -1,10 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Sync.Core.FirstSync.State;
+namespace Dentrooper360SyncService.Worker.Sync.Core.FirstSync.State;
 
 public sealed class FileCoreFirstSyncStateStore : ICoreFirstSyncStateStore
 {

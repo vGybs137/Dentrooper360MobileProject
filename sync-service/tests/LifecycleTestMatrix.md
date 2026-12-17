@@ -1,20 +1,19 @@
 # Installer lifecycle test matrix
 
-Automated tests live in `tests/Dentrooper360SyncService.Wizard.Tests`.
+Automated tests live in `tests/Dentrooper360SyncService.Wizard.Tests`, relative to the `sync-service` directory. Run the commands below from `sync-service`. The procedure package path is also relative to `sync-service`.
 
-- Unit tests decide install, upgrade, repair, reconfigure, uninstall, and silent behavior without Windows setup or SQL Server.
-- Integration tests call the installer classes against this computer: DPAPI, file ACLs, and a SQL connection attempt. They do not install the Windows service.
+- `LifecyclePolicyTests` and `InstallerFileLogTests` are the only classes marked `[Trait("Category", "Unit")]`. `--filter Category=Unit` selects those two classes and no others.
+- The other Wizard test classes have no Category trait. They decide install, upgrade, repair, reconfigure, uninstall, silent, package, and connection behavior in process, without Windows setup or SQL Server. `--filter Category=Unit` does not run them.
+- `--filter "Category!=Integration"` runs the uncategorized classes together with the Unit-trait classes and excludes `LifecycleIntegrationTests`.
+- `LifecycleIntegrationTests` is marked `[Trait("Category", "Integration")]`. It calls Wizard provisioning (`CoreSql.Provision`) on this computer: DPAPI, file ACLs, and a SQL connection attempt. It can write under `C:\ProgramData\Dentrooper360` when no runtime secret exists. It does not install the Windows service. `--filter Category=Integration` selects that class. The command with no filter runs every Wizard test, including that class.
 - Manual tests need an elevated clean virtual machine, a SQL Server certificate trusted by that machine, and the real procedure package in `src/Dentrooper360SyncService.Wizard/sql` (`version.txt`, `procedures.txt`, and the procedure scripts).
-
-Run the automated groups with:
 
 ```text
 dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter Category=Unit
+dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter "Category!=Integration"
 dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release --filter Category=Integration
 dotnet test tests/Dentrooper360SyncService.Wizard.Tests/Dentrooper360SyncService.Wizard.Tests.csproj -c Release
 ```
-
-Tests written before this matrix have no category. `Category!=Integration` runs those tests together with the unit lifecycle tests.
 
 The product runtime login remains `sync_{guid}` with that GUID as its password. Do not print that login name in logs. The provisioning password is a different credential and must not be stored.
 

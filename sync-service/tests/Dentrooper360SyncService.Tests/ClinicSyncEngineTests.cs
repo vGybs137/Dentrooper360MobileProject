@@ -1,35 +1,41 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Configuration;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Sync;
-using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
-using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
-using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
-using Dentrooper360SyncService.Sync.Core.PersonPhotos;
-using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
-using Dentrooper360SyncService.Sync.Core.Push.Context;
-using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Configuration;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Sync;
+using Dentrooper360SyncService.Worker.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Appointments;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Patients;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Tenant;
-using Dentrooper360SyncService.Tenant;
+using Dentrooper360SyncService.Worker.Tenant;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class ClinicPullSyncEngineTests
+public sealed class ClinicSyncEngineTests
 {
     private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
     private static readonly Guid BatchId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
@@ -381,7 +387,7 @@ public class ClinicPullSyncEngineTests
         Assert.Equal(1, photos.StartCount);
     }
 
-    private static ClinicPullSyncEngine CreateEngine(
+    private static ClinicSyncEngine CreateEngine(
         string directory,
         IClinicApiClient api,
         ICorePullPatientApplicator? patients = null,
@@ -390,7 +396,7 @@ public class ClinicPullSyncEngineTests
         bool clinicConfigured = true,
         ICorePushSyncOrchestrator? pushOrchestrator = null,
         ICoreFirstSyncStateStore? firstSyncStateStore = null,
-        ICoreFirstSyncSyncOrchestrator? firstSyncOrchestrator = null,
+        ICoreFirstSyncOrchestrator? firstSyncOrchestrator = null,
         IPersonPhotoSyncOrchestrator? photoSyncOrchestrator = null)
     {
         ICorePullTableHandler[] handlers =
@@ -421,7 +427,7 @@ public class ClinicPullSyncEngineTests
             "login",
             clinicConfigured ? "https://clinic.example" : null);
 
-        return new ClinicPullSyncEngine(
+        return new ClinicSyncEngine(
             new StaticRegistry(registration),
             new TenantClinicSettingsResolver(),
             new StubDatabaseFactory(),
@@ -433,7 +439,7 @@ public class ClinicPullSyncEngineTests
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
             pushOrchestrator ?? new FakePushOrchestrator(),
             photoSyncOrchestrator ?? new NoOpPersonPhotoSyncOrchestrator(),
-            NullLogger<ClinicPullSyncEngine>.Instance);
+            NullLogger<ClinicSyncEngine>.Instance);
     }
 
     private static void WriteClinicApiKey(string directory)
@@ -451,7 +457,7 @@ public class ClinicPullSyncEngineTests
     {
         public int StartCount { get; private set; }
 
-        public Task Start(TenantRegistration registration, Guid customerId, CancellationToken cancellationToken)
+        public Task StartAsync(TenantRegistration registration, Guid customerId, CancellationToken cancellationToken)
         {
             StartCount++;
             return Task.CompletedTask;
@@ -478,23 +484,23 @@ public class ClinicPullSyncEngineTests
         }
     }
 
-    private sealed class NoOpFirstSyncOrchestrator : ICoreFirstSyncSyncOrchestrator
+    private sealed class NoOpFirstSyncOrchestrator : ICoreFirstSyncOrchestrator
     {
-        public Task<CoreFirstSyncSyncResult> HandleAsync(
+        public Task<CoreFirstSyncResult> HandleAsync(
             TenantRegistration registration,
             Guid customerId,
             CancellationToken cancellationToken) =>
-            Task.FromResult(new CoreFirstSyncSyncResult(true, false, 0, null, null));
+            Task.FromResult(new CoreFirstSyncResult(true, false, 0, null, null));
     }
 
     private sealed class RecordingFirstSyncOrchestrator(
         List<string> sequence,
         bool succeeded,
-        string? errorMessage = null) : ICoreFirstSyncSyncOrchestrator
+        string? errorMessage = null) : ICoreFirstSyncOrchestrator
     {
         public int HandleCount { get; private set; }
 
-        public Task<CoreFirstSyncSyncResult> HandleAsync(
+        public Task<CoreFirstSyncResult> HandleAsync(
             TenantRegistration registration,
             Guid customerId,
             CancellationToken cancellationToken)
@@ -502,7 +508,7 @@ public class ClinicPullSyncEngineTests
             HandleCount++;
             sequence.Add("first-sync");
             return Task.FromResult(
-                new CoreFirstSyncSyncResult(succeeded, HasChanges: succeeded, PostedCount: succeeded ? 1 : 0, null, errorMessage));
+                new CoreFirstSyncResult(succeeded, HasChanges: succeeded, PostedCount: succeeded ? 1 : 0, null, errorMessage));
         }
     }
 
@@ -679,7 +685,7 @@ public class ClinicPullSyncEngineTests
                 false,
                 501,
                 null,
-                "VerifyCustomer is not used by ClinicPullSyncEngine tests."));
+                "VerifyCustomer is not used by ClinicSyncEngine tests."));
 
         public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(
             string refreshToken,
@@ -688,7 +694,7 @@ public class ClinicPullSyncEngineTests
                 false,
                 501,
                 null,
-                "Refresh is not used by ClinicPullSyncEngine tests."));
+                "Refresh is not used by ClinicSyncEngine tests."));
     }
 
     private sealed class RecordingPatientApplicator : ICorePullPatientApplicator

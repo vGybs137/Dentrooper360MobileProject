@@ -1,6 +1,6 @@
-using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
 
-namespace Dentrooper360SyncService.Sync.Core.Ack.Context;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Ack.Context;
 
 public sealed class CoreAckSyncContext
 {

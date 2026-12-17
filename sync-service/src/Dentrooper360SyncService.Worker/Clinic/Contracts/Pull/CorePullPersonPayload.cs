@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+namespace Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
 
 public sealed class CorePullPersonPayload
 {

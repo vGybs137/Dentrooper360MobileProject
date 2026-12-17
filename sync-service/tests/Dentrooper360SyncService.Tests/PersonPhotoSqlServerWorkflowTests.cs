@@ -1,10 +1,15 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Sync.Core.PersonPhotos;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.PersonPhotos;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,7 +20,7 @@ namespace Dentrooper360SyncService.Tests;
 /// <summary>
 /// Runs the person and photo procedures against a local test copy, not Dental_db_Temp.
 /// </summary>
-public class PersonPhotoSqlServerWorkflowTests
+public sealed class PersonPhotoSqlServerWorkflowTests
 {
     private const string DatabaseName = "Dentrooper360_Core_PhotoTest";
     private const int PersonCount = 50_000;
@@ -97,7 +102,7 @@ public class PersonPhotoSqlServerWorkflowTests
             failingApi,
             NullLogger<PersonPhotoSyncOrchestrator>.Instance);
 
-        await orchestrator.Start(registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(1, failingApi.Calls);
         Assert.Null(store.State.LastPersonId);
@@ -110,7 +115,7 @@ public class PersonPhotoSqlServerWorkflowTests
             200,
             new PersonPhotoSyncResponse { AppliedCount = 1 },
             null);
-        await orchestrator.Start(registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(PhotoSyncStatus.Incomplete, store.State.Status);
         Assert.Contains(oversizedPersonId.ToString(), store.State.UnresolvedPersonIds);

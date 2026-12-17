@@ -1,7 +1,7 @@
-using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
+namespace Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
 
 public interface ICoreFirstSyncStateStore
 {

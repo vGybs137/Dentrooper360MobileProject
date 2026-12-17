@@ -2,11 +2,11 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using Microsoft.Win32;
 
-namespace Dentrooper360SyncService.Wizard.Validation;
+namespace Dentrooper360SyncService.Wizard.Validation.Inspection;
 
 internal sealed class WindowsInstallationInspection(bool verifyRuntimeSql = true) : IInstallationInspection
 {
-    public static readonly TimeSpan ServiceRunningTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan ServiceRunningTimeout = TimeSpan.FromSeconds(30);
 
     public InstallationFacts Inspect(SetupRequest request)
     {

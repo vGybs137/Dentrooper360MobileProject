@@ -4,7 +4,7 @@ using Xunit;
 namespace Dentrooper360SyncService.Wizard.Tests;
 
 [Trait("Category", "Unit")]
-public class InstallerFileLogTests : IDisposable
+public sealed class InstallerFileLogTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("d360-setup-log-").FullName;
     private readonly string _previousDirectory;

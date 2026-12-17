@@ -1,9 +1,11 @@
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
-using Dentrooper360SyncService.Sync.Core.Pull.Context;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Context;
 
-namespace Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Orchestration;
 
 public sealed class CorePullSyncOrchestrator(
     IClinicApiClient clinicApi,

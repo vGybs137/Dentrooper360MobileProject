@@ -1,7 +1,7 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
 
-namespace Dentrooper360SyncService.Wizard.Validation;
+namespace Dentrooper360SyncService.Wizard.Validation.Inspection;
 
 internal sealed class InstallationFacts
 {

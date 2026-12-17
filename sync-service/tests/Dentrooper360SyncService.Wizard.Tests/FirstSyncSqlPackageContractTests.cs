@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class FirstSyncSqlPackageContractTests
+public sealed class FirstSyncSqlPackageContractTests
 {
     public static TheoryData<string> FirstSyncScripts =>
     [

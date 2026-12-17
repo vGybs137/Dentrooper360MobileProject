@@ -1,11 +1,11 @@
-using Dentrooper360SyncService.Cryptography;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Licensing.Evaluation;
-using Dentrooper360SyncService.Licensing.Failure;
-using Dentrooper360SyncService.Licensing.Reader;
+using Dentrooper360SyncService.Worker.Cryptography;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Licensing.Evaluation;
+using Dentrooper360SyncService.Worker.Licensing.Failure;
+using Dentrooper360SyncService.Worker.Licensing.Reader;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Licensing.Validator;
+namespace Dentrooper360SyncService.Worker.Licensing.Validator;
 
 public sealed class ClientLicenseValidator(
     ITripleDesCipher cipher,

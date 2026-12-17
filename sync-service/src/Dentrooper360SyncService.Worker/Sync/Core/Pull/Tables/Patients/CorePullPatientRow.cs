@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Patients;
 
 public sealed record CorePullPatientRow(
     byte Operation,

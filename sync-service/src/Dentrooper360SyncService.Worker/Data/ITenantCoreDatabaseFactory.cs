@@ -1,6 +1,6 @@
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Data;
+namespace Dentrooper360SyncService.Worker.Data;
 
 public interface ITenantCoreDatabaseFactory
 {

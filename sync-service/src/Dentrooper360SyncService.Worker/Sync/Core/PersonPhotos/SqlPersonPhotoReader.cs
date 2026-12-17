@@ -1,20 +1,8 @@
 using System.Data;
-using Dentrooper360SyncService.Data;
+using Dentrooper360SyncService.Worker.Data;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Sync.Core.PersonPhotos;
-
-public interface IPersonPhotoReader
-{
-    Task<IReadOnlyList<PersonPhotoCandidate>> ReadPageAsync(
-        string? afterPersonId,
-        int limit,
-        CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<PersonPhotoCandidate>> ReadByIdsAsync(
-        IReadOnlyList<string> personIds,
-        CancellationToken cancellationToken);
-}
+namespace Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 
 public sealed class SqlPersonPhotoReader(ICoreDatabase database) : IPersonPhotoReader
 {

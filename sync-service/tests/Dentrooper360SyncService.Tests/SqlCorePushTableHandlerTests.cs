@@ -1,12 +1,12 @@
 using System.Data;
 using System.Globalization;
 using System.Text.Json;
-using Dentrooper360SyncService.Sync.Core.Push.Sql;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Sql;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class SqlCorePushTableHandlerTests
+public sealed class SqlCorePushTableHandlerTests
 {
     [Fact]
     public void ReadChange_maps_operation_and_snake_case_payload_fields()

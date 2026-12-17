@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;

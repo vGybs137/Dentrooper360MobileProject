@@ -3,13 +3,13 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
-using Dentrooper360SyncService.Configuration;
-using Dentrooper360SyncService.Data;
+using Dentrooper360SyncService.Worker.Configuration;
+using Dentrooper360SyncService.Worker.Data;
 using Dentrooper360SyncService.Sync.ManagementIpc;
 using Dentrooper360SyncService.Sync.Scheduling;
 using Dentrooper360SyncService.Sync.Status;
 
-namespace Dentrooper360SyncService.Ipc;
+namespace Dentrooper360SyncService.Worker.Management;
 
 /// <summary>
 /// Local named-pipe endpoint for the Management GUI (status, manual sync, settings, caches).
