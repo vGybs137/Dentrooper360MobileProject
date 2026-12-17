@@ -5,19 +5,21 @@
 | Field | Value |
 | --- | --- |
 | Document | Mobile frontend standardization implementation report |
-| Phase | FE-B09 |
+| Phase | Closure after FE-B09 |
 | Date | 2026-12-17 |
-| Scope | `mobile-app` only |
+| Scope | `mobile-app` documentation and the root known-issues register. No application source in this closure. |
 | Branch | `refactor/codebase-standrization` |
-| HEAD at inspection | `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` |
+| FE-B09 inspection HEAD | `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` |
+| Committed frontend baseline | `3497d55bd159ac95921a51ee137f35d44e20ed5c` |
+| Parent of that commit | `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` |
+| Pushed tip at closure | `e93c9e6` includes a later sync-service commit on top of `3497d55`. This closure did not create that commit. |
 | Tracker | `mobile-app/docs/maintenance/implementation-plan.md` |
-| Baseline | FE-B00, section 10 of the tracker |
-| Commits | None. This phase did not commit, push, merge, or deploy. |
+| Baseline | FE-B00, section 10 of the tracker, compared again in FE-B09 |
 | Cleanup protocol | Active. `docs/maintenance/cleanup-plan.md` was not retired. Root `AGENTS.md` cleanup references were not edited. |
 
 Expo SDK 57 documentation at `https://docs.expo.dev/versions/v57.0.0/` was read before judgment. SDK 57.0.0 targets React Native 0.86, React 19.2.3, and Node.js 22.13.x minimum. Installed versions were `expo` 57.0.15, `react-native` 0.86.2, `expo-router` 57.0.15, and TypeScript 6.0.3. Local Node was `v24.22.1` and npm was `11.19.1`. Nothing was upgraded.
 
-This report does not claim full functional, visual, or native compatibility.
+Sections 2 through 7 record the FE-B09 inspection, which was made before the structural commit. Sections 8 through 12 are the closure review of commit `3497d55bd159ac95921a51ee137f35d44e20ed5c`. This report does not claim full functional, visual, or native compatibility.
 
 ## 2. Completed batches and structural changes
 
@@ -156,17 +158,111 @@ These phases stay deferred. This report does not mark them completed.
 | FE-B06.2 | Security and session relocation deferred. FE-B06.1 mapping is recorded in the tracker. No files were moved. |
 | FE-B07 | Large-module splits deferred. Parser, form hooks, persistence, and composing screens were not split. |
 
-Pre-existing ISSUE-031 through ISSUE-046 remain Deferred in `docs/maintenance/known-issues.md`. ISSUE-030 remains Remediated. This phase did not edit the register.
+At FE-B09, ISSUE-031 through ISSUE-046 were still Deferred and the register was not edited. Closure section 8 reconciles ISSUE-039 and ISSUE-045. ISSUE-030 stays Remediated. ISSUE-031 through ISSUE-038 and ISSUE-040 through ISSUE-044 and ISSUE-046 stay Deferred.
 
-Two register entries now describe code that an earlier authorized batch already changed, and their status was left Deferred:
+The two entries that no longer matched the tree were:
 
-- ISSUE-039 points at `PATIENT_FORM_VALIDATION_MESSAGES.countryCodeRequired` (`Zip is required`). FE-B08 deleted that unused constant. `PATIENT_FORM_VALIDATION_KEYS` remains. The wording was not rewritten onto another constant.
-- ISSUE-045 says the README is still the Expo starter template. FE-B01 replaced that README. The `reset-project` script entry in `package.json` is still present and still points at a missing file.
+- ISSUE-039 pointed at `PATIENT_FORM_VALIDATION_MESSAGES.countryCodeRequired` (`Zip is required`). FE-B08 deleted that unused constant. `PATIENT_FORM_VALIDATION_KEYS` remains. The wording was not rewritten onto another constant.
+- ISSUE-045 said the README was still the Expo starter template. FE-B01 replaced that README. The `reset-project` script entry in `package.json` is still present and still points at a missing file.
 
 `npm audit --json` still exits 1 with 38 advisories (2 critical, 15 high, 21 moderate). ISSUE-032 stays deferred. No audit remediation was performed.
 
-No new pre-existing defect outside ISSUE-030 through ISSUE-046 was found, so `docs/maintenance/known-issues.md` was not edited.
+FE-B09 found no new defect outside ISSUE-030 through ISSUE-046 and did not edit the register. Closure edited only the ISSUE-039 and ISSUE-045 status and remediation evidence.
 
 ## 7. Cleanup protocol
 
-The root cleanup protocol was not retired. `docs/maintenance/cleanup-plan.md` remains Active. Root `AGENTS.md` and `mobile-app/AGENTS.md` still point at that protocol. Those files were not edited in FE-B09.
+The root cleanup protocol was not retired. `docs/maintenance/cleanup-plan.md` remains Active. Root `AGENTS.md` and `mobile-app/AGENTS.md` still point at that protocol. Those files were not edited in FE-B09 or in this closure.
+
+## 8. Closure review of the committed baseline
+
+Reviewed commit: `3497d55bd159ac95921a51ee137f35d44e20ed5c`, message `refactor(frontend): complete codebase standardization and structural cleanup`, parent `4a0e7d3a8a49087fafd01791fc3cc04519b993b4`. The commit contains 37 `mobile-app` paths and 25 Sync Service Wizard paths. The Wizard paths are recorded in section 9. History was not rewritten.
+
+The `mobile-app` paths match the approved plan and the FE-B09 report:
+
+- Documentation: `README.md`, `docs/maintenance/implementation-plan.md`, `docs/maintenance/implementation-report.md`, and `src/security/MODULE.md`.
+- Import-specifier edits named in FE-B02 and FE-B03, including the schedule cache type imports and the two feature-barrel replacements.
+- FE-B04.1: `ScheduleScreen.tsx`, `ScheduleCalendarViews.tsx`, and the comment in `monthViewLayout.ts`.
+- FE-B08 deletions: `FormFieldSection.tsx`, `FormSectionErrorTrigger.tsx`, `helpers/api/httpClient.ts`, and `useSelectedCalendarDay.ts`, plus removal of `DEMO_CUSTOMER_ID`, `PRODUCT_ID`, and `PATIENT_FORM_VALIDATION_MESSAGES` from the constants files.
+- No `package.json`, lockfile, `app.json`, `eas.json`, route file, schema, migration, SQLCipher module, or storage-key module is in the `mobile-app` portion.
+
+`PATIENT_FORM_VALIDATION_KEYS.countryCodeRequired` is still `validation:patients.countryCodeRequired`. The README describes the clinic application and warns against `npm run reset-project`.
+
+### Register reconciliation
+
+- ISSUE-039 status is now Remediated. Historical description kept. The unused zip-worded map is gone. No English message was rewritten.
+- ISSUE-045 status is now Remediated for the starter README. Historical description kept. The package script still points at the missing `scripts/reset-project.js`. That residual stays for a later tooling decision and was not changed here.
+- ISSUE-031, ISSUE-032, ISSUE-033, and ISSUE-038 stay Deferred. Lint, audit, and web export were not treated as defects to fix.
+
+### Deferred batches and future assessment
+
+Each deferral already has a justification in the tracker. Closure adds an explicit reassessment obligation. This closure does not authorize the work.
+
+| Batch | Justification for deferral | Future assessment obligation |
+| --- | --- | --- |
+| FE-B04.2 | Patients, payments, and recalls still duplicate a screen wrapper, but settings and schedule differ. FE-DEC-006 requires Android and iOS visual and lifecycle evidence. This Windows host has no iOS runtime, and no emulator visual pass was run. | Reassess only when both production platforms can be compared visually and through lifecycle against the current route files. |
+| FE-B05 | `index.tsx`, login, onboarding, and qr-scanner stay as routes. Splash timing, biometric unlock, pairing parameters, session restore, and redirects cannot be shown equivalent without an iOS runtime. `components/auth` does not exist. | Reassess only when those lifecycle behaviors can be shown equivalent on Android and iOS. Routes stay until then. |
+| FE-B06.2 | Device id, session refresh, `persistSession`, vault modules, and session orchestrators stay where they are. Dynamic `import()` cycle breakers and module singletons were not proven equivalent under a move. | Reassess only with runtime and import-order proof for those cycle breakers and singletons. The FE-B06.1 mapping remains the ownership record. |
+| FE-B07 | `parseQuickAddAppointment.ts`, `useAddPatientForm.ts`, and `useAddAppointmentForm.ts` were not split. No colocated test executes them. The parser script remains outside the hardening runner (ISSUE-037). | Reassess only when regression evidence covers those modules. Persistence, clinic switch, and composing screens stay unsplit until then. |
+
+## 9. Accidental Sync Service Wizard paths
+
+`3497d55` also records 25 content-identical renames (`R100`) under `sync-service/src/Dentrooper360SyncService.Wizard/`. They were already staged when the frontend paths were added, so they entered this commit. They were not frontend work. This closure does not revert them, rewrite history, or edit Sync Service source.
+
+| From | To |
+| --- | --- |
+| `Wizard/Form/Overlays/MaintenanceOverlay.cs` | `Presentation/Forms/MaintenanceOverlay.cs` |
+| `Wizard/Form/Layout/NamePicker.cs` | `Presentation/Forms/NamePicker.cs` |
+| `Wizard/Form/SetupWizardForm.cs` | `Presentation/Forms/SetupWizardForm.cs` |
+| `Wizard/Form/Overlays/UninstallOverlay.cs` | `Presentation/Forms/UninstallOverlay.cs` |
+| `Wizard/Form/Overlays/UpgradeOverlay.cs` | `Presentation/Forms/UpgradeOverlay.cs` |
+| `Wizard/Form/Layout/WizardFrame.cs` | `Presentation/Forms/WizardFrame.cs` |
+| `Wizard/Form/Overlays/WizardMaintenanceFlow.cs` | `Presentation/Forms/WizardMaintenanceFlow.cs` |
+| `Wizard/Form/Layout/WizardNavigation.cs` | `Presentation/Forms/WizardNavigation.cs` |
+| `Wizard/Form/Layout/WizardPage.cs` | `Presentation/Forms/WizardPage.cs` |
+| `Wizard/WizardSetup.cs` | `Presentation/Forms/WizardSetup.cs` |
+| `Wizard/Form/Pages/DatabasePage.cs` | `Presentation/Pages/DatabasePage.cs` |
+| `Wizard/Form/Pages/FinishedPage.cs` | `Presentation/Pages/FinishedPage.cs` |
+| `Wizard/Form/Pages/InstallSummary.cs` | `Presentation/Pages/InstallSummary.cs` |
+| `Wizard/Form/Pages/LocationPage.cs` | `Presentation/Pages/LocationPage.cs` |
+| `Wizard/Form/Prerequisites/MachinePrerequisites.cs` | `Presentation/Pages/MachinePrerequisites.cs` |
+| `Wizard/Form/Pages/ModePage.cs` | `Presentation/Pages/ModePage.cs` |
+| `Wizard/Form/Pages/PrerequisitesPage.cs` | `Presentation/Pages/PrerequisitesPage.cs` |
+| `Wizard/Form/Pages/ProgressPage.cs` | `Presentation/Pages/ProgressPage.cs` |
+| `Wizard/Form/Pages/ProvisionPage.cs` | `Presentation/Pages/ProvisionPage.cs` |
+| `Wizard/Form/Pages/ReadyPage.cs` | `Presentation/Pages/ReadyPage.cs` |
+| `Wizard/Form/Pages/WelcomePage.cs` | `Presentation/Pages/WelcomePage.cs` |
+| `Wizard/Form/Pages/WizardCommit.cs` | `Presentation/Pages/WizardCommit.cs` |
+| `Wizard/Form/Database/WizardDatabaseFlow.cs` | `Presentation/Pages/WizardDatabaseFlow.cs` |
+| `Wizard/Form/Pages/WizardPages.cs` | `Presentation/Pages/WizardPages.cs` |
+| `Wizard/Session/CoreDatabaseConfigurationSession.cs` | `Presentation/Session/CoreDatabaseConfigurationSession.cs` |
+
+Paths are relative to `sync-service/src/Dentrooper360SyncService.Wizard/`. Git records each as a 100% similar rename. A later sync-service commit, `e93c9e6`, sits on top of this commit and was already pushed. Ownership of any further Wizard tree change belongs to that work, not to this frontend closure.
+
+## 10. GitHub Actions evidence
+
+Runs were read from the private repository API for branch `refactor/codebase-standrization`. The frontend commit was pushed as part of `4a0e7d3..e93c9e6`, so the latest workflows ran on tip `e93c9e6`, which contains `3497d55` plus the later sync-service commit. No workflow run is attached to `3497d55` alone.
+
+Mobile app workflow [run 50041005675](https://github.com/vGybs137/Dentrooper360MobileProject/actions/runs/50041005675) on `e93c9e6` completed with failure. Passing steps: checkout, Node pin check, `npm ci`, typecheck, hardening tests, and i18n validation. Failing steps: lint against the tracked baseline, and npm audit. The same two steps failed on the parent [run 50024741343](https://github.com/vGybs137/Dentrooper360MobileProject/actions/runs/50024741343) at `4a0e7d3`, and on the CI-script commit [run 50017203614](https://github.com/vGybs137/Dentrooper360MobileProject/actions/runs/50017203614) at `ed87b55`. No mobile step that passed before the frontend commit fails after it.
+
+That lint and audit failure matches the local FE-B00 and FE-B09 results: `lint:ci` exit 1 with the same two added groups, and `npm audit` exit 1 with 38 advisories. Those are pre-existing ISSUE-031 and ISSUE-032. They are not a new regression from the structural edits.
+
+Sync Service workflow [run 50041005695](https://github.com/vGybs137/Dentrooper360MobileProject/actions/runs/50041005695) on `e93c9e6` also failed. Failing steps: synchronization-service tests, setup-wizard tests, and NuGet vulnerability audit. The same three steps failed on the parent [run 50024741324](https://github.com/vGybs137/Dentrooper360MobileProject/actions/runs/50024741324) at `4a0e7d3`, before the 25 Wizard renames were in history. This closure did not inspect wizard test logs and does not claim those tests pass. It records that the accidental renames did not add a new failing Sync Service step relative to the parent commit. The Backend API workflow did not run on `e93c9e6`.
+
+## 11. Outstanding limitations
+
+- Lint remains red: 134 errors, 72 warnings, 6 suppressed, including the `ThemedText` rules-of-hooks group and the `ClinicSessionProvider` exhaustive-deps warning. The baseline was not rewritten.
+- `npm audit` remains red: 38 advisories, 2 critical, 15 high, 21 moderate.
+- Web export remains a known failure on `react-native-pager-view` (ISSUE-038) and was not re-run.
+- Native Android compile, Gradle, emulator, and device visual checks were not run. Native iOS compile is unavailable on this host. JavaScript export is not a native build.
+- FE-B04.2, FE-B05, FE-B06.2, and FE-B07 stay deferred under the obligations in section 8.
+- `reset-project` still points at a missing script.
+- Commit `3497d55` contains the 25 Wizard renames in section 9. They remain in history.
+- The cleanup protocol stays Active.
+
+## 12. Acceptance recommendation
+
+Accept the frontend standardization for the `mobile-app` portion of `3497d55bd159ac95921a51ee137f35d44e20ed5c`.
+
+The committed mobile changes match the approved plan and the FE-B09 report. Local verification and the later GitHub Actions mobile run show the same pre-existing lint and audit failures, with typecheck, hardening, and i18n still passing. No new mobile regression was introduced. Deferred batches are justified and carry a future assessment obligation. ISSUE-039 and ISSUE-045 are reconciled. The accidental Wizard renames are documented and were not reverted.
+
+Acceptance means the structural baseline is accepted with the limitations in section 11. It does not mean visual, native, or web compatibility is proven. It does not retire the cleanup protocol, and it does not authorize the deferred extractions, lint repair, audit remediation, or any Sync Service change.

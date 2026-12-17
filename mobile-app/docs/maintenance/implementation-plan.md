@@ -42,7 +42,7 @@ Allowed status values for later updates: Pending, In progress, Completed, Deferr
 
 ## 3. Current state
 
-Approval-time notes are historical. They were re-verified in FE-DEC-003 and again in FE-B00. The live baseline is section 10. FE-B01, FE-B02, and FE-B03 are complete. FE-B04.1 is complete and FE-B04.2 is deferred. FE-B05 is deferred. FE-B06 mapping is completed and relocation is deferred. FE-B07 is deferred. FE-B08 is complete. FE-B09 is complete. Results are in section 19. The report is `mobile-app/docs/maintenance/implementation-report.md`. Do not treat the approval snapshot or the historical assessment as the live baseline.
+Approval-time notes are historical. They were re-verified in FE-DEC-003 and again in FE-B00. The live baseline is section 10. FE-B01, FE-B02, and FE-B03 are complete. FE-B04.1 is complete and FE-B04.2 is deferred. FE-B05 is deferred. FE-B06 mapping is completed and relocation is deferred. FE-B07 is deferred. FE-B08 is complete. FE-B09 is complete. Results are in section 19. The committed frontend baseline is `3497d55bd159ac95921a51ee137f35d44e20ed5c`. Closure notes, CI evidence, and the future assessment obligations for the deferred batches are in section 7 of this file and in `mobile-app/docs/maintenance/implementation-report.md`. Do not treat the approval snapshot or the historical assessment as the live baseline.
 
 - At plan approval: branch `refactor/codebase-standrization`, HEAD `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`, working tree clean. At that time `package.json` lacked `engines`, `typecheck`, and `lint:ci`. Those were restored in `ed87b55`. `CLAUDE.md` is absent. This implementation plan is the tracker created by write-plan.
 - FE-B00, recorded 2026-12-17: same branch. Commands started at `963de4d3a9701810771bbe5726f8cb9663b8537c`. When this section was written, `git rev-parse HEAD` was `1c77f210efce67a46ec084567cdc450c8c580f3a`. That later commit does not change `mobile-app` (`git diff 963de4d3a9701810771bbe5726f8cb9663b8537c HEAD -- mobile-app` was empty).
@@ -140,6 +140,15 @@ Do not modify business rules, algorithms, or operational semantics. Do not fix p
 - Adding the six omitted colocated tests to the CI hardening list. That would change the verification contract (assessment FE-007). Run them as extra local checks only.
 
 A deferred task stays recorded in this file. Do not silently drop it, and do not implement it under a different batch without the evidence the deferral requires.
+
+### Future assessment obligation
+
+Closure on 2026-12-17 does not complete these batches and does not authorize the extractions. A later maintainer-authorized task must reassess each one before any implementation:
+
+- FE-B04.2 — reassess only when Android and iOS visual and lifecycle evidence can be collected for the patients, payments, and recalls routes against the current layouts. Settings and schedule layouts are different and are not part of that wrapper.
+- FE-B05 — reassess only when splash timing, biometric unlock, pairing parameters, session restore, and navigation redirects can be shown equivalent on both production platforms. Until then the route files stay in `src/app`.
+- FE-B06.2 — reassess only when runtime and import-order proof covers the dynamic `import()` cycle breakers and the module singletons (`recyclePromise`, `unlockPromise`, and the session-lock tail) for `deviceId`, `sessionRefresh`, `persistSession`, the vault modules, and the session orchestrators.
+- FE-B07 — reassess only when regression evidence covers `parseQuickAddAppointment.ts`, `useAddPatientForm.ts`, and `useAddAppointmentForm.ts`. `scripts/test-quick-add-parser.ts` remains outside the hardening runner (ISSUE-037). Persistence, clinic switch, and composing screens stay unsplit until that evidence exists.
 
 ## 8. Verification after structural batches
 

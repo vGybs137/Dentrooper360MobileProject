@@ -1211,7 +1211,7 @@ FE-030
 - Category: Bug
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Mobile application codebase assessment (FE-036)
 
 ### Description
@@ -1229,6 +1229,14 @@ Any remaining caller of the deprecated map would show misleading copy.
 ### Suggested follow-up or investigation
 
 Correct or remove the deprecated message only in an authorized remediation task after confirming callers.
+
+### Remediation evidence
+
+Recorded 2026-12-17 during frontend standardization closure. The description, discovery evidence, and impact above are the historical assessment and are unchanged.
+
+FE-B08 removed the unused `PATIENT_FORM_VALIDATION_MESSAGES` object from `mobile-app/src/constants/patientForm.ts` and its re-export from `mobile-app/src/constants/index.ts`. That object was the only carrier of `Zip is required`. The wording was not copied onto another constant. `PATIENT_FORM_VALIDATION_KEYS.countryCodeRequired` remains `validation:patients.countryCodeRequired` and is still used by the patient form. No caller of the deleted map remains.
+
+This closure did not change validation copy, form behavior, or translation catalogs. No further assessment of this finding is required unless a later change reintroduces an English country-code message.
 
 ### Related references
 
@@ -1391,7 +1399,7 @@ FE-028, FE-030
 - Category: Documentation
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Mobile application codebase assessment (FE-019)
 
 ### Description
