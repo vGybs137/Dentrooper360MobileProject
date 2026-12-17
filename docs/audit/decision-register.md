@@ -11,16 +11,41 @@ Maintainer explicitly confirmed that fundamental architecture and technology rep
 | AUD-DEC-004 | Recommend fundamental replacements, rewrites, migrations and breaking changes | Approved audit scope |
 | AUD-DEC-005 | Assess every eligible source file and implemented feature | Requested audit scope |
 | AUD-DEC-006 | No new implementation without explicit maintainer approval | Approved authorization boundary |
+| AUD-DEC-007 | Adopt the A00 audit governance package | Accepted by the maintainer, 2026-12-17, as recorded in the A02 task. Protocol file headers were left as Proposed. The disposition lives here. |
+| AUD-DEC-008 | Accept the A01 discovery | Accepted, 2026-12-17, with follow-ups: reconcile R01–R03, keep open questions, review protected SQL in a later phase, and revalidate concurrent standardization. A01 did not review source files. |
+| AUD-DEC-009 | Accept R01–R15 as confirmed product requirements | Accepted by the maintainer in the completed interview, 2026-12-17. Undecided items stay open. This is not an implementation authorization. REQ-042 is not yet in the agent instructions. |
 
-These entries authorize evaluation only; existing cleanup decisions remain binding for their implementation scope. This package is not itself an implementation authorization.
+These entries authorize evaluation only; existing cleanup decisions remain binding for their implementation scope. This package is not itself an implementation authorization. AUD-DEC-007 and AUD-DEC-008 do not authorize implementation.
 
 ## Recommendation register
-No technical recommendations have yet been assessed or approved in this audit.
+
+Assessed in A02 on 2026-12-17. Full analysis is in [system-assessment.md](system-assessment.md). None of these rows is an implementation authorization. Disposition here means the assessor's recommendation, not the maintainer's decision. Maintainer disposition stays empty until A09.
 
 | ID | Scope | Recommendation | Evidence / assessment link | Disposition | Implementation authorization |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
+| REC-AUD-0001 | Ecosystem topology | Retain the mobile app, cloud API, sync agent, and cloud replica. | system-assessment.md §3 | Recommended retain. Confidence high. | None |
+| REC-AUD-0002 | Data ownership | Treat Core as the clinical system of record. Core wins conflicts (REQ-043). | system-assessment.md §4 and §17 | Recommended standardize. Refined by REC-AUD-0014. | None |
+| REC-AUD-0003 | Mobile writes | Limit device and API mutations to appointments and patients. | system-assessment.md §6. REQ-031 | Recommended redesign. Confidence medium. | None |
+| REC-AUD-0004 | Clinical delete | Enforce non-destructive, conditional delete on the server. | system-assessment.md §7. REQ-032, REQ-033 | Recommended remediate. Predicate blocked. | None |
+| REC-AUD-0005 | Pairing | Make Core the pairing authority. | system-assessment.md §8 and §17 | Refined by REC-AUD-0015. No longer blocked on REQ-Q-019. | None |
+| REC-AUD-0006 | Cloud tenant secret | Require a tenant Clinic API secret on a multi-customer host. | system-assessment.md §8. Provisional while the resolver is dirty. | Recommended remediate. Blocked on REQ-Q-006. | None |
+| REC-AUD-0007 | Tenant context | Pass an explicit tenant context for work that outlives the run. | system-assessment.md §9. Provisional during the engine rename. | Recommended redesign after cleanup. | None |
+| REC-AUD-0008 | Core integration | Keep the SQL package until Core has a supported API. Review every script in A06. | system-assessment.md §11 | Recommended retain. | None |
+| REC-AUD-0009 | Wire contracts | Keep the API contract as the compatibility source. No shared assembly during cleanup. | system-assessment.md §10 | Recommended standardize after cleanup. | None |
+| REC-AUD-0010 | First-sync receipt | Earlier advice was to defer a durable store. | system-assessment.md §5 and §17 | Superseded by REC-AUD-0013 for checkpoint durability. History kept. | None |
+| REC-AUD-0011 | Future product | Do not add notification or dashboard infrastructure now. | system-assessment.md §13. REQ-034 | Recommended defer. | None |
+| REC-AUD-0012 | Excluded product | Do not add extension points for documents, charting, prescriptions, or messaging. | system-assessment.md §13. REQ-035 | Recommended retain the exclusion. | None |
+| REC-AUD-0013 | Sync checkpoints | Resume from the last safely committed checkpoint across restarts. Retry until success or Core rejection. | system-assessment.md §17. REQ-049 | Recommended remediate. Confidence high. | None |
+| REC-AUD-0014 | Core rejection | Revert a rejected mobile edit, notify the user, and define dependent edits. Do not treat a timeout as a rejection. | system-assessment.md §17. REQ-043, REQ-044 | Recommended remediate. Dependent set blocked. | None |
+| REC-AUD-0015 | Pairing | Accept only a Core-generated QR. Do not authorize pairing through CRM or the caps 2 and 3. | system-assessment.md §17. REQ-059 | Recommended redesign. Confidence high. | None |
+| REC-AUD-0016 | Permissions | Enforce Core provider permissions. Keep modification and sync metadata. | system-assessment.md §17. REQ-060, REQ-064 | Recommended remediate. Confidence high. | None |
+| REC-AUD-0017 | Recovery | Keep one server. Challenge rehearsal-only-on-failure against the one-hour RTO. Do not change that choice without the maintainer. | system-assessment.md §17. REQ-070, REQ-075 | Recommended challenge. The rehearsal rule stands. | None |
+| REC-AUD-0018 | Operations signals | Add health, lag, and last-success signals before a paid monitoring product. | system-assessment.md §17. REQ-075, REQ-076 | Recommended remediate. Confidence medium. | None |
+| REC-AUD-0019 | Photo bytes | Keep photos in SQL Server until a measurement justifies a move on the same server. | system-assessment.md §17. REQ-070, REQ-071 | Conditional. Confidence low. | None |
+| REC-AUD-0020 | Reconnect | Check session and minimum version before sync. Keep the pending queue. | system-assessment.md §17. REQ-067, REQ-073 | Recommended remediate. Confidence medium. | None |
+| REC-AUD-0021 | Device integrity and capture | Block rooted and jailbroken devices. Limit capture blocking to sensitive screens once they are listed. | system-assessment.md §17. REQ-065, REQ-066 | Recommended remediate. | None |
 
-Use REC-AUD-0001 onward (or centrally allocated noncolliding IDs). Record full analysis in linked assessment, not duplicated here. For each disposition record date, maintainer, rationale, conditions and superseded decisions. For implementation authorization record exact approved scope, permitted breaking changes, migration and verification requirements, approval reference and date. A rejected or deferred recommendation is not an implementation task. Preserve history.
+Use further IDs from REC-AUD-0022. Record maintainer disposition, date, rationale, and conditions in this table when A09 decides. A rejected or deferred recommendation is not an implementation task. Preserve history.
 
 ## Discovered decisions (A01)
 
