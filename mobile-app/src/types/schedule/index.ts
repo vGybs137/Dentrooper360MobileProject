@@ -4,6 +4,5 @@ export type {
   DayEventsSheetHandle,
   MonthPagerHandle,
   MonthWeekPagerHandle,
-  WeekPagerHandle,
 } from "./pagerHandles";
 export type { SheetOpenProgressValue } from "./sheetOpenProgressValue";

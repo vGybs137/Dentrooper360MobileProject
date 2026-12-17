@@ -18,9 +18,8 @@ Paths are under `src/`. Runtime modules stay in these locations.
 | `security/biometric/` | Opt-in app lock and fingerprint sign-in. Not a token vault. |
 | `session/switchClinic.ts` | Clinic switch orchestration. |
 | `session/removeClinic.ts` | Clinic removal orchestration. |
-| `security/clinicSwitch/switchClinic.ts` | Alias of `session/switchClinic.ts`. |
 
-Auth HTTP stays in `api/functions/auth.ts`. Session mappers and persist helpers stay in `helpers/auth/auth.ts`. Vault, gates, and biometrics stay under `security/`. `@/security` re-exports gates, vault, biometrics, the device-id and token-recycle aliases, and clinic switch and removal. Live callers of device id and of refresh/restore import the helper implementations. Live callers of clinic switch and removal import `session/`.
+Auth HTTP stays in `api/functions/auth.ts`. Session mappers and persist helpers stay in `helpers/auth/auth.ts`. Vault, gates, and biometrics stay under `security/`. `@/security` re-exports gates, vault, biometrics, the device-id and token-recycle aliases, and clinic switch and removal from `session/`. Live callers of device id and of refresh/restore import the helper implementations. Live callers of clinic switch and removal import `session/`.
 
 ## Transport
 

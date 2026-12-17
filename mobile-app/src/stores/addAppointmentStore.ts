@@ -12,9 +12,6 @@ export type AppointmentSlot = {
 
 export type AddAppointmentStep = "patient" | "details";
 
-/** @deprecated Prefer getDefaultAppointmentDurationMinutes() for live preference. */
-export const ADD_APPOINTMENT_SLOT_DURATION_MINUTES = 60;
-
 export type EditAppointmentDraft = {
   appointmentId: string;
   patientId: string | null;

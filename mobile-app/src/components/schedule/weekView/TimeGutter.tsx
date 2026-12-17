@@ -25,9 +25,6 @@ export type TimeGutterProps = {
   endHour?: number;
 };
 
-/** @deprecated Use WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT from @/constants/schedule */
-export const TIME_GUTTER_LABEL_LINE_HEIGHT = WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT;
-
 function TimeGutterComponent({
   width,
   hourHeight,

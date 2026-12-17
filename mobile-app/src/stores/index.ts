@@ -78,7 +78,6 @@ export {
 } from "./localePreferencesStore";
 export type { AppLocale, LocaleMode } from "./localePreferencesStore";
 export {
-  ADD_APPOINTMENT_SLOT_DURATION_MINUTES,
   useAddAppointmentEditingId,
   useAddAppointmentIsPresented,
   useAddAppointmentSlot,

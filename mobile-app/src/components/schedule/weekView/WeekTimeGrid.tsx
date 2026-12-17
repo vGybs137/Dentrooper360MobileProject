@@ -408,6 +408,3 @@ function WeekTimeGridComponent({
 }
 
 export const WeekTimeGrid = memo(WeekTimeGridComponent);
-
-/** @deprecated Use WEEK_VIEW_GUTTER_WIDTH from @/constants/schedule */
-export const WEEK_TIME_GRID_GUTTER_WIDTH = WEEK_VIEW_GUTTER_WIDTH;

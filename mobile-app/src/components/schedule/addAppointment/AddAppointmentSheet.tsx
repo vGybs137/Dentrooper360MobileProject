@@ -410,8 +410,8 @@ export function AddAppointmentSheet() {
               ) : (
                 <AddAppointmentDetailsStep
                   formState={formState}
-                  onNotesBlur={handleNotesBlur}
-                  onNotesFocus={handleNotesFocus}
+                  onInputBlur={handleNotesBlur}
+                  onInputFocus={handleNotesFocus}
                 />
               )}
             </Animated.View>

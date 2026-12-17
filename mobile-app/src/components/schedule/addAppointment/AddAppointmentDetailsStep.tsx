@@ -37,10 +37,6 @@ type AddAppointmentDetailsStepProps = {
   formState: AddAppointmentFormState;
   onInputFocus?: () => void;
   onInputBlur?: () => void;
-  /** @deprecated Use `onInputFocus`. */
-  onNotesFocus?: () => void;
-  /** @deprecated Use `onInputBlur`. */
-  onNotesBlur?: () => void;
 };
 
 function FormDivider({ className }: { className?: string }) {
@@ -51,12 +47,8 @@ function AddAppointmentDetailsStepComponent({
   formState,
   onInputFocus,
   onInputBlur,
-  onNotesFocus,
-  onNotesBlur,
 }: AddAppointmentDetailsStepProps) {
   const { t } = useTranslation(["schedule", "common", "validation", "a11y"]);
-  const handleInputFocus = onInputFocus ?? onNotesFocus;
-  const handleInputBlur = onInputBlur ?? onNotesBlur;
   const [expandedField, setExpandedField] = useState<ExpandedField>(null);
   const {
     control,
@@ -151,9 +143,9 @@ function AddAppointmentDetailsStepComponent({
   });
 
   const notesFocus = usePatientFormFieldFocusHandlers({
-    onBlur: handleInputBlur,
+    onBlur: onInputBlur,
     onFocus: collapsePanels,
-    onFocusWithoutMeasure: handleInputFocus,
+    onFocusWithoutMeasure: onInputFocus,
   });
 
   return (
