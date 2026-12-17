@@ -9,7 +9,7 @@ import {
   eventsForDayWithNeighbors,
 } from "@/helpers/schedule/scheduleEvents";
 import { useMonthViewLayout } from "@/hooks/schedule/useMonthViewLayout";
-import type { MonthEventsByDay } from "@/hooks/schedule/useMonthAppointmentsCache";
+import type { MonthEventsByDay } from "@/helpers/schedule/scheduleAppointmentPreview";
 import type { DayPressHandler } from "@/types/schedule";
 import {
   addMonths,

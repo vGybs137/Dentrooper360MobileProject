@@ -3,7 +3,7 @@ import { useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
 
-import { PatientCard } from "@/components/patients";
+import { PatientCard } from "@/components/patients/PatientCard";
 import { ThemedText, ThemedView } from "@/components/ui";
 import type { AddAppointmentFormState } from "@/hooks/schedule/useAddAppointmentForm";
 import type { AppointmentPatientOption } from "@/hooks/schedule/useAppointmentFormOptions";

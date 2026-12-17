@@ -25,11 +25,3 @@ export const PATIENT_FORM_VALIDATION_KEYS = {
   countryCodeRequired: "validation:patients.countryCodeRequired",
   phoneNumberRequired: "validation:patients.phoneRequired",
 } as const;
-
-/** @deprecated Prefer PATIENT_FORM_VALIDATION_KEYS + t() */
-export const PATIENT_FORM_VALIDATION_MESSAGES = {
-  firstNameRequired: "First name is required",
-  lastNameRequired: "Last name is required",
-  countryCodeRequired: "Zip is required",
-  phoneNumberRequired: "Phone number is required",
-} as const;

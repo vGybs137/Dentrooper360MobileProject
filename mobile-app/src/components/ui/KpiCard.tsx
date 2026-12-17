@@ -3,8 +3,8 @@ import { View, type StyleProp, type ViewStyle } from "react-native";
 import {
   ThemedIcon,
   type ThemedIconProps,
-} from "@/components/ui/ThemedIcon";
-import { ThemedText } from "@/components/ui/ThemedText";
+} from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
 import { chevronDownIcon, chevronUpIcon } from "@/constants/icons";
 import { withOpacity } from "@/helpers/ui/color";
 import { semantic } from "@/tokens";

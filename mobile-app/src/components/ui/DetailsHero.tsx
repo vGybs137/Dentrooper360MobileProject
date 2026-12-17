@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { Image, Text, View } from "react-native";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "./Button";
 import {
   ThemedIcon,
   type ThemedIconProps,
-} from "@/components/ui/ThemedIcon";
-import { ThemedText } from "@/components/ui/ThemedText";
+} from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
 import {
   DETAILS_HERO_AVATAR_SIZE,
   DETAILS_HERO_CTA_ICON_SIZE,

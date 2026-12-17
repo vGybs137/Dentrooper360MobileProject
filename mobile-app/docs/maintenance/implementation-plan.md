@@ -28,27 +28,28 @@ Allowed status values for later updates: Pending, In progress, Completed, Deferr
 | ID | Phase | Status | Notes |
 | --- | --- | --- | --- |
 | write-plan | Write implementation plan | Completed | This file. No application, package, lockfile, CI, or known-issues edits. |
-| FE-DEC-003 | CI tooling remediation | Completed | Scripts and engine pins restored in `package.json`. `npm run typecheck` exit 0. `npm run lint:ci` exit 1 (ISSUE-031/033). `npm audit --json` exit 1, 38 advisories (ISSUE-032). Lockfile unchanged. FE-B00 has not started. Maintainer acceptance is still required before FE-B00. |
-| FE-B00 | Baseline verification | Pending | Depends on accepted CI remediation. Progress notes in this file only. |
-| FE-B01 | Documentation alignment | Pending | Depends on FE-B00. No application or config behavior changes. |
-| FE-B02 | Naming, formatting, and import consistency | Pending | Depends on FE-B01. |
-| FE-B03 | Barrel cycles and type ownership | Pending | Depends on FE-B02. Subtasks FE-B03.1, FE-B03.2, FE-B03.3. |
-| FE-B04 | Shared UI organization | Pending | Depends on FE-B03. Subtasks FE-B04.1, FE-B04.2. Wrapper extraction is conditional. |
-| FE-B05 | Auth and startup route extraction | Pending | Depends on FE-B04. Default disposition is deferral on this host. |
-| FE-B06 | Security and session ownership | Pending | Depends on FE-B05. Mapping is required. Relocation defaults to deferral. |
-| FE-B07 | Selective large-module decomposition | Pending | Depends on FE-B06. Default disposition is deferral. |
-| FE-B08 | Proven-safe unused-code removal | Pending | Depends on FE-B07. Re-prove lack of use immediately before deletion. |
-| FE-B09 | Final verification and report | Pending | Depends on FE-B08. Only phase that creates `implementation-report.md`. |
+| FE-DEC-003 | CI tooling remediation | Completed | Scripts and engine pins restored in `package.json`. `npm run typecheck` exit 0. `npm run lint:ci` exit 1 (ISSUE-031/033). `npm audit --json` exit 1, 38 advisories (ISSUE-032). Lockfile unchanged. Maintainer accepted this changeset. FE-B00 baseline is in section 10. FE-B01 is recorded in section 11. |
+| FE-B00 | Baseline verification | Completed | Recorded 2026-12-17. Mobile-app tree matches `963de4d` and `1c77f21`. Typecheck, hardening, six extra tests, i18n, Android JS export, and iOS JS export exit 0. `lint:ci` exit 1 (ISSUE-031/033). `npm audit --json` exit 1, 38 advisories (ISSUE-032). Web export exit 1. FE-B01 has not started. |
+| FE-B01 | Documentation alignment | Completed | 2026-12-17. Updated `mobile-app/README.md` and `mobile-app/src/security/MODULE.md`. `mobile-app/AGENTS.md` and `mobile-app/CURSOR.md` already matched the approved docs and were left unchanged. No application or config behavior change. |
+| FE-B02 | Naming, formatting, and import consistency | Completed | 2026-12-17. Import specifiers only. Typecheck, hardening, and i18n exit 0. `lint:ci` exit 1 with the same two added groups as FE-B00. Android JS export exit 0. FE-B03 has not started. |
+| FE-B03 | Barrel cycles and type ownership | Completed | 2026-12-17. Import specifiers only. Typecheck, hardening, i18n, and scheduleEvents exit 0. `lint:ci` exit 1 with the same two added groups as FE-B02. Android JS export exit 0 (3378 modules). FE-B04 has not started. |
+| FE-B04 | Shared UI organization | Completed for the safe rename; Deferred for the wrapper | 2026-12-17. FE-B04.1 rename completed. FE-B04.2 wrapper deferred: iOS runtime visual evidence is unavailable on this Windows host, and FE-DEC-006 requires visual and lifecycle evidence on both production platforms. FE-B05 has not started. |
+| FE-B05 | Auth and startup route extraction | Deferred | 2026-12-17. iOS lifecycle/runtime evidence is unavailable on this Windows host, so splash timing, biometric unlock, pairing params, session restore, and navigation redirects cannot be shown equivalent. Routes stay in place. FE-B06 has not started. |
+| FE-B06 | Security and session ownership | Completed for the mapping; Deferred for relocation | 2026-12-17. Mapping recorded in section 16. Relocation deferred: iOS runtime evidence is unavailable, and dynamic `import()` cycle breakers plus module-level singletons mean `deviceId`, `sessionRefresh`, `persistSession`, vault modules, and session orchestrators cannot be shown equivalent. No files moved. FE-B07 has not started. |
+| FE-B07 | Selective large-module decomposition | Deferred | 2026-12-17. No extraction. No colocated test executes the quick-add parser or the add-patient and add-appointment form hooks. `scripts/test-quick-add-parser.ts` remains outside `scripts/run-hardening-tests.mts` (ISSUE-037). Auth routes stay under the FE-B05 deferral. Persistence, session switch, and composing screens were not split. Parser algorithms, form state, effects, and database writes were not changed. FE-B08 has not started. |
+| FE-B08 | Proven-safe unused-code removal | Completed | 2026-12-17. Removed four unreferenced files and three unused constants after a fresh search. Typecheck, hardening, and i18n exit 0. `lint:ci` exit 1 with the same two added groups; baseline unchanged. Android JS export exit 0 (3378 modules). FE-B09 has not started. |
+| FE-B09 | Final verification and report | Completed | 2026-12-17. Re-ran the FE-B00 command set. Typecheck, hardening, six omitted tests, i18n, Android JS export, and iOS JS export exit 0. `lint:ci` exit 1 with the same two added groups. `npm audit --json` exit 1, 38 advisories. Web export was not re-run. Native compile and device visual checks were not run. Report: `implementation-report.md`. Cleanup protocol stays Active. |
 
 ## 3. Current state
 
-Recorded at plan approval. Re-verify in FE-DEC-003 and again in FE-B00. Do not treat this snapshot or the historical assessment as a live baseline.
+Approval-time notes are historical. They were re-verified in FE-DEC-003 and again in FE-B00. The live baseline is section 10. FE-B01, FE-B02, and FE-B03 are complete. FE-B04.1 is complete and FE-B04.2 is deferred. FE-B05 is deferred. FE-B06 mapping is completed and relocation is deferred. FE-B07 is deferred. FE-B08 is complete. FE-B09 is complete. Results are in section 19. The report is `mobile-app/docs/maintenance/implementation-report.md`. Do not treat the approval snapshot or the historical assessment as the live baseline.
 
-- Branch `refactor/codebase-standrization`, HEAD `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`, working tree clean.
-- Installed stack matches Expo SDK 57 docs: `expo` 57.0.15, `react-native` 0.86.2, `expo-router` 57.0.15, TypeScript 6.0.3. Local Node `v24.22.1`, npm `11.19.1`. `mobile-app/.nvmrc` is `24.22.1`. Node.js 24.22.1 bundles npm `11.19.1`.
-- `mobile-app/package.json` lacks `engines`, `typecheck`, and `lint:ci`. `CLAUDE.md` is already absent. This implementation plan did not exist at approval and is the tracker created by write-plan.
-- Android SDK is present. AVD `Medium_Phone_API_37.0` exists. No device was attached at planning time. Local `mobile-app/android/` exists. No local `mobile-app/ios/` directory. iOS native and runtime verification is unavailable on this Windows host.
-- Historical assessment results are not a fresh baseline. Re-run verification after CI remediation.
+- At plan approval: branch `refactor/codebase-standrization`, HEAD `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`, working tree clean. At that time `package.json` lacked `engines`, `typecheck`, and `lint:ci`. Those were restored in `ed87b55`. `CLAUDE.md` is absent. This implementation plan is the tracker created by write-plan.
+- FE-B00, recorded 2026-12-17: same branch. Commands started at `963de4d3a9701810771bbe5726f8cb9663b8537c`. When this section was written, `git rev-parse HEAD` was `1c77f210efce67a46ec084567cdc450c8c580f3a`. That later commit does not change `mobile-app` (`git diff 963de4d3a9701810771bbe5726f8cb9663b8537c HEAD -- mobile-app` was empty).
+- Installed stack matches Expo SDK 57 docs (`https://docs.expo.dev/versions/v57.0.0/`, SDK 57.0.0 targets React Native 0.86 and Node.js 22.13.x minimum): `expo` 57.0.15, `react-native` 0.86.2, `expo-router` 57.0.15, TypeScript 6.0.3. Local Node `v24.22.1`, npm `11.19.1`. `mobile-app/.nvmrc` is `24.22.1`. Nothing was upgraded.
+- `package.json` has `engines.node` `24.22.1`, `engines.npm` `11.19.1`, `"typecheck": "tsc --noEmit"`, and `"lint:ci": "node scripts/check-lint-baseline.mjs"`.
+- Android SDK `C:\Users\User\AppData\Local\Android\Sdk` (`ANDROID_HOME`). `adb devices` listed no attached device. AVD `Medium_Phone_API_37.0` exists. `mobile-app/android` exists. `mobile-app/ios` does not. `xcodebuild` is not on this Windows host. The emulator was not started and no native build was run.
+- Working-tree changes outside `mobile-app` are sync-service files this phase did not touch, including untracked `sync-service/docs/maintenance/implementation-plan.md`. The exact `git status --short` is in section 10.
 
 ## 4. Execution order and the CI acceptance gate
 
@@ -60,9 +61,9 @@ Execute in this order:
 4. FE-B00, then FE-B01, FE-B02, FE-B03, FE-B04, FE-B05, FE-B06, FE-B07, FE-B08, FE-B09.
 5. `mobile-app/docs/maintenance/implementation-report.md` is written inside FE-B09 only.
 
-CI remediation is a separate changeset. Structural batches FE-B00 onward must not start until that changeset is recorded and the maintainer has accepted it. Later subagents execute those phases. This file only tracks them until a later phase updates the row it owns.
+CI remediation is a separate changeset. Maintainer acceptance of that changeset is recorded: the CI commit was made and the maintainer ordered the remaining phases. FE-B00, FE-B01, FE-B02, and FE-B03 are complete. FE-B04.1 is complete and FE-B04.2 is deferred. FE-B05 is deferred. FE-B06 mapping is completed and relocation is deferred. FE-B07 is deferred. FE-B08 is complete. FE-B09 is complete. This file tracks the completed and deferred phases. The report is `mobile-app/docs/maintenance/implementation-report.md`.
 
-Pause only for CI remediation acceptance, material conflicts, or unresolved regressions. When a later high-risk task is deferred, continue independent authorized work. Stop the affected change and escalate when behavioral or visual equivalence cannot be established (CL-012).
+Pause only for material conflicts or unresolved regressions. When a later high-risk task is deferred, continue independent authorized work. Stop the affected change and escalate when behavioral or visual equivalence cannot be established (CL-012).
 
 ```mermaid
 flowchart TD
@@ -205,9 +206,9 @@ A runnable check is not a passing check. Report pre-existing failures accurately
 
 **Risks:** pinning engines that conflict with `.nvmrc` or the workflow; lockfile dependency drift; treating audit or lint failure as something to fix inside this changeset; starting FE-B00 before maintainer acceptance.
 
-**Acceptance:** scripts and engines restored; no app, dependency, or CI-requirement change; isolated diff ready for maintainer review. Stop and wait for maintainer acceptance before FE-B00. This tracker does not authorize the commit. A maintainer must explicitly authorize any commit of that isolated diff.
+**Acceptance:** scripts and engines restored; no app, dependency, or CI-requirement change. Maintainer acceptance happened when the CI commit was made and the maintainer ordered the remaining phases. That gate is closed. This tracker still does not authorize commits.
 
-**Results (2026-12-17):** Completed. Structural cleanup FE-B00 has not started and remains Pending.
+**Results (2026-12-17):** Completed. Maintainer acceptance of this changeset is recorded. The post-remediation baseline is section 10. FE-B01 is recorded in section 11.
 
 Re-verification before editing agreed with the intended pins: `node -v` `v24.22.1`, `npm -v` `11.19.1`, bundled npm `11.19.1`, `.nvmrc` `24.22.1`. No pin conflict.
 
@@ -227,9 +228,9 @@ Commands from `mobile-app`:
 
 ## 10. FE-B00 — Baseline verification
 
-**Status:** Pending
+**Status:** Completed
 
-**Depends on:** accepted CI remediation.
+**Depends on:** accepted CI remediation. Maintainer acceptance is recorded. FE-B01 has not started.
 
 **Tasks:**
 
@@ -247,9 +248,97 @@ Commands from `mobile-app`:
 
 **Acceptance:** current post-remediation baseline recorded with actual command outcomes, including pre-existing failures.
 
+**Results (2026-12-17):** Completed. Commands ran from `mobile-app`. No application source, `package.json`, lockfile, CI, eslint baseline, or native config was changed. `npm audit fix`, `eslint` baseline `--write`, EAS, and remote workflows were not run. npm printed `Unknown env config "devdir"` on several commands; that warning did not change the exit codes below.
+
+Expo SDK 57 docs (`https://docs.expo.dev/versions/v57.0.0/`) were read before interpreting versions. SDK 57.0.0 targets React Native 0.86, React 19.2.3, and Node.js 22.13.x minimum. Installed `expo` 57.0.15 and `react-native` 0.86.2 are on that line. Nothing was upgraded.
+
+### Repository
+
+- Branch: `refactor/codebase-standrization`.
+- Commands started at `git rev-parse HEAD` = `963de4d3a9701810771bbe5726f8cb9663b8537c`.
+- When this section was written, `git rev-parse HEAD` = `1c77f210efce67a46ec084567cdc450c8c580f3a` (`docs(audit): establish comprehensive engineering audit governance`). `git diff 963de4d3a9701810771bbe5726f8cb9663b8537c HEAD -- mobile-app` was empty, so the verified `mobile-app` tree is the same at both commits.
+- `git status --short` when the commands started:
+
+```
+ M sync-service/docs/Synchronization-Service-Architecture.md
+ M sync-service/docs/Tenant-Registry.md
+ M sync-service/tests/LifecycleTestMatrix.md
+?? sync-service/docs/maintenance/implementation-plan.md
+```
+
+- `git status --short` when this section was written. These sync-service paths were left untouched, including untracked `sync-service/docs/maintenance/implementation-plan.md`. Concurrent sync-service edits appeared while the mobile checks ran:
+
+```
+ M sync-service/docs/Synchronization-Service-Architecture.md
+ M sync-service/docs/Tenant-Registry.md
+ M sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/Ack/Orchestration/ICoreAckSyncOrchestrator.cs
+ M sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/PersonPhotos/FilePhotoSyncStateStore.cs
+ M sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/PersonPhotos/PersonPhotoSyncOrchestrator.cs
+ M sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/PersonPhotos/SqlPersonPhotoReader.cs
+ M sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/Pull/Orchestration/ICorePullSyncOrchestrator.cs
+ M sync-service/tests/LifecycleTestMatrix.md
+?? sync-service/docs/maintenance/implementation-plan.md
+?? sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/Ack/Orchestration/CoreAckSyncResult.cs
+?? sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/PersonPhotos/IPersonPhotoReader.cs
+?? sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/PersonPhotos/IPersonPhotoSyncOrchestrator.cs
+?? sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/PersonPhotos/IPhotoSyncStateStore.cs
+?? sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/PersonPhotos/NoOpPersonPhotoSyncOrchestrator.cs
+?? sync-service/src/Dentrooper360SyncService.Worker/Sync/Core/Pull/Orchestration/CorePullSyncResult.cs
+```
+
+### Toolchain
+
+| Check | Result |
+| --- | --- |
+| `node -v` | `v24.22.1` |
+| `npm -v` | `11.19.1` |
+| `expo` from `node_modules` | `57.0.15` |
+| `react-native` from `node_modules` | `0.86.2` |
+| `expo-router` from `node_modules` | `57.0.15` |
+| `typescript` from `node_modules` | `6.0.3` |
+
+### Commands
+
+The six omitted tests used the hardening runner invocation from `mobile-app`: `npx --yes tsx --tsconfig tsconfig.json <file>`. They were not added to `scripts/run-hardening-tests.mts`.
+
+| Command | Exit | Outcome |
+| --- | --- | --- |
+| `npm run typecheck` | 0 | Invoked `tsc --noEmit`. Succeeded. |
+| `npm run test:hardening` | 0 | Printed `hardening: all mobile unit tests passed`. Also printed `[ClinicSync] Profile photo backfill stopped ApiError: timeout` before the pass line. The suite still exited 0. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/sync/offlineHelpers.test.ts` | 0 | Printed `networkError: all assertions passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/calendar/timedEventLayout/overlap.test.ts` | 0 | Printed `overlap.test.ts: all tests passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/scheduleEvents.test.ts` | 0 | Printed `scheduleEvents.test.ts: all tests passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/calendar/timedEventLayout/layoutTimedDayColumn.test.ts` | 0 | Printed `layoutTimedDayColumn.test.ts: all tests passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/monthViewLayout.test.ts` | 0 | Printed `monthViewLayout.test.ts: all tests passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/calendar/timedEventLayout/assignColumns.test.ts` | 0 | Printed `assignColumns.test.ts: all tests passed`. |
+| `npm run i18n:check` | 0 | `i18n:check passed — fr/ar cover all 12 en namespaces`. |
+| `npm run lint:ci` | 1 | Summary: `eslint: 134 errors, 72 warnings, 6 suppressed`. Baseline was not rewritten. |
+| `npm audit --json` | 1 | Counts only: 0 info, 0 low, 21 moderate, 15 high, 2 critical, 38 total. `npm audit fix` was not run. |
+| `npx expo export --platform android --output-dir artifacts/android-export` | 0 | JavaScript export, not a native build. Android Hermes bundle `_expo/static/js/android/entry-fe484f838dd94171bd2f0098abd43a45.hbc` (8.1MB), 3381 modules, under gitignored `artifacts/android-export`. |
+| `npx expo export --platform ios --output-dir artifacts/ios-export` | 0 | JavaScript export ran on this Windows host. It is not a native iOS build. iOS Hermes bundle `_expo/static/js/ios/entry-ab4466a24ad2ac67b084abd9c08a4e96.hbc` (7.9MB), 3293 modules, under gitignored `artifacts/ios-export`. |
+| `npx expo export --platform web --output-dir artifacts/web-export` | 1 | Re-run. Still failed. Not fixed. `react-native-pager-view` imports native-only `react-native/Libraries/Utilities/codegenNativeCommands` from `node_modules/react-native-pager-view/lib/commonjs/PagerViewNativeComponent.ts` during web static rendering (`PagerViewNativeComponent.ts` → `PagerView.js` → `index.js`). Bundling failed in `@expo/router-server` `render.js` (3114 modules). |
+
+Lint groups that differ from `eslint-baseline.json`. There were no removed groups and no count-changed groups.
+
+- Added: `src/components/ui/ThemedText.tsx` error `react-hooks/rules-of-hooks` x1. `React Hook "useNativeColors" is called conditionally. React Hooks must be called in the exact same order in every component render. Did you accidentally call a React Hook after an early return?` Logged at `src/components/ui/ThemedText.tsx:137:18`.
+- Added: `src/providers/ClinicSessionProvider.tsx` warning `react-hooks/exhaustive-deps` x1. `React Hook useMemo has an unnecessary dependency: 'managerVersion'. Either exclude it or remove the dependency array.` Logged at `src/providers/ClinicSessionProvider.tsx:228:5`.
+
+The lint script also printed diagnostics that already match the baseline. Those are not new groups. ISSUE-031, ISSUE-032, and ISSUE-033 stay deferred. A runnable pipeline is not a passing pipeline.
+
+### Native availability
+
+- Android SDK path: `C:\Users\User\AppData\Local\Android\Sdk` (`ANDROID_HOME`).
+- `adb devices`: daemon started; no device attached.
+- AVD `Medium_Phone_API_37.0` exists. The emulator was not started.
+- `mobile-app/android` exists. `mobile-app/ios` does not exist.
+- `xcodebuild` is not available. Native iOS compile cannot run on this Windows host. The iOS result above is a JavaScript export only.
+- No native Android or iOS build was run.
+
+Export, lint-report, and command-log files written by these checks are under gitignored `mobile-app/artifacts/`. They are not source changes.
+
 ## 11. FE-B01 — Documentation alignment
 
-**Status:** Pending
+**Status:** Completed
 
 **Depends on:** FE-B00.
 
@@ -268,9 +357,18 @@ Commands from `mobile-app`:
 
 **Acceptance:** README and module docs describe the current app and approved ownership; no application or config changes.
 
+**Results (2026-12-17):** Completed. Documentation only. FE-B02 has not started.
+
+- Replaced the Expo starter `mobile-app/README.md` with the clinic app (device pairing, provider login, per-clinic WatermelonDB, mobile sync), setup (`npm ci`, `npm start`), and the FE-B00 verification commands and outcomes. Android and iOS are documented as the production targets. Web code is described as retained, with web export failing on the `react-native-pager-view` native-only import. Lint and audit are documented as expected failures on existing debt. The `reset-project` script is noted as pointing at missing `scripts/reset-project.js` and must not be run. That file was not restored. `LICENSE` and `package.json` were not changed.
+- Aligned `mobile-app/src/security/MODULE.md` to current file locations. Device id implementation is `helpers/auth/deviceId.ts`; `security/pairing/pairingVault.ts` re-exports it. Refresh and restore implementation is `helpers/auth/sessionRefresh.ts`; `security/session/tokenRecycle.ts` re-exports it. Clinic switch and removal orchestration are `session/switchClinic.ts` and `session/removeClinic.ts`; `security/clinicSwitch/switchClinic.ts` is an alias of switch. Vault, gates, and biometrics stay under `security/`. Auth HTTP stays in `api/functions/auth.ts`. Storage-key and token-lifetime statements were preserved. No runtime module was moved.
+- `mobile-app/AGENTS.md` and `mobile-app/CURSOR.md` already match the approved architecture, coding standards, and project structure. AGENTS.md remains authoritative and keeps the Expo SDK 57 versioned-docs requirement. CURSOR.md remains the consolidated tool entry. Neither file was changed. `CLAUDE.md` is absent. `.editorconfig` exists. `CLAUDE.md` was not recreated.
+- No application source, `package.json`, lockfile, `app.json`, `eas.json`, eslint, workflow, schema, or native config edits.
+
+Verification was a documentation review against the current files and the recorded FE-B00 baseline. Typecheck, hardening, lint, audit, and exports were not re-run. This phase does not change application or config behavior.
+
 ## 12. FE-B02 — Naming, formatting, and import consistency
 
-**Status:** Pending
+**Status:** Completed
 
 **Depends on:** FE-B01.
 
@@ -296,9 +394,36 @@ Commands from `mobile-app`:
 
 **Acceptance:** import style matches FE-DEC-014; behavior, routes, and platform resolution unchanged.
 
+**Results (2026-12-17):** Completed. Import specifiers only. FE-B03 has not started. `InlineSelect.tsx` still imports the `@/components/ui` barrel. `components/ui/index.ts` public exports are unchanged. No files were renamed or moved. No Prettier pass, Tailwind class sort, barrel edit, unused-code deletion, route extraction, security move, or dependency change.
+
+Compared with FE-B00 section 10: typecheck, hardening, and i18n still exit 0. `lint:ci` still exits 1 with `eslint: 134 errors, 72 warnings, 6 suppressed`. The only added groups are still `src/components/ui/ThemedText.tsx` `react-hooks/rules-of-hooks` and `src/providers/ClinicSessionProvider.tsx` `react-hooks/exhaustive-deps` unnecessary `managerVersion`. No removed groups and no count changes. The baseline was not rewritten. Those two groups were not fixed. Android JS export still exits 0, still 3381 modules, still 8.1MB. The Hermes filename hash changed from `entry-fe484f838dd94171bd2f0098abd43a45.hbc` to `entry-e83f640fb8775f0320be422b02d2d5b0.hbc` because import specifier strings changed. This is not a native build. iOS and web exports were not re-run. Web remains the known `react-native-pager-view` failure from FE-B00.
+
+The six omitted colocated tests were not re-run. None of them import the modules whose specifiers changed. `sessionUser.test.ts`, `refreshFailure.test.ts`, `multiClinicFlags.test.ts`, and `pairPayload.test.ts` ran inside hardening and printed their pass lines. `./multiClinicFlags` resolved under that runner, so that test was not switched to `@/`.
+
+Commands from `mobile-app`:
+
+| Command | Exit | Outcome |
+| --- | --- | --- |
+| `npm run typecheck` | 0 | Invoked `tsc --noEmit`. Succeeded. |
+| `npm run test:hardening` | 0 | Printed `hardening: all mobile unit tests passed`, including `pairPayload`, `sessionUser`, `refreshFailure`, and `multiClinicFlags`. Also printed `[ClinicSync] Profile photo backfill stopped ApiError: timeout` before the pass line, as in FE-B00. The suite still exited 0. |
+| `npm run i18n:check` | 0 | `i18n:check passed — fr/ar cover all 12 en namespaces`. |
+| `npm run lint:ci` | 1 | Same summary and the same two added groups as FE-B00. No new diagnostic. `check-lint-baseline.mjs --write` was not run. |
+| `npx expo export --platform android --output-dir artifacts/android-export` | 0 | JavaScript export, not a native build. Android Hermes bundle `_expo/static/js/android/entry-e83f640fb8775f0320be422b02d2d5b0.hbc` (8.1MB), 3381 modules, under gitignored `artifacts/android-export`. |
+
+Files whose import specifiers changed:
+
+- `mobile-app/src/helpers/auth/pairPayload.ts` — type-only `../../types/auth/*` to `@/types/auth/*`. Sibling `./customerId` kept.
+- `mobile-app/src/helpers/auth/sessionUser.ts` — type-only `../../types/auth/authUser` to `@/types/auth/authUser`.
+- `mobile-app/src/helpers/auth/sessionUser.test.ts` — same type-only alias. Sibling `./sessionUser` kept.
+- `mobile-app/src/helpers/auth/refreshFailure.test.ts` — value import `../../types/api/apiError` to `@/types/api/apiError`. Sibling `./refreshFailure` kept.
+- `mobile-app/src/constants/multiClinicFlags.test.ts` — `../constants/multiClinicFlags` to `./multiClinicFlags`.
+- `mobile-app/src/components/ui/ScrollToTopButton.tsx`, `SearchToggle.tsx`, `SearchHighlightText.tsx`, `Snackbar.tsx`, `EmptyState.tsx`, `KpiCard.tsx`, `MetricColumn.tsx`, `DetailsSection.tsx`, `DetailsActionBar.tsx`, and `DetailsHero.tsx` — internal `@/components/ui/<File>` sibling imports changed to `./<File>`. Mixed `type` imports stayed type-only. Cross-module `@/` imports in those files were left as-is.
+
+`git diff` for these files is specifier-only. No route, schema, native, package, or lockfile drift from this phase. Pre-existing FE-B01 documentation edits in `mobile-app/README.md` and `mobile-app/src/security/MODULE.md` were left untouched.
+
 ## 13. FE-B03 — Barrel cycles and type ownership
 
-**Status:** Pending
+**Status:** Completed
 
 **Depends on:** FE-B02.
 
@@ -306,14 +431,14 @@ Break into independently verifiable subtasks. Verify each subtask before startin
 
 ### FE-B03.1 UI barrel cycle
 
-**Status:** Pending
+**Status:** Completed
 
 - Change `mobile-app/src/components/ui/InlineSelect.tsx` from `@/components/ui` to direct sibling imports of `Button`, `ColorSwatch`, `ThemedIcon`, `ThemedText`, and `DropdownOption`
 - Keep `mobile-app/src/components/ui/index.ts` public exports unchanged
 
 ### FE-B03.2 Schedule cache type ownership
 
-**Status:** Pending
+**Status:** Completed
 
 - Point cache-type imports at the existing owner `mobile-app/src/helpers/schedule/scheduleAppointmentPreview.ts`
 - Required: `mobile-app/src/helpers/schedule/scheduleEvents.ts`
@@ -327,7 +452,7 @@ Break into independently verifiable subtasks. Verify each subtask before startin
 
 ### FE-B03.3 Feature barrel cycle
 
-**Status:** Pending
+**Status:** Completed
 
 - Break the add-appointment / add-patient cycle with direct module imports:
   - `mobile-app/src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx`: `PatientCard` from `@/components/patients/PatientCard`
@@ -343,15 +468,45 @@ Break into independently verifiable subtasks. Verify each subtask before startin
 
 **Acceptance:** structural cycles removed or explicitly deferred; public exports, platform resolution, and initialization behavior preserved.
 
+**Results (2026-12-17):** Completed. FE-B03.1, FE-B03.2, and FE-B03.3 are kept. No subtask was deferred. FE-B04 has not started. Nothing was committed, pushed, merged, or deployed. `eslint-baseline.json` was not rewritten. No new types module was created. Hook runtime, effects, and `EMPTY_*` constants were not changed. Public barrel export lists were not changed. `README.md` and `src/security/MODULE.md` were not edited in this phase.
+
+Expo SDK 57 docs (`https://docs.expo.dev/versions/v57.0.0/`) were read before editing. Installed `expo` 57.0.15 and `react-native` 0.86.2 match that line. Nothing was upgraded.
+
+FE-B03.1: `InlineSelect.tsx` no longer imports `@/components/ui`. It imports `Button`, `ColorSwatch`, `ThemedIcon`, and `ThemedText` from sibling files. `DropdownOption` is a type-only import from `./Dropdown`. `ThemedIconProps` is a type-only import from `./ThemedIcon`. `components/ui/index.ts` is unchanged.
+
+FE-B03.2: `MonthAppointmentsCache` and `MonthEventsByDay` in `scheduleEvents.ts`, `MonthPager.tsx`, `MonthWeekPager.tsx`, `MonthGrid.tsx`, and `MonthWeekStrip.tsx` are type-only imports from `scheduleAppointmentPreview.ts`, which already defines both types. `useMonthAppointmentsCache.ts` still re-exports those types. `prefetchScheduleAppointments.ts` and `useWeekAppointmentsCache.ts` already imported the owner and were left unchanged.
+
+FE-B03.3: `AddAppointmentPatientStep.tsx` imports `PatientCard` from `@/components/patients/PatientCard`. `AddPatientAppointmentStep.tsx` imports `AddAppointmentDetailsStep` from `@/components/schedule/addAppointment/AddAppointmentDetailsStep`. TypeScript resolution maps each direct import and the previous barrel re-export to the same file:
+
+- `@/components/patients/PatientCard` and `components/patients/index.ts` `export { PatientCard } from "./PatientCard"` both resolve to `src/components/patients/PatientCard.tsx`.
+- `@/components/schedule/addAppointment/AddAppointmentDetailsStep` and `components/schedule/addAppointment/index.ts` `export { AddAppointmentDetailsStep } from "./AddAppointmentDetailsStep"` both resolve to `src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx`.
+
+Sheet JSX, props, and effects were not edited. `AddAppointmentSheet.tsx` still renders `AddAppointmentPatientStep` and `AddAppointmentDetailsStep` from relative imports. `AddPatientSheet.tsx` still renders `AddPatientAppointmentStep`, which still renders `AddAppointmentDetailsStep` with the same props. Those two component bindings are the same memoized exports the barrels re-export. This subtask was not reverted.
+
+Android export reported 3378 modules, three fewer than FE-B02's 3381. The patients feature barrel is no longer imported. It was the only importer of `src/components/patients/patientDetails/index.ts` and `src/components/patients/PatientsListHeader.tsx`. Those three modules account for the count. Routes still import the live patient screens by direct path. `PatientsListHeader.tsx` remains in source; FE-B08 still owns any later removal. The previous export directory was overwritten, so this is an import-graph account of the count, not a bundle file diff. `_layout.tsx` still imports the add-appointment barrel and the add-patient barrel.
+
+Commands from `mobile-app`:
+
+| Command | Exit | Outcome |
+| --- | --- | --- |
+| `npm run typecheck` | 0 | Invoked `tsc --noEmit`. Succeeded. |
+| `npm run test:hardening` | 0 | Printed `hardening: all mobile unit tests passed`. Also printed `[ClinicSync] Profile photo backfill stopped ApiError: timeout` before the pass line, as in FE-B00 and FE-B02. The suite still exited 0. |
+| `npm run i18n:check` | 0 | `i18n:check passed — fr/ar cover all 12 en namespaces`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/scheduleEvents.test.ts` | 0 | Printed `scheduleEvents.test.ts: all tests passed`. This test is not in the hardening list. |
+| `npm run lint:ci` | 1 | Summary: `eslint: 134 errors, 72 warnings, 6 suppressed`. Added groups are still only `src/components/ui/ThemedText.tsx` `react-hooks/rules-of-hooks` and `src/providers/ClinicSessionProvider.tsx` `react-hooks/exhaustive-deps` unnecessary `managerVersion`. No removed groups and no count changes. No edited line became a new diagnostic source line. Baseline was not rewritten. |
+| `npx expo export --platform android --output-dir artifacts/android-export` | 0 | JavaScript export, not a native build. Android Hermes bundle `_expo/static/js/android/entry-e24b34c3023e90061fc9d43ddfb847eb.hbc` (8.1MB), 3378 modules, under gitignored `artifacts/android-export`. Web export was not re-run. |
+
+`git diff` for the eight source files is specifier-only. Pre-existing FE-B01 and FE-B02 edits in `README.md`, `src/security/MODULE.md`, and the earlier import-specifier files were left in place. Auth, session, API, and database cycles, dynamic `import()` cycle breakers, Watermelon model relation imports, public `@/components/ui` imports from feature screens, schema, routes, and native config were not changed.
+
 ## 14. FE-B04 — Shared UI organization
 
-**Status:** Pending
+**Status:** Completed for the safe rename; Deferred for the wrapper
 
 **Depends on:** FE-B03.
 
 ### FE-B04.1 Inventory and low-risk naming
 
-**Status:** Pending
+**Status:** Completed
 
 - Confirm shared primitives remain in `components/ui`, lists in `components/list`, search in `components/search`
 - Do not relocate `EventRail`, `SearchToggle`, `KpiCard`, or auth chrome solely by visual similarity
@@ -363,7 +518,9 @@ Break into independently verifiable subtasks. Verify each subtask before startin
 
 ### FE-B04.2 Clinical tab wrapper
 
-**Status:** Pending
+**Status:** Deferred
+
+iOS runtime visual evidence is unavailable on this Windows host, and FE-DEC-006 requires visual and lifecycle evidence on both production platforms. The patients, payments, and recalls route files were left unchanged. Settings and the schedule route were left unchanged. No shared clinical tab wrapper was extracted.
 
 - Patients, payments, and recalls currently repeat the same `ThemedView` wrapper: `edges={["left","right"]}`, `inset="compact"`, `padBottom={false}`, `scroll={false}`, `variant="screen"`, `style={{ paddingTop: insets.top }}`, web `getWebTabBarInset`
 - Current route files:
@@ -381,13 +538,37 @@ Break into independently verifiable subtasks. Verify each subtask before startin
 
 **Acceptance:** shared UI ownership documented and applied only where equivalence is shown; otherwise deferred with current layout preserved.
 
+**Results (2026-12-17):** FE-B04.1 completed. FE-B04.2 deferred. FE-B05 has not started. Nothing was committed, pushed, merged, or deployed. `eslint-baseline.json` was not rewritten. The two pre-existing lint groups were not fixed. Web export was not re-run.
+
+Expo SDK 57 docs (`https://docs.expo.dev/versions/v57.0.0/`) were read before editing. Installed `expo` `~57.0.15` and `react-native` `0.86.2` match that line. Nothing was upgraded.
+
+FE-B04.1: The layout wrapper function and props type in `src/components/schedule/ScheduleScreen.tsx` are `ScheduleScreenLayout` and `ScheduleScreenLayoutProps`. The file path is still `ScheduleScreen.tsx`. `ThemedView` props, insets, edges, and styles inside the wrapper are unchanged. `monthViewScreenBottomPadding` behavior is unchanged; only its comment now names `ScheduleScreenLayout`. The only runtime importer, `src/components/schedule/ScheduleCalendarViews.tsx`, imports and renders `ScheduleScreenLayout`. The schedule route path and the default export function in `src/app/(tabs)/schedule/index.tsx` remain `ScheduleScreen`.
+
+Shared primitives remain in `components/ui`, lists in `components/list`, and search in `components/search`. `EventRail`, `SearchToggle`, `KpiCard`, `MetricColumn`, and auth chrome were not moved.
+
+FE-B04.2: Deferred. iOS runtime visual evidence is unavailable on this Windows host, and FE-DEC-006 requires visual and lifecycle evidence on both production platforms. No Android emulator or runtime visual comparison was run. No shared clinical tab wrapper was extracted. These route files were not edited: `src/app/(tabs)/patients.tsx`, `src/app/(tabs)/payments.tsx`, `src/app/(tabs)/recalls.tsx`, `src/app/(tabs)/settings.tsx`, `src/app/(tabs)/schedule/index.tsx`, and `src/app/(tabs)/schedule/_layout.tsx`. `git diff` for those paths was empty.
+
+The rename did not change a diagnostic source line. `ThemedText.tsx` `react-hooks/rules-of-hooks` is still logged at `src/components/ui/ThemedText.tsx:137:18`. `ClinicSessionProvider.tsx` `react-hooks/exhaustive-deps` unnecessary `managerVersion` is still logged at `src/providers/ClinicSessionProvider.tsx:228:5`. No edited file produced a lint diagnostic. There is no new group, no removed group, and no count change, so the baseline was not remapped.
+
+Commands from `mobile-app`:
+
+| Command | Exit | Outcome |
+| --- | --- | --- |
+| `npm run typecheck` | 0 | Invoked `tsc --noEmit`. Succeeded. |
+| `npm run test:hardening` | 0 | Printed `hardening: all mobile unit tests passed`. Also printed `[ClinicSync] Profile photo backfill stopped ApiError: timeout` before the pass line, as in FE-B00, FE-B02, and FE-B03. The suite still exited 0. |
+| `npm run i18n:check` | 0 | `i18n:check passed — fr/ar cover all 12 en namespaces`. |
+| `npm run lint:ci` | 1 | Summary: `eslint: 134 errors, 72 warnings, 6 suppressed`. Added groups are still only `src/components/ui/ThemedText.tsx` `react-hooks/rules-of-hooks` and `src/providers/ClinicSessionProvider.tsx` `react-hooks/exhaustive-deps` unnecessary `managerVersion`. No removed groups and no count changes. Baseline was not rewritten. |
+| `npx expo export --platform android --output-dir artifacts/android-export` | 0 | JavaScript export, not a native build. Android Hermes bundle `_expo/static/js/android/entry-2485cbc5e114f7e64d918d6fae52b7bd.hbc` (8.1MB), 3378 modules, under gitignored `artifacts/android-export`. Module count matches FE-B03. The filename hash changed because the wrapper symbol name changed. Web export was not re-run. |
+
+`monthViewLayout.test.ts` was not re-run. The padding function body was not changed. iOS JS export, native Android compile, and the emulator were not run. npm printed `Unknown env config "devdir"` on these commands; that warning did not change the exit codes above.
+
 ## 15. FE-B05 — Auth and startup route extraction
 
-**Status:** Pending
+**Status:** Deferred
 
 **Depends on:** FE-B04.
 
-**Default disposition:** defer extraction. Status stays Pending until the executing phase records Deferred or, if isolated evidence later exists, Completed.
+**Default disposition:** defer extraction. Recorded Deferred on 2026-12-17. iOS lifecycle/runtime evidence is unavailable on this Windows host, so splash timing, biometric unlock, pairing params, session restore, and navigation redirects cannot be shown equivalent. Routes stay in place.
 
 FE-DEC-005 allows extraction only with lifecycle and navigation equivalence. `components/auth` does not exist. Route files currently own flow logic:
 
@@ -411,74 +592,142 @@ FE-DEC-005 allows extraction only with lifecycle and navigation equivalence. `co
 
 **Acceptance:** either extracted screens with navigation and lifecycle evidence, or explicit deferral with routes unchanged.
 
+**Results (2026-12-17):** Deferred. No application source was changed. `components/auth` was not created. Nothing was committed, pushed, merged, or deployed. The verification suite was not run; this is a documentation-only deferral. `eslint-baseline.json` was not rewritten. FE-B06 remains Pending and has not started.
+
+iOS lifecycle/runtime evidence is unavailable. This host is Windows. `mobile-app/ios` is absent and there is no iOS runtime. Android emulator visual evidence alone does not satisfy FE-DEC-005. Splash timing, biometric unlock, pairing params, session restore, and navigation redirects cannot be shown equivalent, so extraction was not performed. Routes stay in place.
+
+Route ownership confirmed and left unchanged:
+
+- `mobile-app/src/app/index.tsx` — startup machine: session restore, splash timing, biometric unlock, pairing reconciliation, and navigation redirects
+- `mobile-app/src/app/(auth)/login.tsx` — `intro` and `customerId` parsing, and splash intro
+- `mobile-app/src/app/(auth)/onboarding.tsx` — splash intro and navigation to `/(auth)/qr-scanner` with `from=onboarding`
+- `mobile-app/src/app/(auth)/qr-scanner.tsx` — pairing, camera, `from` / `mode` params, and login handoff
+
+Also left unchanged: `mobile-app/src/app/(auth)/_layout.tsx`, `mobile-app/src/app/_layout.tsx`, files under `mobile-app/src/hooks/auth`, and `mobile-app/src/components/app/LoginForm.tsx`.
+
 ## 16. FE-B06 — Security and session ownership alignment
 
-**Status:** Pending
+**Status:** Mapping completed, relocation deferred
 
 **Depends on:** FE-B05.
 
 Architecture FE-DEC-015 requires a file-level mapping before any move, and forbids redesign of auth cycles, token handling, storage formats, tenant binding, and startup order.
 
+Overall FE-B06 status: mapping completed, relocation deferred. FE-B06.1 is Completed. FE-B06.2 is Deferred. FE-B07 remains Pending and has not started.
+
 ### FE-B06.1 Mapping
 
-**Status:** Pending
+**Status:** Completed
 
-Required even if moves are deferred. Record current owner, approved owner, live importers, and relocation class in this section when the batch runs. Planning inventory:
+Recorded 2026-12-17 from a search of `mobile-app/src`. No runtime file was edited. `mobile-app/src/security/MODULE.md` already matches these locations, so it was not rewritten.
 
-- Device identity lives in `mobile-app/src/helpers/auth/deviceId.ts`; `mobile-app/src/security/pairing/pairingVault.ts` re-exports it; live callers import the helper
-- Refresh and restore live in `mobile-app/src/helpers/auth/sessionRefresh.ts`; `mobile-app/src/security/session/tokenRecycle.ts` re-exports it; live callers import the helper
-- Clinic switch and removal already live in `session/`; `mobile-app/src/security/clinicSwitch/switchClinic.ts` is an unused alias
-- Vault, gates, biometrics, and SecureStore helpers already live under `security/`
-- `@/security` is a compatibility barrel; current runtime imports of pairing, vault, recycle, and switch do not go through it except biometrics from `mobile-app/src/app/index.tsx`, `useLoginForm.ts`, and `SettingsSecuritySection.tsx`
-- Protected keys include `device_id`, `auth.refreshToken.v1`, `auth.refreshToken.clinic.v1.{customerId}`, `auth.store`, `auth.logoutPending.v1`, `clinic.sqliteKey.v1`
+Search confirmed the planning inventory. No listed fact was disproved:
+
+- `helpers/auth/deviceId.ts` owns device identity. `security/pairing/pairingVault.ts` re-exports `clearDeviceId`, `getDeviceInfo`, and `getOrCreateDeviceId`. Live callers import the helper.
+- `helpers/auth/sessionRefresh.ts` owns recycle and restore (`recycleTokens`, `restoreSavedSession`, `isRecyclingTokens`). `security/session/tokenRecycle.ts` re-exports those three functions. Live callers import the helper.
+- `session/switchClinic.ts` and `session/removeClinic.ts` own clinic switch and removal. `security/clinicSwitch/switchClinic.ts` is an alias of `session/switchClinic.ts` and has no live importer. `security/index.ts` re-exports switch and removal from `session/` directly.
+- Vault, gates, and biometrics already live under `security/`.
+- `@/security` is a compatibility barrel. Runtime imports of pairing, vault, recycle, and switch do not go through it. The only runtime imports of the barrel are biometric calls from `mobile-app/src/app/index.tsx` (`loginWithBiometrics`, `unlockForOfflineEntry`), `mobile-app/src/hooks/auth/useLoginForm.ts` (`loginWithBiometrics`, `offerBiometricLogin`), and `mobile-app/src/components/settings/SettingsSecuritySection.tsx` (`authenticateDeviceOwner`, `canOfferBiometricLock`).
+
+Paths in the table are under `mobile-app/`. Approved owners are the FE-DEC-015 targets in `mobile-app/docs/engineering/architecture.md` section 4. Relocation class `Deferred` means the current file is not that target and was left in place. `Stay` means the file is already at the approved owner and was left in place. `Keep alias` means the re-export stays.
+
+| Current path | Responsibility | Approved owner | Relocation class | Live import surface |
+| --- | --- | --- | --- | --- |
+| `src/helpers/auth/deviceId.ts` | Device identity. SecureStore key `device_id`. Exports `getDeviceInfo`, `getOrCreateDeviceId`, `clearDeviceId`. | `security/pairing/` | Deferred | Static: `src/app/(auth)/qr-scanner.tsx`, `src/hooks/auth/useLoginMutation.ts`, `src/api/functions/auth.ts`, `src/session/switchClinic.ts`, `src/session/removeClinic.ts`, `src/helpers/sync/clearApplicationData.ts`. Re-export only: `src/security/pairing/pairingVault.ts`, consumed by `src/security/index.ts`. |
+| `src/security/pairing/pairingVault.ts` | Re-exports the device-id helpers. `getPairedCustomerId` reads the session snapshot. `setPairedCustomerId` is re-exported from `sessionVault`. | `security/pairing/` | Stay | `src/security/index.ts` only. No other importer of `getPairedCustomerId`. |
+| `src/helpers/auth/sessionRefresh.ts` | Refresh and restore. Module singletons `recyclePromise` and `unlockPromise`. Statically imports `refreshSession` from auth HTTP. Dynamically imports `session/deviceLogout`. | `session/` (restoration and refresh orchestration) | Deferred | Static: `src/app/index.tsx` (`restoreSavedSession`), `src/services/tokenRefresh.ts` (`recycleTokens`), `src/session/switchClinic.ts` (`isRecyclingTokens`, `recycleTokens`), `src/security/biometric/biometricLogin.ts` (`restoreSavedSession`), `src/helpers/api/httpClientInterceptors.ts` (`recycleTokens`). Dynamic: `src/api/functions/auth.ts` (`restoreSavedSession`). Re-export only: `src/security/session/tokenRecycle.ts`, consumed by `src/security/index.ts`. |
+| `src/security/session/tokenRecycle.ts` | Re-exports `isRecyclingTokens`, `recycleTokens`, and `restoreSavedSession`. | Keep the `security/session/` alias. The implementation owner is `session/`. | Keep alias | `src/security/index.ts` only. |
+| `src/helpers/auth/auth.ts` (`persistSession`) | Session persist: write lock, credential commit, and clinic refresh handoff. The same file also holds auth payload mappers. Dynamically imports both refresh vaults and `database/ClinicRegistry`. | `session/` for `persistSession`. Mappers stay in this helper file. The file was not split. | Deferred | Static: `src/api/functions/auth.ts`, `src/session/switchClinic.ts`. |
+| `src/helpers/auth/sessionLock.ts` | Process-local session write lock. Module singleton `tail`. | Not separately assigned. Stays in `helpers/auth/` with `persistSession`. | Stay | `src/helpers/auth/auth.ts`, `src/security/session/sessionVault.ts`, `src/session/deviceLogout.ts`. |
+| `src/session/switchClinic.ts` | Clinic switch orchestration. `switchClinic`, `activateClinicFromStoredRefresh`. | `session/` | Stay | `src/hooks/auth/useSwitchClinicMutation.ts`, `src/session/removeClinic.ts` (`activateClinicFromStoredRefresh`), `src/security/index.ts`. The clinicSwitch alias re-exports it and has no further importer. |
+| `src/session/removeClinic.ts` | Clinic removal orchestration. Dynamically imports `sessionVault` and `@/stores`. | `session/` | Stay | `src/hooks/auth/useRemoveClinicMutation.ts`, `src/components/settings/SettingsAccountSection.tsx` (`RemoveClinicError`), `src/app/index.tsx` (dynamic `resumePendingClinicRemovals`), `src/security/index.ts`. |
+| `src/security/clinicSwitch/switchClinic.ts` | Alias of `session/switchClinic.ts` (`ClinicSwitchError`, `switchClinic`, `activateClinicFromStoredRefresh`, `SwitchClinicOptions`). | Keep the alias. | Keep alias | No live importer. `src/security/index.ts` imports `@/session/switchClinic` directly. |
+| `src/session/deviceLogout.ts` | Logout completion and resume (`completeDeviceLogout`, `resumePendingDeviceLogout`). | `session/` | Stay | Dynamic: `src/api/functions/auth.ts` (`completeDeviceLogout`), `src/app/index.tsx` and `src/helpers/auth/sessionRefresh.ts` (`resumePendingDeviceLogout`). |
+| `src/session/deviceLogoutCore.ts` | Credential-write gate (`canCommitCredentialWrite`, `commitCredentialWrite`, `CredentialWriteRejectedError`). | `session/` | Stay | `src/session/deviceLogout.ts`, `src/session/switchClinic.ts`, `src/helpers/auth/auth.ts`, `src/helpers/auth/sessionRefresh.ts`, `src/api/functions/auth.ts`, `src/security/session/sessionVault.ts`, `src/security/vault/refreshTokenVault.ts`, `src/security/vault/clinicRefreshTokenVault.ts`. |
+| `src/session/clearUserRuntimeState.ts` | Clears in-memory UI and query caches after logout. | `session/` | Stay | `src/session/deviceLogout.ts` only. |
+| `src/security/vault/secureStorage.ts` | SecureStore `getItem` / `setItem` wrapper. | `security/vault/` | Stay | `src/helpers/auth/deviceId.ts`, both token vaults, `src/security/session/logoutPending.ts`, `src/stores/authStore.ts`, preference and sync-status stores, `src/database/ClinicRegistry.ts`, `src/database/clinicSqliteFiles.ts`, `src/database/sqlcipher/clinicSqliteKey.ts`, `src/security/index.ts`. |
+| `src/security/vault/refreshTokenVault.ts` | Active-clinic refresh token. Key `auth.refreshToken.v1`. | `security/vault/` | Stay | Static: `src/security/session/sessionVault.ts`, `src/session/deviceLogout.ts`, `src/helpers/auth/offlineEntry.ts`, `src/helpers/auth/sessionRefresh.ts`, `src/security/index.ts`. Dynamic: `src/helpers/auth/auth.ts` (`persistRefreshTokenSecurely`). |
+| `src/security/vault/clinicRefreshTokenVault.ts` | Per-clinic refresh token. Prefix `auth.refreshToken.clinic.v1.`. | `security/vault/` | Stay | Static: `src/session/switchClinic.ts`, `src/session/removeClinic.ts`, `src/session/deviceLogout.ts`, `src/components/settings/SettingsProfileCard.tsx`, `src/helpers/sync/clearApplicationData.ts`. Dynamic: `src/helpers/auth/auth.ts`, `src/api/functions/auth.ts`. |
+| `src/security/session/sessionVault.ts` | Session vault facade over the Zustand auth store. Access token stays in memory. | `security/session/` (token protection) | Stay | Static: `src/security/pairing/pairingVault.ts`, `src/helpers/auth/sessionRefresh.ts`, `src/helpers/auth/offlineEntry.ts`, `src/session/deviceLogout.ts` (`clearSessionWithinLock`), `src/security/index.ts`. Dynamic: `src/app/index.tsx`, `src/helpers/auth/reconcilePairedClinicBinding.ts`, `src/helpers/sync/clearApplicationData.ts`, `src/session/removeClinic.ts`. |
+| `src/security/session/logoutPending.ts` | Logout-pending flag. Key `auth.logoutPending.v1`. | `security/session/` | Stay | Static: `src/session/deviceLogout.ts`. Dynamic: `src/api/functions/auth.ts` (`isLogoutPending`). |
+| `src/security/session/revokeRefreshToken.ts` | Best-effort refresh revoke. | `security/session/` | Stay | Static: `src/security/session/sessionVault.ts`, `src/session/deviceLogout.ts`, `src/session/removeClinic.ts`, `src/helpers/auth/auth.ts`. Dynamic: `src/api/functions/auth.ts`. |
+| `src/security/gates/authGate.ts` | Auth gate predicates for route protection. | `security/gates/` | Stay | `src/components/app/AuthGate.tsx`, `src/security/index.ts`. |
+| `src/security/biometric/deviceAuth.ts` | Device-owner authentication and biometric availability. | `security/biometric/` | Stay | `src/components/app/AppLockOverlay.tsx`. Barrel: `src/components/settings/SettingsSecuritySection.tsx`. Also used by `biometricLogin.ts`. |
+| `src/security/biometric/biometricLogin.ts` | Fingerprint sign-in and offline unlock. Calls `restoreSavedSession` from the helper. | `security/biometric/` | Stay | Barrel: `src/app/index.tsx`, `src/hooks/auth/useLoginForm.ts`. |
+| `src/security/biometric/shouldLockSession.ts` | App-lock timeout policy. | `security/biometric/` | Stay | `src/hooks/auth/useAppLockOnResume.ts`, `src/stores/appLockStore.ts`, `src/components/settings/SettingsSecuritySection.tsx`, `src/helpers/sync/clearApplicationData.ts`, `src/security/index.ts`. |
+| `src/security/rbac/authRole.ts` and `src/security/rbac/matchUiRole.ts` | UI role and sync-scope helpers. Presentation only. | `security/rbac/` | Stay | `src/security/index.ts` re-exports them. No other production importer. `authRole.test.ts` imports `matchUiRole`. |
+| `src/security/index.ts` | Compatibility barrel. Re-exports gates, vault helpers, biometrics, the device-id and token-recycle aliases, clinic switch and removal from `session/`, RBAC helpers, and auth HTTP from `api/functions/auth.ts`. | Keep the barrel. | Keep alias | Barrel importers are only the three biometric call sites listed above. |
+| `src/api/functions/auth.ts` | Auth HTTP. Dynamic cycle breakers into `sessionRefresh`, `deviceLogout`, `logoutPending`, the clinic refresh vault, and `revokeRefreshToken`. | `api/` | Stay | Direct: `src/helpers/auth/sessionRefresh.ts`, `src/session/switchClinic.ts`, `src/session/removeClinic.ts`, `src/security/index.ts`. Through `@/api`: `src/hooks/auth/useLoginMutation.ts` (`login`), `src/hooks/auth/usePairMutation.ts` (`pairDevice`), `src/hooks/auth/useClinicsList.ts` (`listClinics`), `src/hooks/auth/useStartupSessionCheck.ts` (`refreshSession`), `src/components/settings/SettingsAccountSection.tsx` (`logout`). |
+
+React auth hooks already live in `hooks/auth`. Auth screens stay in the route files left in place by FE-B05. Neither set was relocated.
+
+Protected keys, listed and not changed:
+
+| Key | Defined in | Disposition |
+| --- | --- | --- |
+| `device_id` | `src/helpers/auth/deviceId.ts` (`DEVICE_ID_KEY`) | Unchanged |
+| `auth.refreshToken.v1` | `src/security/vault/refreshTokenVault.ts` (`AUTH_REFRESH_TOKEN_KEY`) | Unchanged |
+| `auth.refreshToken.clinic.v1.{customerId}` | `src/security/vault/clinicRefreshTokenVault.ts` (`CLINIC_REFRESH_PREFIX`) | Unchanged |
+| `auth.store` | `src/constants/storage.ts` (`AUTH_STORE_KEY`) | Unchanged |
+| `auth.logoutPending.v1` | `src/constants/storage.ts` (`LOGOUT_PENDING_KEY`), read by `src/security/session/logoutPending.ts` | Unchanged |
+| `clinic.sqliteKey.v1` | `src/database/sqlcipher/sqliteKeyFormat.ts` (`CLINIC_SQLITE_KEY_STORAGE_KEY`) | Unchanged |
 
 ### FE-B06.2 Relocation
 
-**Status:** Pending
+**Status:** Deferred
 
-**Default disposition:** keep implementations in place.
+**Reason:** On this host, iOS runtime evidence is unavailable, and the auth/session graph uses dynamic `import()` cycle breakers and module-level singletons. Relocation of `deviceId`, `sessionRefresh`, `persistSession`, vault modules, or session orchestrators cannot be shown equivalent.
 
-- Do not move `deviceId`, `sessionRefresh`, `persistSession`, auth HTTP orchestration, vault modules, or session orchestrators unless import order, singleton identity, storage keys, and runtime behavior can be proven equivalent
-- Do not convert dynamic `import()` cycle breakers to static imports
-- Do not remove public aliases or `@/security` re-exports
-- Do not migrate SecureStore usage (FE-DEC-012)
-- Default disposition: keep implementations in place, preserve aliases, and treat documentation alignment from FE-B01 plus the mapping as the safe ownership work
-- Any later mechanical alias cleanup requires compatibility proof and is otherwise deferred
+No files were moved. Dynamic `import()` calls were not converted to static imports. `@/security` re-exports were not removed. `security/clinicSwitch/switchClinic.ts` was not removed. SecureStore was not migrated (FE-DEC-012). Storage keys, token handling, tenant binding, and startup order were not changed.
+
+Equivalence blockers found by search:
+
+- `src/api/functions/auth.ts` dynamically imports `restoreSavedSession` from `src/helpers/auth/sessionRefresh.ts`, while `sessionRefresh.ts` statically imports `refreshSession` from `src/api/functions/auth.ts`.
+- `sessionRefresh.ts` dynamically imports `resumePendingDeviceLogout` from `src/session/deviceLogout.ts`.
+- `persistSession` in `src/helpers/auth/auth.ts` dynamically imports `src/security/vault/refreshTokenVault.ts` and `src/security/vault/clinicRefreshTokenVault.ts`.
+- `src/api/functions/auth.ts` also dynamically imports `src/session/deviceLogout.ts`, `src/security/session/logoutPending.ts`, `src/security/vault/clinicRefreshTokenVault.ts`, and `src/security/session/revokeRefreshToken.ts`.
+- `src/app/index.tsx` dynamically imports `src/session/deviceLogout.ts`, `src/session/removeClinic.ts`, and `clearSession` from `src/security/session/sessionVault.ts`.
+- `src/session/removeClinic.ts`, `src/helpers/auth/reconcilePairedClinicBinding.ts`, and `src/helpers/sync/clearApplicationData.ts` dynamically import `src/security/session/sessionVault.ts`.
+- Module singletons on this graph: `recyclePromise` and `unlockPromise` in `sessionRefresh.ts`, and the process-local `tail` lock in `sessionLock.ts`, shared by `persistSession`, `sessionVault`, and `deviceLogout`. The Zustand session store in `src/stores/authStore.ts` stays the session state owner (FE-DEC-016).
 
 **Risks:** token storage, tenant binding, singleton identity, and startup order. Moving an alias target without proof is a behavior change.
 
-**Verification if any move is attempted:** hardening auth, session, and vault tests, typecheck, lint comparison, Android export, and auth runtime checks. Without that evidence, do not move files.
+**Verification:** no move was attempted, so the section 8 suite was not run. This phase does not change code. `eslint-baseline.json` was not rewritten.
 
 **Acceptance:** mapping recorded; token, storage, tenant, and initialization behavior unchanged; unsafe relocations deferred.
 
+**Results (2026-12-17):** Mapping completed. Relocation deferred. The only file edited in this phase is this plan. No runtime source file was moved, renamed, or edited. Nothing was committed, pushed, merged, or deployed. FE-B07 remains Pending and has not started.
+
 ## 17. FE-B07 — Selective large-module decomposition
 
-**Status:** Pending
+**Status:** Deferred
 
 **Depends on:** FE-B06.
 
-**Default disposition:** defer the candidates below. Status stays Pending until the executing phase records Deferred, or Completed for an extraction that has regression evidence.
+**Default disposition:** defer the candidates below. Recorded Deferred on 2026-12-17. No extraction was performed.
 
-FE-DEC-007 allows extraction only of independently meaningful responsibilities with regression evidence. File length alone is not a reason to split.
+FE-DEC-007 allows extraction only of independently meaningful responsibilities with regression evidence. File length alone is not a reason to split. Search on 2026-12-17 found no colocated test that executes the form hooks or the parser, and no automated test that covers a pure helper extraction with equivalence. Parser algorithms, form state, effects, and database writes were not changed.
 
-Candidates and default disposition:
+Candidates, missing evidence, and disposition:
 
-- `mobile-app/src/helpers/schedule/parseQuickAddAppointment.ts` — parser algorithm; manual script currently fails under `tsx` (ISSUE-037). Defer split
-- `mobile-app/src/hooks/patients/useAddPatientForm.ts` — form state and writes, no dedicated tests. Defer
-- `mobile-app/src/hooks/schedule/useAddAppointmentForm.ts` — form state and writes, no dedicated tests. Defer
-- `mobile-app/src/app/index.tsx` and `mobile-app/src/app/(auth)/qr-scanner.tsx` — lifecycle orchestration; covered by the FE-B05 deferral
-- `ClinicDatabaseManager.ts`, SQLCipher adapters, and `switchClinic.ts` — persistence and session runtime. Do not split
-- Large screens such as `PatientDetailsScreen.tsx`, `SettingsProfileCard.tsx`, sheets, and timed grids already compose nearby modules. Do not extract further without evidence
+- `mobile-app/src/helpers/schedule/parseQuickAddAppointment.ts` — parser algorithm. No colocated `*.test.ts` imports `parseQuickAddAppointment` or `createMonthQuickAddAppointment`. `scripts/test-quick-add-parser.ts` still imports the parser, and it is still absent from the `tests` list in `scripts/run-hardening-tests.mts` (ISSUE-037). That script previously failed under `tsx` and was not run or repaired in this phase. It does not establish extraction equivalence. Defer. Parser algorithms were not changed.
+- `mobile-app/src/hooks/patients/useAddPatientForm.ts` — form state, effects, and database writes. No file named `useAddPatientForm.test.ts`, and no `*.test.ts` imports `useAddPatientForm`. Nearby `patientSuggestionQuery.test.ts` does not execute this hook. Defer. Form state, effects, and database writes were not changed.
+- `mobile-app/src/hooks/schedule/useAddAppointmentForm.ts` — form state, effects, and database writes. No file named `useAddAppointmentForm.test.ts`, and no `*.test.ts` imports `useAddAppointmentForm`. Schedule tests that do exist (`scheduleEvents.test.ts`, `monthViewLayout.test.ts`, timed-event layout tests, `pagerWindow.test.ts`, `scopeDefaultLocation.test.ts`) do not execute this hook. Defer. Form state, effects, and database writes were not changed.
+- `mobile-app/src/app/index.tsx` and `mobile-app/src/app/(auth)/qr-scanner.tsx` — lifecycle orchestration already deferred in FE-B05. iOS lifecycle evidence is still unavailable, so these routes were not split. Effects and navigation were not changed.
+- `ClinicDatabaseManager.ts`, SQLCipher adapters, and `session/switchClinic.ts` — persistence and session runtime. Existing SQLCipher unit tests (`sqliteHeader`, `sqliteKeyFormat`, `recordIdCache`) do not cover a manager or adapter split, and no test covers extracting `switchClinic`. Do not split. Database writes were not changed.
+- Large screens such as `PatientDetailsScreen.tsx`, `SettingsProfileCard.tsx`, sheets, and timed grids already compose nearby modules. No regression evidence for a further extraction. Do not extract. Screen behavior was not changed.
 
 **Risks:** parser, form-write, and database-write behavior changes disguised as file splits; splitting persistence or session runtime.
 
-**Verification:** section 8 for any extraction that is actually attempted. No evidence means defer, not split.
+**Verification:** no extraction was attempted, so the section 8 suite was not run. This phase does not change runtime source. `eslint-baseline.json` was not rewritten. `scripts/test-quick-add-parser.ts` was not modified.
 
-**Acceptance:** no parser, form-state, effect, or database-write behavior change. Eligible extractions completed only with evidence; otherwise deferred.
+**Acceptance:** no parser, form-state, effect, or database-write behavior change. Eligible extractions completed only with evidence; otherwise deferred. Recorded as Deferred.
+
+**Results (2026-12-17):** Deferred. The only file edited in this phase is this plan. No runtime source file was split, moved, or edited. Parser algorithms, form state, effects, and database writes were not changed. Nothing was committed, pushed, merged, or deployed. FE-B08 remains Pending and has not started.
 
 ## 18. FE-B08 — Proven-safe unused-code removal
 
-**Status:** Pending
+**Status:** Completed
 
 **Depends on:** FE-B07.
 
@@ -513,9 +762,54 @@ If removal changes lint identities, remap only with correspondence. Do not hide 
 
 **Acceptance:** only proven-unused code removed; native, route, migration, and public compatibility surfaces preserved.
 
+**Results (2026-12-17):** Completed. Commands ran from `mobile-app`. Expo SDK docs at `https://docs.expo.dev/versions/v57.0.0/` were read before editing. `package.json` has `expo` `~57.0.15` and the lockfile resolves `expo` `57.0.15`. Nothing was upgraded. Nothing was committed, pushed, merged, or deployed. FE-B09 remains Pending and has not started. `implementation-report.md` was not created. `eslint-baseline.json` was not rewritten. `--write` was not used. `ThemedText.tsx` and `ClinicSessionProvider.tsx` were not edited. Prior uncommitted `mobile-app` edits from FE-B01 through FE-B07 were left in place. `sync-service/` was not staged, reverted, or edited. `mobile-app/docs/audit/` was not modified.
+
+Search proof, run immediately before deletion across `src`, `scripts`, `plugins`, tests, barrels, `package.json`, `app.json`, dynamic `import()`, and `require()`:
+
+- `FormFieldSection.tsx` was only a deprecated re-export of `PatientFormDivider as FormDivider` and `PatientFormFieldSection as FormFieldSection`. The symbol `FormFieldSection` occurred only in that file. `addPatient/index.ts` exports `PatientFormFieldSection` from `./PatientFormFieldSection`. Live steps import `PatientFormDivider` from `./PatientFormFieldSection`. The `FormDivider` function in `AddAppointmentDetailsStep.tsx` is local and does not import this file. No script, plugin, test, config, dynamic `import()`, or `require()` referenced the file.
+- `FormSectionErrorTrigger.tsx` was only a deprecated re-export of `PatientFormSectionErrorTrigger`. The alias occurred only in that file. `PatientFormSection.tsx` imports `./PatientFormSectionErrorTrigger`. The add-patient barrel does not export the alias.
+- `src/helpers/api/httpClient.ts` was only a deprecated re-export of `attachAccessToken`, `retryUnauthorizedRequest`, `toRejectedError`, and `unwrapEnvelope` from `@/helpers/api/httpClientInterceptors`. No import path ended at `helpers/api/httpClient`. `src/api/httpClient.ts` imports `@/helpers/api/httpClientInterceptors` directly, and `src/api/index.ts` re-exports `./httpClient` (the `src/api` module). `httpClientInterceptors.ts` and `src/api/httpClient.ts` were not edited.
+- `useSelectedCalendarDay` occurred only in `src/hooks/schedule/useSelectedCalendarDay.ts`. There is no `hooks/schedule` barrel, and no `export *` barrel re-exports it. No dynamic `import()` or `require()` referenced it.
+- `DEMO_CUSTOMER_ID` occurred only as the declaration in `src/constants/auth.ts` and the re-export in `src/constants/index.ts`. No named importer and no string `"DEMO_CUSTOMER_ID"`. Both were removed. Neighboring auth path and token-lifetime constants were left unchanged.
+- `PRODUCT_ID` occurred only as the declaration in `src/constants/auth.ts` and the re-export in `src/constants/index.ts`. No named importer and no string `"PRODUCT_ID"`. Pairing uses the QR field `productId` in `pairPayload.ts`, `parseValidatedQrPayload.ts`, `types/auth/pairRequest.ts`, and `qr-scanner.tsx`. That field is a GUID from the scanned payload, not this constant. The string `dentrooper360` remains the package name and the `app.json` scheme; those are not imports of `PRODUCT_ID`. The constant and its barrel re-export were removed.
+- `PATIENT_FORM_VALIDATION_MESSAGES` occurred only as the declaration in `src/constants/patientForm.ts` and the re-export in `src/constants/index.ts`. No named importer. The constant and its barrel re-export were removed. `PATIENT_FORM_VALIDATION_KEYS` remains and is still imported by `AddPatientEssentialsStep.tsx`. No remaining constant's English message text was edited. The unused messages object was the only place that held `Zip is required`; that wording was not rewritten onto another constant.
+
+Removed:
+
+- `mobile-app/src/components/patients/addPatient/FormFieldSection.tsx`
+- `mobile-app/src/components/patients/addPatient/FormSectionErrorTrigger.tsx`
+- `mobile-app/src/helpers/api/httpClient.ts`
+- `mobile-app/src/hooks/schedule/useSelectedCalendarDay.ts`
+- `DEMO_CUSTOMER_ID` and `PRODUCT_ID` from `src/constants/auth.ts` and `src/constants/index.ts`
+- `PATIENT_FORM_VALIDATION_MESSAGES` from `src/constants/patientForm.ts` and `src/constants/index.ts`
+
+Kept, with the reason from this pass:
+
+- `PatientsListHeader.tsx` and `PaymentsListHeader.tsx`. `src/components/patients/index.ts` still exports `PatientsListHeader`. `src/components/payments/index.ts` still exports `PaymentsListHeader`.
+- `src/security/clinicSwitch/switchClinic.ts`. The plan keeps this compatibility alias. The file is still present. `src/session/switchClinic.ts` was not treated as the same file.
+- Calendar barrel helpers. Not listed for removal, and public barrels still export them.
+- Deprecated public aliases `AppointmentInlineSelect` (`src/components/schedule/addAppointment/index.ts`) and `WeekPagerHandle` (`src/components/schedule/monthView/index.ts` and `src/types/schedule/index.ts`). The plan says keep them. They still have barrel re-exports.
+- `package.json` script `reset-project` (`node ./scripts/reset-project.js`). Left unchanged.
+- Native module `src/index.ts`, `AppTabs.web.tsx`, schema, migrations, and routes. Not edited.
+- Live neighbors in edited files: other auth constants, `PATIENT_FORM_VALIDATION_KEYS`, `src/helpers/api/httpClientInterceptors.ts`, and `src/api/httpClient.ts`.
+
+`git diff` for the FE-B08 paths is limited to those four deletions and the three constant removals. Other `mobile-app` working-tree edits from earlier phases remain.
+
+The deleted files are absent from `eslint-baseline.json`. The baseline was left unchanged. There is no removed diagnostic identity to remap.
+
+npm printed `Unknown env config "devdir"` on these commands. That warning did not change the exit codes.
+
+| Command | Exit | Outcome |
+| --- | --- | --- |
+| `npm run typecheck` | 0 | `tsc --noEmit` completed. |
+| `npm run test:hardening` | 0 | `hardening: all mobile unit tests passed`. |
+| `npm run i18n:check` | 0 | `i18n:check passed — fr/ar cover all 12 en namespaces`. |
+| `npm run lint:ci` | 1 | `eslint: 134 errors, 72 warnings, 6 suppressed`. Added groups, unchanged from the FE-B00 baseline: `src/components/ui/ThemedText.tsx` error `react-hooks/rules-of-hooks` x1, conditional `useNativeColors`; `src/providers/ClinicSessionProvider.tsx` warning `react-hooks/exhaustive-deps` x1, unnecessary `managerVersion`. No removed groups and no count-changed groups. Baseline was not rewritten. |
+| `npx expo export --platform android --output-dir artifacts/android-export` | 0 | Android bundle, 3378 modules, same count as FE-B03. The deleted files had no importers, so they were already outside the export graph. The previous export directory was overwritten. This is a JavaScript export, not a native build. Web export was not re-run. |
+
 ## 19. FE-B09 — Final verification
 
-**Status:** Pending
+**Status:** Completed
 
 **Depends on:** FE-B08.
 
@@ -536,8 +830,35 @@ This is the only phase that creates `mobile-app/docs/maintenance/implementation-
 
 **Acceptance:** eligible tasks verified; no new known regressions; deferred work listed; maintainer review artifacts ready.
 
+**Results (2026-12-17):** Completed. Commands ran from `mobile-app`. Expo SDK docs at `https://docs.expo.dev/versions/v57.0.0/` were read before judgment. SDK 57.0.0 targets React Native 0.86, React 19.2.3, and Node.js 22.13.x minimum. Installed `expo` 57.0.15, `react-native` 0.86.2, `expo-router` 57.0.15, and TypeScript 6.0.3 match that line. Local Node `v24.22.1`, npm `11.19.1`. Nothing was upgraded. Nothing was committed, pushed, merged, or deployed. `eslint-baseline.json` was not rewritten. `--write` was not used. `npm audit fix` was not run. The root cleanup protocol in `docs/maintenance/cleanup-plan.md` stays Active. `AGENTS.md` cleanup references were not edited. `docs/maintenance/known-issues.md` was not edited. No new pre-existing defect outside ISSUE-030 through ISSUE-046 was found. Deferred phases stay deferred: FE-B04.2, FE-B05, FE-B06.2, and FE-B07.
+
+Inspection started at HEAD `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` on `refactor/codebase-standrization`. `git diff --name-status -- mobile-app` contains documentation, import-specifier edits, the `ScheduleScreenLayout` rename, and the FE-B08 deletions. `package.json`, `package-lock.json`, `app.json`, `eas.json`, route files, schema, migrations, SQLCipher modules, and storage-key modules are absent from that diff. Source edits are specifier changes, the layout symbol rename and its comment, and removal of four unreferenced re-export files plus `DEMO_CUSTOMER_ID`, `PRODUCT_ID`, and `PATIENT_FORM_VALIDATION_MESSAGES`. No regression from these phases was found, so no source fix was made. `sync-service/` was not staged, reverted, or edited.
+
+`adb` and `emulator` were not on `PATH` in the verification shell (each command exited 1 as unrecognized). The SDK copies were used instead. `%ANDROID_HOME%\platform-tools\adb.exe devices` exited 0 with no device attached. `%ANDROID_HOME%\emulator\emulator.exe -list-avds` listed `Medium_Phone_API_37.0` and exited 0. The emulator was not started. `mobile-app/android` exists. `mobile-app/ios` does not. `xcodebuild` is not available. No Gradle native build and no device visual check were run.
+
+npm printed `Unknown env config "devdir"` on several commands. That warning did not change the exit codes below. The six omitted tests used `npx --yes tsx --tsconfig tsconfig.json <file>` and were not added to `scripts/run-hardening-tests.mts`.
+
+| Command | FE-B00 exit | FE-B09 exit | Outcome |
+| --- | --- | --- | --- |
+| `npm run typecheck` | 0 | 0 | `tsc --noEmit` completed. |
+| `npm run test:hardening` | 0 | 0 | `hardening: all mobile unit tests passed`. Also printed `[ClinicSync] Profile photo backfill stopped ApiError: timeout` before the pass line, as in FE-B00. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/sync/offlineHelpers.test.ts` | 0 | 0 | `networkError: all assertions passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/calendar/timedEventLayout/overlap.test.ts` | 0 | 0 | `overlap.test.ts: all tests passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/scheduleEvents.test.ts` | 0 | 0 | `scheduleEvents.test.ts: all tests passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/calendar/timedEventLayout/layoutTimedDayColumn.test.ts` | 0 | 0 | `layoutTimedDayColumn.test.ts: all tests passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/monthViewLayout.test.ts` | 0 | 0 | `monthViewLayout.test.ts: all tests passed`. |
+| `npx --yes tsx --tsconfig tsconfig.json src/helpers/schedule/calendar/timedEventLayout/assignColumns.test.ts` | 0 | 0 | `assignColumns.test.ts: all tests passed`. |
+| `npm run i18n:check` | 0 | 0 | `i18n:check passed — fr/ar cover all 12 en namespaces`. |
+| `npm run lint:ci` | 1 | 1 | `eslint: 134 errors, 72 warnings, 6 suppressed`. Added groups are still only `src/components/ui/ThemedText.tsx` error `react-hooks/rules-of-hooks` x1 at `ThemedText.tsx:137:18`, and `src/providers/ClinicSessionProvider.tsx` warning `react-hooks/exhaustive-deps` x1 at `ClinicSessionProvider.tsx:228:5` for unnecessary `managerVersion`. No removed groups and no count-changed groups. Baseline was not rewritten. |
+| `npm audit --json` | 1 | 1 | Counts only: 0 info, 0 low, 21 moderate, 15 high, 2 critical, 38 total. `npm audit fix` was not run. |
+| `npx expo export --platform android --output-dir artifacts/android-export` | 0 | 0 | JavaScript export, not a native build. Hermes bundle `_expo/static/js/android/entry-b35492b3455df7372c873d1a4f815cd1.hbc` (8.1MB), 3378 modules. FE-B00 was 3381 modules and 8.1MB. The three-module drop is the FE-B03 import-graph change. |
+| `npx expo export --platform ios --output-dir artifacts/ios-export` | 0 | 0 | JavaScript export on this Windows host, not a native iOS build. Hermes bundle `_expo/static/js/ios/entry-83c4712377dfb48e13dba93708ff439d.hbc` (7.9MB), 3290 modules. FE-B00 was 3293 modules and 7.9MB. The same three-module drop. |
+| `npx expo export --platform web` | 1 | not re-run | FE-B00 failed because `react-native-pager-view` imports native-only `codegenNativeCommands`. This work did not change pager usage. `MonthPager.tsx` and `MonthWeekPager.tsx` still import `PagerView` from `react-native-pager-view`. ISSUE-038 stays deferred. |
+
+The report is `mobile-app/docs/maintenance/implementation-report.md`. Full compatibility is not claimed. Native Android and iOS compile, device visual checks, clinical tab visual comparison, and auth-route extraction were not done.
+
 ## 20. What later phases must update
 
 Update this file when a phase starts, completes, defers, or blocks. Set the progress-table status and the phase status field to the same value. Record the commands actually run, their outcomes, pre-existing failures, and any deferral reason.
 
-Do not create `mobile-app/docs/maintenance/implementation-report.md` until FE-B09. Do not start FE-B00 until the FE-DEC-003 changeset is recorded and the maintainer has accepted it. Do not commit or push unless a maintainer explicitly authorizes that action for the phase being executed.
+Do not create `mobile-app/docs/maintenance/implementation-report.md` until FE-B09. Maintainer acceptance of the FE-DEC-003 changeset is already recorded: the CI commit was made and the maintainer ordered the remaining phases. Do not commit or push unless a maintainer explicitly authorizes that action for the phase being executed.

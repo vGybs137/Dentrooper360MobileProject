@@ -1,8 +1,8 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@/components/ui/Button";
-import { ThemedIcon } from "@/components/ui/ThemedIcon";
+import { Button } from "./Button";
+import { ThemedIcon } from "./ThemedIcon";
 import { searchIcon } from "@/constants";
 import { semantic } from "@/tokens";
 
