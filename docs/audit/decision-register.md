@@ -15,12 +15,13 @@ Maintainer explicitly confirmed that fundamental architecture and technology rep
 | AUD-DEC-008 | Accept the A01 discovery | Accepted, 2026-12-17, with follow-ups: reconcile R01–R03, keep open questions, review protected SQL in a later phase, and revalidate concurrent standardization. A01 did not review source files. |
 | AUD-DEC-009 | Accept R01–R15 as confirmed product requirements | Accepted by the maintainer in the completed interview, 2026-12-17. Undecided items stay open. This is not an implementation authorization. REQ-042 is not yet in the agent instructions. |
 | AUD-DEC-010 | Provisional acceptance of A02 | The maintainer provisionally accepted `68744ca37f1e3bac847ba84758dd8faec91fdaf5` on 2026-12-17, subject to the section 20 reconciliation. Standardization commits are evidence and are not formal acceptance of the cleaned ecosystem. |
+| AUD-DEC-011 | Suspend the comprehensive audit after A02 | Decided by the maintainer, 2026-12-17. Priority becomes: complete standardization and targeted codebase simplification, then resume feature development. A03–A13 are suspended, not completed and not rejected. Requirements, findings, recommendations, and evidence remain. This row does not authorize implementation or feature work. Resuming the audit needs a later decision. |
 
-These entries authorize evaluation only; existing cleanup decisions remain binding for their implementation scope. This package is not itself an implementation authorization. AUD-DEC-007 and AUD-DEC-008 do not authorize implementation.
+These entries authorize evaluation only; existing cleanup decisions remain binding for their implementation scope. This package is not itself an implementation authorization. AUD-DEC-007 and AUD-DEC-008 do not authorize implementation. AUD-DEC-011 stops further audit phases. It does not withdraw the earlier records.
 
 ## Recommendation register
 
-Assessed in A02 on 2026-12-17. Full analysis is in [system-assessment.md](system-assessment.md). None of these rows is an implementation authorization. Disposition here means the assessor's recommendation, not the maintainer's decision. Maintainer disposition stays empty until A09.
+Assessed in A02 on 2026-12-17. Full analysis is in [system-assessment.md](system-assessment.md). None of these rows is an implementation authorization. Disposition here means the assessor's recommendation, not the maintainer's decision. Maintainer disposition stays empty. A09, which would have recorded those dispositions, is suspended under AUD-DEC-011.
 
 | ID | Scope | Recommendation | Evidence / assessment link | Disposition | Implementation authorization |
 | --- | --- | --- | --- | --- | --- |
@@ -46,7 +47,7 @@ Assessed in A02 on 2026-12-17. Full analysis is in [system-assessment.md](system
 | REC-AUD-0020 | Reconnect | Check session and minimum version before sync. Keep the pending queue. | system-assessment.md §17. REQ-067, REQ-073 | Recommended remediate. Confidence medium. | None |
 | REC-AUD-0021 | Device integrity and capture | Block rooted and jailbroken devices. Limit capture blocking to sensitive screens once they are listed. | system-assessment.md §17. REQ-065, REQ-066 | Recommended remediate. | None |
 
-Use further IDs from REC-AUD-0022. Record maintainer disposition, date, rationale, and conditions in this table when A09 decides. A rejected or deferred recommendation is not an implementation task. Preserve history.
+Use further IDs from REC-AUD-0022 if the audit resumes. A09 is suspended, so do not add maintainer dispositions under that phase while AUD-DEC-011 stands. A rejected or deferred recommendation is not an implementation task. Preserve history.
 
 ## Discovered decisions (A01)
 

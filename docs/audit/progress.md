@@ -1,23 +1,23 @@
 # Audit Progress
 
-Status: A02 reconciliation recorded after provisional acceptance of `68744ca`. A00 is adopted and A01 is accepted. Three governance headers still say Proposed. REQ-042 is proposed for the agent instructions and was not applied. A03 is not authorized. Standardization is not formally accepted.
+Status: Comprehensive audit suspended after A02 on 2026-12-17 (AUD-DEC-011). A00 is adopted. A01 is accepted. A02 reconciliation is recorded at `19c99ea`. A03–A13 are suspended, not completed and not rejected. The next priority is standardization and targeted codebase simplification, then feature development. This tracker does not authorize that work.
 
 | Phase | Status | Baseline / evidence | Exit gate |
 | --- | --- | --- | --- |
 | A00 | accepted | AUD-DEC-007. Six governance documents. Headers unchanged. | Maintainer adoption recorded. |
 | A01 | accepted_with_follow_ups | Discovery commit `1c77f210efce67a46ec084567cdc450c8c580f3a`. Inventory commit `4a0e7d3a8a49087fafd01791fc3cc04519b993b4`. | Inventory exists. Source files are classified, not reviewed. R01–R03 reconciled in A02. Open REQ-Q items remain. |
-| A02 | reconciliation_recorded | Product evidence `3497d55bd159ac95921a51ee137f35d44e20ed5c` and `e93c9e659d5be5d7cd9882c9b323a52b9681e920`, combined with audit commit `68744ca37f1e3bac847ba84758dd8faec91fdaf5`. Backend unchanged since `4a0e7d3`. | [system-assessment.md](system-assessment.md) section 20. Ready for final acceptance. Not an implementation start. |
-| A03 | pending | Direct dependencies listed in the ecosystem inventory. Transitive graphs not expanded. | Technology assessment |
-| A04 | pending | Standards were read as inputs, not reviewed | Standards assessment |
-| A05 | pending | Backend register initialized. Eligible 515. Reviewed 0. | Accepted baseline and review |
-| A06 | pending | Sync register initialized. Eligible 352. Reviewed 0. Engine rename is committed at `e93c9e6` and is not a formal standardization acceptance. | Accepted baseline and review |
-| A07 | pending | Mobile register initialized. Eligible 578. Reviewed 0. Frontend standardization is committed at `3497d55` and is not a formal standardization acceptance. | Accepted baseline and review |
-| A08 | pending | Not started | Reconciled cross-project recommendations |
-| A09 | pending | Not started | Maintainer dispositions |
-| A10 | pending | Not started | Scoped plans |
-| A11 | not_authorized | Not started | Explicit implementation authorization |
-| A12 | pending | Not started | Independent verification |
-| A13 | pending | Not started | Maintainer closure |
+| A02 | reconciliation_recorded | Product evidence `3497d55bd159ac95921a51ee137f35d44e20ed5c` and `e93c9e659d5be5d7cd9882c9b323a52b9681e920`, combined with audit commit `68744ca37f1e3bac847ba84758dd8faec91fdaf5`. Reconciliation commit `19c99ea`. Backend unchanged since `4a0e7d3`. | [system-assessment.md](system-assessment.md) section 20. Last phase before suspension. Not an implementation start. |
+| A03 | suspended | Direct dependencies listed in the ecosystem inventory. Transitive graphs not expanded. | Was technology assessment. Not started. |
+| A04 | suspended | Standards were read as inputs, not reviewed | Was standards assessment. Not started. |
+| A05 | suspended | Backend register initialized. Eligible 515. Reviewed 0. | Was accepted baseline and review. Not started. |
+| A06 | suspended | Sync register initialized. Eligible 352. Reviewed 0. Engine rename is committed at `e93c9e6`. | Was accepted baseline and review. Not started. |
+| A07 | suspended | Mobile register initialized. Eligible 578. Reviewed 0. Frontend standardization is committed at `3497d55`. | Was accepted baseline and review. Not started. |
+| A08 | suspended | Not started | Was reconciled cross-project recommendations. |
+| A09 | suspended | Not started | Was maintainer dispositions. Recommendation rows stay without a maintainer disposition. |
+| A10 | suspended | Not started | Was scoped plans. |
+| A11 | suspended | Not started. Previously `not_authorized`. | Explicit implementation authorization is still required if this phase ever resumes. |
+| A12 | suspended | Not started | Was independent verification. |
+| A13 | suspended | Not started | Was maintainer closure. |
 
 ## Coverage dashboard
 
@@ -65,11 +65,11 @@ No build, test, installer, SQL, npm, or audit command was run. Historical result
 
 ## Next gate
 
-Maintainer decides whether the section 20 reconciliation is enough to accept A02. Still unresolved as product questions: REQ-Q-020, REQ-Q-027, REQ-Q-028, REQ-Q-030, REQ-Q-031, and REQ-Q-034. CRM's role inside pairing is not a requirement to remove it. Budget, backup design, and the disaster-recovery rehearsal choice stay unresolved.
+The comprehensive audit is suspended (AUD-DEC-011). Do not start A03 or any later phase. The maintainer's next priority is to finish standardization and targeted codebase simplification, then resume feature development. That priority is not an authorization in this tracker.
 
-Proposed A03 scope, not started: inventory the retained stack against REQ-074.04 and REQ-076. Do not select photo storage, remove CRM, or add a checkpoint table. SQL Server and the separate sync service stay constraints.
+Open product questions stay open, including REQ-Q-020, REQ-Q-027, REQ-Q-028, REQ-Q-030, REQ-Q-031, and REQ-Q-034. Recommendations REC-AUD-0001 through REC-AUD-0021 stay as recorded. None is approved work.
 
-A06 still includes every protected SQL script. No agent may execute those scripts against a Core database. The proposed instruction text is in system-assessment section 20.7 and is not applied. Headers that still say Proposed are `audit-protocol.md`, `audit-plan.md`, and `evaluation-framework.md`.
+The proposed A03 scope in the earlier paragraph of this file is retained as history and is not active. Protected SQL review remains an A06 obligation if the audit resumes. No agent may execute those scripts against a Core database. The proposed instruction text is in system-assessment section 20.7 and is not applied. `audit-protocol.md` and `evaluation-framework.md` still say Proposed. `audit-plan.md` now records this suspension.
 
 ## A01 documents
 
@@ -117,3 +117,13 @@ No application source, dependency, schema, configuration, standard, CI file, or 
 | `docs/audit/progress.md` | This section. |
 
 No application source, dependency, schema, configuration, standard, CI file, or agent instruction was modified. No build, test, or SQL command was run. Core was not contacted. A03 was not started.
+
+## Suspension after A02
+
+| Path | Action |
+| --- | --- |
+| `docs/audit/audit-plan.md` | A03–A13 marked suspended. Original phase text kept. |
+| `docs/audit/decision-register.md` | AUD-DEC-011. Recommendation rows unchanged. |
+| `docs/audit/progress.md` | This section. |
+
+Requirements, findings, recommendations, and earlier evidence were not deleted. No product source was modified. No further assessment was performed. Nothing was committed.
