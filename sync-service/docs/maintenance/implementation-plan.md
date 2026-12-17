@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Document | Synchronization service structural standardization implementation plan |
-| Status | Approved for execution |
+| Status | Historical. Execution is recorded in the implementation report. Not an authorization for new work. |
 | Scope | `sync-service` only |
 | Authority | Approved engineering standards and SS-DEC-001–015 override historical assessment recommendations |
 | Approval | Maintainer authorized start of implementation; this plan is the execution record |
@@ -15,6 +15,8 @@
 | Final report | `sync-service/docs/maintenance/implementation-report.md` (written in SS-B08) |
 | Assessment baseline | Commit `c9caaf1bdb14d8c09ec5fef8107601f83f52f1d8` (historical evidence only; SS-B00 re-establishes the live baseline). `sync-service/AGENTS.md` and `.editorconfig` now exist. |
 | Planning inspection | Branch `refactor/codebase-standrization`, HEAD `70c45fbed38f695a8ae7c6b9e410c3417c3f55fc`, working tree clean at planning time. Planning inspection is not a substitute for SS-B00. Rename targets are not implemented. Worker namespaces still omit `.Worker`. Wizard UI still lives under `Wizard/`. `Clinic/Contracts` does not exist yet. |
+
+Historical as of 2026-12-17. Later sentences that say not to retire the cleanup protocol describe this plan while it was running. Retirement is pending maintainer acceptance of `docs/maintenance/final-closure-report.md`.
 
 This plan executes the approved synchronization-service structural standardization in batches SS-B00–SS-B08. Work preserves observable behavior, operational contracts, and deferred defects. Batches run sequentially after this document is written. Do not commit, push, merge, or deploy. Do not retire the cleanup protocol or remove cleanup references from `AGENTS.md`.
 

@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Document | Backend structural standardization implementation plan |
-| Status | Approved for execution |
+| Status | Historical. Execution is recorded in the implementation report. Not an authorization for new work. |
 | Scope | `backend-api` only |
 | Authority | Approved backend standards and DEC-001–DEC-012 override historical assessment recommendations |
 | Approval | Maintainer authorized start of implementation; this plan is the execution record |
@@ -14,6 +14,8 @@
 | Deliverable of this document | Actionable B00–B08 plan with a progress tracker |
 | Final report | `backend-api/docs/maintenance/implementation-report.md` (written in B08) |
 | Assessment baseline | Commit `c505aba451167b10153895d16a87e48b7c06ffef` (historical evidence only; B00 re-establishes the live baseline) |
+
+Historical as of 2026-12-17. Later sentences that say not to retire the cleanup protocol describe this plan while it was running. Retirement is pending maintainer acceptance of `docs/maintenance/final-closure-report.md`.
 
 This plan executes the approved backend structural standardization in batches B00–B08. Work preserves observable behavior, wire contracts, and deferred defects. Batches run sequentially after this document is written.
 

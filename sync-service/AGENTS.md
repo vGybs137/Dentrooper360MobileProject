@@ -15,13 +15,10 @@ Applies to `sync-service/`. Read the [root instructions](../AGENTS.md) and [engi
 - Keep scheduling, coordination and engine abstractions in Sync; concrete SQL/HTTP sync execution and hosting in Worker; administrative operations in Management; UI in Manager; setup in Wizard; packaging in Installer and Bundle.
 - Keep HTTP transport contracts in Worker `Clinic/Contracts`; do not reference backend projects or introduce a new contracts assembly. Keep IPC and installed configuration contracts with their existing owners.
 - Follow approved C# conventions and namespace ownership rules. Preserve intentional constructor, test, platform and resource exceptions.
-- Preserve tenant isolation, existing AsyncLocal runtime and DI lifetimes. Do not change Cloud credential fallback or background photo execution during cleanup. Never expose secrets or patient data.
+- Preserve tenant isolation, existing AsyncLocal runtime and DI lifetimes. Preserve the Cloud credential fallback and background photo execution unless a separate task authorizes a change. Never expose secrets or patient data.
 - Preserve SQL packages, permissions, service identity, install/upgrade behavior, ProgramData paths, IPC names, serialized fields, logging contracts and all sync semantics.
-- Treat SID calculation and ACL policy as distinct responsibilities; do not consolidate cross-project security helpers during cleanup.
-
-## Active cleanup
-
-While the root [cleanup protocol](../docs/maintenance/cleanup-plan.md) is Active, follow the [sync-service cleanup plan](docs/maintenance/cleanup-plan.md). Preserve observable behavior; record pre-existing defects in the root known-issues register, without fixing them. Stop an affected task if compatibility cannot be established; continue independent authorized tasks. Do not retire cleanup references until ecosystem-wide completion is approved.
+- Never execute the Wizard SQL package, its stored procedures, or any other SQL against a Core database, including a demonstration database and a read-only query. Reading those script files in the repository is allowed. Preparing a script for the maintainer is allowed. Executing it is not. This restriction is permanent and is not lifted by cleanup tasks or by earlier maintainer approval of a script.
+- Treat SID calculation and ACL policy as distinct responsibilities. Do not consolidate those helpers unless a separate task authorizes it.
 
 ## Verification and reporting
 

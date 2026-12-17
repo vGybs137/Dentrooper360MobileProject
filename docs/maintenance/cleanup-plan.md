@@ -1,6 +1,6 @@
 # Structural Cleanup Protocol
 
-**Status:** Active (upon adoption of this file)  
+**Status:** Pending retirement (2026-12-17). Structural cleanup and the final simplification are complete. This protocol is not Retired. Maintainer acceptance of [final closure](final-closure-report.md) is required before the status changes to Retired. Do not open a new cleanup batch from this file.  
 **Scope:** Entire Dentrooper 360 monorepository, one project at a time  
 **Owner:** Repository maintainers
 
@@ -42,3 +42,5 @@ Proposed sequence: repository governance, `backend-api`, `sync-service`, `mobile
 ## Exit criteria
 
 No intentional behavioral, contract, schema or dependency changes; no new known verification failures; approved organization and standards applied; deferred findings documented; remaining verification gaps disclosed. Maintainers must approve completion and change this protocol's status to Retired. Permanent engineering principles and agent instructions remain applicable.
+
+The [final closure report](final-closure-report.md) prepares that retirement. The status above stays pending retirement until the maintainer accepts it.

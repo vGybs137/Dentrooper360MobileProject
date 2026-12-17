@@ -9,9 +9,23 @@ These instructions apply throughout this monorepository:
 
 Read [Engineering Principles](docs/engineering/principles.md) before working. Read applicable project-level and nested instructions and relevant engineering/architecture documentation before editing. Project-specific instructions refine repository-wide rules; they must not silently weaken them. If instructions, documentation, implementation or requested scope conflict materially, report the conflict and seek maintainer direction before the affected change. Do not assume another agent has read these files.
 
-## Active maintenance restriction
+## Suspended audit
 
-The repository is currently in structural cleanup mode. Follow [Cleanup Protocol](docs/maintenance/cleanup-plan.md) while its status is Active. This restriction applies to all three projects. Bugs, security issues and other defects discovered during cleanup must be recorded, not fixed. Only a maintainer may authorize a separate remediation task or retire the protocol.
+The comprehensive audit stopped after A02. AUD-DEC-011 records that decision. Requirements, findings, recommendations, and evidence under `docs/audit/` remain. Do not resume A03 or any later phase, and do not treat an audit recommendation as implementation work, unless the maintainer explicitly authorizes that resumption.
+
+## Core database safety
+
+This restriction is permanent. Ordinary task authorization cannot bypass it.
+
+Agents must never execute SQL queries or stored procedures against any Core database. This includes production, development, and demonstration databases. It includes read-only SELECT queries, DML, DDL, stored procedure execution, integration tests that connect to Core, and scripts previously approved by the maintainer.
+
+Agents may prepare SQL scripts for maintainer review and may analyze results the maintainer supplies. Only the maintainer executes those scripts against Core.
+
+Use isolated synthetic fixtures, mocks, or non-Core test databases for separately authorized verification.
+
+## Closure
+
+Structural cleanup is complete and is awaiting maintainer acceptance of the [final closure report](docs/maintenance/final-closure-report.md). Until that acceptance, do not open another cleanup pass and do not treat the [cleanup protocol](docs/maintenance/cleanup-plan.md) as Retired.
 
 ## Before making changes
 
@@ -41,7 +55,7 @@ Report the following at completion:
 - Compatibility or behavioral changes, if explicitly authorized; otherwise report any suspected drift.
 - Deferred findings, risks, documentation discrepancies and decisions requiring approval.
 
-During active cleanup, use the [Known Issues register](docs/maintenance/known-issues.md) for deferred findings. Do not turn findings into fixes without separate authorization.
+Record defects that are outside the authorized task in the [Known Issues register](docs/maintenance/known-issues.md). Do not turn those findings into fixes without separate authorization.
 
 ## Project-specific guidance
 

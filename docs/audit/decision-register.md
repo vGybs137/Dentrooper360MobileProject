@@ -17,7 +17,7 @@ Maintainer explicitly confirmed that fundamental architecture and technology rep
 | AUD-DEC-010 | Provisional acceptance of A02 | The maintainer provisionally accepted `68744ca37f1e3bac847ba84758dd8faec91fdaf5` on 2026-12-17, subject to the section 20 reconciliation. Standardization commits are evidence and are not formal acceptance of the cleaned ecosystem. |
 | AUD-DEC-011 | Suspend the comprehensive audit after A02 | Decided by the maintainer, 2026-12-17. Priority becomes: complete standardization and targeted codebase simplification, then resume feature development. A03–A13 are suspended, not completed and not rejected. Requirements, findings, recommendations, and evidence remain. This row does not authorize implementation or feature work. Resuming the audit needs a later decision. |
 
-These entries authorize evaluation only; existing cleanup decisions remain binding for their implementation scope. This package is not itself an implementation authorization. AUD-DEC-007 and AUD-DEC-008 do not authorize implementation. AUD-DEC-011 stops further audit phases. It does not withdraw the earlier records.
+These entries authorize evaluation only; existing cleanup decisions remain binding for their implementation scope. This package is not itself an implementation authorization. AUD-DEC-007 and AUD-DEC-008 do not authorize implementation. AUD-DEC-011 stops further audit phases. It does not withdraw the earlier records. REQ-042, which AUD-DEC-009 recorded as not yet present in the agent instructions, is recorded in root `AGENTS.md` and `sync-service/AGENTS.md` as part of final closure preparation.
 
 ## Recommendation register
 

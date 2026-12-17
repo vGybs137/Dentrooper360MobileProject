@@ -1,6 +1,6 @@
 # Audit Protocol
 
-Status: Proposed for adoption. Applies to audit tasks, not existing authorized structural cleanup.
+Status: Adopted (AUD-DEC-007). Further phases are suspended after A02 (AUD-DEC-011). Do not resume A03 or any later phase without explicit maintainer authorization. This protocol applies only if that audit resumes. It does not authorize implementation.
 
 ## Authorization
 AUD-DEC-001–006 in the decision register define the approved scope. Existing choices may be challenged without restriction on recommendation scope. No implementation begins without explicit maintainer authorization identifying recommendation IDs, scope and permitted effects. Approval of discovery, assessment, recommendation, or a plan alone is not permission to implement. Do not infer permission from general requests to improve code. Existing standardization authorizations remain separate.

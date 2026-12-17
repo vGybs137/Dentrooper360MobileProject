@@ -2,25 +2,25 @@
 
 This register tracks findings discovered during structural cleanup. Recording an issue does not authorize remediation. Avoid including credentials, patient information or sensitive exploit details; report sensitive findings through an appropriate restricted channel.
 
-No findings have been entered in this initial template. This does not imply the codebase is free of defects.
+ISSUE-001 through ISSUE-048 are the register. Five are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, and ISSUE-045. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
 
-Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for structural findings that remain in cleanup scope.
+Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
-Findings recorded during the synchronization-service assessment begin at ISSUE-017. See `sync-service/docs/maintenance/codebase-assessment.md` for structural findings that remain in cleanup scope.
+Findings recorded during the synchronization-service assessment begin at ISSUE-017. See `sync-service/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
-Findings recorded during the mobile application assessment begin at ISSUE-030. See `mobile-app/docs/maintenance/codebase-assessment.md` for structural findings that remain in cleanup scope.
+Findings recorded during the mobile application assessment begin at ISSUE-030. See `mobile-app/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
 ## Urgent security notes
 
-A High NuGet advisory was reported for a transitive package used by the backend. Details are in ISSUE-004. Dependency upgrades are outside the active cleanup scope.
+A High NuGet advisory was reported for a transitive package used by the backend. Details are in ISSUE-004. Dependency upgrades require a separate authorized remediation task.
 
 A local photo-workflow test recreates a dedicated database on the developer machine. Details are in ISSUE-008. No production credentials or patient data are recorded here.
 
-A High NuGet advisory was reported for a transitive package used by the synchronization service. Details are in ISSUE-019. Dependency upgrades are outside the active cleanup scope.
+A High NuGet advisory was reported for a transitive package used by the synchronization service. Details are in ISSUE-019. Dependency upgrades require a separate authorized remediation task.
 
 A local synchronization-service photo-workflow test recreates a dedicated database on the developer machine. Details are in ISSUE-017. Lifecycle integration tests can write ProgramData. Details are in ISSUE-018.
 
-Critical and High npm advisories were reported for mobile-app dependencies. Details are in ISSUE-032. Dependency upgrades are outside the active cleanup scope.
+Critical and High npm advisories were reported for mobile-app dependencies. Details are in ISSUE-032. Dependency upgrades require a separate authorized remediation task.
 
 ## ISSUE-001 — Core push payment test expects errors for skipped missing-currency rows
 

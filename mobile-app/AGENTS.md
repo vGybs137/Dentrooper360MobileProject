@@ -16,10 +16,6 @@ Read [architecture](docs/engineering/architecture.md), [coding standards](docs/e
 - Preserve Expo/React Native/TypeScript versions, dependencies, native configuration, React Compiler and decorator settings unless separately authorized.
 - Follow approved import, type and naming conventions. Avoid self-barrel imports and new runtime cycles. Do not assume removing a cycle preserves initialization behavior.
 
-## Active cleanup
-
-While the [root cleanup protocol](../docs/maintenance/cleanup-plan.md) is Active, follow the [mobile cleanup plan](docs/maintenance/cleanup-plan.md). Separate approved CI tooling remediation from structural changes. Record pre-existing issues, not fixes, in the root known-issues register. Only mechanically adjust lint baseline identities with reviewed diagnostic correspondence; do not conceal violations. Defer changes when behavioral or visual equivalence cannot be demonstrated.
-
 ## Verification and reporting
 
 Establish a current baseline and compare TypeScript, hardening and relevant tests, localization, lint diagnostics, Android export, and available iOS/native/runtime checks. Use synthetic data and isolated resources. High-risk UI/lifecycle changes require appropriate device/emulator and visual evidence or deferral. Do not publish, deploy, trigger remote EAS jobs, commit or push without explicit authorization. Report actual commands/outcomes, exclusions, affected paths, deferred findings and remaining risks; never claim unexecuted checks passed.

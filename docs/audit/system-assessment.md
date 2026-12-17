@@ -583,11 +583,11 @@ Labels used from here on:
 
 ### 20.6 Active recommendation records touched here
 
-REC-AUD-0005 is in section 20.2. REC-AUD-0011 now excludes REQ-044. REC-AUD-0013 is in section 17 and does not mandate a store. REC-AUD-0014 remains the rejection-feedback recommendation. Its verification is a Core rejection fixture that restores the local row, tells the user, and leaves a later valid edit in place once REQ-Q-031 names the dependents. Confidence high on the gap. Confidence low on the dependent set. REC-AUD-0015 is inactive. REC-AUD-0019 is the comparison in section 20.4, disposition defer the selection. REC-AUD-0006 and REC-AUD-0007 are revalidated and are not provisional on a dirty tree. They still wait on REQ-Q-006 and on cleanup completion respectively.
+REC-AUD-0005 is in section 20.2. REC-AUD-0011 now excludes REQ-044. REC-AUD-0013 is in section 17 and does not mandate a store. REC-AUD-0014 remains the rejection-feedback recommendation. Its verification is a Core rejection fixture that restores the local row, tells the user, and leaves a later valid edit in place once REQ-Q-031 names the dependents. Confidence high on the gap. Confidence low on the dependent set. REC-AUD-0015 is inactive. REC-AUD-0019 is the comparison in section 20.4, disposition defer the selection. REC-AUD-0006 and REC-AUD-0007 are revalidated and are not provisional on a dirty tree. REC-AUD-0006 still waits on REQ-Q-006. REC-AUD-0007 still waits on a separate maintainer decision. Accepting cleanup closure does not approve either recommendation and does not resume the audit.
 
 ### 20.7 Proposed agent instruction
 
-Do not apply until the maintainer approves. Proposed heading and text for root `AGENTS.md`, after the implementation rules:
+Recorded on 2026-12-17 in root `AGENTS.md` and `sync-service/AGENTS.md` during final closure preparation. The wording below is the text that was recorded. Maintainer acceptance of `docs/maintenance/final-closure-report.md` is still required before the cleanup protocol is Retired.
 
 ```
 ## Core database safety
@@ -613,4 +613,4 @@ A03 may inventory direct dependencies and the material transitive risks of the r
 
 A03 should not reopen the companion topology, select a photo store, remove CRM, or add a checkpoint table. Photo client libraries may be listed as options under REC-AUD-0019 without a selection. Pairing, permissions, rejection feedback, and operations stay architecture gaps, not library choices.
 
-A03 is not authorized to start until the maintainer accepts this reconciliation.
+A03 is suspended under AUD-DEC-011. Accepting this reconciliation does not start it. Resuming A03 requires a later explicit maintainer authorization. The scope above stays as history.

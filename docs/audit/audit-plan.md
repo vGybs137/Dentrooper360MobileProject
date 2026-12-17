@@ -15,7 +15,7 @@ Resuming A03 or any later phase needs a new maintainer decision. Until then, do 
 Determine whether the existing architecture, technologies, standards, feature implementations and individual source files are the simplest defensible fit for actual requirements. Review everything eligible; modify nothing merely to achieve coverage. Recommendations may include fundamental replacements, migrations and breaking changes. Implementation is separately authorized.
 
 ## Authority
-Read [protocol](audit-protocol.md), [evaluation framework](evaluation-framework.md), [assessment standards](assessment-standards.md), [decision register](decision-register.md) and [progress](progress.md). Existing [principles](../engineering/principles.md), [cleanup protocol](../maintenance/cleanup-plan.md), root AGENTS.md and project instructions remain binding for implementation. This audit does not supersede existing authorized cleanup tasks.
+Read [protocol](audit-protocol.md), [evaluation framework](evaluation-framework.md), [assessment standards](assessment-standards.md), [decision register](decision-register.md) and [progress](progress.md). [Engineering principles](../engineering/principles.md) and the agent instructions remain binding for implementation. The [cleanup protocol](../maintenance/cleanup-plan.md) is pending retirement and is not authorization for a new cleanup pass. This audit does not authorize implementation. Resuming A03 or a later phase requires explicit maintainer authorization.
 
 ## Execution phases
 | ID | Work | Deliverable / exit gate | Audit status |

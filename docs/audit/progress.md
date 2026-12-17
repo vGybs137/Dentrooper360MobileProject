@@ -1,6 +1,6 @@
 # Audit Progress
 
-Status: Comprehensive audit suspended after A02 on 2026-12-17 (AUD-DEC-011). A00 is adopted. A01 is accepted. A02 reconciliation is recorded at `19c99ea`. A03–A13 are suspended, not completed and not rejected. The next priority is standardization and targeted codebase simplification, then feature development. This tracker does not authorize that work.
+Status: Comprehensive audit suspended after A02 on 2026-12-17 (AUD-DEC-011). A00 is adopted. A01 is accepted. A02 reconciliation is recorded at `19c99ea`. A03–A13 are suspended, not completed and not rejected. Standardization and the final simplification are complete and are pending maintainer acceptance of `docs/maintenance/final-closure-report.md`. This tracker does not authorize feature work or a resumed audit.
 
 | Phase | Status | Baseline / evidence | Exit gate |
 | --- | --- | --- | --- |
@@ -65,11 +65,11 @@ No build, test, installer, SQL, npm, or audit command was run. Historical result
 
 ## Next gate
 
-The comprehensive audit is suspended (AUD-DEC-011). Do not start A03 or any later phase. The maintainer's next priority is to finish standardization and targeted codebase simplification, then resume feature development. That priority is not an authorization in this tracker.
+The comprehensive audit is suspended (AUD-DEC-011). Do not start A03 or any later phase without explicit maintainer authorization. Standardization and the final simplification are complete and are pending maintainer acceptance of `docs/maintenance/final-closure-report.md`. That acceptance is not feature-work authorization by itself, and it is not permission to resume the audit.
 
 Open product questions stay open, including REQ-Q-020, REQ-Q-027, REQ-Q-028, REQ-Q-030, REQ-Q-031, and REQ-Q-034. Recommendations REC-AUD-0001 through REC-AUD-0021 stay as recorded. None is approved work.
 
-The proposed A03 scope in the earlier paragraph of this file is retained as history and is not active. Protected SQL review remains an A06 obligation if the audit resumes. No agent may execute those scripts against a Core database. The proposed instruction text is in system-assessment section 20.7 and is not applied. `audit-protocol.md` and `evaluation-framework.md` still say Proposed. `audit-plan.md` now records this suspension.
+The proposed A03 scope in the earlier paragraph of this file is retained as history and is not active. Protected SQL review remains an A06 obligation if the audit resumes. No agent may execute those scripts against a Core database. REQ-042 is recorded in root `AGENTS.md` and `sync-service/AGENTS.md`. `audit-protocol.md` and `evaluation-framework.md` record adoption and the suspension. `audit-plan.md` records the suspension.
 
 ## A01 documents
 
@@ -126,4 +126,4 @@ No application source, dependency, schema, configuration, standard, CI file, or 
 | `docs/audit/decision-register.md` | AUD-DEC-011. Recommendation rows unchanged. |
 | `docs/audit/progress.md` | This section. |
 
-Requirements, findings, recommendations, and earlier evidence were not deleted. No product source was modified. No further assessment was performed. Nothing was committed.
+Requirements, findings, recommendations, and earlier evidence were not deleted. No product source was modified. No further assessment was performed. This suspension was committed as `be9bb7b3feb70be030753ddccf71d6d912d86eca`.

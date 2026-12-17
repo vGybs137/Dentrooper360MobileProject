@@ -18,10 +18,6 @@ Applies to `backend-api/`. Read the [root instructions](../AGENTS.md) and [engin
 - Use explicit DI by default; preserve existing Core push registry-driven scanning. Follow C# naming, file organization and sealing rules. Preserve existing public contract extensibility.
 - Preserve tenant isolation, authorization, sync processing order, transactions, cancellation, serialized names, error codes, persisted enum values and database schema. Never expose secrets or patient data.
 
-## Active cleanup
-
-While the root [cleanup protocol](../docs/maintenance/cleanup-plan.md) is Active, follow the [backend cleanup plan](docs/maintenance/cleanup-plan.md). Perform only the authorized batch. Do not fix existing defects, change dependencies or redesign workflows. Record deferred findings in the root known-issues register. Stop an affected change when compatibility or behavioral equivalence cannot be demonstrated.
-
 ## Verification and reporting
 
 Inspect the current diff and baseline; use the existing CI commands where safe. Verify isolated SQL resources before running database-destructive tests; otherwise exclude and disclose the affected tests. Compare exact test outcomes, warnings and audit findings. Report affected paths, commands/results, contract checks, deferred items and blockers. Do not claim successful checks that were not executed. No commits, pushes, deployment or destructive operations without explicit authorization.

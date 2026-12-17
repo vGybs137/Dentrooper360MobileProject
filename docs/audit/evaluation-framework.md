@@ -1,6 +1,6 @@
 # Evaluation Framework
 
-Status: Proposed methodology. Existing EP-001–020 remain authoritative until explicitly revised.
+Status: Adopted audit methodology (AUD-DEC-007). Further audit phases are suspended (AUD-DEC-011). EP-001–EP-020 remain the engineering principles. Use this framework only if the maintainer resumes the audit.
 
 ## Requirements first
 Record requirement ID, statement, source, owner, status (confirmed/inferred/unknown), category (mandatory constraint/preference/current decision), acceptance measure and affected workflows. Do not infer requirements from implementation alone. Ask maintainer about missing material constraints: scale, offline duration, sync latency, availability, hosting/runtime, Core integration, privacy obligations, deployment, support capacity and budget. Do not invent numerical targets or regulatory applicability.
