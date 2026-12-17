@@ -931,7 +931,7 @@ SS-040, SS-002
 - Category: Documentation
 - Severity: Medium
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Mobile application codebase assessment (FE-001)
 
 ### Description
@@ -949,6 +949,16 @@ The documented CI verification sequence cannot run against the current package s
 ### Suggested follow-up or investigation
 
 Restore or realign the CI scripts and engine pins only in an authorized tooling task. Do not change CI configuration during cleanup.
+
+### Remediation evidence
+
+Recorded 2026-12-17 during FE-DEC-003. The description, discovery evidence, and impact above are the historical assessment and are unchanged.
+
+`mobile-app/package.json` now declares `engines.node` `24.22.1`, `engines.npm` `11.19.1`, `"typecheck": "tsc --noEmit"`, and `"lint:ci": "node scripts/check-lint-baseline.mjs"`. Re-verification on this machine: `node -v` `v24.22.1`, `npm -v` `11.19.1`, Node's bundled npm package `11.19.1`, and `mobile-app/.nvmrc` `24.22.1`. The pins match. `.nvmrc`, the GitHub workflow, the lint baseline, and application source were not changed. `package-lock.json` was not modified. npm 11.19.1 `npm ci` lockfile validation compares package name and version only, and the workflow reads `engines` from `package.json`, so the lockfile root did not need an `engines` entry for this restoration. Resolved versions, integrity hashes, and the dependency graph are unchanged.
+
+`npm run typecheck` invoked `tsc --noEmit` and exited 0. `npm run lint:ci` invoked `node scripts/check-lint-baseline.mjs` and exited 1. Summary: `eslint: 134 errors, 72 warnings, 6 suppressed`. Added groups, with no removed groups: `src/components/ui/ThemedText.tsx` `react-hooks/rules-of-hooks` conditional `useNativeColors`; `src/providers/ClinicSessionProvider.tsx` `react-hooks/exhaustive-deps` unnecessary `managerVersion`. The baseline was not rewritten. `npm audit --json` exited 1 with 38 advisories: 2 critical, 15 high, 21 moderate, 0 low, 0 info. That is one moderate advisory more than the historical ISSUE-032 count. `npm audit fix` was not run. `npm ci --engine-strict` was not run; `node_modules` was already present and the local engine checks matched.
+
+ISSUE-031, ISSUE-032, and ISSUE-033 remain deferred. Restoring the scripts makes the workflow able to invoke them. Lint and audit are still expected to fail.
 
 ### Related references
 
