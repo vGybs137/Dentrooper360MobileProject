@@ -6,7 +6,6 @@ using System.Text;
 using System.Text.Json;
 using Dentrooper360SyncService.Sync.FirstSync;
 using Dentrooper360SyncService.Sync.Registry;
-using Microsoft.Data.SqlClient;
 
 namespace Dentrooper360SyncService.Wizard.Provisioning.Config;
 

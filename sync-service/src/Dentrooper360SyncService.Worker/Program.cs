@@ -30,7 +30,6 @@ using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Scheduling;
 using Dentrooper360SyncService.Sync.Status;
 using Dentrooper360SyncService.Worker.Tenant;
-using Microsoft.Extensions.Hosting.WindowsServices;
 
 var builder = Host.CreateApplicationBuilder(args);
 ClinicSettings.ApplyEnvironmentApiKey(builder.Configuration);

@@ -14,7 +14,6 @@ using Dentrooper360SyncService.Sync.Engine;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Scheduling;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

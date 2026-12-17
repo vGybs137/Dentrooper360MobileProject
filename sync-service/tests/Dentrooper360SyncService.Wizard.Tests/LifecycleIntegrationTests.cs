@@ -1,7 +1,6 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Dentrooper360SyncService.Sync.Registry;
-using Dentrooper360SyncService.Wizard;
 using Xunit;
 using Xunit.Abstractions;
 

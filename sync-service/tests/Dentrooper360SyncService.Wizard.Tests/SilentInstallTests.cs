@@ -1,6 +1,5 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
-using Dentrooper360SyncService.Wizard;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;

@@ -161,7 +161,7 @@ Recorded after the standardization commits, without a new source edit and withou
 
 | Commit | What it contains |
 | --- | --- |
-| `3497d55bd159ac95921a51ee137f35d44e20ed5c` | Parent of the standardization commit. Message is `refactor(frontend): complete mobile codebase standardization`. For sync-service it is 25 pure renames (`R100`, no line changes) from `Wizard/Wizard/...` to `Wizard/Presentation/Forms`, `Pages`, and `Session`. |
+| `3497d55bd159ac95921a51ee137f35d44e20ed5c` | Parent of the standardization commit. Message is `refactor(frontend): complete codebase standardization and structural cleanup`. For sync-service it is 25 pure renames (`R100`, no line changes) from `Wizard/Wizard/...` to `Wizard/Presentation/Forms`, `Pages`, and `Session`. |
 | `e93c9e659d5be5d7cd9882c9b323a52b9681e920` | `refactor(sync-service): complete codebase standardization and structural cleanup`. Applies the namespaces and the rest of SS-B00–SS-B08 on top of those renames. |
 
 The combined tree matches the approved Wizard map. The Wizard folder is empty after `e93c9e6`. Splitting the renames into the frontend commit is a process defect relative to that commit message. It is not a second structural design. No `.csproj`, `.wixproj`, `.wxs`, or `.sql` file differs from baseline `70c45fb` except the deletion of `sync-service/.github/workflows/installer.yml`. Root workflows were not edited.

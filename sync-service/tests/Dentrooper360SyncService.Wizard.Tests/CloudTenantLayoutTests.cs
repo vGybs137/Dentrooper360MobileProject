@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using Dentrooper360SyncService.Sync.FirstSync;
 using Dentrooper360SyncService.Sync.Registry;
-using Dentrooper360SyncService.Wizard;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;

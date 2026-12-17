@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Dentrooper360SyncService.Worker.Clinic;
 using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
-using Dentrooper360SyncService.Worker.Sync;
 using Dentrooper360SyncService.Worker.Sync.Common.Tables;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;

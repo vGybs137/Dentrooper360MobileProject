@@ -2,7 +2,6 @@ using Dentrooper360SyncService.Worker.Clinic;
 using Xunit;
 using Dentrooper360SyncService.Worker.Licensing;
 using Dentrooper360SyncService.Worker.Licensing.Validator;
-using Dentrooper360SyncService.Worker.Sync;
 using Dentrooper360SyncService.Worker.Sync.Common.Tables;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Sql;
 using Dentrooper360SyncService.Sync.Orchestration;

@@ -1,7 +1,4 @@
 using System.Data.Odbc;
-using System.Security.Cryptography;
-using System.Text;
-using Dentrooper360SyncService.Wizard;
 using Microsoft.Data.SqlClient;
 using Xunit;
 

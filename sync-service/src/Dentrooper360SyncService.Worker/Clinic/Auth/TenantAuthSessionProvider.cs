@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using Dentrooper360SyncService.Sync.Registry;
-using Microsoft.Extensions.Logging;
 
 namespace Dentrooper360SyncService.Worker.Clinic.Auth;
 

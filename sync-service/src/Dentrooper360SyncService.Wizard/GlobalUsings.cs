@@ -3,7 +3,6 @@ global using Dentrooper360SyncService.Wizard.Application.Session;
 global using Dentrooper360SyncService.Wizard.Connection.Browse;
 global using Dentrooper360SyncService.Wizard.Connection.Odbc;
 global using Dentrooper360SyncService.Wizard.Connection.Test;
-global using Dentrooper360SyncService.Wizard.Maintenance;
 global using Dentrooper360SyncService.Wizard.Maintenance.Completion;
 global using Dentrooper360SyncService.Wizard.Maintenance.Config;
 global using Dentrooper360SyncService.Wizard.Maintenance.Entry;

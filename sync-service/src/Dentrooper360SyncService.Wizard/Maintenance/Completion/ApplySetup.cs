@@ -1,5 +1,3 @@
-using WixToolset.BootstrapperApplicationApi;
-
 namespace Dentrooper360SyncService.Wizard.Maintenance.Completion;
 
 internal static class ApplySetup

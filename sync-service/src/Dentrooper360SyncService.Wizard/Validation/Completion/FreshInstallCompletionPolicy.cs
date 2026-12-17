@@ -1,6 +1,3 @@
-using System.Security.AccessControl;
-using System.Security.Principal;
-
 namespace Dentrooper360SyncService.Wizard.Validation.Completion;
 
 internal static class FreshInstallCompletionPolicy

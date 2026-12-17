@@ -1,5 +1,4 @@
 using Dentrooper360SyncService.Worker.Clinic.Auth;
-using Microsoft.Extensions.Logging;
 
 namespace Dentrooper360SyncService.Worker.Data;
 

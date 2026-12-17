@@ -22,7 +22,6 @@ using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Appointments;
 using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Patients;
 using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Persons;
 using Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
-using Dentrooper360SyncService.Worker.Sync.Core.Push.Abstraction;
 using Dentrooper360SyncService.Worker.Sync.Core.Push.Context;
 using Dentrooper360SyncService.Worker.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Orchestration;

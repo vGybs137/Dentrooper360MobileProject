@@ -3,7 +3,6 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
-using Dentrooper360SyncService.Wizard;
 using Microsoft.Win32.SafeHandles;
 using Xunit;
 

@@ -1,4 +1,3 @@
-using Dentrooper360SyncService.Wizard;
 using WixToolset.BootstrapperApplicationApi;
 using Xunit;
 

@@ -7,7 +7,6 @@ using Dentrooper360SyncService.Worker.Sync.Core.Ack.Orchestration;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
-using Dentrooper360SyncService.Worker.Sync.Core.Pull.Context;
 using Dentrooper360SyncService.Worker.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Worker.Sync.Core.Push.Context;

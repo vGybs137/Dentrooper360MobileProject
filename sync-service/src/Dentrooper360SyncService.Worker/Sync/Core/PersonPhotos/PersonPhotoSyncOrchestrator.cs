@@ -1,7 +1,6 @@
 using Dentrooper360SyncService.Worker.Clinic;
 using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
 using Dentrooper360SyncService.Worker.Clinic.Contracts.PersonPhotos;
-using Dentrooper360SyncService.Worker.Sync;
 using Dentrooper360SyncService.Sync.Registry;
 
 namespace Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
