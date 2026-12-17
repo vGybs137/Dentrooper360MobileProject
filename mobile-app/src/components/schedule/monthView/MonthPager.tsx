@@ -10,7 +10,7 @@ import PagerView from "react-native-pager-view";
 import Animated from "react-native-reanimated";
 import { semantic } from "@/tokens";
 
-import type { MonthAppointmentsCache } from "@/hooks/schedule/useMonthAppointmentsCache";
+import type { MonthAppointmentsCache } from "@/helpers/schedule/scheduleAppointmentPreview";
 import type { usePagerScrollHandler } from "@/hooks/schedule/usePagerScrollHandler";
 import { monthEventsSlice } from "@/helpers/schedule/scheduleEvents";
 import {

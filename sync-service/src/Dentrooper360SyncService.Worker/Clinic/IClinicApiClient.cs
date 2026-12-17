@@ -1,6 +1,11 @@
-using Dentrooper360SyncService.Clinic.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.PersonPhotos;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
 
-namespace Dentrooper360SyncService.Clinic;
+namespace Dentrooper360SyncService.Worker.Clinic;
 
 public interface IClinicApiClient
 {

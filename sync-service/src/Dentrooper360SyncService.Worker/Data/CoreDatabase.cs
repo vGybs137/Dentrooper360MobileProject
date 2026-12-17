@@ -1,7 +1,7 @@
-using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Worker.Configuration;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Data;
+namespace Dentrooper360SyncService.Worker.Data;
 
 public sealed class CoreDatabase : ICoreDatabase
 {

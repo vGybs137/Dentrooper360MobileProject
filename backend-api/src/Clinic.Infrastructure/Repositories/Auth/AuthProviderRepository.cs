@@ -1,5 +1,4 @@
-using Clinic.Application.Auth;
-using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Security.Authentication;
 using Clinic.Domain.Auth;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;

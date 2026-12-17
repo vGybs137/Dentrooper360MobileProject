@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Clinic;
+namespace Dentrooper360SyncService.Worker.Clinic;
 
 /// <summary>
 /// Accepts an HTTPS clinic API, or HTTP only when the host is this machine.

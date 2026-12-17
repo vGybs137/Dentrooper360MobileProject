@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Cryptography;
+namespace Dentrooper360SyncService.Worker.Cryptography;
 
 public interface ITripleDesCipher
 {

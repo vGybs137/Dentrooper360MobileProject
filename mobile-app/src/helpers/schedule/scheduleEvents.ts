@@ -1,7 +1,7 @@
 import type {
   MonthAppointmentsCache,
   MonthEventsByDay,
-} from "@/hooks/schedule/useMonthAppointmentsCache";
+} from "@/helpers/schedule/scheduleAppointmentPreview";
 import type { MonthDayEventPreview } from "@/types/schedule";
 import type { DayKey, MonthKey } from "@/helpers/schedule/calendar";
 

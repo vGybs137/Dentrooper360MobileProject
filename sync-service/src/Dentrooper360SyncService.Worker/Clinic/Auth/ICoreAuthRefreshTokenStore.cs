@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Clinic.Auth;
+namespace Dentrooper360SyncService.Worker.Clinic.Auth;
 
 public interface ICoreAuthRefreshTokenStore
 {

@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Push.Payments;
 using Clinic.Sync.Core.Push.Helpers;
 using FluentValidation;
 

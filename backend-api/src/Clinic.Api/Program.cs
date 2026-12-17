@@ -1,7 +1,7 @@
 using System.Net;
-using Clinic.Application.Auth.Options;
-using Clinic.Application.Auth.Security;
 using Clinic.Application.Security;
+using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Options;
 using Clinic.Application.Security.Audit;
 using Clinic.Api.Security;
 using Clinic.Infrastructure;

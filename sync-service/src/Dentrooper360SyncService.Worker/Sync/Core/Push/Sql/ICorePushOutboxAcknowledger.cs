@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Sync.Core.Push.Sql;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Push.Sql;
 
 public interface ICorePushOutboxAcknowledger
 {

@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Mobile.Photos;
 using Clinic.Application.Validation;
 using FluentValidation;
 

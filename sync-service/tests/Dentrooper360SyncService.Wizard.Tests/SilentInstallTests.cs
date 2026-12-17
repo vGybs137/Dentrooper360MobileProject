@@ -1,11 +1,10 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
-using Dentrooper360SyncService.Wizard;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class SilentInstallTests
+public sealed class SilentInstallTests
 {
     private const string Password = "Sup3rSecret-Value";
 

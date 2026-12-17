@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Clinic.Application.Auth.Security;
+using Clinic.Application.Security.Crypto;
 using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 using Microsoft.IdentityModel.Tokens;

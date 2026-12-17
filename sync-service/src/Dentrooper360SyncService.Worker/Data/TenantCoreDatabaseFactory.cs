@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
-using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Worker.Configuration;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Data;
+namespace Dentrooper360SyncService.Worker.Data;
 
 /// <summary>
 /// Builds and caches per-tenant <see cref="CoreDatabase"/> instances from tenant folder SQL secrets.

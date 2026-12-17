@@ -4,23 +4,19 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Clinic.Infrastructure.Persistence.Configurations;
 
-public class TitleTableConfiguration : IEntityTypeConfiguration<Title>
+public sealed class TitleTableConfiguration : IEntityTypeConfiguration<Title>
 {
     public void Configure(EntityTypeBuilder<Title> builder)
     {
         builder.ToTable("titles");
 
-        // ============================================================
         // Primary Key
-        // ============================================================
         builder.HasKey(x => x.Id);
 
         builder.Property(e => e.Id)
             .HasColumnName("id");
 
-        // ============================================================
         // Tenant Keys
-        // ============================================================
         builder.Property(e => e.CoreId)
             .HasMaxLength(150)
             .HasColumnName("core_id");
@@ -28,9 +24,7 @@ public class TitleTableConfiguration : IEntityTypeConfiguration<Title>
         builder.Property(e => e.CustomerId)
             .HasColumnName("customer_id");
 
-        // ============================================================
         // Business Fields
-        // ============================================================
         builder.Property(e => e.NameAr)
             .HasMaxLength(50)
             .HasColumnName("name_ar");
@@ -43,9 +37,7 @@ public class TitleTableConfiguration : IEntityTypeConfiguration<Title>
             .HasMaxLength(50)
             .HasColumnName("name_fr");
 
-        // ============================================================
         // Audit Fields
-        // ============================================================
         builder.Property(e => e.CreatedAt)
             .HasColumnName("created_at");
 
@@ -73,16 +65,12 @@ public class TitleTableConfiguration : IEntityTypeConfiguration<Title>
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
 
-        // ============================================================
         // Indexes
-        // ============================================================
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_titles_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
 
-        // ============================================================
         // Relationships
-        // ============================================================
         builder.HasOne(d => d.CreatedByProvider).WithMany(p => p.TitleCreatedByProviders)
             .HasForeignKey(d => d.CreatedByProviderId)
             .OnDelete(DeleteBehavior.ClientSetNull)

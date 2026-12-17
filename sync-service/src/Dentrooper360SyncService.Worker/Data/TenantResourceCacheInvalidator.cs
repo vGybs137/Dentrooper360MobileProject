@@ -1,7 +1,6 @@
-using Dentrooper360SyncService.Clinic.Auth;
-using Microsoft.Extensions.Logging;
+using Dentrooper360SyncService.Worker.Clinic.Auth;
 
-namespace Dentrooper360SyncService.Data;
+namespace Dentrooper360SyncService.Worker.Data;
 
 /// <summary>
 /// Clears cached SQL / auth resources after secrets or tenant connectivity settings change.

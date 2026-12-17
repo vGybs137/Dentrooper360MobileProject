@@ -1,7 +1,8 @@
+using Clinic.Contracts.Sync.Mobile.Push;
+using Clinic.Contracts.Sync.Mobile.Pull;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Clinic.Application.Auth.Abstractions;
-using Clinic.Application.Auth.Helpers;
+using Clinic.Application.Security.Clinics;
 using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -12,7 +13,6 @@ using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Mobile.Pull.Context;
 using Clinic.Sync.Mobile.Pull.Helpers;
 using Clinic.Sync.Mobile.Pull.Orchestration;
-using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push;
 using Clinic.Sync.Mobile.Push.Context;
 using Clinic.Sync.Mobile.Push.Orchestration;

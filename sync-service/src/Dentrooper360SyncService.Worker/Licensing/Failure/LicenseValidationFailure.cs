@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Licensing.Failure;
+namespace Dentrooper360SyncService.Worker.Licensing.Failure;
 
 internal static class LicenseValidationFailure
 {

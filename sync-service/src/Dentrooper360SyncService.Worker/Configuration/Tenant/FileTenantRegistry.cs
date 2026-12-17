@@ -1,8 +1,7 @@
 using System.Text.Json;
 using Dentrooper360SyncService.Sync.Registry;
-using Microsoft.Extensions.Logging;
 
-namespace Dentrooper360SyncService.Configuration.Tenant;
+namespace Dentrooper360SyncService.Worker.Configuration.Tenant;
 
 /// <summary>
 /// Loads cloud tenants from tenants.json and per-tenant tenant-config.json folders.

@@ -6,5 +6,5 @@ public interface ICorePushSyncTableHandler
 {
     string TableName { get; }
 
-    public Task ProcessAsync(CorePushSyncContext context, CancellationToken cancellationToken);
+    Task ProcessAsync(CorePushSyncContext context, CancellationToken cancellationToken);
 }

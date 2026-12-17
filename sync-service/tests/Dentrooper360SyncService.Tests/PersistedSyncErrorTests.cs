@@ -1,9 +1,9 @@
-using Dentrooper360SyncService.Sync;
+using Dentrooper360SyncService.Worker.Sync;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class PersistedSyncErrorTests
+public sealed class PersistedSyncErrorTests
 {
     [Fact]
     public void Timeout_text_is_not_stored()

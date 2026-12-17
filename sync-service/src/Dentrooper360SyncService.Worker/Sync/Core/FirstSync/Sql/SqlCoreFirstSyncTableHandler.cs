@@ -1,11 +1,11 @@
 using System.Data;
 using System.Globalization;
 using System.Text.Json;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Sync.Core.FirstSync.Sql;
+namespace Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Sql;
 
 public sealed class SqlCoreFirstSyncTableHandler(
     ICoreDatabase database,

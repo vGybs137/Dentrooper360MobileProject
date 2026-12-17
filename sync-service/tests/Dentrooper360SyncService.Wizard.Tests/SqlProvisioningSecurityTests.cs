@@ -1,13 +1,10 @@
 using System.Data.Odbc;
-using System.Security.Cryptography;
-using System.Text;
-using Dentrooper360SyncService.Wizard;
 using Microsoft.Data.SqlClient;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class SqlProvisioningSecurityTests
+public sealed class SqlProvisioningSecurityTests
 {
     [Fact]
     public void Missing_procedure_package_fails_provisioning()

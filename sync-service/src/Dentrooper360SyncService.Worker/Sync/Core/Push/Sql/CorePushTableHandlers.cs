@@ -1,8 +1,6 @@
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
 
-namespace Dentrooper360SyncService.Sync.Core.Push.Sql;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Push.Sql;
 
 public static class CorePushTableHandlers
 {
@@ -23,14 +21,4 @@ public static class CorePushTableHandlers
         (SyncTableNames.Payments, "SP_ClaimPushPayments"),
         (SyncTableNames.Recalls, "SP_ClaimPushRecalls"),
     ];
-
-    public static IEnumerable<ICorePushTableHandler> CreateDefault(ICoreDatabase database)
-    {
-        ArgumentNullException.ThrowIfNull(database);
-
-        foreach (var (tableName, procedureName) in Registrations)
-        {
-            yield return new SqlCorePushTableHandler(database, tableName, procedureName);
-        }
-    }
 }

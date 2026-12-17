@@ -1,4 +1,4 @@
-using Clinic.Application.Auth.Helpers;
+using Clinic.Application.Security.Authentication;
 using Xunit;
 
 namespace Clinic.Tests.Auth;

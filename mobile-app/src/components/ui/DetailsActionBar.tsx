@@ -1,12 +1,12 @@
 import { Fragment } from "react";
 import { View } from "react-native";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "./Button";
 import {
   ThemedIcon,
   type ThemedIconProps,
-} from "@/components/ui/ThemedIcon";
-import { ThemedText } from "@/components/ui/ThemedText";
+} from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
 import { DETAILS_ACTION_BAR_HEIGHT } from "@/constants/accents";
 
 export type DetailsActionItemConfig = {

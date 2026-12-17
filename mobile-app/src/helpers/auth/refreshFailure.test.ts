@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { ApiError } from "../../types/api/apiError";
+import { ApiError } from "@/types/api/apiError";
 import { isTerminalRefreshFailure } from "./refreshFailure";
 
 assert.equal(isTerminalRefreshFailure(new ApiError("invalid", 401)), true);

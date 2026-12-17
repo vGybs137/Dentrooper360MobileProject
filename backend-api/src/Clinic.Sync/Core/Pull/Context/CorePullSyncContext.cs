@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Common;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Context;

@@ -1,6 +1,6 @@
 using WixToolset.BootstrapperApplicationApi;
 
-namespace Dentrooper360SyncService.Wizard.Application;
+namespace Dentrooper360SyncService.Wizard.Application.Session;
 
 internal sealed class SetupRun(IEngine engine)
 {

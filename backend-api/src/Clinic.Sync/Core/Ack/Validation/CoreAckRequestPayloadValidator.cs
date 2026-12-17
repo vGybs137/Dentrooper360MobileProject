@@ -1,6 +1,6 @@
+using Clinic.Contracts.Sync.Core.Ack;
 using Clinic.Application.Validation;
 using Clinic.Sync.Common.Tables;
-using Clinic.Sync.Core.Ack.Records;
 using FluentValidation;
 
 namespace Clinic.Sync.Core.Ack.Validation;

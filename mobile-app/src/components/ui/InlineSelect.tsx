@@ -3,14 +3,11 @@ import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
-import {
-  Button,
-  ColorSwatch,
-  ThemedIcon,
-  ThemedText,
-  type DropdownOption,
-  type ThemedIconProps,
-} from "@/components/ui";
+import { Button } from "./Button";
+import { ColorSwatch } from "./ColorSwatch";
+import type { DropdownOption } from "./Dropdown";
+import { ThemedIcon, type ThemedIconProps } from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
 import { splitTextBySearchQuery } from "@/helpers/ui/searchHighlight";
 import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
 import { semantic } from "@/tokens";

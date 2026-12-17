@@ -3,12 +3,11 @@ using System.Text;
 using System.Text.Json;
 using Dentrooper360SyncService.Sync.FirstSync;
 using Dentrooper360SyncService.Sync.Registry;
-using Dentrooper360SyncService.Wizard;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class CloudTenantLayoutTests
+public sealed class CloudTenantLayoutTests
 {
     [Fact]
     public void Cloud_save_creates_empty_tenants_registry_and_on_premise_does_not()

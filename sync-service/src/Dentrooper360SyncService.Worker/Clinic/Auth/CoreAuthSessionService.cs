@@ -1,11 +1,11 @@
-using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Worker.Configuration;
 
-namespace Dentrooper360SyncService.Clinic.Auth;
+namespace Dentrooper360SyncService.Worker.Clinic.Auth;
 
 public sealed class CoreAuthSessionService : ICoreAuthSessionService
 {
-    public static readonly TimeSpan AccessTokenSkew = TimeSpan.FromMinutes(2);
-    public static readonly TimeSpan ProactiveRefreshInterval = TimeSpan.FromHours(4);
+    private static readonly TimeSpan AccessTokenSkew = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan ProactiveRefreshInterval = TimeSpan.FromHours(4);
 
     private readonly IClinicApiClient _clinicApi;
     private readonly ICoreAuthRefreshTokenStore _refreshTokenStore;

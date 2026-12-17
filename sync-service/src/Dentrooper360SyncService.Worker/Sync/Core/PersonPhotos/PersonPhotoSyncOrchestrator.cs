@@ -1,19 +1,9 @@
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Sync;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.PersonPhotos;
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Sync.Core.PersonPhotos;
-
-public interface IPersonPhotoSyncOrchestrator
-{
-    Task Start(TenantRegistration registration, Guid customerId, CancellationToken cancellationToken);
-}
-
-public sealed class NoOpPersonPhotoSyncOrchestrator : IPersonPhotoSyncOrchestrator
-{
-    public Task Start(TenantRegistration registration, Guid customerId, CancellationToken cancellationToken) =>
-        Task.CompletedTask;
-}
+namespace Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 
 /// <summary>
 /// Sends historical photos after clinical sync. One loop runs at a time per clinic and does not hold the sync lock.
@@ -39,7 +29,7 @@ public sealed class PersonPhotoSyncOrchestrator(
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _gates = new(StringComparer.OrdinalIgnoreCase);
 
-    public Task Start(TenantRegistration registration, Guid customerId, CancellationToken cancellationToken)
+    public Task StartAsync(TenantRegistration registration, Guid customerId, CancellationToken cancellationToken)
     {
         var gate = _gates.GetOrAdd(customerId.ToString("D"), static _ => new SemaphoreSlim(1, 1));
         if (!gate.Wait(0))

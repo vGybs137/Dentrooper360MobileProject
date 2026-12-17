@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Configuration;
+namespace Dentrooper360SyncService.Worker.Configuration;
 
 public enum ServiceDeploymentMode
 {

@@ -1,10 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Clinic.Application.Auth.Abstractions;
-using Clinic.Application.Auth.Options;
-using Clinic.Application.Auth.Security;
-using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Authentication;
+using Clinic.Application.Security.Tokens;
+using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Options;
 using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 using Microsoft.Extensions.Options;

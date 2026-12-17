@@ -1,10 +1,12 @@
+using Clinic.Contracts.Sync.Mobile.Photos;
+using Clinic.Contracts.Sync.Mobile.Push;
+using Clinic.Contracts.Sync.Mobile.Pull;
 using System.Security.Claims;
-using Clinic.Application.Auth.Abstractions;
+using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
 using Clinic.Sync.Mobile.Photos;
-using Clinic.Sync.Mobile.Pull.Records;
 using Clinic.Sync.Mobile.Push.Records;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -17,7 +19,7 @@ namespace Clinic.Api.Security;
 /// matches the body and a live pairing for that device and clinic.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
-public class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
+public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {

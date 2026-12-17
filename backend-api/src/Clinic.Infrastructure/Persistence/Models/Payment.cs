@@ -1,5 +1,3 @@
-using System;
-
 using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;

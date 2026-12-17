@@ -5,7 +5,7 @@ using System.Text.Json;
 
 [assembly: SupportedOSPlatform("windows")]
 
-namespace Dentrooper360SyncService.Configuration;
+namespace Dentrooper360SyncService.Worker.Configuration;
 
 public sealed record InstalledServiceSettings(
     ServiceDeploymentMode Mode,

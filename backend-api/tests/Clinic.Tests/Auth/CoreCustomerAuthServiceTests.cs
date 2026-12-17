@@ -1,6 +1,6 @@
-using Clinic.Application.Auth.Crm;
-using Clinic.Application.Auth.Services;
-using Clinic.Application.Auth.Tokens;
+using Clinic.Application.Security.Authentication;
+using Clinic.Application.Security.Sessions;
+using Clinic.Application.Security.Tokens;
 using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -72,7 +72,7 @@ public sealed class CoreCustomerAuthServiceTests
     private sealed class StubJwtTokenService : IJwtTokenService
     {
         public AccessTokenResult GenerateAccessToken(
-            Clinic.Application.Auth.Abstractions.AuthProviderRecord provider,
+            Clinic.Application.Security.Authentication.AuthProviderRecord provider,
             DateTimeOffset issuedAt,
             AccessTokenContext? context = null) =>
             throw new NotSupportedException();

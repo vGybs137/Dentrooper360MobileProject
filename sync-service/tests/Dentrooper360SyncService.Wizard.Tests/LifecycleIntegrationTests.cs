@@ -1,14 +1,13 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Dentrooper360SyncService.Sync.Registry;
-using Dentrooper360SyncService.Wizard;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
 [Trait("Category", "Integration")]
-public class LifecycleIntegrationTests(ITestOutputHelper output)
+public sealed class LifecycleIntegrationTests(ITestOutputHelper output)
 {
     private const string ProgramDataRoot = @"C:\ProgramData\Dentrooper360";
 

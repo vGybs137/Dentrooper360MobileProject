@@ -1,9 +1,9 @@
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
-using Dentrooper360SyncService.Sync.Core.Pull.Context;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Context;
 
-namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Appointments;
 
 public sealed class CorePullAppointmentTableHandler(
     ICorePullAppointmentApplicator applicator,

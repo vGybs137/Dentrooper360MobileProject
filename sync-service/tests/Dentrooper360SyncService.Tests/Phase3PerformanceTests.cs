@@ -1,16 +1,15 @@
-using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Worker.Clinic;
 using Xunit;
-using Dentrooper360SyncService.Licensing;
-using Dentrooper360SyncService.Licensing.Validator;
-using Dentrooper360SyncService.Sync;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Sql;
+using Dentrooper360SyncService.Worker.Licensing;
+using Dentrooper360SyncService.Worker.Licensing.Validator;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Sql;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Scheduling;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class Phase3PerformanceTests
+public sealed class Phase3PerformanceTests
 {
     [Fact]
     public void First_sync_keeps_the_1000_row_page_inside_the_http_timeout()

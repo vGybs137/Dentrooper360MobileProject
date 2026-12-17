@@ -1,9 +1,9 @@
-using Dentrooper360SyncService.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class SyncTableNamesTests
+public sealed class SyncTableNamesTests
 {
     [Fact]
     public void CorePush_lists_fifteen_tables_in_api_dependency_order()

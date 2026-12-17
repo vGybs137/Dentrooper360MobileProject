@@ -1,3 +1,6 @@
+using Clinic.Contracts.Sync.Mobile.Push;
+using Clinic.Contracts.Sync.Core.Push;
+using Clinic.Contracts.Sync.Common;
 using System.Text.Json;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;

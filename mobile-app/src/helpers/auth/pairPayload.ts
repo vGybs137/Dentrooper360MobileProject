@@ -1,6 +1,6 @@
-import type { AuthSession } from "../../types/auth/authSession";
-import type { PairRequest } from "../../types/auth/pairRequest";
-import type { PairResponse } from "../../types/auth/pairResponse";
+import type { AuthSession } from "@/types/auth/authSession";
+import type { PairRequest } from "@/types/auth/pairRequest";
+import type { PairResponse } from "@/types/auth/pairResponse";
 import { canonicalCustomerId } from "./customerId";
 
 export type WirePairResponse = {

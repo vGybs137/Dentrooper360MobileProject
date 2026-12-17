@@ -1,5 +1,5 @@
+using Clinic.Contracts.Sync.Core.Ack;
 using Clinic.Domain.Enums;
-using Clinic.Sync.Core.Ack.Records;
 using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Context;
 

@@ -4,17 +4,22 @@ Canonical client security surface for Dentrooper360 (iOS/Android).
 
 ## Layout
 
+Paths are under `src/`. Runtime modules stay in these locations.
+
 | Path | Responsibility |
 |------|----------------|
-| `vault/` | SecureStore wrappers + device-only refresh token vault |
-| `session/` | Session vault facade + token recycle/restore |
-| `pairing/` | Device id + paired `customerId` |
-| `gates/` | Auth gate predicates for route protection |
-| `biometric/` | Opt-in app lock and fingerprint sign-in. Not a token vault. |
-| `clinicSwitch/` | Re-exports switch orchestrator |
+| `helpers/auth/deviceId.ts` | Device id implementation. |
+| `security/pairing/pairingVault.ts` | Re-exports the device id helpers. Exposes paired `customerId` access: `getPairedCustomerId` reads the session snapshot, and `setPairedCustomerId` is re-exported from `security/session/sessionVault.ts`. |
+| `helpers/auth/sessionRefresh.ts` | Refresh and restore implementation (`recycleTokens`, `restoreSavedSession`, `isRecyclingTokens`). |
+| `security/session/tokenRecycle.ts` | Re-exports refresh and restore from `helpers/auth/sessionRefresh.ts`. |
+| `security/session/sessionVault.ts` | Session vault facade. |
+| `security/vault/` | SecureStore wrappers and the device-only refresh token vault. |
+| `security/gates/` | Auth gate predicates for route protection. |
+| `security/biometric/` | Opt-in app lock and fingerprint sign-in. Not a token vault. |
+| `session/switchClinic.ts` | Clinic switch orchestration. |
+| `session/removeClinic.ts` | Clinic removal orchestration. |
 
-Auth HTTP lives in `api/functions/auth.ts`. Session mappers/persist helpers live in
-`helpers/auth/auth.ts`. Prefer `@/security` for gates, vault, app lock, and pairing.
+Auth HTTP stays in `api/functions/auth.ts`. Session mappers and persist helpers stay in `helpers/auth/auth.ts`. Vault, gates, and biometrics stay under `security/`. `@/security` re-exports gates, vault, biometrics, the device-id and token-recycle aliases, and clinic switch and removal from `session/`. Live callers of device id and of refresh/restore import the helper implementations. Live callers of clinic switch and removal import `session/`.
 
 ## Transport
 

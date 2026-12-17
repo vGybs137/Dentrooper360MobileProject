@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Configuration.Tenant;
+namespace Dentrooper360SyncService.Worker.Configuration.Tenant;
 
 internal sealed class TenantConfigDto
 {

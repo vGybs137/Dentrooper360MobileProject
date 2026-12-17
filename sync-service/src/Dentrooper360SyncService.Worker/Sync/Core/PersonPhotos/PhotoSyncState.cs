@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Dentrooper360SyncService.Sync.Core.PersonPhotos;
+namespace Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 
 public enum PhotoSyncStatus
 {

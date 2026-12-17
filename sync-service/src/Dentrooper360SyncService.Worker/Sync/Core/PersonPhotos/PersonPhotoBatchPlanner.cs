@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Sync.Core.PersonPhotos;
+namespace Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 
 public readonly record struct PersonPhotoCandidate(string PersonId, byte[] Photo);
 

@@ -3,8 +3,8 @@ import { View } from "react-native";
 import {
   ThemedIcon,
   type ThemedIconProps,
-} from "@/components/ui/ThemedIcon";
-import { ThemedText } from "@/components/ui/ThemedText";
+} from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
 
 export type MetricColumnAlign = "start" | "center" | "end" | "left" | "right";
 

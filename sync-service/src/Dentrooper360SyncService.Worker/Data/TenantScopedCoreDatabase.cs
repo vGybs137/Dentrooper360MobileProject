@@ -1,7 +1,7 @@
-using Dentrooper360SyncService.Tenant;
+using Dentrooper360SyncService.Worker.Tenant;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Data;
+namespace Dentrooper360SyncService.Worker.Data;
 
 /// <summary>
 /// Resolves the active tenant's <see cref="CoreDatabase"/> from <see cref="ITenantRuntimeAccessor"/>.

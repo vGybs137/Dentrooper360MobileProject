@@ -1,5 +1,7 @@
 # Dentrooper 360 Synchronization Service Architecture
 
+This document records both the running service and the intended operational design. **Current behavior** is what the source does today. **Intended design** is not current behavior. Current type names are the names in source: `ClinicSyncEngine`, `CoreFirstSyncOrchestrator`, and `IPersonPhotoSyncOrchestrator.StartAsync`.
+
 ## 1. Service Overview
 
 The **Dentrooper 360 Synchronization Service** is a Windows background service responsible for executing and managing synchronization between the **Dentrooper 360 mobile database** and the **Core Clinic System**.
@@ -9,9 +11,15 @@ The service operates independently of the local management interface and is desi
 * **On-Premise Deployment** — the service is installed within a clinic environment and manages synchronization for a single tenant.
 * **Cloud Deployment** — a service instance can manage synchronization for multiple tenants concurrently.
 
-The service is responsible for **when and where synchronization runs**, while the existing **Sync Engine** remains responsible for the actual synchronization logic and data processing.
+**Current behavior.** Scheduling, the per-tenant execution lock, and run coordination live in the Sync project (`MultiTenantSyncScheduler`, `TenantSyncCoordinator`, `ISyncEngine`). The concrete engine lives in the Worker project. `ClinicSyncEngine` implements `ISyncEngine` and coordinates Clinic authentication, first sync (`CoreFirstSyncOrchestrator`), person photos (`IPersonPhotoSyncOrchestrator.StartAsync`), pull, acknowledgement, and push.
 
-This separation allows the synchronization engine to remain reusable while the service provides the operational infrastructure required to run it reliably in production.
+`ClinicSyncEngine.RunAsync` resolves the tenant registration, clinic settings, and database, and establishes a Clinic session when the tenant has none. It then opens a `TenantRuntimeAccessor` scope and:
+
+1. Runs first sync when the first-sync checkpoint is not completed. A failed first sync does not skip incremental sync. If incremental sync then succeeds, the run result is still failed.
+2. Calls `StartAsync` when the first-sync checkpoint is completed. That call is not awaited (`_ = photoSyncOrchestrator.StartAsync(...)`). Pull, acknowledgement, and push continue in the same run.
+3. Runs pull. Acknowledgement runs when that pull succeeds and returns changes. Push runs unless pull or acknowledgement stopped the run.
+
+**Intended design.** The service still decides when a tenant runs, and the engine still decides how tenant data is synchronized. The running engine type remains `ClinicSyncEngine`.
 
 ---
 
@@ -21,14 +29,14 @@ This separation allows the synchronization engine to remain reusable while the s
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **Installation & Provisioning**   | Configures the service and provisions the database access required by the service.                                                        |
 | **Tenant Management**             | Maintains the configuration and execution context of each tenant.                                                                         |
-| **Scheduling**                    | Determines when synchronization should be executed.                                                                                       |
+| **Scheduling**                    | Sync `MultiTenantSyncScheduler` decides when a tenant runs. Scheduling does not live in `ClinicSyncEngine`.                            |
 | **License Validation**            | Verifies that a tenant is licensed before synchronization begins.                                                                         |
 | **Database Access**               | Establishes tenant-specific connections using restricted database credentials.                                                            |
-| **Synchronization Orchestration** | Invokes the Sync Engine and controls the synchronization lifecycle.                                                                       |
+| **Synchronization Orchestration** | Sync `TenantSyncCoordinator` invokes Worker `ClinicSyncEngine` and controls the run lock and result.                                  |
 | **Batch Processing**              | Processes large synchronization workloads in bounded batches rather than a single large payload.                                          |
 | **Concurrency Control**           | Allows multiple tenants to synchronize concurrently while preventing conflicting synchronization runs for the same tenant.                |
 | **Failure Isolation**             | Ensures that a failure affecting one tenant does not terminate synchronization for other tenants.                                         |
-| **Recovery**                      | Maintains synchronization state required to resume interrupted operations.                                                                |
+| **Recovery**                      | **Current behavior:** first-sync and person-photo checkpoints are files. Run history is in-memory and is not a resume store. **Intended design:** durable run recovery. |
 | **Monitoring**                    | Records synchronization status, results, errors, and service health information.                                                          |
 | **Management IPC**                | Provides a communication mechanism for the local management application without making the GUI responsible for synchronization execution. |
 
@@ -53,9 +61,9 @@ Clinic
 └── Mobile Devices
 ```
 
-An on-premise installation is associated with a **single tenant**. The service communicates with the clinic's Core database and performs synchronization according to the configured schedule.
+**Current behavior.** The "Sync Engine" box in the sketch above is `ClinicSyncEngine` inside the Windows service process, not a separate program. The local management GUI is Manager, talking to the service over IPC.
 
-Although only one tenant is normally present, the service should still use the same tenant-aware architecture as the cloud deployment. This prevents the on-premise implementation from becoming a special-case implementation.
+An on-premise installation is associated with a **single tenant**. The service communicates with the clinic's Core database and performs synchronization according to the configured schedule. The same tenant-aware scheduler is used when only one tenant is registered.
 
 ### Cloud
 
@@ -171,23 +179,32 @@ The service does **not** depend on the GUI remaining open.
 
 Tenant isolation is one of the service's primary architectural responsibilities.
 
-Every synchronization execution must have an explicit tenant context.
-
-Conceptually:
+**Current behavior.** The record passed into `ISyncEngine.RunAsync` is:
 
 ```text
 TenantSyncContext
+├── CustomerId
+├── TenantCode
+└── SyncRunId
+```
+
+`TenantSyncContext` does not carry `CoreDatabaseContext`. `ForTenant` uses the customer id when the tenant code is blank and sets `SyncRunId` to `Guid.Empty`. `BeginRun` assigns a new `SyncRunId`.
+
+Handlers do not receive the database on that record. `ClinicSyncEngine` calls `TenantRuntimeAccessor.Begin` for the run. `TenantRuntimeAccessor` stores the active `TenantRuntime` in `AsyncLocal` state. `TenantScopedCoreDatabase` and `ClinicApiClient` read that current runtime. Singleton SQL and Clinic HTTP access therefore use the ambient tenant for the scope. Pull, push, and first-sync handlers reach the tenant database through `ICoreDatabase`, which is that scoped database.
+
+Passing an explicit tenant execution context through the handlers, instead of `AsyncLocal` state, is **intended design** and stays deferred (SS-DEC-002). Runtime is unchanged.
+
+**Intended design.** The richer context below is not the current record:
+
+```text
+TenantSyncContext (intended)
 ├── CustomerId
 ├── TenantCode
 ├── SyncRunId
 └── CoreDatabaseContext
 ```
 
-Synchronization code should never rely on a global or implicit `CurrentTenant`.
-
-Instead, tenant information should be passed explicitly through the synchronization workflow.
-
-This prevents accidental cross-tenant operations and makes the synchronization pipeline easier to reason about and test.
+The intended rule is that synchronization code receives tenant and database context explicitly and does not rely on ambient current-tenant state.
 
 For cloud deployments, each tenant should also have an independent:
 
@@ -259,24 +276,34 @@ Valid     Invalid
 Sync       Skip
 ```
 
-An invalid license prevents the synchronization run from proceeding.
+The sketch shows valid versus invalid only. Unavailable is a separate deny, described below, and it also skips the tenant.
 
-The service should distinguish between:
+**Current behavior.** `MultiTenantSyncScheduler` calls `TenantLicenseSyncEligibility.EvaluateAsync` before the coordinator runs the engine. When `CanSync` is false, the scheduler records the denial and skips that tenant. It does not start `ClinicSyncEngine`.
 
-* **License is invalid**
-* **License validation failed because the licensing system is temporarily unavailable**
+`TenantLicenseSyncEligibility` maps the license check as follows:
 
-These are not necessarily the same condition.
+| Condition | Result |
+| --- | --- |
+| `LicenseValidationStatus.Valid` | Allow. `LicenseResultCache` keeps that allow result for five minutes (`CacheDuration`). A later call inside that window returns the cached allow without validating again. |
+| `LicenseValidationStatus.Invalid` | Deny, reason `License is not valid.` The cache does not store this result, and any cached entry for the tenant is removed. |
+| `LicenseValidationStatus.Unavailable` | Deny, reason `License validation is temporarily unavailable.` The cache does not store this result. The scheduler skips the tenant. |
+| Any other status | Deny. |
+| The tenant database cannot be opened | Deny. |
+| Validation throws, other than cancellation | Deny. Cancellation is rethrown. |
 
-A production implementation may therefore maintain a controlled cached license state or grace period rather than treating every network failure as an immediately invalid license.
+Unavailable and invalid are different reasons, and both deny. There is no grace period that lets synchronization run after license validation returns unavailable. A cached valid result is only a five-minute reuse of an earlier allow. It is not a grace period for a licensing outage.
+
+**Intended design.** A controlled grace period that would continue synchronization while licensing is temporarily unavailable is not implemented.
 
 ---
 
 ## 9. Batch Synchronization
 
-After the tenant passes validation, the service creates a synchronization execution context and invokes the existing Sync Engine.
+After the tenant passes license eligibility, `TenantSyncCoordinator` assigns a run id, takes the per-tenant lock, and calls `ISyncEngine.RunAsync`. The registered engine is Worker `ClinicSyncEngine`.
 
-The service itself acts as the **orchestrator**, while the Sync Engine performs the actual synchronization work.
+**Current behavior.** Sync coordinates the run. `ClinicSyncEngine` performs authentication, first sync, the non-awaited photo `StartAsync`, pull, acknowledgement, and push, as described in section 1.
+
+**Intended design.** The service remains the owner of when a run is allowed. The engine remains the owner of table processing. The diagram below is that split, with the running engine named `ClinicSyncEngine`.
 
 Conceptually:
 
@@ -287,7 +314,7 @@ Synchronization Service
 TenantSyncCoordinator
         │
         ▼
-Sync Engine
+ClinicSyncEngine
         │
         ├── Request data
         ├── Validate records
@@ -322,7 +349,7 @@ Batch 4 → Process → Commit
 ...
 ```
 
-Each batch should have sufficient metadata to identify its position within the synchronization run.
+**Intended design.** The field list below is not one current batch record. Runs do carry identifiers such as `SyncRunId`, customer id, and `BatchId` on the phases that use them. `SequenceNumber` in this list is not a current `TenantSyncContext` or run-history field.
 
 For example:
 
@@ -343,7 +370,11 @@ This provides better control over memory consumption, transaction size, error ha
 
 ## 10. Recovery
 
-Synchronization should not depend on the service remaining alive for the entire operation.
+**Current behavior.** Run history is `InMemorySyncStatusStore`, registered as `ISyncStatusStore`. It keeps in-flight runs, the last eligibility result, the last run result, and a bounded history list in process memory. The default history limit is 100 entries. That history is not written to disk. A process restart drops it. Manager activity read from this store does not survive restart.
+
+First-sync progress (`FileCoreFirstSyncStateStore`) and person-photo progress (`FilePhotoSyncStateStore`) are separate checkpoint files. They are not the run-history store.
+
+**Intended design.** The diagram below describes a durable per-batch run that can be resumed after restart. That durable run history is not implemented. `InMemorySyncStatusStore` does not provide it.
 
 If the service stops unexpectedly:
 
@@ -357,11 +388,7 @@ Batch 4 ✗
 Service stops
 ```
 
-After restarting, the service should be able to determine the state of the previous synchronization run and continue from the appropriate point where the synchronization design permits it.
-
-Persistent synchronization state is therefore preferable to keeping the entire execution state only in memory.
-
-This is particularly important for cloud deployments where multiple tenants may have long-running synchronization operations.
+**Intended design.** After restarting, a future store could recover the previous run and continue from the last durable batch where the synchronization design permits it. That recovery is not current behavior. Current run history does not survive process restart. Checkpoint files for first sync and person photos can still show how far those separate flows had progressed.
 
 ---
 
@@ -389,9 +416,11 @@ Tenant-level failures should remain isolated to the affected tenant.
 
 ## 12. Monitoring
 
-Every synchronization run should produce a structured result.
+**Current behavior.** `InMemorySyncStatusStore` records a `SyncRunHistoryEntry` in process memory: status, customer id, tenant code, sync run id, started at, completed at, error message, and created, updated, deleted, and failed counts. Eligibility is a separate in-memory record (whether the tenant can sync, the reason, licensed customer and product ids, and the time). None of this history is durable across process restart.
 
-At minimum, the service should be able to determine:
+**Intended design.** A fuller monitoring record could also store batch counts, warnings, an explicit duration field, and a feed for a central management system. Those extra fields are not the current history entry.
+
+At minimum, the intended record would be able to determine:
 
 * When the run started
 * When it completed
@@ -464,7 +493,7 @@ The service should use multiple security boundaries rather than relying on a sin
 
 The major security principles are:
 
-1. **Explicit tenant context**
+1. **Explicit tenant context** (**intended design**, SS-DEC-002; current handlers use `TenantRuntimeAccessor`)
 2. **Least-privilege SQL access**
 3. **Tenant-specific database connections**
 4. **No direct unrestricted database access**
@@ -479,7 +508,9 @@ The major security principles are:
 
 The most important architectural distinction is:
 
-> **The service controls synchronization execution; the Sync Engine controls synchronization behavior.**
+> **Sync scheduling controls when a tenant runs. Worker `ClinicSyncEngine` performs the synchronization run.**
+
+**Current behavior.** `MultiTenantSyncScheduler` and `TenantSyncCoordinator` live in Sync. `ClinicSyncEngine` lives in Worker and is the `ISyncEngine` implementation. The boxes below use those current types. "Sync Engine" in this section means `ClinicSyncEngine`, not a second engine project.
 
 ### Synchronization Service
 
@@ -492,7 +523,7 @@ Responsible for:
 * **Where** synchronization state is stored
 * **How** failures and retries are managed
 
-### Sync Engine
+### Sync Engine (`ClinicSyncEngine`)
 
 Responsible for:
 
@@ -553,11 +584,11 @@ The diagram below describes the runtime flow through these components — from i
 5. **Start Agent Runtime** — Scheduler, Tenant Registry, IPC, Health Monitoring.
 6. **Load Eligible Tenants**
 7. **Scheduler Selects Tenant Work** — Respects intervals, retries, and concurrency limits.
-8. **Acquire Tenant Lock** — Create `SyncRun` and `TenantSyncContext`.
-9. **Validate Tenant License** — Invalid → skip SyncRun, release lock, continue other tenants.
-10. **Open Tenant-Scoped DB Connection** — Verify connectivity and permissions.
-11. **Batch Synchronization Loop** — Request → Validate → Process → Commit → Persist Cursor → Record Result. Recovery boundary: persistent SyncRun/batch state, retry failed batches, safe resume after restart.
-12. **Finalize SyncRun** — Persist summary, errors, and metrics.
+8. **Acquire Tenant Lock** — **Current behavior:** `TenantSyncCoordinator` calls `BeginRun` on `TenantSyncContext` (customer, tenant code, and run id only) and takes the per-tenant lock. It does not attach `CoreDatabaseContext`.
+9. **Validate Tenant License** — **Current behavior:** invalid, unavailable, and other denials skip the tenant. Unavailable denies with `License validation is temporarily unavailable.` It does not grant a grace run.
+10. **Open Tenant-Scoped DB Connection** — **Current behavior:** `ClinicSyncEngine` opens the tenant database and publishes it through `TenantRuntimeAccessor` for the run.
+11. **Batch Synchronization Loop** — **Current behavior:** `ClinicSyncEngine` runs first sync, non-awaited photo `StartAsync` when first sync is completed, then pull. Acknowledgement runs when pull succeeds and returns changes. Push runs unless pull or acknowledgement stopped the run. **Intended design:** a persistent per-batch cursor that resumes the run after process restart. Run history is not that store.
+12. **Finalize SyncRun** — **Current behavior:** the coordinator records the result in `InMemorySyncStatusStore` for this process only. **Intended design:** a durable summary that survives restart.
 13. **Post-Run License / Health Validation**
 14. **Release Tenant Lock**
 15. **Return to Scheduler** — Other tenants continue independently; loop back for next scheduled work.

@@ -1,35 +1,41 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Configuration;
-using Dentrooper360SyncService.Configuration.Tenant;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Sync;
-using Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
-using Dentrooper360SyncService.Sync.Core.Pull.Abstraction;
-using Dentrooper360SyncService.Sync.Core.Pull.Orchestration;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
-using Dentrooper360SyncService.Sync.Core.PersonPhotos;
-using Dentrooper360SyncService.Sync.Core.Push.Context;
-using Dentrooper360SyncService.Sync.Core.Push.Orchestration;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Configuration;
+using Dentrooper360SyncService.Worker.Configuration.Tenant;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Sync;
+using Dentrooper360SyncService.Worker.Sync.Core.Ack.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Appointments;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Patients;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Persons;
+using Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Orchestration;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Tenant;
-using Dentrooper360SyncService.Tenant;
+using Dentrooper360SyncService.Worker.Tenant;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class MultiTenantIsolationTests
+public sealed class MultiTenantIsolationTests
 {
     private static readonly Guid LicensedCustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
     private static readonly Guid OtherCustomerId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
@@ -245,7 +251,7 @@ public class MultiTenantIsolationTests
         Assert.Equal("tenant-key", request.ApiKey);
     }
 
-    private static ClinicPullSyncEngine CreateEngine(
+    private static ClinicSyncEngine CreateEngine(
         ITenantRegistry registry,
         string directory,
         IClinicApiClient api,
@@ -263,7 +269,7 @@ public class MultiTenantIsolationTests
 
         WriteClinicApiKey(directory);
 
-        return new ClinicPullSyncEngine(
+        return new ClinicSyncEngine(
             registry,
             new TenantClinicSettingsResolver(),
             new StubDatabaseFactory(),
@@ -275,7 +281,7 @@ public class MultiTenantIsolationTests
             new CoreAckSyncOrchestrator(api, NullLogger<CoreAckSyncOrchestrator>.Instance),
             new NoOpPushOrchestrator(),
             new NoOpPersonPhotoSyncOrchestrator(),
-            NullLogger<ClinicPullSyncEngine>.Instance);
+            NullLogger<ClinicSyncEngine>.Instance);
     }
 
     private static void WriteClinicApiKey(string directory)
@@ -299,13 +305,13 @@ public class MultiTenantIsolationTests
         }
     }
 
-    private sealed class NoOpFirstSyncOrchestrator : ICoreFirstSyncSyncOrchestrator
+    private sealed class NoOpFirstSyncOrchestrator : ICoreFirstSyncOrchestrator
     {
-        public Task<CoreFirstSyncSyncResult> HandleAsync(
+        public Task<CoreFirstSyncResult> HandleAsync(
             TenantRegistration registration,
             Guid customerId,
             CancellationToken cancellationToken) =>
-            Task.FromResult(new CoreFirstSyncSyncResult(true, false, 0, null, null));
+            Task.FromResult(new CoreFirstSyncResult(true, false, 0, null, null));
     }
 
     private sealed class NoOpPushOrchestrator : ICorePushSyncOrchestrator

@@ -1,7 +1,7 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
 
-namespace Dentrooper360SyncService.Wizard.Silent;
+namespace Dentrooper360SyncService.Wizard.Silent.Password;
 
 internal static class ProvisioningPasswordFile
 {

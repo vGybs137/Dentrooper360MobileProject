@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Sync.Common.Tables;
+namespace Dentrooper360SyncService.Worker.Sync.Common.Tables;
 
 public static class SyncTableNames
 {

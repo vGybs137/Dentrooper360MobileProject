@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Dentrooper360SyncService.Configuration;
-using Dentrooper360SyncService.Configuration.Tenant;
+using Dentrooper360SyncService.Worker.Configuration;
+using Dentrooper360SyncService.Worker.Configuration.Tenant;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class TenantRegistryTests
+public sealed class TenantRegistryTests
 {
     [Fact]
     public void File_registry_loads_enabled_tenant_from_index_and_folder()

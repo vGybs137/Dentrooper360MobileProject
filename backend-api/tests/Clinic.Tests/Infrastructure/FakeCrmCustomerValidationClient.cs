@@ -1,4 +1,4 @@
-using Clinic.Application.Auth.Crm;
+using Clinic.Application.Security.Authentication;
 
 namespace Clinic.Tests.Infrastructure;
 

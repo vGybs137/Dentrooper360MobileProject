@@ -1,8 +1,8 @@
 using System.Data;
-using Dentrooper360SyncService.Data;
+using Dentrooper360SyncService.Worker.Data;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Licensing.Reader;
+namespace Dentrooper360SyncService.Worker.Licensing.Reader;
 
 public sealed class LicenseDataReader(CoreDatabase database) : ILicenseDataReader
 {

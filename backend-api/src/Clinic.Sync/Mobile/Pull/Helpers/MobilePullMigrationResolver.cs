@@ -1,7 +1,7 @@
+using Clinic.Contracts.Sync.Mobile.Pull;
 using System.Text.Json;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Mobile.Pull.Context;
-using Clinic.Sync.Mobile.Pull.Records;
 
 namespace Clinic.Sync.Mobile.Pull.Helpers;
 

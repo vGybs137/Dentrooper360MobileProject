@@ -10,6 +10,3 @@ export const AUTH_UNPAIR_CLINIC_PATH = "/api/auth/unpair-clinic";
 export const ACCESS_TOKEN_LIFETIME_MS = 10 * 60 * 1000;
 export const TOKEN_REFRESH_LEAD_MS = 2 * 60 * 1000;
 export const TOKEN_REFRESH_CHECK_INTERVAL_MS = 60 * 1000;
-
-export const DEMO_CUSTOMER_ID = "C69B1B73-C143-4B55-8859-1A22EED3C6EA";
-export const PRODUCT_ID = "dentrooper360";

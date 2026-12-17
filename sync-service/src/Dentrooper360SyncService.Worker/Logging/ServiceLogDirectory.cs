@@ -3,9 +3,9 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Globalization;
-using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Worker.Configuration;
 
-namespace Dentrooper360SyncService.Logging;
+namespace Dentrooper360SyncService.Worker.Logging;
 
 internal static class ServiceLogDirectory
 {

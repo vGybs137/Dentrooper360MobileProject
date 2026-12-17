@@ -1,7 +1,7 @@
-using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Worker.Configuration;
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Clinic;
+namespace Dentrooper360SyncService.Worker.Clinic;
 
 /// <summary>
 /// Resolves the clinic URL and key for a tenant. A value stored for that tenant wins.

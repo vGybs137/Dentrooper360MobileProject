@@ -1,27 +1,25 @@
 using System.Security.Cryptography;
 using System.Text;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Configuration;
-using Dentrooper360SyncService.Cryptography;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Configuration;
+using Dentrooper360SyncService.Worker.Cryptography;
 using Microsoft.Data.SqlClient;
 using Xunit;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Licensing.Maintenance;
-using Dentrooper360SyncService.Licensing.Reader;
-using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Licensing.Maintenance;
+using Dentrooper360SyncService.Worker.Licensing.Reader;
+using Dentrooper360SyncService.Worker.Licensing.Validator;
 using Dentrooper360SyncService.Sync.Concurrency;
 using Dentrooper360SyncService.Sync.Engine;
 using Dentrooper360SyncService.Sync.Orchestration;
 using Dentrooper360SyncService.Sync.Scheduling;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class MaintenanceCharacterizationTests
+public sealed class MaintenanceCharacterizationTests
 {
     private static readonly DateTime ServerDate = new(2026, 1, 15);
 
@@ -64,7 +62,7 @@ public class MaintenanceCharacterizationTests
     }
 }
 
-public class LicenseColumnCharacterizationTests
+public sealed class LicenseColumnCharacterizationTests
 {
     [Fact]
     public async Task DbNull_optional_columns_are_absent()
@@ -130,7 +128,7 @@ public class LicenseColumnCharacterizationTests
     }
 }
 
-public class CoreDatabaseConfigurationTests
+public sealed class CoreDatabaseConfigurationTests
 {
     [Fact]
     public void Missing_core_connection_string_and_installed_files_throw_during_construction()
@@ -215,7 +213,7 @@ public class CoreDatabaseConfigurationTests
     }
 }
 
-public class ServiceDeploymentCharacterizationTests
+public sealed class ServiceDeploymentCharacterizationTests
 {
     [Fact]
     public void Installed_cloud_mode_is_used()
@@ -287,7 +285,7 @@ public class ServiceDeploymentCharacterizationTests
     private static IConfiguration EmptyConfiguration() => new ConfigurationBuilder().Build();
 }
 
-public class ClinicSettingsCharacterizationTests
+public sealed class ClinicSettingsCharacterizationTests
 {
     private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
 
@@ -488,7 +486,7 @@ public class ClinicSettingsCharacterizationTests
     }
 }
 
-public class WorkerShutdownCharacterizationTests
+public sealed class WorkerShutdownCharacterizationTests
 {
     [Fact]
     public async Task Cancellation_during_the_scheduler_loop_reaches_the_stop_log()
@@ -541,9 +539,9 @@ public class WorkerShutdownCharacterizationTests
             $"Timed out waiting for log containing '{fragment}'. Messages:{Environment.NewLine}{string.Join(Environment.NewLine, logger.Messages)}");
     }
 
-    private static Worker CreateWorker(ListLogger logger, ServiceDeployment deployment) =>
+    private static Dentrooper360SyncService.Worker.Worker CreateWorker(ListLogger logger, ServiceDeployment deployment) =>
         new(
-            new LoggerAdapter<Worker>(logger),
+            new LoggerAdapter<Dentrooper360SyncService.Worker.Worker>(logger),
             deployment,
             new MultiTenantSyncScheduler(
                 new EmptyTenantRegistry(),
@@ -569,7 +567,7 @@ public class WorkerShutdownCharacterizationTests
     }
 }
 
-public class CipherRoundTripTests
+public sealed class CipherRoundTripTests
 {
     [Fact]
     public void Encrypt_and_decrypt_are_stable_for_the_same_text()

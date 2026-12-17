@@ -1,6 +1,7 @@
-using Dentrooper360SyncService.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
 
-namespace Dentrooper360SyncService.Sync.Core.Pull.Context;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Context;
 
 public sealed class CorePullSyncContext
 {

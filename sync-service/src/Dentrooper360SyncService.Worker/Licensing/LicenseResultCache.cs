@@ -1,7 +1,7 @@
-using Dentrooper360SyncService.Licensing.Validator;
+using Dentrooper360SyncService.Worker.Licensing.Validator;
 using Dentrooper360SyncService.Sync.Scheduling;
 
-namespace Dentrooper360SyncService.Licensing;
+namespace Dentrooper360SyncService.Worker.Licensing;
 
 /// <summary>
 /// Remembers a valid license for a short time. Invalid and unavailable results are not stored.

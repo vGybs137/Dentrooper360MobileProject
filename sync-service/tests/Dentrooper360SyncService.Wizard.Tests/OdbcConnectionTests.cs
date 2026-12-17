@@ -1,9 +1,8 @@
-using Dentrooper360SyncService.Wizard;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class OdbcConnectionTests
+public sealed class OdbcConnectionTests
 {
     private const string Password = "Sup3rSecret-Value";
 

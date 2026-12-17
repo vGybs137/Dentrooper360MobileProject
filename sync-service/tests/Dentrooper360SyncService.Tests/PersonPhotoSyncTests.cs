@@ -1,6 +1,12 @@
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Clinic.Auth;
-using Dentrooper360SyncService.Sync.Core.PersonPhotos;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.PersonPhotos;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Sync.Registry;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -8,7 +14,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class PersonPhotoSyncTests
+public sealed class PersonPhotoSyncTests
 {
     private static readonly Guid CustomerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
     private static readonly TenantRegistration Registration = new(
@@ -76,7 +82,7 @@ public class PersonPhotoSyncTests
             api,
             NullLogger<PersonPhotoSyncOrchestrator>.Instance);
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(PhotoSyncStatus.Failed, store.State.Status);
         Assert.Null(store.State.LastPersonId);
@@ -98,7 +104,7 @@ public class PersonPhotoSyncTests
             api,
             NullLogger<PersonPhotoSyncOrchestrator>.Instance);
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(["2", "3"], reader.AfterKeys);
         Assert.Equal(PhotoSyncStatus.Completed, store.State.Status);
@@ -124,7 +130,7 @@ public class PersonPhotoSyncTests
             new PhotoClinicApi(),
             NullLogger<PersonPhotoSyncOrchestrator>.Instance);
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(PhotoSyncStatus.Incomplete, store.State.Status);
         Assert.Equal(["9"], store.State.UnresolvedPersonIds);
@@ -149,7 +155,7 @@ public class PersonPhotoSyncTests
         };
         var orchestrator = new PersonPhotoSyncOrchestrator(reader, store, api, logs);
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal("3", store.State.LastPersonId);
         Assert.Equal(PhotoSyncStatus.Incomplete, store.State.Status);
@@ -181,7 +187,7 @@ public class PersonPhotoSyncTests
         };
 
         await new PersonPhotoSyncOrchestrator(reader, store, api, NullLogger<PersonPhotoSyncOrchestrator>.Instance)
-            .Start(Registration, CustomerId, CancellationToken.None);
+            .StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal("6", store.State.LastPersonId);
         Assert.Equal(PhotoSyncStatus.Incomplete, store.State.Status);
@@ -207,10 +213,10 @@ public class PersonPhotoSyncTests
             Clock = () => now,
         };
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
         int callsAfterDiscovery = api.Calls;
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(callsAfterDiscovery, api.Calls);
         Assert.Equal(0, reader.ReadByIdCalls);
@@ -236,11 +242,11 @@ public class PersonPhotoSyncTests
             Clock = () => now,
         };
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         now = now.AddMinutes(30);
         api.Result = Success(applied: 1);
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(1, reader.ReadByIdCalls);
         Assert.Contains(api.Requests, request => request.Photos.Any(photo => photo.CoreId == "8"));
@@ -264,10 +270,10 @@ public class PersonPhotoSyncTests
             Clock = () => now,
         };
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         now = now.AddMinutes(30);
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         var unresolved = Assert.Single(store.State.UnresolvedPhotos);
         Assert.Equal("8", unresolved.PersonId);
@@ -279,7 +285,7 @@ public class PersonPhotoSyncTests
         int reads = reader.ReadByIdCalls;
         int calls = api.Calls;
         now = now.AddMinutes(1);
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(reads, reader.ReadByIdCalls);
         Assert.Equal(calls, api.Calls);
@@ -304,7 +310,7 @@ public class PersonPhotoSyncTests
         await new PersonPhotoSyncOrchestrator(reader, store, api, NullLogger<PersonPhotoSyncOrchestrator>.Instance)
         {
             Clock = () => now,
-        }.Start(registration, CustomerId, CancellationToken.None);
+        }.StartAsync(registration, CustomerId, CancellationToken.None);
 
         string persisted = File.ReadAllText(FilePhotoSyncStateStore.PhotoSyncStatePath(registration));
         Assert.Contains("\"person_id\": \"8\"", persisted, StringComparison.Ordinal);
@@ -316,12 +322,12 @@ public class PersonPhotoSyncTests
         {
             Clock = () => now,
         };
-        await restarted.Start(registration, CustomerId, CancellationToken.None);
+        await restarted.StartAsync(registration, CustomerId, CancellationToken.None);
         Assert.Equal(0, reader.ReadByIdCalls);
 
         now = now.AddMinutes(30);
         api.Result = Success(applied: 1);
-        await restarted.Start(registration, CustomerId, CancellationToken.None);
+        await restarted.StartAsync(registration, CustomerId, CancellationToken.None);
 
         var restored = store.Read(registration);
         Assert.Equal(PhotoSyncStatus.Completed, restored.Status);
@@ -361,7 +367,7 @@ public class PersonPhotoSyncTests
             Clock = () => now,
         };
 
-        await orchestrator.Start(registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(registration, CustomerId, CancellationToken.None);
 
         var afterLegacyRetry = store.Read(registration);
         var unresolved = Assert.Single(afterLegacyRetry.UnresolvedPhotos);
@@ -370,7 +376,7 @@ public class PersonPhotoSyncTests
         Assert.Equal(PhotoSyncStatus.Incomplete, afterLegacyRetry.Status);
         Assert.Equal(1, reader.ReadByIdCalls);
 
-        await orchestrator.Start(registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(registration, CustomerId, CancellationToken.None);
         Assert.Equal(1, reader.ReadByIdCalls);
     }
 
@@ -411,7 +417,7 @@ public class PersonPhotoSyncTests
             api,
             NullLogger<PersonPhotoSyncOrchestrator>.Instance);
 
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Null(store.State.LastPersonId);
         Assert.Empty(store.State.UnresolvedPhotos);
@@ -422,7 +428,7 @@ public class PersonPhotoSyncTests
             200,
             new PersonPhotoSyncResponse { AppliedCount = 1 },
             null);
-        await orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        await orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
 
         Assert.Equal(2, api.Calls);
         Assert.Contains(null, reader.AfterKeys);
@@ -449,8 +455,8 @@ public class PersonPhotoSyncTests
             NullLogger<PersonPhotoSyncOrchestrator>.Instance);
         var otherCustomer = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
-        var first = orchestrator.Start(Registration, CustomerId, CancellationToken.None);
-        var second = orchestrator.Start(Registration, otherCustomer, CancellationToken.None);
+        var first = orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
+        var second = orchestrator.StartAsync(Registration, otherCustomer, CancellationToken.None);
         var finished = await Task.WhenAny(bothEntered.Task, Task.Delay(TimeSpan.FromSeconds(3)));
         release.TrySetResult();
         await Task.WhenAll(first, second);
@@ -477,9 +483,9 @@ public class PersonPhotoSyncTests
             new PhotoClinicApi(),
             NullLogger<PersonPhotoSyncOrchestrator>.Instance);
 
-        var first = orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        var first = orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
         await entered.Task;
-        var second = orchestrator.Start(Registration, CustomerId, CancellationToken.None);
+        var second = orchestrator.StartAsync(Registration, CustomerId, CancellationToken.None);
         release.TrySetResult();
         await first;
 

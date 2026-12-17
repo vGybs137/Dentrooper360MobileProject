@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Mobile.Push;
 using Clinic.Application.Validation;
 using Clinic.Sync.Common.Records;
 using Clinic.Sync.Common.Tables;

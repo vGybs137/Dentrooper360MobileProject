@@ -1,14 +1,15 @@
 using System.Data;
 using System.Text.Json;
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Sync.Core.Pull.Context;
-using Dentrooper360SyncService.Sync.Core.Pull.Tables.Patients;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Patients;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class CorePullPatientTests
+public sealed class CorePullPatientTests
 {
     [Fact]
     public void Scalar_parameters_match_patient_sync_procedure()

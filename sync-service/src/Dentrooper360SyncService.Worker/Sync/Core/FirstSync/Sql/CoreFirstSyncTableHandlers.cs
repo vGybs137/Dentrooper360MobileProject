@@ -1,8 +1,6 @@
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.FirstSync.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
 
-namespace Dentrooper360SyncService.Sync.Core.FirstSync.Sql;
+namespace Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Sql;
 
 public static class CoreFirstSyncTableHandlers
 {
@@ -23,12 +21,4 @@ public static class CoreFirstSyncTableHandlers
         (SyncTableNames.Payments, "SP_FirstSyncPayments"),
         (SyncTableNames.Recalls, "SP_FirstSyncRecalls"),
     ];
-
-    public static IEnumerable<ICoreFirstSyncTableHandler> CreateDefault(ICoreDatabase database)
-    {
-        foreach (var (tableName, procedureName) in Registrations)
-        {
-            yield return new SqlCoreFirstSyncTableHandler(database, tableName, procedureName);
-        }
-    }
 }

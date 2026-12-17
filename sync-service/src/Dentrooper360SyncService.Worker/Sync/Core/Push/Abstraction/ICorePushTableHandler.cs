@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Sync.Core.Push.Abstraction;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Push.Abstraction;
 
 public interface ICorePushTableHandler
 {

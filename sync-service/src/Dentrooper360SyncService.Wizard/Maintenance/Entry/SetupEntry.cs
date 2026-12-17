@@ -1,7 +1,4 @@
-using System.Text.Json;
-using WixToolset.BootstrapperApplicationApi;
-
-namespace Dentrooper360SyncService.Wizard.Maintenance;
+namespace Dentrooper360SyncService.Wizard.Maintenance.Entry;
 
 internal enum SetupEntry
 {

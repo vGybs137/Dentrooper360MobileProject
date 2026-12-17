@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Pull;
 using Clinic.Application.Validation;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Pull.Records;

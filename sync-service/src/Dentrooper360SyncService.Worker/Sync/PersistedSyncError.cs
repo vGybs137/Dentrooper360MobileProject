@@ -1,6 +1,6 @@
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Sync;
+namespace Dentrooper360SyncService.Worker.Sync;
 
 /// <summary>
 /// Text stored in sync state files. Transport exceptions stay in the service log.

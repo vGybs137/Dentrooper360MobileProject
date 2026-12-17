@@ -5,7 +5,7 @@ import {
   isClinicSwitchEnabled,
   isWarmLruDemoteEnabled,
   setMultiClinicFlagsForTests,
-} from "../constants/multiClinicFlags";
+} from "./multiClinicFlags";
 
 setMultiClinicFlagsForTests(null);
 const defaults = getMultiClinicFlags();

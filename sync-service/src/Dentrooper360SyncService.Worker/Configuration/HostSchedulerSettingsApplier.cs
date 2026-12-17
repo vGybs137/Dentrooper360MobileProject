@@ -1,7 +1,6 @@
 using Dentrooper360SyncService.Sync.Scheduling;
-using Microsoft.Extensions.Logging;
 
-namespace Dentrooper360SyncService.Configuration;
+namespace Dentrooper360SyncService.Worker.Configuration;
 
 /// <summary>
 /// Reloads interval / concurrency knobs from service-config.json into the running scheduler.

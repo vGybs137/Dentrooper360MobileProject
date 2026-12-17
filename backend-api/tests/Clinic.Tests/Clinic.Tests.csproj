@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Clinic.Api\Clinic.Api.csproj" />
+    <ProjectReference Include="..\..\src\Clinic.Contracts\Clinic.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Clinic.Infrastructure\Clinic.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Clinic.Sync\Clinic.Sync.csproj" />
   </ItemGroup>

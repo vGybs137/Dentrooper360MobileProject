@@ -1,8 +1,8 @@
 using System.Data;
-using Dentrooper360SyncService.Data;
+using Dentrooper360SyncService.Worker.Data;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Sync.Core.Push.Sql;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Push.Sql;
 
 public sealed class SqlCorePushOutboxAcknowledger(ICoreDatabase database) : ICorePushOutboxAcknowledger
 {

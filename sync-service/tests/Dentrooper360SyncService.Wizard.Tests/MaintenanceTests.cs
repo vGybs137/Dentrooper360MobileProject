@@ -1,10 +1,9 @@
-using Dentrooper360SyncService.Wizard;
 using WixToolset.BootstrapperApplicationApi;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class MaintenanceTests
+public sealed class MaintenanceTests
 {
     private static readonly Version Current = new(1, 0, 0, 0);
 

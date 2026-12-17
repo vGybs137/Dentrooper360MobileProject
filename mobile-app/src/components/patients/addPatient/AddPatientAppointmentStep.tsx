@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useWatch } from "react-hook-form";
 import { Switch, View } from "react-native";
 
-import { AddAppointmentDetailsStep } from "@/components/schedule/addAppointment";
+import { AddAppointmentDetailsStep } from "@/components/schedule/addAppointment/AddAppointmentDetailsStep";
 import { ThemedText, ThemedView } from "@/components/ui";
 import { calendarIcon } from "@/constants";
 import type { AddAppointmentFormState } from "@/hooks/schedule/useAddAppointmentForm";

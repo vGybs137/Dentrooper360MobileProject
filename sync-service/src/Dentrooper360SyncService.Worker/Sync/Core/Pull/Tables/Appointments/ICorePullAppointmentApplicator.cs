@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Appointments;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Appointments;
 
 public interface ICorePullAppointmentApplicator
 {

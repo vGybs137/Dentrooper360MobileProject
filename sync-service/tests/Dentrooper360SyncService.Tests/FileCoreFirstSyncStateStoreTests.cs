@@ -1,11 +1,11 @@
-using Dentrooper360SyncService.Sync.Core.FirstSync.Context;
-using Dentrooper360SyncService.Sync.Core.FirstSync.State;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.State;
 using Dentrooper360SyncService.Sync.Registry;
 using Xunit;
 
 namespace Dentrooper360SyncService.Tests;
 
-public class FileCoreFirstSyncStateStoreTests
+public sealed class FileCoreFirstSyncStateStoreTests
 {
     [Fact]
     public void Write_replaces_the_state_file_and_keeps_a_backup()

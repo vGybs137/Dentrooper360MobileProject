@@ -1,6 +1,6 @@
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Clinic.Auth;
+namespace Dentrooper360SyncService.Worker.Clinic.Auth;
 
 /// <summary>
 /// Provides isolated Clinic auth sessions keyed by customer id.

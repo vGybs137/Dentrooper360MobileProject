@@ -1,11 +1,11 @@
 using System.Data;
 using System.Globalization;
 using System.Text.Json;
-using Dentrooper360SyncService.Data;
-using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
+using Dentrooper360SyncService.Worker.Data;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Abstraction;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Sync.Core.Push.Sql;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Push.Sql;
 
 public sealed class SqlCorePushTableHandler(
     ICoreDatabase database,

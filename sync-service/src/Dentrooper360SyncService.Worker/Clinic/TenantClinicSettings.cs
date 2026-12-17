@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Clinic;
+namespace Dentrooper360SyncService.Worker.Clinic;
 
 /// <summary>
 /// Per-tenant Clinic API settings resolved from the tenant config directory.

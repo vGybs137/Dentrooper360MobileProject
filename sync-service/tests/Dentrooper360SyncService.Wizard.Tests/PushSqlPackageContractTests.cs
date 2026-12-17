@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class PushSqlPackageContractTests
+public sealed class PushSqlPackageContractTests
 {
     [Theory]
     [InlineData("08_SP_ClaimPushPersons.sql", "TB_Person")]

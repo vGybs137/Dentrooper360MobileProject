@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Push.PaymentMethods;
 using Clinic.Application.Normalization;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Helpers;

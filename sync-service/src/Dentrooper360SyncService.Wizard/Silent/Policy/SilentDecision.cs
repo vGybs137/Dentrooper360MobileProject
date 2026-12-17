@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard.Silent;
+namespace Dentrooper360SyncService.Wizard.Silent.Policy;
 
 internal readonly record struct SilentDecision(bool Succeeded, SilentStep Step, bool PasswordFileRequired, string Message)
 {

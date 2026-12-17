@@ -1,11 +1,10 @@
-using Dentrooper360SyncService.Wizard;
 using WixToolset.BootstrapperApplicationApi;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
 [Trait("Category", "Unit")]
-public class LifecyclePolicyTests
+public sealed class LifecyclePolicyTests
 {
     private static readonly Version Current = new(1, 0, 1, 0);
     private static readonly Version Older = new(1, 0, 0, 0);

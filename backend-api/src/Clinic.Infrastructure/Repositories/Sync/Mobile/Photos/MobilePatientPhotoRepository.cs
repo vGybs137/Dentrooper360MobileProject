@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Mobile.Photos;
 using Clinic.Contracts.Common;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;

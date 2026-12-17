@@ -10,8 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ThemedIcon } from "@/components/ui/ThemedIcon";
-import { ThemedText } from "@/components/ui/ThemedText";
+import { ThemedIcon } from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
 import { BOTTOM_TAB_INSET } from "@/constants/navigation";
 import { closeIcon, wifiIcon, wifiOffIcon } from "@/constants/icons";
 import { useNativeColors } from "@/theme";

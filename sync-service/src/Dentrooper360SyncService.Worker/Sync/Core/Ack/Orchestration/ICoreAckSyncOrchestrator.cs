@@ -1,10 +1,8 @@
-using Dentrooper360SyncService.Sync.Core.Ack.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Ack.Context;
 
-namespace Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Ack.Orchestration;
 
 public interface ICoreAckSyncOrchestrator
 {
     Task<CoreAckSyncResult> HandleAsync(CoreAckSyncContext context, CancellationToken cancellationToken);
 }
-
-public sealed record CoreAckSyncResult(bool Succeeded, string? ErrorMessage);

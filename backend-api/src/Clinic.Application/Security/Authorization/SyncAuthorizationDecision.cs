@@ -1,12 +1,5 @@
 namespace Clinic.Application.Security.Authorization;
 
-public enum SyncAuthorizationStatus
-{
-    Allowed = 1,
-    Unauthorized = 2,
-    Forbidden = 3
-}
-
 /// <summary>
 /// Result of mobile/core sync authorization.
 /// Claimed role/scope are carried for future permission policies; DB membership

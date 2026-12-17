@@ -5,11 +5,11 @@ import { BOTTOM_TAB_INSET } from "@/constants/navigation";
 import { monthViewScreenBottomPadding } from "@/helpers/schedule/monthViewLayout";
 import { useStableSafeAreaInsets } from "@/helpers/ui/safeAreaInsets";
 
-type ScheduleScreenProps = {
+type ScheduleScreenLayoutProps = {
   children: ReactNode;
 };
 
-export function ScheduleScreen({ children }: ScheduleScreenProps) {
+export function ScheduleScreenLayout({ children }: ScheduleScreenLayoutProps) {
   const insets = useStableSafeAreaInsets();
   const bottomInset = monthViewScreenBottomPadding(insets, BOTTOM_TAB_INSET);
 

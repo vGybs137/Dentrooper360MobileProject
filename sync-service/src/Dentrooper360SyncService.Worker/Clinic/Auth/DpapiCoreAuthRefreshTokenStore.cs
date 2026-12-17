@@ -2,9 +2,9 @@ using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Dentrooper360SyncService.Configuration;
+using Dentrooper360SyncService.Worker.Configuration;
 
-namespace Dentrooper360SyncService.Clinic.Auth;
+namespace Dentrooper360SyncService.Worker.Clinic.Auth;
 
 [SupportedOSPlatform("windows")]
 public sealed class DpapiCoreAuthRefreshTokenStore : ICoreAuthRefreshTokenStore

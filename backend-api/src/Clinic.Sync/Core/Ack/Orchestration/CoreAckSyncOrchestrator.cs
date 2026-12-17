@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Ack;
 using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Tables;
@@ -6,11 +7,6 @@ using Clinic.Sync.Core.Ack.Context;
 using Clinic.Sync.Core.Pull.Records;
 
 namespace Clinic.Sync.Core.Ack.Orchestration;
-
-public interface ICoreAckSyncOrchestrator
-{
-    Task HandleAsync(CoreAckSyncContext context, CancellationToken cancellationToken);
-}
 
 public sealed class CoreAckSyncOrchestrator(
     ICoreAckOutboxRepository outboxRepository,
@@ -145,7 +141,7 @@ public sealed class CoreAckSyncOrchestrator(
 
     private void ApplyIssue(
         CoreAckSyncContext context,
-        Records.CoreAckIssue issue,
+        CoreAckIssue issue,
         SyncOperationStatus status,
         Dictionary<(SyncEntityType Type, string Id), CorePullOutboxItem> itemsByKey,
         HashSet<(SyncEntityType Type, string Id)> failed)

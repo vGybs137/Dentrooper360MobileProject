@@ -1,3 +1,5 @@
+using Clinic.Contracts.Sync.Common;
+
 namespace Clinic.Sync.Common.Records;
 
 public static class SyncChangeCounter

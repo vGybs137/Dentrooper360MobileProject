@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Wizard.Silent;
+namespace Dentrooper360SyncService.Wizard.Silent.Policy;
 
 internal static class SilentInstallPolicy
 {

@@ -1,9 +1,8 @@
-using Dentrooper360SyncService.Wizard;
 using Xunit;
 
 namespace Dentrooper360SyncService.Wizard.Tests;
 
-public class CoreDatabasePageTests
+public sealed class CoreDatabasePageTests
 {
     [Fact]
     public void Test_button_is_disabled_while_testing_and_next_requires_success()

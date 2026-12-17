@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Push.CustomerDefaultCurrencies;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Common.Tables;

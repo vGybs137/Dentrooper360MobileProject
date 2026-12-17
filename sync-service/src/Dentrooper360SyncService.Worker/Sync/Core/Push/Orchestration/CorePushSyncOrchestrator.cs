@@ -1,10 +1,12 @@
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Sync.Common.Tables;
-using Dentrooper360SyncService.Sync.Core.Push.Abstraction;
-using Dentrooper360SyncService.Sync.Core.Push.Context;
-using Dentrooper360SyncService.Sync.Core.Push.Sql;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Push;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Abstraction;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Context;
+using Dentrooper360SyncService.Worker.Sync.Core.Push.Sql;
 
-namespace Dentrooper360SyncService.Sync.Core.Push.Orchestration;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Push.Orchestration;
 
 public sealed class CorePushSyncOrchestrator(
     IClinicApiClient clinicApi,

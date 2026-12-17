@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { ThemedText } from "@/components/ui/ThemedText";
+import { ThemedText } from "./ThemedText";
 import { cn } from "@/helpers/ui/cn";
 import { useNativeColors } from "@/theme";
 

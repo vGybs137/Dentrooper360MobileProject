@@ -44,5 +44,4 @@ export type {
   MonthPagerHandle,
   MonthWeekPagerHandle,
   SheetOpenProgressValue,
-  WeekPagerHandle,
 } from "@/types/schedule";

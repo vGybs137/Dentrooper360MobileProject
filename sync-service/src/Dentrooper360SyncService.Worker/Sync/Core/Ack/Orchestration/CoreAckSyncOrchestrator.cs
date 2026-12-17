@@ -1,7 +1,8 @@
-using Dentrooper360SyncService.Clinic;
-using Dentrooper360SyncService.Sync.Core.Ack.Context;
+using Dentrooper360SyncService.Worker.Clinic;
+using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
+using Dentrooper360SyncService.Worker.Sync.Core.Ack.Context;
 
-namespace Dentrooper360SyncService.Sync.Core.Ack.Orchestration;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Ack.Orchestration;
 
 public sealed class CoreAckSyncOrchestrator(
     IClinicApiClient clinicApi,

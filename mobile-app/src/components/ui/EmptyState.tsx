@@ -1,11 +1,11 @@
 import { View } from "react-native";
 
-import { Button } from "@/components/ui/Button";
+import { Button } from "./Button";
 import {
   ThemedIcon,
   type ThemedIconProps,
-} from "@/components/ui/ThemedIcon";
-import { ThemedText } from "@/components/ui/ThemedText";
+} from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
 import { cn } from "@/helpers/ui/cn";
 
 export const EMPTY_STATE_ICON_SIZE = 72;

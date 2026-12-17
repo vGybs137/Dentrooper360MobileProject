@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Clinic.Infrastructure.Persistence.Configurations;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;

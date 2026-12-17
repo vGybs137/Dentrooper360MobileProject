@@ -1,10 +1,10 @@
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
-using Dentrooper360SyncService.Data;
+using Dentrooper360SyncService.Worker.Data;
 using Microsoft.Data.SqlClient;
 
-namespace Dentrooper360SyncService.Sync.Core.Pull.Tables.Persons;
+namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Persons;
 
 public sealed class SqlCorePullPersonApplicator(ICoreDatabase database) : ICorePullPersonApplicator
 {

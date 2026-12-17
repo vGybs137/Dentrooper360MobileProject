@@ -1,56 +1,35 @@
-# Welcome to your Expo app 👋
+# Dentrooper 360
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Mobile clinic application for Android and iOS. A provider signs in on a paired device. Each clinic keeps its own WatermelonDB database on the device, and the app synchronizes that clinic's data with the API.
 
-## Get started
+Android and iOS are the production targets. Existing web code and configuration are retained. Web is not a production target, and web export currently fails because `react-native-pager-view` imports native-only `react-native/Libraries/Utilities/codegenNativeCommands`.
 
-1. Install dependencies
+Recorded toolchain: Node.js 24.22.1, npm 11.19.1, Expo 57.0.15, React Native 0.86.2. `npm run typecheck` runs `tsc --noEmit`. `npm run lint:ci` runs `node scripts/check-lint-baseline.mjs`.
 
-   ```bash
-   npm install
-   ```
+## Setup
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+From `mobile-app`:
 
 ```bash
-npm run reset-project
+npm ci
+npm start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+`npm start` generates theme CSS, then starts the Expo development server.
 
-### Other setup steps
+The `reset-project` package script runs `node ./scripts/reset-project.js`. That file is missing. Do not run `npm run reset-project`.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Verification
 
-## Learn more
+FE-B00 baseline, recorded 2026-12-17. Lint and npm audit are expected to fail on existing debt. Android and iOS exports below are JavaScript bundles, not native builds.
 
-To learn more about developing your project with Expo, look at the following resources:
+| Command | Result |
+| --- | --- |
+| `npm run typecheck` | Exit 0 |
+| `npm run test:hardening` | Exit 0 |
+| `npm run i18n:check` | Exit 0 |
+| `npm run lint:ci` | Exit 1. ESLint: 134 errors, 72 warnings, 6 suppressed. Pre-existing added groups: `ThemedText` `react-hooks/rules-of-hooks` and `ClinicSessionProvider` `react-hooks/exhaustive-deps`. |
+| `npm audit --json` | Exit 1. 38 advisories (2 critical, 15 high, 21 moderate). |
+| `npx expo export --platform android --output-dir artifacts/android-export` | Exit 0. JavaScript export, not a native build. |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+An iOS JavaScript export (`npx expo export --platform ios --output-dir artifacts/ios-export`) also exited 0. It is not a native iOS build. Web export (`npx expo export --platform web`) exited 1 with the `react-native-pager-view` failure described above.

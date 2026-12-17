@@ -1,4 +1,4 @@
-using Clinic.Application.Auth.Crm;
+using Clinic.Application.Security.Authentication;
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;

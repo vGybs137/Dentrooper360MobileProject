@@ -1,4 +1,4 @@
-namespace Dentrooper360SyncService.Licensing.Validator;
+namespace Dentrooper360SyncService.Worker.Licensing.Validator;
 
 public interface IClientLicenseValidator
 {

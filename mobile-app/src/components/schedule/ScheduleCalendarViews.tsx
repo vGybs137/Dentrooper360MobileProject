@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { DayCalendar } from "@/components/schedule/dayView";
 import { MonthCalendar } from "@/components/schedule/monthView";
-import { ScheduleScreen } from "@/components/schedule/ScheduleScreen";
+import { ScheduleScreenLayout } from "@/components/schedule/ScheduleScreen";
 import { WeekCalendar } from "@/components/schedule/weekView";
 import {
   useSchedulePreferencesHasHydrated,
@@ -80,7 +80,7 @@ function ScheduleCalendarViewsComponent() {
   }, [viewMode]);
 
   return (
-    <ScheduleScreen>
+    <ScheduleScreenLayout>
       <View style={styles.host}>
         {mounted.month ? (
           <CalendarLayer activeMode={viewMode} mode="month">
@@ -98,7 +98,7 @@ function ScheduleCalendarViewsComponent() {
           </CalendarLayer>
         ) : null}
       </View>
-    </ScheduleScreen>
+    </ScheduleScreenLayout>
   );
 }
 

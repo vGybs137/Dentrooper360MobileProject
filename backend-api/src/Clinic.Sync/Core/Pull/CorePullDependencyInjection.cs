@@ -1,3 +1,4 @@
+using Clinic.Contracts.Sync.Core.Pull;
 using Clinic.Sync.Core.Pull.Abstraction;
 using Clinic.Sync.Core.Pull.Orchestration;
 using Clinic.Sync.Core.Pull.Records;

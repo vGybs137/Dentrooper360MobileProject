@@ -2,14 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Dentrooper360SyncService.Sync.Registry;
 
-namespace Dentrooper360SyncService.Sync.Core.PersonPhotos;
-
-public interface IPhotoSyncStateStore
-{
-    PhotoSyncState Read(TenantRegistration registration);
-
-    void Write(TenantRegistration registration, PhotoSyncState state);
-}
+namespace Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 
 public sealed class FilePhotoSyncStateStore : IPhotoSyncStateStore
 {

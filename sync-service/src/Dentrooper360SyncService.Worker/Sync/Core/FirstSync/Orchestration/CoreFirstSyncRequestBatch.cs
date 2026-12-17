@@ -1,15 +1,15 @@
 using System.Text;
 using System.Text.Json;
-using Dentrooper360SyncService.Sync.Common.Tables;
+using Dentrooper360SyncService.Worker.Sync.Common.Tables;
 
-namespace Dentrooper360SyncService.Sync.Core.FirstSync.Orchestration;
+namespace Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
 
 /// <summary>
 /// Fills one first-sync HTTP body in dependency order. Callers add the next table only after the previous table is exhausted.
 /// </summary>
 public sealed class CoreFirstSyncRequestBatch
 {
-    public const int EnvelopeBytes = 512;
+    private const int EnvelopeBytes = 512;
 
     private readonly int _maxRows;
     private readonly int _maxBytes;
