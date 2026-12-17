@@ -1,17 +1,17 @@
 # Audit Progress
 
-Status: A02 reassessed after the completed R01–R15 interview (AUD-DEC-009). A00 is adopted and A01 is accepted. Governance file headers still say Proposed. REQ-042 is not in the agent instructions. A03 is not authorized.
+Status: A02 reconciliation recorded after provisional acceptance of `68744ca`. A00 is adopted and A01 is accepted. Three governance headers still say Proposed. REQ-042 is proposed for the agent instructions and was not applied. A03 is not authorized. Standardization is not formally accepted.
 
 | Phase | Status | Baseline / evidence | Exit gate |
 | --- | --- | --- | --- |
 | A00 | accepted | AUD-DEC-007. Six governance documents. Headers unchanged. | Maintainer adoption recorded. |
 | A01 | accepted_with_follow_ups | Discovery commit `1c77f210efce67a46ec084567cdc450c8c580f3a`. Inventory commit `4a0e7d3a8a49087fafd01791fc3cc04519b993b4`. | Inventory exists. Source files are classified, not reviewed. R01–R03 reconciled in A02. Open REQ-Q items remain. |
-| A02 | reassessment_recorded | Product behavior at `4a0e7d3a8a49087fafd01791fc3cc04519b993b4`. R01–R15 applied in section 17. Working tree was dirty. | [system-assessment.md](system-assessment.md). Ready for maintainer review. Not an implementation start. |
+| A02 | reconciliation_recorded | Product evidence `3497d55bd159ac95921a51ee137f35d44e20ed5c` and `e93c9e659d5be5d7cd9882c9b323a52b9681e920`, combined with audit commit `68744ca37f1e3bac847ba84758dd8faec91fdaf5`. Backend unchanged since `4a0e7d3`. | [system-assessment.md](system-assessment.md) section 20. Ready for final acceptance. Not an implementation start. |
 | A03 | pending | Direct dependencies listed in the ecosystem inventory. Transitive graphs not expanded. | Technology assessment |
 | A04 | pending | Standards were read as inputs, not reviewed | Standards assessment |
 | A05 | pending | Backend register initialized. Eligible 515. Reviewed 0. | Accepted baseline and review |
-| A06 | pending | Sync register initialized. Eligible 352. Reviewed 0. Working tree is mid-rename. | Accepted baseline and review |
-| A07 | pending | Mobile register initialized. Eligible 578. Reviewed 0. Working tree has UI and auth edits. | Accepted baseline and review |
+| A06 | pending | Sync register initialized. Eligible 352. Reviewed 0. Engine rename is committed at `e93c9e6` and is not a formal standardization acceptance. | Accepted baseline and review |
+| A07 | pending | Mobile register initialized. Eligible 578. Reviewed 0. Frontend standardization is committed at `3497d55` and is not a formal standardization acceptance. | Accepted baseline and review |
 | A08 | pending | Not started | Reconciled cross-project recommendations |
 | A09 | pending | Not started | Maintainer dispositions |
 | A10 | pending | Not started | Scoped plans |
@@ -48,19 +48,16 @@ Architecture recommendations REC-AUD-0001 through REC-AUD-0012 are assessed and 
 | Project | Branch | Commit | Date | Standardization acceptance | Reviewer | Inventory | Rebaseline |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ecosystem discovery | `refactor/codebase-standrization` | `1c77f210efce67a46ec084567cdc450c8c580f3a` | 2026-12-17 | Not accepted. Cleanup protocol remains Active. | A01 discovery | `docs/audit/ecosystem-inventory.md` | Superseded for audit docs by the next row. Product code is unchanged. |
-| A02 assessment | `refactor/codebase-standrization` | `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` | 2026-12-17 | Not accepted. Frontend and sync standardization were still dirty in the working tree. | A02 assessment | `docs/audit/system-assessment.md` | Revalidate dirty sync and mobile paths before A05–A07. |
+| A02 assessment | `refactor/codebase-standrization` | `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` | 2026-12-17 | Not accepted. Frontend and sync standardization were still dirty in the working tree. | A02 assessment | `docs/audit/system-assessment.md` | Superseded for evidence by the next row. |
+| A02 revalidation | `refactor/codebase-standrization` | `68744ca37f1e3bac847ba84758dd8faec91fdaf5` plus product commits `3497d55` and `e93c9e6` | 2026-12-17 | Not accepted. Those commits are the evidence baseline only. | A02 reconciliation | `docs/audit/system-assessment.md` section 20 | Standardization closure still pending. |
 
 Do not use the branch name alone as the evidence identity. The working tree moved during discovery. The registers match the index at that SHA (`git ls-files -s`), not the untracked renames.
 
 ## Concurrent work
 
-Do not reset, stash, or switch this tree.
+The dirty tree described below was committed before this reconciliation. Do not treat that as formal acceptance of standardization.
 
-At the A02 read, `git status` showed about 300 dirty or untracked paths. Sync service standardization is still in progress. The committed engine remains `ClinicPullSyncEngine`. The working tree deletes it and adds untracked `ClinicSyncEngine`, `CoreFirstSyncOrchestrator`, and photo interface files, and it also edits Worker clinic, licensing, data, and scheduling files. `Synchronization-Service-Architecture.md` and `Tenant-Registry.md` are dirty and were not used as the behavior source.
-
-Mobile standardization is also dirty, including `src/components/ui/`, schedule components, `src/helpers/auth/`, `src/security/MODULE.md`, tests, `README.md`, and `docs/maintenance/implementation-plan.md`. Pairing and `deletePatientAndRelated` were not in that dirty set when cited. Re-check them if a later edit touches them.
-
-`sync-service/docs/maintenance/implementation-plan.md` is untracked.
+Frontend `3497d55bd159ac95921a51ee137f35d44e20ed5c` includes 25 Sync Service Wizard renames and mobile path and documentation edits. Sync service `e93c9e659d5be5d7cd9882c9b323a52b9681e920` renames the engine to `ClinicSyncEngine` and aligns the tenant-registry document with the host API-key fallback. Backend product files are unchanged since `4a0e7d3`. A05–A07 still need a baseline the maintainer accepts. Until then, file registers remain at the A01 denominator.
 
 ## Checks
 
@@ -68,9 +65,11 @@ No build, test, installer, SQL, npm, or audit command was run. Historical result
 
 ## Next gate
 
-Maintainer reviews the revised A02 assessment. Conflict precedence, pairing authority, and checkpoint durability are no longer open. Still blocking design detail: REQ-Q-020, REQ-Q-027, REQ-Q-028, REQ-Q-030, REQ-Q-031, and REQ-Q-034. Budget, backup design, and the disaster-recovery rehearsal choice are recorded and unresolved.
+Maintainer decides whether the section 20 reconciliation is enough to accept A02. Still unresolved as product questions: REQ-Q-020, REQ-Q-027, REQ-Q-028, REQ-Q-030, REQ-Q-031, and REQ-Q-034. CRM's role inside pairing is not a requirement to remove it. Budget, backup design, and the disaster-recovery rehearsal choice stay unresolved.
 
-A03 is not started. SQL Server and the separate sync service stay constraints. A05–A07 still need a reconciled baseline after the sync rename and mobile edits land or are set aside. A06 includes substantive review of the protected SQL scripts, including whether they alter existing Core tables (REQ-039). No agent may run those scripts against a Core database (REQ-042).
+Proposed A03 scope, not started: inventory the retained stack against REQ-074.04 and REQ-076. Do not select photo storage, remove CRM, or add a checkpoint table. SQL Server and the separate sync service stay constraints.
+
+A06 still includes every protected SQL script. No agent may execute those scripts against a Core database. The proposed instruction text is in system-assessment section 20.7 and is not applied. Headers that still say Proposed are `audit-protocol.md`, `audit-plan.md`, and `evaluation-framework.md`.
 
 ## A01 documents
 
@@ -107,3 +106,14 @@ A03 is not started. SQL Server and the separate sync service stay constraints. A
 | `docs/audit/progress.md` | This section. |
 
 No application source, dependency, schema, configuration, standard, CI file, or agent instruction was modified. No build, test, install, or SQL command was run. Core was not contacted. Recommendations are not implementation authorization.
+
+## A02 reconciliation
+
+| Path | Action |
+| --- | --- |
+| `docs/audit/system-assessment.md` | Section 20. Baseline `3497d55` and `e93c9e6`. Pairing, rejection feedback, photo comparison, and compliance labels corrected. |
+| `docs/audit/requirements-register.md` | R01–R15 map and sub-identifiers. REQ-074.04 restored. REQ-Q-006, REQ-Q-012, REQ-Q-019, and REQ-Q-022 corrected. |
+| `docs/audit/decision-register.md` | AUD-DEC-010. REC-AUD-0005 active. REC-AUD-0015 consolidated. REC-AUD-0011 limited to future notifications. REC-AUD-0019 left unselected. |
+| `docs/audit/progress.md` | This section. |
+
+No application source, dependency, schema, configuration, standard, CI file, or agent instruction was modified. No build, test, or SQL command was run. Core was not contacted. A03 was not started.

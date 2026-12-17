@@ -1,14 +1,15 @@
 # System Architecture Assessment
 
-Status: A02 assessment. No implementation authorization.
+Status: A02 provisionally accepted, pending the section 20 reconciliation. No implementation authorization. Standardization of the frontend and sync service is committed and is not formally accepted.
 
 | Field | Value |
 | --- | --- |
-| Audit docs baseline | `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` (A01 inventory) |
-| Product code baseline | Same commit. Product tree matches `1c77f210efce67a46ec084567cdc450c8c580f3a` plus the A01 documents. |
+| Earlier product read | `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` |
+| Revalidation commits | Frontend `3497d55bd159ac95921a51ee137f35d44e20ed5c`. Sync service `e93c9e659d5be5d7cd9882c9b323a52b9681e920`. |
+| Combined evidence tree | `68744ca37f1e3bac847ba84758dd8faec91fdaf5`, which contains both product commits and the A02 documents. |
 | Assessment date | 2026-12-17 |
-| Authority | A00 adopted and A01 accepted by the maintainer, with the follow-ups in [progress](progress.md). |
-| Requirements used | [requirements-register.md](requirements-register.md) REQ-024 through REQ-076. R01–R15 were confirmed later the same day. Section 17 supersedes any earlier sentence that still treats conflict precedence, checkpoint durability, or pairing authority as open. |
+| Authority | A00 adopted and A01 accepted. A02 is provisionally accepted subject to section 20. |
+| Requirements used | [requirements-register.md](requirements-register.md) REQ-024 through REQ-076, including the sub-identifiers. Section 20 corrects pairing, rejection feedback, photo storage, and compliance labels. It does not replace unaffected sections. |
 | Not done | Source-file review (A05–A07), dependency assessment (A03), standards review (A04), builds, tests, installs, SQL execution. |
 
 Conclusions are `verified` when read from this baseline, `inferred` when the code strongly implies them, `provisional` when concurrent standardization can change them, and `blocked` when a REQ-Q item decides the outcome. Recommendations are not approved work.
@@ -17,7 +18,7 @@ Conclusions are `verified` when read from this baseline, `inferred` when the cod
 
 The three-application shape is a defensible fit for a permanent Core companion: Core stays the clinical system, a cloud API serves phones, and a Windows agent is the only component that touches Core. That topology should stay.
 
-The sync and security design is wider and less consistent than the confirmed scope. Mobile can push eight tables, including entities the product says are view-only. Patient deletion is enforced only on the device. Pairing is authorized by CRM plus hardcoded device caps, while the requirement assigns entitlement to Core and leaves those caps undecided. Cloud and Core do not share one delete representation. A process-local first-sync receipt is not a durable idempotency store.
+The sync and security design is wider than the confirmed clinical write scope. Mobile can push eight tables, including entities the product says are view-only. Patient deletion is enforced only on the device. Pairing today asks CRM to validate a customer and product, then applies device caps the product has not decided. Core remains the authority for whether a device may pair. That does not, by itself, bar CRM from an entitlement or verification role. Cloud and Core do not share one delete representation. The API first-sync receipt is process-local. Whether a lost receipt can double-apply a batch is unverified.
 
 | ID | Disposition | Confidence | Blocker |
 | --- | --- | --- | --- |
@@ -25,13 +26,13 @@ The sync and security design is wider and less consistent than the confirmed sco
 | [REC-AUD-0002](#rec-aud-0002) | Standardize ownership: Core is the clinical system of record and wins conflicts. The cloud database is a replica and an outbox. The device is an offline cache that shows its own edit until Core accepts or rejects it. | high | Dependent rollback is still REQ-Q-031. |
 | [REC-AUD-0003](#rec-aud-0003) | Redesign the mobile write set to appointments and patients. | medium | Person-row ownership and the exact delete rule are open (REQ-Q-020). |
 | [REC-AUD-0004](#rec-aud-0004) | Remediate deletion so the server enforces non-destructive, conditional patient delete. | high | Exact eligibility conditions are unconfirmed (REQ-033, REQ-Q-020). |
-| [REC-AUD-0005](#rec-aud-0005) | Redesign pairing so only a Core-generated QR authorizes the device. CRM is not that authority (REQ-059). | high | QR lifetime and replay rules are REQ-Q-027. Device caps remain undecided (REQ-030). |
-| [REC-AUD-0006](#rec-aud-0006) | Remediate the shared Clinic API key fallback on a multi-customer sync host. | medium | REQ-Q-006. Provisional until the dirty resolver is revalidated. |
-| [REC-AUD-0007](#rec-aud-0007) | Redesign ambient tenant context to an explicit context after cleanup. | medium | Provisional. The engine file is being renamed in the working tree. |
+| [REC-AUD-0005](#rec-aud-0005) | Keep Core as the pairing authority and a Core-generated QR as the pairing input. Do not remove CRM until its job is known. REC-AUD-0015 is the same recommendation and is not a second change. | high | QR format, lifetime, and replay protection stay open (REQ-Q-027). Device caps stay undecided (REQ-030). |
+| [REC-AUD-0006](#rec-aud-0006) | Remediate the shared Clinic API key fallback on a multi-customer sync host only if the maintainer rejects that fallback. | medium | Revalidated at `e93c9e6`. The resolver still falls back. REQ-Q-006 remains the policy question. |
+| [REC-AUD-0007](#rec-aud-0007) | Redesign ambient tenant context to an explicit context after cleanup. | medium | Revalidated. The committed engine is `ClinicSyncEngine`. Ambient context is unchanged. Standardization is not formally accepted. |
 | [REC-AUD-0008](#rec-aud-0008) | Retain the SQL package as the Core boundary until Core offers a supported API. | medium | A06 must still read every handwritten script. Protection is not an exemption. |
 | [REC-AUD-0009](#rec-aud-0009) | Standardize on the API wire contract as the compatibility source. Keep the cleanup ban on a shared assembly. | medium | None for the direction. Timing is after cleanup. |
-| [REC-AUD-0010](#rec-aud-0010) | Superseded for checkpoint durability by REC-AUD-0013. The earlier "defer the store" advice does not meet REQ-049. | — | Kept as history. |
-| [REC-AUD-0011](#rec-aud-0011) | Defer notifications and dashboards. Do not add framework for them now. | high | Channel and sender are unspecified (REQ-Q-022). |
+| [REC-AUD-0010](#rec-aud-0010) | History. REC-AUD-0013 now states the checkpoint property without requiring one storage mechanism. Replay safety is unverified. | — | Kept as history. |
+| [REC-AUD-0011](#rec-aud-0011) | Defer general notifications, reminders, and dashboards. Do not defer Core-rejection feedback. That obligation is REC-AUD-0014 and REQ-044. | high | Channel and sender for the future feature stay REQ-Q-022. |
 | [REC-AUD-0012](#rec-aud-0012) | Retain exclusion of documents, charting, prescriptions, treatment planning, and patient communication. | high | None. |
 
 ## 2. Context the assessment uses
@@ -361,7 +362,7 @@ Confirmed the same day, after the first A02 draft. Evidence is still the committ
 | Topic | Earlier A02 position | Position after R04–R15 |
 | --- | --- | --- |
 | Conflict | Open. | Core wins (REQ-043). Rejected mobile edits revert and the user is told (REQ-044). Delivery failure is retried, not reverted. |
-| Pairing | Maybe CRM. | Core-generated QR only (REQ-059). Provider login uses Core credentials. |
+| Pairing | Maybe CRM. | Core decides whether a device may pair, using a Core-generated QR (REQ-059). CRM may still take part in commercial checks or in verifying that authorization. CRM's actual job is not established. |
 | Checkpoints | Defer a durable receipt until replay looks unsafe. | Resume from the last safely committed checkpoint is mandatory (REQ-049). |
 | Permissions | RBAC was optional. | The session inherits Core permissions (REQ-060). |
 | Hosting | IIS and co-located SQL were only a runbook. | Windows Server cloud VPS, API and SQL Server colocated at first, SQL Server kept (REQ-070). |
@@ -380,7 +381,7 @@ Confirmed the same day, after the first A02 draft. Evidence is still the committ
 | REQ-046 five minutes end to end | Unknown | The agent default interval is 2 minutes. That does not prove the phone-to-Core or Core-to-phone path finishes in five minutes at 100,000 patients. |
 | REQ-047 auto and manual | Meets in part | Agent schedule and IPC `TriggerSync`. Mobile settings can start a sync. Background failures are swallowed (ISSUE-040). |
 | REQ-048 full data before first use | Unknown | First sync exists. Nothing reviewed here blocks clinical screens until it finishes. Photos are a separate question (REQ-Q-032). |
-| REQ-049 durable checkpoint | Does not meet as an end-to-end rule | The agent stores first-sync and photo checkpoints in files. That is a real checkpoint for those loops, and it is provisional while those files are being renamed. The API first-sync receipt is a process dictionary (`FirstSyncBatchReceipts`, `CoreSyncService` lines 118–145). A recycle loses it. Mobile pending edits in WatermelonDB do survive a restart, which is the device half of REQ-056. |
+| REQ-049 resume from a safely committed checkpoint | Conditional | The agent first-sync state is a file written with a temporary file and `File.Replace` (`FileCoreFirstSyncStateStore`). That survives a process restart. The API receipt is process memory (`FirstSyncBatchReceipts`). REQ-049 does not name a table or a file. Losing the receipt fails the requirement only if a retry then applies a committed batch unsafely. That replay behavior is unverified. |
 | REQ-050 status and last success | Meets in part | `syncStatusStore` keeps `lastSuccessfulSyncAt`. A full status model for every failure was not reviewed. |
 | REQ-051 configurable history window | Does not meet | No such setting was found. |
 | REQ-052 agent independent of phones | Meets | The service loop does not wait for a handset. |
@@ -388,9 +389,9 @@ Confirmed the same day, after the first A02 draft. Evidence is still the committ
 | REQ-054 seven-day offline auth | Unknown | `Jwt:RefreshTokenLifetimeDays` is 7 in committed appsettings. That is not proof the app stops clinical use after seven days offline, or that the clock cannot be moved. |
 | REQ-055 offline clinic switch | Unknown | Switching exists. `ClinicDatabaseManager` can return `blocked_unsynced`. Whether a lack of network alone blocks a switch was not traced. |
 | REQ-056 keep pending edits | Meets for restart. Unknown for warnings. | WatermelonDB holds unsynced rows. Some paths refuse to drop a clinic that still has unsynced changes. A warning copy was not reviewed. |
-| REQ-059 Core QR and Core passwords | Does not meet the QR rule | The scanner posts `customer_id` and `product_id` (`pairPayload.ts`). `DevicePairingService` then asks CRM, not Core, and applies caps of 2 and 3. Password check accepts Core hash forms (REQ-005), which is the credential half only. |
+| REQ-059 Core QR and Core passwords | Unverified for the QR rule. Verified for the current pair path. | The scanner still posts `customer_id` and `product_id`. `DevicePairingService.PairAsync` calls CRM `ValidateAsync` and then the caps in `DevicePairingDefaults`. No Core signature check was found. Password checks still accept Core hash forms (REQ-005). Whether the posted ids are a Core-generated QR is not proven. CRM's call is not, by itself, a violation. |
 | REQ-060 Core permissions | Does not meet | `IsPermissionAllowed` returns true for any authenticated principal. |
-| REQ-061 revocation | Does not meet for the connected case as specified | Unpair removes pairing and later sync fails. There is no push to a connected device. Offline expiry is the seven-day token, which is unverified as a revocation timer. |
+| REQ-061 revocation | Unverified for the connected case | `AuthService.UnpairClinicAsync` removes the pairing and revokes the active session refresh family when the active clinic is removed. No server-to-device push was found. REQ-061 does not require push. Whether an already issued access token is rejected on the next call was not traced. |
 | REQ-062 encryption | Meets in part | HTTPS is the release default. SQLCipher on the phone. Cloud SQL and Core disk encryption are not in source. |
 | REQ-064 auth audit | Meets in part | `auth_audit_logs` and pairing events. Failures can be swallowed (ISSUE-010). Clinical audit is correctly absent. |
 | REQ-065 root and jailbreak | Does not meet | No such check under `mobile-app/src`. |
@@ -400,7 +401,7 @@ Confirmed the same day, after the first A02 draft. Evidence is still the committ
 | REQ-070 Windows VPS and SQL Server | Meets the engine and the OS family | Deploy doc is Windows Server and SQL Server on one machine. It names IIS and a .NET 9 bundle, which R11 does not require and does not forbid. Provider and size are open. |
 | REQ-072 store distribution and gated release | Does not meet the release gate | CI verifies. It does not deploy. No store pipeline is in the repo. Rollback is not described in the workflows. |
 | REQ-073 minimum supported version | Does not meet | No version-floor check was found on reconnect. |
-| REQ-075 99 percent, one-hour RTO and RPO | Unknown, and the rehearsal choice fights the target | No backup, probe, or restore procedure is in the repo. One colocated server can meet a one-hour restore only with a tested backup. The maintainer's choice to rehearse only during a real failure leaves that unproven. See REC-AUD-0017. |
+| REQ-075 availability, RTO, and RPO | Unverified. The rehearsal choice leaves them unproven. | No backup or timed restore is in the repo. One server is not evidence that a one-hour restore is impossible. It is evidence that the target depends on a backup design the interview left open. REC-AUD-0017 challenges rehearsal-only-on-failure and does not change it. |
 | REQ-042 Core SQL ban | Process gap | Not in root or project `AGENTS.md`. This phase ran no Core SQL. |
 
 ### 17.3 Cross-requirement risks
@@ -431,25 +432,27 @@ Confirmed the same day, after the first A02 draft. Evidence is still the committ
 
 | ID | Recommendation | Confidence |
 | --- | --- | --- |
-| REC-AUD-0013 | Make checkpoints durable across API and agent restarts, and retry until success or a Core rejection. File checkpoints on the agent can stay if they are the committed point. The process-local first-sync receipt cannot be the only memory of a committed batch. | high |
+| REC-AUD-0013 | Resume from the last safely committed checkpoint, and retry until success or a definitive Core rejection. Do not treat one storage technology as the requirement. | high that the property is required. Medium that the current pieces do not yet prove it. Replay safety is unknown. |
 | REC-AUD-0014 | After Core rejects a mobile edit, revert that edit, tell the user, and define which dependent edits follow it. Do not treat a timeout as a rejection. | high on the gap. Design of dependents is blocked (REQ-Q-031). |
-| REC-AUD-0015 | Accept pairing only from a Core-generated QR. Stop using CRM and the constants 2 and 3 as the authorization decision. Keep Core password checks. | high |
+| REC-AUD-0015 | Consolidated into REC-AUD-0005. Do not read the earlier text as an order to remove CRM. | — |
 | REC-AUD-0016 | Enforce the provider's Core permissions on mobile sync and clinical actions. Do not drop `LastModifiedAt`, actor, or sync diagnostics because clinical audit is deferred. | high |
 | REC-AUD-0017 | Keep one Windows server. Do not add a second site on this evidence. Do challenge rehearsal-only-on-failure: an untested backup cannot be shown to meet a one-hour RTO. Recommend a scheduled restore drill against a non-production copy. The maintainer's current choice stands until they change it. | high |
 | REC-AUD-0018 | Add health, lag, failure, and last-success signals for the API and the agent before buying an APM product. Use what Windows already provides unless a gap remains. | medium |
-| REC-AUD-0019 | Keep photos in SQL Server until a measured volume says the database is the wrong place. Any move stays on the same server unless REQ-070 is reopened. This is conditional. | low |
+| REC-AUD-0019 | Compare SQL Server, filesystem, and external object storage for patient photos. Do not select one on current evidence. Colocation of the API and database does not forbid external photo storage. | low for any selection. The comparison itself is recorded in section 20. |
 | REC-AUD-0020 | On reconnect, refuse sync when the session is dead or the client is below the minimum version, and keep the pending queue intact. | medium |
 | REC-AUD-0021 | Block rooted and jailbroken devices at pairing and at resume, and apply capture blocking to the sensitive screens only, once REQ-Q-028 names them. State the platform limits in the product. | high that the root check is missing. Medium on the capture split. |
 
-Simpler alternatives that were rejected: drop offline writes so Core never has to reject them (breaks REQ-053); let the cloud row win because it is easier (breaks REQ-043); keep CRM pairing because it already returns 403 (breaks REQ-059).
+Simpler alternatives that were rejected: drop offline writes so Core never has to reject them (breaks REQ-053); let the cloud row win because it is easier (breaks REQ-043). Removing CRM was also rejected, because its responsibility is not known.
 
 ### REC-AUD-0013
 
-Current approach: agent file checkpoints for first sync and photos; API dictionary for a first-sync batch id; mobile queue in the local database. Original rationale for the dictionary: a comment in `FirstSyncBatchReceipts` says a client timeout in the same process should not write the batch twice. That is a real reason. It is not a checkpoint that survives a restart, which is what REQ-049 requires.
+Current approach: agent file state for first sync, an API dictionary for a first-sync batch id, and a mobile queue in the local database. The dictionary comment says a client timeout in the same process should not write the batch twice. That is a verified purpose. It is not a requirement to add a database table. REQ-049 requires a safely committed resume point and retry until success or definitive rejection. It does not name the medium.
 
-Strength: the local database already keeps handset edits. Weakness: the API and a half-finished Core apply can disagree after a crash. Failure mode: the agent retries a batch the API has forgotten, or skips a batch it thinks finished. Migration: persist the batch result in the cloud database next to the rows it committed. Reversible if the table is new. Effort is moderate. Security and correctness gates pass only after that durability exists. Cost is one table and no new vendor.
+Strength: the handset queue and the agent file survive process death. Weakness: after an API recycle the dictionary is empty. Failure mode, conditional: a retry double-applies if the upsert is not idempotent. If the upsert is idempotent, the lost receipt is an operational gap, not a clinical one. Migration to a durable receipt is justified only after that replay question is answered. Effort is moderate if a new cloud table is then required, and small if the existing write is already safe. Security gate is conditional on that answer. Cost is no new vendor either way.
 
 ### REC-AUD-0015
+
+Consolidated into REC-AUD-0005. The paragraph below is the earlier recommendation and is not active.
 
 Current approach: QR text becomes `customer_id` and `product_id`, then CRM `validate`, then local caps. REQ-059 requires the QR to be produced by Core and to be the authorization. A QR that merely carries ids is not that control, and replay protection is unspecified (REQ-Q-027).
 
@@ -465,12 +468,149 @@ Data the one hour does not get back from Core: unsynced phone edits, device pair
 
 ## 18. Readiness for A03
 
-A03 can inventory technologies against this disposition. It should not reopen the companion topology, the separate sync service, or SQL Server unless a dependency cannot meet a confirmed requirement. SQL Server is a constraint (REQ-070). Photo storage may be discussed as conditional (REC-AUD-0019). Pairing, checkpoints, permissions, and operations (REC-AUD-0013 through REC-AUD-0021) are architecture and product gaps, not library choices. WatermelonDB, EF Core, WiX, and the dual TFM remain eligible A03 subjects. Implementing any REC-AUD item is not authorized.
+A03 is not started. The proposed scope is in section 20. Implementing any REC-AUD item is not authorized.
 
 ## 19. Governance discrepancy
 
-REQ-042 is not in root `AGENTS.md` or the project agent files. Proposed addition, for the maintainer to approve. It was not applied:
+REQ-042 is not in root `AGENTS.md` or `sync-service/AGENTS.md`. The text in section 20 is the proposed addition. It was not applied.
 
-> Agents must never execute SQL or stored procedures against any Core database. This includes production, development, demonstration, read-only queries, and scripts a maintainer previously approved. Only the maintainer executes those scripts. Use synthetic fixtures or a non-Core database for authorized tests. This rule is permanent.
+These audit headers still say Proposed after A00 adoption (AUD-DEC-007). They were not edited:
 
-Also add the same sentence to the sync-service agent instructions, because that project is the one that contains the Core SQL calls.
+- `docs/audit/audit-protocol.md` — "Proposed for adoption."
+- `docs/audit/audit-plan.md` — "Proposed governance package; adoption requires maintainer confirmation."
+- `docs/audit/evaluation-framework.md` — "Proposed methodology."
+
+`docs/audit/assessment-standards.md` has no status line. The adoption record remains AUD-DEC-007.
+
+## 20. Maintainer reconciliation
+
+Recorded after provisional acceptance of `68744ca37f1e3bac847ba84758dd8faec91fdaf5`. This section corrects the points the maintainer named. Unaffected assessments in sections 3 through 16 stay as written.
+
+### 20.1 Baseline
+
+| Evidence | Commit | What was checked |
+| --- | --- | --- |
+| Combined tree | `68744ca37f1e3bac847ba84758dd8faec91fdaf5` | Audit documents plus the product commits below. |
+| Frontend standardization | `3497d55bd159ac95921a51ee137f35d44e20ed5c` | Mobile diffs that A02 cited, and the Wizard files in that commit. |
+| Sync standardization | `e93c9e659d5be5d7cd9882c9b323a52b9681e920` | Engine, first-sync state store, clinic credential resolver, tenant registry document. |
+| Backend | Unchanged since `4a0e7d3a8a49087fafd01791fc3cc04519b993b4` | `git diff` of `backend-api` between that commit and `68744ca` is empty. Pairing, conflict checks, permissions, and `FirstSyncBatchReceipts` were not re-opened as new code. |
+
+The frontend commit moves 25 Sync Service Wizard files into `Presentation/Forms` and `Presentation/Pages`. Those diffs are renames with no content change. They do not change install behavior or the SQL package.
+
+`ClinicPullSyncEngine` is now `ClinicSyncEngine`. The committed run order is unchanged: first sync when the file state is incomplete, un-awaited person photos after that flag is complete, then pull, conditional ack, and conditional push. `FileCoreFirstSyncStateStore` still writes a temporary file and replaces the state file. `TenantClinicSettingsResolver` still uses the tenant DPAPI secret and otherwise host `Clinic:ApiKey`. `Tenant-Registry.md` now describes that fallback as current behavior and labels a tenant-only key as intended policy, not current behavior (ISSUE-023). The earlier document contradiction is closed. REQ-Q-006 is not.
+
+Mobile `pairPayload.ts` changed import paths only. `httpClient.ts` was a re-export and was removed. Bearer attachment remains in `httpClientInterceptors.ts`. `security/MODULE.md` now maps the committed paths. `PrivacyShield` and `deletePatientAndRelated` were not in either commit.
+
+Standardization closure is still pending. These commits are evidence. They are not a formal acceptance of the standardized ecosystem.
+
+Findings not re-opened, because the cited code did not change or the change was a rename: topology (REC-AUD-0001), Core-wins ownership (REC-AUD-0002), mobile write scope (REC-AUD-0003), clinical delete (REC-AUD-0004), wire contracts (REC-AUD-0009), SQL package retention (REC-AUD-0008), excluded product scope (REC-AUD-0012), permission stub (REC-AUD-0016), root detection (REC-AUD-0021), and the version-floor gap (REC-AUD-0020).
+
+### 20.2 Pairing authority
+
+Five responsibilities stay separate:
+
+| Responsibility | Requirement | What the code does | What is not decided |
+| --- | --- | --- | --- |
+| Commercial entitlement | Core is responsible (REQ-029). | `DevicePairingService.PairAsync` calls `ICrmCustomerValidationClient.ValidateAsync` before it writes a pairing. | Whether that CRM call is Core's entitlement check, a duplicate, or something else. |
+| Core-issued pairing authorization | Core decides that a device may pair, and the input is a Core-generated QR (REQ-059). | The app posts `customer_id` and `product_id`. No Core signature or Core procedure was found on the pair path. | QR format, how Core's authorization is carried, lifetime, and replay protection (REQ-Q-027). |
+| Device registration | A successful pair is stored by this product. | Pairing rows and the caps in `DevicePairingDefaults` (2 customers per device, 3 devices per customer). | The caps are not a requirement (REQ-030). |
+| Provider authentication | Existing Core provider credentials (REQ-059). | Login accepts the Core hash forms in REQ-005. | Unchanged. |
+| Clinical permissions | Inherit Core permissions (REQ-060). | `IsPermissionAllowed` returns true for any authenticated principal. | The Core catalog is REQ-Q-017. |
+
+REC-AUD-0005 is the active recommendation. REC-AUD-0015 is the same subject and is closed as a duplicate. History stays in the decision register.
+
+Current approach: CRM validation, then local caps, then a device session. Original rationale for the CRM call: not documented. Inferred, and labeled as inference: it was used as a customer-validity gate.
+
+Requirement link: REQ-029 and REQ-059 assign authority to Core and require a Core-generated QR. They do not say CRM must be absent. Removing CRM without knowing whether it is the commercial check would drop a control that may still be required.
+
+Alternatives:
+
+| Option | Security | Correctness | Compatibility | Operational cost | Note |
+| --- | --- | --- | --- | --- | --- |
+| Keep CRM in a role the maintainer names, and add a Core-issued pairing check. | strong if both jobs are explicit | strong | The pair contract changes only if the QR payload changes. | adequate | Recommended direction. Blocked on the QR questions and on CRM's job. |
+| Remove CRM now. | unknown | weak until its job is known | Breaks any clinic that depends on that validate call. | adequate | Rejected. |
+| Treat the current CRM call as sufficient Core authorization. | weak | fails the QR sentence in REQ-059 if the payload is only two ids | none | low | Rejected as the end state. It remains the verified implementation. |
+
+Recommendation: standardize the five responsibilities. Do not delete the CRM client in this recommendation. Confidence high on the split. Confidence low on what CRM does today beyond the HTTP validate call. Migration waits on REQ-Q-027. Verification: a pair fixture with a Core-issued authorization, a fixture CRM rejects, and a replay of the same QR. No product change is authorized.
+
+### 20.3 Rejection feedback and future notifications
+
+REQ-034 and REC-AUD-0011 defer general notifications, reminders, dashboards, and statistics. REQ-044 requires the user to be told when Core definitively rejects a mobile edit. That feedback is current. It is not the future notification product. REC-AUD-0014 carries it. A timeout or a dropped connection stays a retry (REQ-049), not a rejection notice.
+
+Verified behavior: Core ack can store conflict codes on the outbox. No mobile path was found that reverts the local row and shows that outcome. That gap is verified noncompliance with REQ-044's user-visible result. The channel used to show it is not mandated.
+
+### 20.4 Photo storage
+
+REQ-071 requires an evaluation. It does not choose a store. REQ-070 colocates the API and SQL Server at first and keeps SQL Server for the database. It does not forbid a photo store outside that database. Current implementation, verified: `Person.ProfilePhoto` is `byte[]` on the person row. The phone keeps a local copy after sync. No volume measurement exists (REQ-Q-032 is still open).
+
+| Criterion | SQL Server column (current) | Filesystem on the Windows server | External object storage |
+| --- | --- | --- | --- |
+| Security | Same access boundary as the clinical row. Encryption at rest is the database's, which is not shown in source. | A second ACL and backup identity. Easy to expose if the directory is shared. | A third party or a second credential. Meets REQ-062 only if the bucket and the transfer are encrypted and access is tenant-scoped. |
+| Performance | Large rows compete with clinical queries on the one server. | Clinical queries avoid the bytes. The API still reads files on that server. | Off the database. Adds a network hop. Unmeasured. |
+| Backup consistency | One backup can include the row and the bytes. | The file and the row can diverge unless the backup is coordinated. | The object and the row can diverge. RPO then has two copies. |
+| Operational complexity | No extra component. | Directory layout, permissions, and restore drills. | Account, lifecycle, and a failure mode the API does not have today. |
+| Offline synchronization | The phone still needs a copy. The server medium does not remove that. | Same. | Same. Initial sync still has to deliver or deliberately skip bytes (REQ-Q-032). |
+| Recurring cost | Included in the SQL Server host. | Disk on the same VPS. | A recurring fee unless the chosen service is free. REQ-076 prefers free after mandatory requirements. |
+| Migration | None. | Copy bytes out and keep the row key. Reversible if the column remains until cutover. | Same, plus a vendor exit. Higher effort. |
+
+No option is selected. Confidence in a selection is low. The missing evidence is photo volume per clinic, whether initial sync must include photos, and the backup design. A03 may compare client libraries. It should not pick the store.
+
+### 20.5 Compliance labels
+
+Labels used from here on:
+
+- Verified noncompliance: the code contradicts a confirmed requirement, and the missing behavior is not an unspecified mechanism.
+- Verified implementation behavior: the code does this. It is not automatically a pass or a fail.
+- Suspected architectural risk: a plausible failure without a measured occurrence.
+- Unverified compliance: the requirement may already be met, and this review did not prove it.
+- Conditional conclusion: the verdict depends on an open question or on an unread path.
+- Unresolved requirement: the interview left it open.
+
+| Topic | Label | Statement |
+| --- | --- | --- |
+| Eight-table mobile push of view-only entities, and client-only patient-delete eligibility | Verified noncompliance | REQ-031 and REQ-033. Unchanged. The predicate itself is unresolved (REQ-Q-020). |
+| Core conflict check is a cloud timestamp compare, and the user is not told of a rejection | Verified noncompliance | REQ-043 and REQ-044. Dependent rollback is unresolved (REQ-Q-031). |
+| Permission stub | Verified noncompliance | REQ-060. |
+| No root or jailbreak check | Verified noncompliance | REQ-065. Not an absolute control even after it exists. |
+| API first-sync receipt | Verified implementation behavior | Process-local dictionary. |
+| Replay after that receipt is lost | Unverified | Conditional failure of REQ-049 only if re-applying the batch is unsafe. A durable table is not mandated. |
+| Agent first-sync file | Verified implementation behavior | Survives process restart. "Safely committed" relative to the Core transaction was not re-proven in this pass. |
+| Connected revocation | Unverified compliance | Unpair deletes the pairing and revokes the active refresh family (`AuthService.UnpairClinicAsync`). Immediate effect on an in-flight access token was not traced. Push is not required by REQ-061. |
+| One-hour RTO and RPO on one server | Unverified compliance | Feasibility is unknown, not disproven. Suspected risk: an untested backup misses the hour. The rehearsal rule stands. |
+| Cross-tenant contention | Suspected risk | Scheduler cap is 4 (`DefaultMaxConcurrentTenants`). REQ-058 forbids significant degradation and does not define it (REQ-Q-026). The cap is not proof of a violation. |
+| Five-minute sync and R10 timings | Unverified compliance | Targets, not measurements. |
+| Capture policy | Verified implementation behavior, conditional against REQ-066 | App-wide optional shield. The sensitive-screen list is unresolved (REQ-Q-028). |
+
+### 20.6 Active recommendation records touched here
+
+REC-AUD-0005 is in section 20.2. REC-AUD-0011 now excludes REQ-044. REC-AUD-0013 is in section 17 and does not mandate a store. REC-AUD-0014 remains the rejection-feedback recommendation. Its verification is a Core rejection fixture that restores the local row, tells the user, and leaves a later valid edit in place once REQ-Q-031 names the dependents. Confidence high on the gap. Confidence low on the dependent set. REC-AUD-0015 is inactive. REC-AUD-0019 is the comparison in section 20.4, disposition defer the selection. REC-AUD-0006 and REC-AUD-0007 are revalidated and are not provisional on a dirty tree. They still wait on REQ-Q-006 and on cleanup completion respectively.
+
+### 20.7 Proposed agent instruction
+
+Do not apply until the maintainer approves. Proposed heading and text for root `AGENTS.md`, after the implementation rules:
+
+```
+## Core database safety
+
+This restriction is permanent. Ordinary task authorization cannot bypass it.
+
+Agents must never execute SQL queries or stored procedures against any Core database. This includes production, development, and demonstration databases. It includes read-only SELECT queries, DML, DDL, stored procedure execution, integration tests that connect to Core, and scripts previously approved by the maintainer.
+
+Agents may prepare SQL scripts for maintainer review and may analyze results the maintainer supplies. Only the maintainer executes those scripts against Core.
+
+Use isolated synthetic fixtures, mocks, or non-Core test databases for separately authorized verification.
+```
+
+Proposed addition to `sync-service/AGENTS.md`, in the engineering rules, so the project that holds the SQL package states the same ban:
+
+```
+Never execute the Wizard SQL package, its stored procedures, or any other SQL against a Core database, including a demonstration database and a read-only query. Reading those script files in the repository is allowed. Preparing a script for the maintainer is allowed. Executing it is not. This restriction is permanent and is not lifted by cleanup tasks or by earlier maintainer approval of a script.
+```
+
+### 20.8 Proposed A03 scope
+
+A03 may inventory direct dependencies and the material transitive risks of the retained stack: SQL Server, the separate Windows sync service, WatermelonDB, EF Core, WiX, and the two .NET target frameworks. Judge them against REQ-074's balance of maturity, dependency count, and measurable benefit, and against REQ-076's preference for free tools after mandatory requirements are met.
+
+A03 should not reopen the companion topology, select a photo store, remove CRM, or add a checkpoint table. Photo client libraries may be listed as options under REC-AUD-0019 without a selection. Pairing, permissions, rejection feedback, and operations stay architecture gaps, not library choices.
+
+A03 is not authorized to start until the maintainer accepts this reconciliation.

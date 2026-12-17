@@ -65,15 +65,114 @@ These rows are the maintainer's product statements. They do not replace the engi
 | REQ-071 | Evaluate alternatives for patient photo storage. | R11, confirmed 2026-12-17 | confirmed | preference | A written comparison. Not an order to leave SQL Server. | Photos |
 | REQ-072 | Ship Android only through Google Play and iOS through the public App Store. Internal staff and authorized clinic staff may install the sync service. Sync updates are manual and automatic. Backend deployment is automated in CI/CD after verification and approval. There is no planned-downtime number yet. A failed release can return to the previous working version. Production needs automated tests, staging verification, and explicit maintainer approval. | R12, confirmed 2026-12-17 | confirmed | mandatory constraint | A production change has those gates. Store listings are the only mobile distribution. | Release |
 | REQ-073 | The latest published version and the minimum supported version are different. Older compatible mobile and sync versions stay supported for a transition period. Below the minimum, the update is mandatory. An offline client is checked for compatibility on reconnect before sync. The transition length and the emergency security policy are not set. | R12, confirmed 2026-12-17 | confirmed | mandatory constraint | An old client does not sync until the check passes. The period is REQ-Q-030. | Mobile, sync service |
-| REQ-074 | Expect 2–5 developers and an indefinite product life. Prefer simplicity, with room for the known future scope. Document major features, decisions, contracts, and operations. Test by risk: business rules, security, sync, and regressions. Enforce standards with docs and review. Keep the existing automated checks; review them on their own. Upgrade on a schedule. Keep a debt register and pay it down in slices. Agents implement only an approved scope. Breaking changes need their own approval. | R13, confirmed 2026-12-17 | confirmed | mandatory constraint | Audit implementation is still not authorized. | Engineering |
+| REQ-074 | Expect 2–5 developers and an indefinite product life. Prefer simplicity, with room for the known future scope. Balance technology maturity, dependency count, and measurable benefits. Document major features, decisions, contracts, and operations. Test by risk: business rules, security, sync, and regressions. Enforce standards with docs and review. Keep the existing automated checks; review them on their own. Upgrade on a schedule. Keep a debt register and pay it down in slices. Agents implement only an approved scope. Breaking changes need their own approval. | R13, confirmed 2026-12-17. The maturity and dependency sentence was confirmed in the interview and is recorded here so it is not dropped. | confirmed | mandatory constraint | Audit implementation is still not authorized. Sub-parts are REQ-074.01 through REQ-074.12. | Engineering |
 | REQ-075 | Monthly backend availability 99 percent, excluding agreed maintenance. RTO one hour. RPO one hour before reconciliation. Backup design is undecided. Retention must be configurable. Monitor, trace, and alert. The sync service recovers automatically and escalates repeated failures. Partial failure should leave unrelated functions up. Support is 24/7. Authorized staff get diagnostic history. The maintainer chose to rehearse disaster recovery only when a real failure happens. | R14, confirmed 2026-12-17, including the rehearsal choice. REC-AUD-0017 challenges that choice. It does not change it. | confirmed | mandatory constraint | Availability, RTO, and RPO are targets. They are not measured here. | Operations |
 | REQ-076 | Budget and budget growth are undecided. Prefer free tools. Paid tools need a stated benefit. Avoid recurring third-party cost when that still meets the mandatory requirements. Weigh build cost against long-term upkeep. Add capacity when monitoring shows a limit approaching. A replacement is allowed when the long-term benefit covers the move. Support is internal staff and an on-call rotation. Financial monitoring is undecided. | R15, confirmed 2026-12-17 | confirmed | preference, except the mandatory requirements that spending cannot waive | No invented budget number. | A03, operations |
 
-Columns used above: identifier, statement, source, status, classification, acceptance measure, workflows. Dependencies are the REQ cross-references in the statement. Compliance evidence and verification status are in [system-assessment.md](system-assessment.md) section 17, not copied into every row.
+Columns used above: identifier, statement, source, status, classification, acceptance measure, workflows. Dependencies are the REQ cross-references in the statement. Compliance evidence and verification status are in [system-assessment.md](system-assessment.md) sections 17 and 20, not copied into every row.
 
 Status values: `confirmed`, `inferred`, `unknown`. Category values follow the evaluation framework: `mandatory constraint`, `preference`, `current decision`.
 
-Acceptance measure is recorded only when a document or test states one. "Not defined" means this discovery did not find a measurable target.
+The acceptance column is a proposed verification method unless the interview itself stated the measure. It is not an additional confirmed requirement.
+
+## Interview map
+
+Parent identifiers REQ-024 through REQ-076 are unchanged. A sub-identifier is a slice of that parent so it can be verified on its own. It does not add a requirement the interview did not state. Open slices stay unresolved.
+
+| Interview | Parent identifiers |
+| --- | --- |
+| R01 | REQ-024, REQ-025 |
+| R02 | REQ-026, REQ-027, REQ-028, REQ-029, REQ-030, REQ-036 |
+| R03 | REQ-031, REQ-032, REQ-033, REQ-034, REQ-035, REQ-037 |
+| R04 | REQ-038, REQ-039, REQ-040, REQ-041. R04.02 is REQ-042. |
+| R05 | REQ-043, REQ-044, REQ-045 |
+| R06 | REQ-046, REQ-047, REQ-048, REQ-049, REQ-050, REQ-051, REQ-052 |
+| R07 | REQ-053, REQ-054, REQ-055, REQ-056, REQ-057 |
+| R08 | REQ-058 |
+| R09 | REQ-059, REQ-060, REQ-061, REQ-062, REQ-063, REQ-064, REQ-065, REQ-066, REQ-067, REQ-068 |
+| R10 | REQ-069 and REQ-069.01 through REQ-069.10 |
+| R11 | REQ-070, REQ-071 |
+| R12 | REQ-072, REQ-073 and their sub-identifiers |
+| R13 | REQ-074 and REQ-074.01 through REQ-074.12. Dependency selection is REQ-074.04. |
+| R14 | REQ-075 and REQ-075.01 through REQ-075.11 |
+| R15 | REQ-076 and REQ-076.01 through REQ-076.10 |
+
+Grouped slices:
+
+| ID | Slice | Status |
+| --- | --- | --- |
+| REQ-031.01 | Appointments: view, create, update, and delete. | confirmed |
+| REQ-031.02 | Patients: view, create, update, and conditional delete. The predicate is REQ-033. | confirmed. Predicate unresolved. |
+| REQ-031.03 | Payments and financial information: view only. | confirmed |
+| REQ-031.04 | Recalls and follow-ups: view only. | confirmed |
+| REQ-031.05 | Patient profile photos: view only. | confirmed |
+| REQ-031.06 | Clinical services and treatment history: view only. | confirmed |
+| REQ-031.07 | Provider schedules and availability: view only. | confirmed |
+| REQ-031.08 | Multi-clinic switching. | confirmed |
+| REQ-054.01 | Offline authorization lasts at most seven days. Clock start is REQ-Q-024. | confirmed. Clock unresolved. |
+| REQ-054.02 | Local biometric or device-passcode authentication. | confirmed |
+| REQ-062.01 | Encrypt clinical data in transit on paths this product controls. | confirmed |
+| REQ-062.02 | Encrypt clinical data at rest in persistence this product controls. | confirmed |
+| REQ-064.01 | Security, authentication, and pairing audit records are required. | confirmed |
+| REQ-064.02 | Comprehensive clinical auditing is deferred. | confirmed as deferred |
+| REQ-064.03 | That deferral does not remove modification metadata or sync diagnostics. | confirmed |
+| REQ-069.01 | Cold start within one second, excluding initial sync. | confirmed target. Compliance unverified. |
+| REQ-069.02 | Ordinary navigation within 100 milliseconds. | confirmed target. Compliance unverified. |
+| REQ-069.03 | Patient search across up to 100,000 local records within 500 milliseconds. | confirmed target. Compliance unverified. |
+| REQ-069.04 | A local clinical edit is visible within 100 milliseconds. | confirmed target. Compliance unverified. |
+| REQ-069.05 | Ordinary non-bulk API server time P95 within 200 milliseconds at expected load. | confirmed target. Compliance unverified. |
+| REQ-069.06 | Initial sync has no fixed duration. Progress must be visible. | confirmed |
+| REQ-069.07 | Target entry-level phones. The device list is REQ-Q-029. | confirmed target. Hardware unresolved. |
+| REQ-069.08 | Prefer battery and bandwidth without breaking REQ-046. | confirmed preference inside a mandatory sync target |
+| REQ-069.09 | Load patient photos asynchronously. | confirmed |
+| REQ-069.10 | During contention, interactive clinical work wins over bulk sync. | confirmed |
+| REQ-072.01 | Android distribution only through Google Play. | confirmed |
+| REQ-072.02 | iOS distribution through the public App Store. | confirmed |
+| REQ-072.03 | Internal staff and authorized clinic staff may install the sync service. | confirmed |
+| REQ-072.04 | Sync service updates are both manual and automatic. | confirmed |
+| REQ-072.05 | Backend deployment is automated after verification and approval. | confirmed |
+| REQ-072.06 | No planned-downtime number is set. | unresolved |
+| REQ-072.07 | A failed release can return to the previous working version. | confirmed |
+| REQ-072.08 | Production requires automated tests, staging verification, and explicit maintainer approval. | confirmed |
+| REQ-073.01 | Latest published version and minimum supported version are different. | confirmed |
+| REQ-073.02 | Older compatible versions stay supported during a transition. | confirmed. Duration is REQ-073.05. |
+| REQ-073.03 | Below the minimum, the update is mandatory. | confirmed |
+| REQ-073.04 | An offline client is checked for compatibility on reconnect before sync. | confirmed |
+| REQ-073.05 | Transition duration. | unresolved. REQ-Q-030. |
+| REQ-073.06 | Emergency security update policy. | unresolved. REQ-Q-030. |
+| REQ-074.01 | Team of 2–5 developers. | confirmed |
+| REQ-074.02 | Indefinite product life. | confirmed |
+| REQ-074.03 | Balance simplicity with the known future scope. | confirmed preference |
+| REQ-074.04 | Balance technology maturity, dependency count, and measurable benefits. | confirmed preference. This is the dependency-selection rule for later phases. |
+| REQ-074.05 | Document major features, decisions, contracts, and operations. | confirmed |
+| REQ-074.06 | Risk-based automated tests for business rules, security, sync, and regressions. | confirmed |
+| REQ-074.07 | Enforce standards through documentation and review. | confirmed |
+| REQ-074.08 | Do not remove existing automated checks because review is manual. | confirmed |
+| REQ-074.09 | Scheduled technology upgrades with compatibility verification. Cadence is REQ-Q-035. | confirmed. Cadence unresolved. |
+| REQ-074.10 | Prioritized debt register, paid down in slices. Ordering is REQ-Q-035. | confirmed. Ordering unresolved. |
+| REQ-074.11 | Agents implement only an approved scope. | confirmed |
+| REQ-074.12 | Architectural and breaking changes need separate approval. | confirmed |
+| REQ-075.01 | Monthly backend availability 99 percent, excluding agreed maintenance. | confirmed target. Unverified. |
+| REQ-075.02 | RTO one hour. | confirmed target. Unverified. |
+| REQ-075.03 | RPO one hour, before reconciliation. | confirmed target. Unverified. Which data the hour covers is still the distinction in the system assessment: Core-rebuildable clinical rows are not the same as pending mobile edits, pairings, and sync metadata. |
+| REQ-075.04 | Backup design. | unresolved. REQ-Q-036. |
+| REQ-075.05 | Backup retention is configurable. Bounds are unresolved. | confirmed that it is configurable. Bounds unresolved. |
+| REQ-075.06 | Monitoring, metrics, tracing, and automated alerts. | confirmed |
+| REQ-075.07 | The sync service tries to recover and escalates repeated failures. | confirmed |
+| REQ-075.08 | Partial failure leaves unrelated functions available where possible. | confirmed |
+| REQ-075.09 | Operational support is available 24/7. | confirmed |
+| REQ-075.10 | Authorized staff get diagnostic history. | confirmed |
+| REQ-075.11 | Disaster-recovery rehearsal happens only during a real failure. | current decision. Challenged by REC-AUD-0017. Not changed. |
+| REQ-076.01 | Initial infrastructure budget. | unresolved. REQ-Q-037. |
+| REQ-076.02 | Infrastructure budget growth. | unresolved. REQ-Q-037. |
+| REQ-076.03 | Prefer free tools. A paid tool needs a stated benefit. | confirmed preference |
+| REQ-076.04 | Avoid recurring third-party cost where that still meets mandatory requirements. | confirmed preference |
+| REQ-076.05 | Balance initial build cost with long-term maintenance. | confirmed preference |
+| REQ-076.06 | Add capacity when monitoring shows a limit approaching. | confirmed |
+| REQ-076.07 | A replacement is acceptable when the long-term benefit covers the move. | confirmed |
+| REQ-076.08 | Support is existing internal staff and an on-call rotation. Roster is REQ-Q-036. | confirmed. Roster unresolved. |
+| REQ-076.09 | Financial monitoring. | unresolved. REQ-Q-037. |
+| REQ-076.10 | After mandatory requirements are met, minimize cost. | confirmed preference |
 
 ## 1. Confirmed constraints and current decisions
 
@@ -93,7 +192,7 @@ Acceptance measure is recorded only when a document or test states one. "Not def
 | REQ-012 | Domain stays thin. EF entities stay in Infrastructure. Do not add a rich domain model, mediator, or microservice split for consistency. | DEC-001. Backend architecture section 1. | confirmed as an approved direction. Pre-approval rationale: unknown. | current decision | Not defined. | API |
 | REQ-013 | The sync service keeps a role split: Sync coordinates, Worker executes, Management administers, Manager is the UI, Wizard installs, Installer and Bundle package. Do not reshape it into the backend's layering for uniformity. | SS-DEC-001. Sync engineering architecture. | confirmed | current decision | Project graph matches the architecture diagram. A full reference check was not repeated file by file. | Sync service |
 | REQ-014 | Ambient `TenantRuntimeAccessor` stays for cleanup. An explicit tenant context is a later design, not current behavior. | SS-DEC-002 | confirmed | current decision | Not defined. | XFEAT-006, XFEAT-008 |
-| REQ-015 | Host Clinic credential fallback stays until tenant-credential policy is verified. | SS-DEC-011. Conflicts with committed `Tenant-Registry.md`. See REQ-Q-006. | confirmed as the cleanup decision. The document conflict is unresolved. | current decision | Not defined. | XFEAT-009, cloud tenants |
+| REQ-015 | Host Clinic credential fallback stays until tenant-credential policy is verified. | SS-DEC-011. At `e93c9e6`, `Tenant-Registry.md` describes the fallback as current behavior and the stricter rule as intended policy. | confirmed as the cleanup decision. The policy question is still REQ-Q-006. | current decision | Not defined. | XFEAT-009, cloud tenants |
 | REQ-016 | WatermelonDB, TanStack Query, Zustand, React context, local state, and Reanimated keep their current jobs. Clinical rows are not copied into Zustand as a second store. | FE-DEC-016. Mobile architecture section 3. | confirmed as an approved direction. Original library selection rationale: unknown. | current decision | Not defined. | Mobile |
 | REQ-017 | SecureStore stays. Splitting secrets from preferences requires a later migration plan. | FE-DEC-012 | confirmed | current decision | Not defined. | Mobile session and settings |
 | REQ-018 | NativeWind, semantic tokens, and current visuals stay. | FE-DEC-017 | confirmed | current decision | Visual equivalence is required before UI structural edits (FE-DEC-019). | Mobile UI |
@@ -147,23 +246,23 @@ Unresolved items block architecture recommendations that depend on them. A02 may
 | REQ-Q-003 | Is Windows Server 2022, IIS, co-located SQL Server, and the .NET 9 Hosting Bundle a lasting constraint? Who operates that server? | DEC-011 and any later hosting recommendation. |
 | REQ-Q-004 | What scale and timing are required: clinics per sync instance, devices per clinic, rows per clinic, offline duration, and maximum sync delay? The code defaults are not targets. | Scheduler, batching, in-memory receipts, and photo background work cannot be judged without this. |
 | REQ-Q-005 | What availability is required for the API, the Windows service, and CRM? Is fail-closed customer validation required during a CRM outage? | ISSUE-015 and license deny-on-unavailable. |
-| REQ-Q-006 | May a cloud tenant use the host `Clinic:ApiKey` when `clinic-api-secret.bin` is absent? The cleanup decision says yes for now. The committed tenant document says no. | SS-DEC-011 versus `Tenant-Registry.md`. |
+| REQ-Q-006 | May a cloud tenant use the host `Clinic:ApiKey` when `clinic-api-secret.bin` is absent? The code does. The committed tenant document now says that is current behavior, and that a tenant-only key is intended policy, not what the resolver does. | SS-DEC-011. The document contradiction is closed. The policy is not. |
 | REQ-Q-007 | Must desktop password verification stay interchangeable indefinitely? | REQ-005. Changing it is a cross-product break. |
 | REQ-Q-008 | Which privacy or health-data regime applies, if any? Do not treat a regime as applicable until it is named. What are the retention rules for photos, audit logs, and device tokens? | Security assessment. Token lifetimes in the mobile security notes are implementation values, and that file is dirty. |
 | REQ-Q-009 | Are English, French, and Arabic all required? Is right-to-left layout required for Arabic? | Localization scope. |
 | REQ-Q-010 | Is a web client required for anything other than developer convenience? | FE-DEC-009 and the known web-export failure. |
 | REQ-Q-011 | Is the microphone permission required? | FE-DEC-010. |
-| REQ-Q-012 | Answered for sync progress by REQ-049. Resume from the last safely committed checkpoint. Manager screen history is not part of that requirement. | Checkpoint durability is now mandatory. |
+| REQ-Q-012 | Answered for sync progress by REQ-049. Resume from the last safely committed checkpoint, and retry until success or a definitive rejection. The requirement does not name a file or a table. Manager screen history is not part of that requirement. Replay safety is unverified. | REC-AUD-0013. |
 | REQ-Q-013 | Is a license grace period required when Core license data cannot be read? | Code denies. Some architecture text is more general. |
 | REQ-Q-014 | Who issues per-tenant Clinic API keys, and is the sync service expected to run only on Windows for the life of the product? | Deployment and any later portability discussion. |
 | REQ-Q-015 | What support capacity, release cadence, and budget constrain a future replacement? No number was found in the repo. | Evaluation framework asks this before recommending migrations. |
 | REQ-Q-016 | Is `GET api/Sync` part of a monitoring contract? | Empty authorized route. |
 | REQ-Q-017 | Should RBAC permissions be enforced, and which roles exist beyond the seeded provider roles? | Stub authorization. |
 | REQ-Q-018 | Answered. The maintainer adopted A00 and accepted A01, with the follow-ups recorded in the decision register and progress tracker. Governance file headers were not rewritten. | Audit authority. |
-| REQ-Q-019 | Answered by REQ-059. Pairing is a Core-generated QR, not a CRM decision. CRM may still be on the sync-service verify path. That leftover call is an implementation question, not a requirement. | REC-AUD-0005, REC-AUD-0015. |
+| REQ-Q-019 | Answered in part by REQ-059. Core decides whether a device may pair, and the pairing input is a Core-generated QR. That does not prohibit CRM from commercial entitlement validation or from verifying a Core-issued authorization. CRM's actual responsibility is not established. QR format, lifetime, and replay protection remain REQ-Q-027. | REC-AUD-0005. REC-AUD-0015 is inactive. |
 | REQ-Q-020 | What exact conditions block patient deletion? Balance only, or also open services, payments, and recalls? Does a permitted delete deactivate the Core person as well as the patient? | REQ-033. The device currently blocks only a positive balance, then tombstones related rows. REC-AUD-0004. |
 | REQ-Q-021 | When a customer has several clinics, is each clinic a separate Core database and sync tenant, or branches inside one database? | REQ-028. Decides whether the multi-tenant agent and the per-clinic device database are the same concept. |
-| REQ-Q-022 | For future notifications, who emits the event: Core, the API, or the device? Not required before A03. | REQ-034. REC-AUD-0011 defers the feature. |
+| REQ-Q-022 | For future notifications and reminders, who emits the event: Core, the API, or the device? This does not cover telling a user that Core rejected an edit. That feedback is REQ-044 and is current. | REQ-034. REC-AUD-0011 defers only the future feature. |
 | REQ-Q-023 | What is the default historical sync period, and who may change it? | REQ-051 |
 | REQ-Q-024 | When does the seven-day offline authorization start, and how does it renew? | REQ-054 |
 | REQ-Q-025 | What happens to pending clinical changes on unpair or revocation? | REQ-056, REQ-057. Do not delete them on authorization expiry. |
@@ -200,5 +299,5 @@ Recorded so later phases do not invent them.
 - `CUTOVER.md` was read. It contains hash-format notes. Those details are not copied here.
 - Deploy, CI, and architecture documents were read against the controllers, sync client, and mobile schema.
 - External Core, CRM, production IIS, and store policies were not available.
-- Dirty files listed in the ecosystem inventory can change a sentence that looks like a requirement. Re-read committed blobs for `mobile-app/src/security/MODULE.md`, `sync-service/docs/Tenant-Registry.md`, and `sync-service/docs/Synchronization-Service-Architecture.md` before citing them as baseline policy.
-- A02 added REQ-024 through REQ-035 from the maintainer interview and did not delete the A01 rows. Answered questions stay in the register with the answer written in the question text.
+- Dirty files listed in the ecosystem inventory were re-read at the commits in system-assessment section 20. `Tenant-Registry.md` at `e93c9e6` matches the host API-key fallback and calls the stricter policy intended rather than current. `security/MODULE.md` at `3497d55` is a path map.
+- The section 20 reconciliation did not add product requirements beyond the interview. Sub-identifiers split parents. They do not close an open question.
