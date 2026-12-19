@@ -5,6 +5,10 @@ import axios, {
 } from "axios";
 
 import { recycleTokens } from "@/helpers/auth/sessionRefresh";
+import {
+  accessTokenForUnauthorizedRetry,
+  shouldRetryUnauthorizedRequest,
+} from "./unauthorizedRetry";
 import { t } from "@/i18n";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
 import { ApiError, type ApiResponse, type ApiResponseError } from "@/types/api";
@@ -41,7 +45,9 @@ export async function attachAccessToken(
   }
 
   await hydrateAuthStore();
-  const accessToken = useAuthStore.getState().accessToken;
+  const accessToken = accessTokenForUnauthorizedRetry({
+    liveAccessToken: useAuthStore.getState().accessToken,
+  });
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
@@ -97,12 +103,7 @@ export async function retryUnauthorizedRequest(
   const config = error.config;
   const status = error.response?.status ?? 0;
 
-  if (
-    !config ||
-    config.skipAuth ||
-    config._retry ||
-    status !== 401
-  ) {
+  if (!shouldRetryUnauthorizedRequest(config, status) || !config) {
     return Promise.reject(await toRejectedError(error));
   }
 

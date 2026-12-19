@@ -6,6 +6,7 @@ import type Patient from "@/database/models/Patient";
 import type Payment from "@/database/models/Payment";
 import type Recall from "@/database/models/Recall";
 import type Service from "@/database/models/Service";
+import { hasOutstandingPatientBalance } from "./patientOutstandingBalance";
 import { t } from "@/i18n";
 
 export class PatientHasOutstandingBalanceError extends Error {
@@ -26,7 +27,7 @@ export async function deletePatientAndRelated(
   const database = clinicDatabaseManager.requireActive();
   const patient = await database.get<Patient>("patients").find(patientId);
 
-  if ((patient.balance ?? 0) > 0) {
+  if (hasOutstandingPatientBalance(patient.balance)) {
     throw new PatientHasOutstandingBalanceError();
   }
 

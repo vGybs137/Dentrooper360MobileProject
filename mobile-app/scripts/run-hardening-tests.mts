@@ -31,8 +31,13 @@ const tests = [
   "src/security/rbac/authRole.test.ts",
   "src/hooks/data/idLookup.test.ts",
   "src/helpers/patients/patientSuggestionQuery.test.ts",
+  "src/helpers/patients/patientDuplicate.test.ts",
+  "src/helpers/patients/deletePatient.test.ts",
   "src/helpers/schedule/calendar/pagerWindow.test.ts",
+  "src/helpers/schedule/createAppointment.test.ts",
+  "src/helpers/api/httpClientInterceptors.test.ts",
   "src/helpers/sync/syncRetry.test.ts",
+  "src/helpers/sync/offlineHelpers.test.ts",
   "src/helpers/sync/clinicalPull.test.ts",
   "src/providers/clinicSessionDatabase.test.ts",
 ];
