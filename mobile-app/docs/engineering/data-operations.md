@@ -1,0 +1,85 @@
+# Mobile data operations register
+
+Status: Baseline inventory — 2026-12-19. Scope: `mobile-app` on `refactor/mobile-data-layer`, branched from local `main` at `19c522804d5554a3f18cd97ba2708975675dddb5`. This register describes current owners. It is not a claim that the target architecture in [architecture](architecture.md) is already implemented.
+
+`feature/calendar-reconstruction` is a separate branch. That branch replaces month/week/day calendar presentation. This register follows `main`.
+
+## Clinical writes
+
+| File | Symbol | Operation | Current owner | Target owner |
+|---|---|---|---|---|
+| `src/hooks/patients/useAddPatientForm.ts` | `submit` | Create or update a patient; optionally create an appointment in the same `database.write` | Form hook | `helpers/patients` commands plus `database/access` |
+| `src/hooks/schedule/useAddAppointmentForm.ts` | `submit` | Create or update an appointment | Form hook | `helpers/schedule` appointment commands |
+| `src/helpers/schedule/createMonthQuickAddAppointment.ts` | month quick-add writer | Parse text and create an appointment | Schedule helper | Appointment command; keep parser in helpers |
+| `src/helpers/patients/deletePatient.ts` | `deletePatientAndRelated` | Balance check, then mark patient and related rows deleted | Patient helper | Patient delete command; re-check balance inside the writer |
+| `src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx` | `handleConfirmDelete` | `markAsDeleted` on the loaded appointment | Screen | Appointment delete command |
+| `src/helpers/sync/patientPhotoSync.ts` | `applyPatientPhotoPage` | Write `profile_photo` without dirtying `_status` | Sync helper | Remain sync-specific persistence |
+
+After successful clinical writes, callers invoke `requestSync()` except photo apply, which must not dirty sync status.
+
+## Clinical reads and observations
+
+| File | Symbol | Data | Current owner |
+|---|---|---|---|
+| `src/hooks/patients/activePatientsStore.ts` | shared session | Active patients and upcoming provider appointments | Patient list hook/store |
+| `src/hooks/patients/useActivePatients.ts` | `useActivePatients` | In-memory search/sort of the shared snapshot | Patient hook |
+| `src/hooks/patients/usePatientDetails.ts` | `usePatientDetails` | `findAndObserve` patient | Patient hook |
+| `src/hooks/patients/usePatientAppointments.ts` | `usePatientAppointments` | Provider-scoped patient appointments | Patient hook |
+| `src/hooks/patients/usePatientPayments.ts` | `usePatientPayments` | Provider-scoped patient payments | Patient hook |
+| `src/hooks/patients/usePatientServices.ts` | `usePatientServices` | Provider-scoped patient services | Patient hook |
+| `src/hooks/patients/usePatientSuggestions.ts` | `usePatientSuggestions` | Bounded LIKE fetch | Patient hook |
+| `src/helpers/patients/patientDuplicate.ts` | `findDuplicatePatient` | Full active-patient fetch, in-memory match | Patient helper |
+| `src/hooks/schedule/useAppointmentDetails.ts` | `useAppointmentDetails` | Provider-scoped appointment plus relations | Schedule/appointment hook |
+| `src/hooks/schedule/useAppointmentFormOptions.ts` | `useAppointmentFormOptions` | Types, locations, patients | Schedule hook |
+| `src/hooks/schedule/useUserScheduleHours.ts` | `useUserScheduleHours` | Provider working hours via `observe()` | Schedule hook |
+| `src/hooks/schedule/useDayFreeHours.ts` | `useDayFreeHours` | Provider appointments starting on a civil day | Schedule hook |
+| `src/hooks/schedule/useMonthAppointmentsCache.ts` | month cache | Provider appointments by month; types via `observe()` | Schedule cache hook |
+| `src/hooks/schedule/useWeekAppointmentsCache.ts` | week cache | Provider appointments by week; types via `observe()` | Schedule cache hook |
+| `src/hooks/schedule/useAppointmentSearch.ts` | appointment search | Provider appointments and types | Schedule hook |
+| `src/helpers/schedule/prefetchScheduleAppointments.ts` | prefetch | One-shot month/week/type fetches into a module snapshot | Schedule helper |
+| `src/hooks/payments/useProviderPayments.ts` | `useProviderPayments` | Provider active payments | Payments hook |
+| `src/hooks/recalls/useProviderRecalls.ts` | `useProviderRecalls` | Provider active recalls | Recalls hook |
+| `src/hooks/recalls/useRecallDetails.ts` | `useRecallDetails` | Recall by id | Recalls hook |
+| `src/hooks/data/useObservedQuery.ts` | `useObservedQuery`, `useObservedRecord` | Shared observation helper | Data hook |
+| `src/hooks/data/fetchRecordsByIds.ts` | `fetchRecordsByIds` | Chunked id lookup | Data hook |
+
+Target: query construction and observation sources move to `database/access/`. Hooks keep React lifecycle and view-model mapping. Schedule caches stay justified derived caches with clinic/provider lifetime.
+
+## HTTP and React Query
+
+| File | Symbol | Operation | Current owner | Target owner |
+|---|---|---|---|---|
+| `src/api/httpClient.ts` | `httpClient` | Axios instance, interceptors, dev logging | api | api |
+| `src/helpers/api/httpClientInterceptors.ts` | token attach, unwrap, 401 retry | Transport plus session/i18n coupling | helpers/api | `api/` interceptors |
+| `src/api/functions/auth.ts` | login, refresh, pair, clinics, switch, unpair, logout | HTTP mixed with session persistence and DB open | api | Transport in api; orchestration in session |
+| `src/api/functions/sync.ts` | `pullChanges`, `pushChanges` | Sync HTTP | api | api |
+| `src/helpers/sync/patientPhotoSync.ts` | `fetchPatientPhotoPage` | Photo HTTP | Sync helper | `api/functions/sync.ts` |
+| `src/security/session/revokeRefreshToken.ts` | `revokeRefreshTokenBestEffort` | Logout HTTP | security | api function called by session |
+| `src/session/switchClinic.ts` | stored-refresh POSTs | Direct refresh HTTP | session | api refresh functions |
+| `src/hooks/auth/useClinicsList.ts` | `useClinicsList` | Remote clinic list | Auth hook | Keep React Query |
+| `src/hooks/auth/useStartupSessionCheck.ts` | `useStartupSessionCheck` | Session refresh query | Auth hook | Keep React Query |
+| `src/hooks/auth/useStartupSync.ts` | `useStartupSync` | Startup `synchronize` query | Auth hook | Keep React Query |
+| Auth mutation hooks and Settings mutations | login, pair, switch, remove, logout, manual sync | Remote or session mutations | Hooks/screens | Keep React Query for remote lifecycle |
+
+Clinical lists are not stored in TanStack Query. Query keys live in `src/constants/queryKeys.ts`.
+
+## Synchronization and session
+
+| File | Symbol | Role |
+|---|---|---|
+| `src/database/synchronize.ts` | `synchronize` | Per-clinic Watermelon pull/push, binding, retry, in-flight join |
+| `src/database/clinicSyncLock.ts` | in-flight map | Per-clinic sync lock |
+| `src/helpers/sync/requestSync.ts` | `requestSync` | 2.5s debounce after local writes |
+| `src/services/periodicSync.ts` | periodic tick | Foreground interval sync |
+| `src/services/connectivitySync.ts` | reconnect sync | Offline-to-online sync |
+| `src/components/settings/SettingsSyncSection.tsx` | manual sync | Direct `synchronize` |
+| `src/session/switchClinic.ts` | `switchClinic` | Drain unsynced changes, hand off clinic |
+| `src/session/removeClinic.ts` | `removeClinic` | Refuse unsynced removal, delete clinic files |
+| `src/session/deviceLogout.ts` | `completeDeviceLogout` | Best-effort sync, close DBs, wipe credentials |
+| `src/database/ClinicDatabaseManager.ts` | manager | Per-clinic open/close/active database |
+
+Target: keep this engine. Add follow-up execution when a caller joins an in-flight cycle. Capture clinic context so writes cannot silently move to another clinic database.
+
+## Schema tables
+
+`appointment_types`, `locations`, `provider_working_hours`, `patients`, `appointments`, `services`, `payments`, `recalls`. Schema version 7. No schema change is authorized by this register.

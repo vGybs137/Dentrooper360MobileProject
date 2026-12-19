@@ -23,6 +23,7 @@ mobile-app/
     helpers/{domain}/
     stores/
     database/                 Models, schema, migrations, SQLCipher, sync
+      access/                 Clinical query, observation, and persistence modules (create when first used)
     security/                 Vault, pairing, session protection, gates, biometrics
     session/                  Session lifecycle orchestration
     services/                 Background operations
@@ -37,6 +38,7 @@ mobile-app/
 ## Placement rules
 
 - Keep api singular, camelCase folders and domain folders under hooks/ and helpers/. Do not create utils/. Preserve calendar math in helpers/schedule/calendar/. Preserve the intentional appointments route versus schedule UI path asymmetry.
+- Keep the technical-layer layout. Do not add `features/` or `repositories/`. Put clinical data-access modules in `database/access/` when implementation starts. Put application commands in `helpers/{domain}/`. Record current owners in [data operations](data-operations.md).
 - app retains existing route paths, layouts, params, scheme and default exports. Extract login, onboarding and QR scanner screens into components/auth and startup screen into components/app only with lifecycle/navigation equivalence. Route composition may remain in app. Do not extract hooks mechanically.
 - Reuse existing layout components first; shared patients/payments/recalls wrapper is permitted only with visual/lifecycle evidence. Do not force schedule/settings into that wrapper. Rename the layout wrapper symbol that collides with ScheduleScreen only after reference checks; do not rename the route path.
 - Separate security mechanisms from top-level session orchestration as described in [architecture](architecture.md). Prepare file/type mapping and check initialization before relocating. Preserve public re-exports where needed; remove indirection only after compatibility proof.

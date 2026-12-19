@@ -1,6 +1,6 @@
 # Mobile Application Architecture
 
-Status: Approved direction — 2026-12-13. Scope: mobile-app. Read [repository principles](../../../docs/engineering/principles.md) and [root AGENTS.md](../../../AGENTS.md). This is the approved target; existing deviations are not permission to redesign runtime behavior.
+Status: Approved direction — 2026-12-13. Data-layer ownership addendum — 2026-12-19. Scope: mobile-app. Read [repository principles](../../../docs/engineering/principles.md) and [root AGENTS.md](../../../AGENTS.md). This is the approved target; existing deviations are not permission to redesign runtime behavior.
 
 ## 1. Architectural approach (FE-DEC-001)
 
@@ -56,3 +56,50 @@ Use existing NativeWind, semantic tokens, themed primitives and theme hooks. Nat
 ## 7. Verification
 
 Typecheck, lint comparison, existing tests, localization and platform exports are necessary but do not prove native or visual equivalence. Use appropriate isolated native/runtime/visual evidence for high-risk changes. If unavailable, defer the affected work. Record baseline and actual results; no production data or remote EAS actions without authorization.
+
+## 8. Data-layer ownership (authorized 2026-12-19)
+
+This section records the approved data-layer refactor. It does not replace FE-DEC-001. Keep the technical-layer layout. Do not introduce `features/`, `repositories/`, `domain/`, or `utils/` trees.
+
+Current source still mixes some of these responsibilities. The inventory of present owners is in [data operations](data-operations.md). Implementation proceeds incrementally on `refactor/mobile-data-layer`, branched from `main`. `feature/calendar-reconstruction` remains a separate line of work.
+
+### Target owners
+
+| Owner | Responsibility |
+|---|---|
+| `api/` | Axios instance, interceptors, HTTP endpoint functions, transport mapping |
+| `database/` | Schema, models, migrations, SQLCipher, clinic database lifecycle, Watermelon sync execution |
+| `database/access/` | Focused query, observation, and persistence modules for clinical aggregates and lookups |
+| `helpers/{domain}/` | Pure domain rules and application commands that orchestrate validation, access modules, transactions, and `requestSync` |
+| `hooks/{domain}/` | React observation, form state, and calls into commands or access modules |
+| `session/` | Login/logout, refresh orchestration, clinic switch/removal, captured clinic execution context |
+| `services/` | Periodic, connectivity, and token-refresh triggers |
+| TanStack Query | Remote auth/sync request lifecycle only |
+| WatermelonDB | Clinical records, pending local changes, reactive local queries |
+| Zustand | Session, preferences, sheet drafts, justified derived UI caches |
+
+Do not create `database/access/` until the first access module is implemented. Do not add empty folders for symmetry.
+
+### Dependency direction
+
+Presentation → hooks → application commands / helpers → `database/access` and `api`.
+
+Simple reads may go hook → `database/access` without a pass-through command. Access modules return Watermelon models or observation sources. Hooks keep snapshot and view-model mapping.
+
+Commands must be callable without React. Form hooks own field state and submission UX. They must not own `database.write` after their command is extracted.
+
+### Decisions
+
+- Local clinical writes stay on WatermelonDB. Do not wrap them in TanStack Query and do not add a second offline mutation queue.
+- Compound writes use one `database.write`, prepared operations, and one `batch`. Nested writers are forbidden. `requestSync` runs only after a successful commit.
+- Capture clinic execution context at command start: customer id, user/provider id, database instance, and session epoch. Fail the operation if that context is no longer active.
+- Keep `ClinicDatabaseManager`, per-clinic files, binding checks, Wi-Fi-only policy, and Watermelon pull/push. Extend sync joining so a write during an in-flight cycle is not overlooked.
+- Keep `ApiError` for HTTP failures and existing domain error classes. Add a clinic-context error when stale execution context is rejected.
+- Preserve deletion, duplicate-patient, financial, and provider-scope business rules unless a listed correctness fix is in the authorized task.
+- Appointment persistence belongs with appointment helpers/commands. Schedule owns calendar presentation, navigation, and justified calendar caches.
+
+Confirmed correctness fixes in this refactor: login HTTP 401 must not be treated as token expiry; 401 retry must not rebind to a different clinic or session; an in-flight sync join must not drop a later local write; membership-only `observe()` on lookup/working-hour queries must emit field updates; patient-delete balance must be re-checked inside the writer.
+
+### Merge note
+
+`main` still contains month/week/day calendar caches, appointment search, and month quick-add writes. `feature/calendar-reconstruction` replaces that presentation. Data-layer work on this branch must inventory `main` and later reconcile appointment read/write modules with the calendar branch. Do not edit calendar-branch files from this worktree.
