@@ -1,15 +1,15 @@
 export {
   getCurrentUser,
   listClinics,
-  login,
-  logout,
-  pairDevice,
   pullChanges,
   pushChanges,
   refreshSession,
   switchClinicSession,
   unpairClinic,
 } from "./functions";
+export { login } from "@/session/login";
+export { logout } from "@/session/logout";
+export { pairDevice } from "@/session/pairDevice";
 export { API_BASE_URL, API_TIMEOUT_MS } from "@/constants/api";
 export { httpClient } from "./httpClient";
 export {

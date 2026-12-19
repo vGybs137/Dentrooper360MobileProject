@@ -1,11 +1,13 @@
 export {
   getCurrentUser,
+  issueDeviceAccessToken,
   listClinics,
   login,
-  logout,
   pairDevice,
   refreshSession,
+  refreshStoredClinicSession,
+  revokeRefreshToken,
   switchClinicSession,
   unpairClinic,
 } from "./auth";
-export { pullChanges, pushChanges } from "./sync";
+export { fetchPatientPhotoPage, pullChanges, pushChanges } from "./sync";

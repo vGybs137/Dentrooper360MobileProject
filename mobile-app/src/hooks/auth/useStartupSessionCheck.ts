@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { refreshSession } from "@/api";
 import { queryKeys } from "@/constants/queryKeys";
 import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
+import { recycleTokens } from "@/helpers/auth/sessionRefresh";
 import {
   useAuthStore,
   useCustomerId,
@@ -27,7 +27,7 @@ function cachedUserOrThrow(error: unknown): AuthUser {
  */
 async function validateSession(): Promise<AuthUser> {
   try {
-    const session = await refreshSession();
+    const session = await recycleTokens();
     const user = session.user ?? useAuthStore.getState().user;
     if (!user) {
       throw new ApiError("No provider is stored for this device session.", 401);

@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { login } from "@/api";
+import { login } from "@/session/login";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
 import { t } from "@/i18n";
 import { ApiError } from "@/types/api";

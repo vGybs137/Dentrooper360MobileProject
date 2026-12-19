@@ -1,22 +1,20 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { switchClinicSession } from "@/api/functions/auth";
-import { httpClient } from "@/api/httpClient";
-import { AUTH_REFRESH_PATH } from "@/constants/auth";
+import {
+  refreshStoredClinicSession,
+  switchClinicSession,
+} from "@/api/functions/auth";
 import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
 import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import {
   synchronize,
   waitForClinicSyncIdle,
 } from "@/database/synchronize";
-import {
-  mapAuthSession,
-  persistSession,
-  type WireAuthSession,
-} from "@/helpers/auth/auth";
+import { persistSession } from "@/helpers/auth/auth";
 import {
   isRecyclingTokens,
   recycleTokens,
+  withSessionRefreshLock,
 } from "@/helpers/auth/sessionRefresh";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
@@ -158,13 +156,9 @@ async function restoreClinicFromStoredRefresh(
 
   await drainActiveClinic(activeCustomerId);
 
-  const deviceId = await getOrCreateDeviceId();
-  const response = await httpClient.post<WireAuthSession>(
-    AUTH_REFRESH_PATH,
-    { refresh_token: targetRefresh, device_id: deviceId },
-    { skipAuth: true },
+  const session = await withSessionRefreshLock(() =>
+    refreshStoredClinicSession(targetRefresh),
   );
-  const session = mapAuthSession(response.data);
   const { shouldSync } = await finishClinicHandoff(
     targetId,
     session,
@@ -201,13 +195,9 @@ export async function activateClinicFromStoredRefresh({
   stopConnectivitySync();
 
   try {
-    const deviceId = await getOrCreateDeviceId();
-    const response = await httpClient.post<WireAuthSession>(
-      AUTH_REFRESH_PATH,
-      { refresh_token: targetRefresh, device_id: deviceId },
-      { skipAuth: true },
+    const session = await withSessionRefreshLock(() =>
+      refreshStoredClinicSession(targetRefresh),
     );
-    const session = mapAuthSession(response.data);
     const { shouldSync } = await finishClinicHandoff(
       targetId,
       session,

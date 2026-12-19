@@ -1,5 +1,6 @@
 import { refreshSession } from "@/api/functions/auth";
 import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
+import { persistSession } from "@/helpers/auth/auth";
 import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
 import { clearSession } from "@/security/session/sessionVault";
 import { readStoredRefreshToken } from "@/security/vault/refreshTokenVault";
@@ -11,9 +12,20 @@ import type { AuthSession } from "@/types/auth";
 
 let recyclePromise: Promise<AuthSession> | null = null;
 let unlockPromise: Promise<AuthSession | null> | null = null;
+let refreshMutex: Promise<unknown> = Promise.resolve();
 
 export function isRecyclingTokens(): boolean {
   return recyclePromise !== null;
+}
+
+/** Serializes refresh HTTP so startup, recycle, and clinic-switch refresh cannot overlap. */
+export function withSessionRefreshLock<T>(action: () => Promise<T>): Promise<T> {
+  const run = refreshMutex.then(action, action);
+  refreshMutex = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
 }
 
 export async function recycleTokens(): Promise<AuthSession> {
@@ -21,7 +33,7 @@ export async function recycleTokens(): Promise<AuthSession> {
     return recyclePromise;
   }
 
-  recyclePromise = performSessionRefresh().finally(() => {
+  recyclePromise = withSessionRefreshLock(performSessionRefresh).finally(() => {
     recyclePromise = null;
   });
 
@@ -40,9 +52,14 @@ async function performSessionRefresh(): Promise<AuthSession> {
   }
 
   const capturedCustomerId = readAccessTokenCustomerId(refreshToken);
+  const capturedEpoch = useAuthStore.getState().sessionEpoch;
 
   try {
-    return await refreshSession({ refreshToken, capturedCustomerId });
+    const session = await refreshSession({ refreshToken });
+    return await persistSession(session, undefined, {
+      capturedCustomerId,
+      capturedEpoch,
+    });
   } catch (error) {
     if (error instanceof CredentialWriteRejectedError) {
       throw error;
@@ -99,18 +116,16 @@ export async function restoreSavedSession(): Promise<AuthSession | null> {
       return null;
     }
 
-    const capturedCustomerId = readAccessTokenCustomerId(refreshToken);
     useAuthStore.getState().setRefreshToken(refreshToken);
 
     try {
-      return await refreshSession({ refreshToken, capturedCustomerId });
+      return await recycleTokens();
     } catch (error) {
       if (error instanceof CredentialWriteRejectedError) {
         return null;
       }
 
       if (isTerminalRefreshFailure(error)) {
-        await clearSession({ capturedCustomerId });
         return null;
       }
 

@@ -1327,7 +1327,7 @@ FE-024
 ## ISSUE-042 — Development API logs include request bodies after limited redaction
 
 - Project: mobile-app
-- Location (relative path and symbol/line): `mobile-app/src/api/httpClient.ts` `logBody`, `redact`
+- Location (relative path and symbol/line): `mobile-app/src/api/httpLogRedaction.ts` `redactHttpLogValue`
 - Category: Security
 - Severity: Medium
 - Confidence: Confirmed
@@ -1336,19 +1336,19 @@ FE-024
 
 ### Description
 
-Development builds log request and response bodies. Redaction covers a fixed set of credential keys. Sync payloads are summarized by row counts.
+Development builds log request and response bodies. P03 expanded the redacted key set to credentials, usernames, emails, names, phone fields, addresses, birth dates, and photo payloads. Sync payloads are still summarized by row counts. Production logging is unchanged.
 
 ### Evidence (sanitized)
 
-`REDACTED_KEYS` includes authorization, password, and token fields. Other body fields are logged when `__DEV__` is true.
+`redactHttpLogValue` covers the listed keys when `__DEV__` is true. Unlisted body fields can still appear in development logs.
 
 ### Potential impact
 
-Development logs can include clinical fields from non-sync requests.
+Development logs can still include clinical fields that are not in the redacted key set.
 
 ### Suggested follow-up or investigation
 
-Review development logging in a dedicated security task. Do not change logging behavior during cleanup.
+Review remaining development fields in a dedicated security task. Do not treat the P03 key expansion as production log protection.
 
 ### Related references
 

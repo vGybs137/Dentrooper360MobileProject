@@ -10,6 +10,7 @@ import { waitForClinicSyncIdle } from "@/database/clinicSyncLock";
 import { hasUnsyncedChanges, synchronize } from "@/database/synchronize";
 import { sameCustomerId } from "@/helpers/auth/customerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
+import { withSessionRefreshLock } from "@/helpers/auth/sessionRefresh";
 import { revokeRefreshTokenBestEffort } from "@/security/session/revokeRefreshToken";
 import {
   clearClinicRefreshToken,
@@ -21,6 +22,7 @@ import {
   stopConnectivitySync,
 } from "@/services/connectivitySync";
 import { startPeriodicSync, stopPeriodicSync } from "@/services/periodicSync";
+import { CredentialWriteRejectedError } from "@/session/deviceLogoutCore";
 import { activateClinicFromStoredRefresh } from "@/session/switchClinic";
 import { useAuthStore } from "@/stores";
 import { ApiError } from "@/types/api";
@@ -164,7 +166,12 @@ export async function removeClinic(
   if (!isActive && storedRefresh) {
     const capturedEpoch = useAuthStore.getState().sessionEpoch;
     try {
-      const minted = await issueDeviceAccessToken(storedRefresh);
+      if (useAuthStore.getState().logoutInProgress) {
+        throw new CredentialWriteRejectedError(null);
+      }
+      const minted = await withSessionRefreshLock(() =>
+        issueDeviceAccessToken(storedRefresh),
+      );
       inactiveAccessToken = minted.accessToken;
       inactiveRefreshToken = minted.refreshToken;
       const saved = await persistClinicRefreshToken(

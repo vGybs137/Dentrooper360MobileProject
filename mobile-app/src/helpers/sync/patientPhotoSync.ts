@@ -1,27 +1,15 @@
 import type { Database } from "@nozbe/watermelondb";
 
-import { httpClient } from "@/api/httpClient";
-import {
-  PATIENT_PHOTO_PAGE_SIZE,
-  SYNC_MOBILE_PATIENT_PHOTOS_PATH,
-} from "@/constants/sync";
+import { fetchPatientPhotoPage } from "@/api/functions/sync";
 import type Patient from "@/database/models/Patient";
 
 import {
   syncPatientPhotoPages,
   type PatientPhotoCursor,
-  type PatientPhotoPage,
   type PatientPhotoRecord,
 } from "./patientPhotoPages";
 
 const PATIENT_PHOTO_CURSOR_KEY = "patient_photo_cursor";
-
-type WirePatientPhotoPage = {
-  photos?: { id?: string; profilePhoto?: string | null }[];
-  hasMore?: boolean;
-  nextPatientId?: string | null;
-  updatedAfter?: number | null;
-};
 
 export async function syncPatientPhotos(
   database: Database,
@@ -34,46 +22,6 @@ export async function syncPatientPhotos(
     fetchPage: (cursor) => fetchPatientPhotoPage(customerId, cursor),
     apply: (photos) => applyPatientPhotoPage(database, photos),
   });
-}
-
-async function fetchPatientPhotoPage(
-  customerId: string,
-  cursor: PatientPhotoCursor | null,
-): Promise<PatientPhotoPage> {
-  const response = await httpClient.post<WirePatientPhotoPage>(
-    SYNC_MOBILE_PATIENT_PHOTOS_PATH,
-    {
-      customer_id: customerId,
-      limit: PATIENT_PHOTO_PAGE_SIZE,
-      ...(cursor
-        ? {
-            updated_after: cursor.updatedAfter,
-            after_patient_id: cursor.afterPatientId,
-          }
-        : {}),
-    },
-  );
-
-  const photos = (response.data.photos ?? []).flatMap((photo) => {
-    if (!photo.id) {
-      return [];
-    }
-
-    return [
-      {
-        id: photo.id,
-        profilePhoto: photo.profilePhoto ?? null,
-      },
-    ];
-  });
-
-  return {
-    photos,
-    hasMore: response.data.hasMore === true,
-    nextPatientId: response.data.nextPatientId ?? null,
-    updatedAfter:
-      typeof response.data.updatedAfter === "number" ? response.data.updatedAfter : null,
-  };
 }
 
 async function applyPatientPhotoPage(

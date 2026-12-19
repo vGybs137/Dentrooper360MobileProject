@@ -6,13 +6,13 @@
 export {
   getCurrentUser,
   listClinics,
-  login,
-  logout,
-  pairDevice,
   refreshSession,
   switchClinicSession,
   unpairClinic,
 } from "@/api/functions/auth";
+export { login } from "@/session/login";
+export { logout } from "@/session/logout";
+export { pairDevice } from "@/session/pairDevice";
 export {
   clearRefreshTokenSecurely,
   persistRefreshTokenSecurely,

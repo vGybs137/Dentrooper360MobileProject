@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { pairDevice } from "@/api";
+import { pairDevice } from "@/session/pairDevice";
 import type { PairRequest } from "@/types/auth";
 
 export type PairMutationInput = PairRequest & {

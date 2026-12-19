@@ -5,19 +5,12 @@ import axios, {
 
 import { API_BASE_URL, API_TIMEOUT_MS } from "@/constants/api";
 import { SYNC_MOBILE_PULL_PATH, SYNC_MOBILE_PUSH_PATH } from "@/constants/sync";
+import { redactHttpLogValue } from "./httpLogRedaction";
 import {
   attachAccessToken,
   retryUnauthorizedRequest,
   unwrapEnvelope,
-} from "@/helpers/api/httpClientInterceptors";
-
-const REDACTED_KEYS = new Set([
-  "authorization",
-  "password",
-  "access_token",
-  "refresh_token",
-  "token",
-]);
+} from "./interceptors";
 
 export const httpClient = axios.create({
   baseURL: API_BASE_URL,
@@ -102,7 +95,7 @@ function logError(error: unknown): void {
     message: error.message,
     data: error.config
       ? logBody(getRequestUrl(error.config), error.response?.data)
-      : redact(error.response?.data),
+      : redactHttpLogValue(error.response?.data),
   });
 }
 
@@ -184,22 +177,5 @@ function logBody(url: string, data: unknown): unknown {
     return summarizeSyncPayload(data);
   }
 
-  return redact(data);
-}
-
-function redact(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(redact);
-  }
-
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>).map(([key, nested]) => [
-        key,
-        REDACTED_KEYS.has(key.toLowerCase()) ? "[redacted]" : redact(nested),
-      ]),
-    );
-  }
-
-  return value;
+  return redactHttpLogValue(data);
 }

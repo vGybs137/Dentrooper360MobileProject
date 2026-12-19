@@ -1,5 +1,4 @@
-import { httpClient } from "@/api/httpClient";
-import { AUTH_LOGOUT_PATH } from "@/constants/auth";
+import { revokeRefreshToken } from "@/api/functions/auth";
 
 /** Best-effort server revoke. Missing tokens are already success on the server. */
 export async function revokeRefreshTokenBestEffort(
@@ -11,11 +10,7 @@ export async function revokeRefreshTokenBestEffort(
   }
 
   try {
-    await httpClient.post(
-      AUTH_LOGOUT_PATH,
-      { refresh_token: trimmed },
-      { skipAuth: true },
-    );
+    await revokeRefreshToken(trimmed);
   } catch {
     // Local deletion still proceeds when the network call fails.
   }

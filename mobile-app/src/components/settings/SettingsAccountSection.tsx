@@ -3,7 +3,7 @@ import { type Href, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { logout } from "@/api";
+import { logout } from "@/session/logout";
 import { Button, DeleteConfirmationDialog, ThemedText } from "@/components/ui";
 import { deleteIcon, logoutIcon } from "@/constants";
 import { sameCustomerId } from "@/helpers/auth/customerId";
