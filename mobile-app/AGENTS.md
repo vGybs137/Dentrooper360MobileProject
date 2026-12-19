@@ -1,21 +1,10 @@
-# Mobile Application Agent Instructions
+# Mandatory mobile engineering rules
+Scope: mobile-app and all descendants. MUST = required; MUST NOT = prohibited; SHOULD = default unless approved exception. Read this file and docs/architecture.md, naming-conventions.md, file-responsibilities.md, state-management.md, data-access.md, security-boundaries.md, validation.md and refactoring-plan.md before editing. Consult exact Expo SDK 57 documentation (https://docs.expo.dev/versions/v57.0.0/) for Expo changes; verify installed versions before implementation.
 
-Applies to `mobile-app/`. Read [root AGENTS.md](../AGENTS.md) and [engineering principles](../docs/engineering/principles.md). Project instructions refine, not weaken, root rules.
-
-## Required reading
-
-Before writing any code, read the exact Expo SDK versioned documentation at https://docs.expo.dev/versions/v57.0.0/ (Expo has changed). Verify the installed versions against the manifest and lockfile. Do not assume guidance for another SDK applies.
-
-Read [architecture](docs/engineering/architecture.md), [coding standards](docs/engineering/coding-standards.md), [project structure](docs/engineering/project-structure.md), and applicable nested/module instructions.
-
-## Engineering rules
-
-- Retain the technical-layer architecture with domain folders. Keep routes thin, use existing UI primitives and NativeWind/tokens, and respect state ownership. No speculative abstractions or new libraries.
-- Protect Android/iOS runtime behavior, route paths and parameters, platform resolution, React hook order, component identity, lifecycle, layout, accessibility and translations. Web is not a production target; retain its existing code/configuration.
-- Preserve API and WatermelonDB wire contracts, database schema/migrations, clinic file identities, SQLCipher keys, storage keys, tenant binding, auth/session behavior, retry and sync semantics. Never expose secrets or clinical data.
-- Preserve Expo/React Native/TypeScript versions, dependencies, native configuration, React Compiler and decorator settings unless separately authorized.
-- Follow approved import, type and naming conventions. Avoid self-barrel imports and new runtime cycles. Do not assume removing a cycle preserves initialization behavior.
-
-## Verification and reporting
-
-Establish a current baseline and compare TypeScript, hardening and relevant tests, localization, lint diagnostics, Android export, and available iOS/native/runtime checks. Use synthetic data and isolated resources. High-risk UI/lifecycle changes require appropriate device/emulator and visual evidence or deferral. Do not publish, deploy, trigger remote EAS jobs, commit or push without explicit authorization. Report actual commands/outcomes, exclusions, affected paths, deferred findings and remaining risks; never claim unexecuted checks passed.
+- Identify owning module, public contract, existing implementation, tests and security impact before editing. Search before creating. Do not invent roots, patterns, terminology or dependencies. Ask for approval for exceptions or ambiguous ownership.
+- One primary responsibility per file; one primary component, hook, operation or class per implementation file. Extract independently meaningful operations and reusable contracts. No catch-all modules, duplicate implementations, unrelated cleanup or speculative abstraction.
+- Routes are routing adapters only. No direct HTTP, database writes, token handling or business orchestration in presentation. Respect public module boundaries and prohibit cycles, including type-only cycles between modules.
+- Preserve API contracts, route URLs, persisted keys, database schema and encryption, clinic isolation, session epochs, cancellation and sync ordering. No destructive migration, dependency upgrade or UI redesign without explicit approval.
+- During migration follow the approved phase and inventory; legacy violations are not precedent. Do not add new legacy dependencies. Never bypass checks with suppressions, casts, exclusions or baseline expansion.
+- Before completion run applicable checks in docs/validation.md; report exact commands/results, skipped checks, changed paths, exceptions and remaining risks. Never claim unrun tests passed. Update affected documentation. Do not commit/push unless requested.
+- Conflicts: stop and ask the maintainer; do not silently choose. Security invariants are non-negotiable. Only maintainer-approved recorded exceptions may relax other rules.
