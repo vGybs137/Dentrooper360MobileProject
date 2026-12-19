@@ -28,6 +28,10 @@ import { findDuplicatePatient } from "@/helpers/patients/patientDuplicate";
 import { t } from "@/i18n";
 import { requestSync } from "@/helpers/sync/requestSync";
 import {
+  assertClinicExecutionContext,
+  captureClinicExecutionContext,
+} from "@/session/clinicExecutionContext";
+import {
   useAddPatientEditingId,
   useAddPatientIsPresented,
   useAddPatientStep,
@@ -489,25 +493,6 @@ export function useAddPatientForm() {
       return;
     }
 
-    if (!isEditing) {
-      const match = await findDuplicatePatient(
-        {
-          firstName: data.firstName,
-          fatherName: data.fatherName,
-          lastName: data.lastName,
-          countryCode: data.countryCode,
-          phoneNumber: data.phoneNumber,
-        },
-        editingPatientId,
-      );
-
-      if (match) {
-        setDuplicatePatient(match);
-        setEssentialsValidationAttempted(true);
-        return;
-      }
-    }
-
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -515,11 +500,36 @@ export function useAddPatientForm() {
     const birthDate = parsedAge == null ? null : birthDateFromAge(parsedAge);
 
     try {
+      const context = captureClinicExecutionContext();
+      const database = context.database;
+
+      if (!isEditing) {
+        const match = await findDuplicatePatient(
+          {
+            firstName: data.firstName,
+            fatherName: data.fatherName,
+            lastName: data.lastName,
+            countryCode: data.countryCode,
+            phoneNumber: data.phoneNumber,
+          },
+          editingPatientId,
+          context,
+        );
+
+        if (match) {
+          setDuplicatePatient(match);
+          setEssentialsValidationAttempted(true);
+          return;
+        }
+      }
+
       let patientId = editingPatientId;
+      assertClinicExecutionContext(context);
 
       // Persist before dismissing so the details screen observes the new values
       // while it is still visible underneath the sheet.
       await database.write(async () => {
+        assertClinicExecutionContext(context);
         if (editingPatientId) {
           const record = await database
             .get<Patient>("patients")
@@ -578,6 +588,7 @@ export function useAddPatientForm() {
           });
         }
       });
+      assertClinicExecutionContext(context);
 
       requestSync();
       requestClose();

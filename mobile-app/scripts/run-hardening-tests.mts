@@ -39,6 +39,7 @@ const tests = [
   "src/api/httpClientUnauthorizedRetry.test.ts",
   "src/api/httpLogRedaction.test.ts",
   "src/types/errors/clinicContextChanged.test.ts",
+  "src/session/clinicExecutionContextMatch.test.ts",
   "src/helpers/sync/syncRetry.test.ts",
   "src/helpers/sync/offlineHelpers.test.ts",
   "src/helpers/sync/clinicalPull.test.ts",

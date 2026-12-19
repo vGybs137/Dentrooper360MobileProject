@@ -1,4 +1,3 @@
-import { useDatabase } from "@nozbe/watermelondb/react";
 import dayjs from "dayjs";
 import {
   useCallback,
@@ -15,6 +14,10 @@ import { combineDateAndTime } from "@/helpers/schedule/appointmentDate";
 import { buildAppointmentSubjectFromPatient } from "@/helpers/schedule/appointmentSubject";
 import { applyNewAppointmentFields } from "@/helpers/schedule/createAppointment";
 import { requestSync } from "@/helpers/sync/requestSync";
+import {
+  assertClinicExecutionContext,
+  captureClinicExecutionContext,
+} from "@/session/clinicExecutionContext";
 import { useDayFreeHours } from "@/hooks/schedule/useDayFreeHours";
 import { t } from "@/i18n";
 import {
@@ -54,7 +57,6 @@ const EMPTY_VALUES: AddAppointmentFields = {
 };
 
 export function useAddAppointmentForm() {
-  const database = useDatabase();
   const user = useAuthUser();
   const slot = useAddAppointmentSlot();
   const isPresented = useAddAppointmentIsPresented();
@@ -344,7 +346,10 @@ export function useAddAppointmentForm() {
       setSubmitError(null);
 
       try {
+        const context = captureClinicExecutionContext();
+        const database = context.database;
         await database.write(async () => {
+          assertClinicExecutionContext(context);
           if (editingAppointmentId) {
             const appointment = await database
               .get<Appointment>("appointments")
@@ -377,6 +382,7 @@ export function useAddAppointmentForm() {
             });
           });
         });
+        assertClinicExecutionContext(context);
         requestSync();
         requestClose();
       } catch (error) {
@@ -400,7 +406,7 @@ export function useAddAppointmentForm() {
     outsideWorkingHours,
     requestClose,
     selectedPatient,
-    user?.id,
+    user,
   ]);
   return {
     form,

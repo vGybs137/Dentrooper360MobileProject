@@ -1,4 +1,3 @@
-import { useDatabase } from "@nozbe/watermelondb/react";
 import dayjs from "dayjs";
 import { useRouter, type Href } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
@@ -47,6 +46,10 @@ import {
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
 import { requestSync } from "@/helpers/sync/requestSync";
+import {
+  assertClinicExecutionContext,
+  captureClinicExecutionContext,
+} from "@/session/clinicExecutionContext";
 import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
 import { useAppointmentDetails } from "@/hooks/schedule/useAppointmentDetails";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
@@ -187,7 +190,6 @@ export function AppointmentDetailsScreen({
   appointmentId,
 }: AppointmentDetailsScreenProps) {
   const { t } = useTranslation(["schedule", "common", "errors", "a11y"]);
-  const database = useDatabase();
   const native = useNativeColors();
   const router = useRouter();
   const hourFormat = useHourFormat();
@@ -265,9 +267,12 @@ export function AppointmentDetailsScreen({
 
     void (async () => {
       try {
-        await database.write(async () => {
+        const context = captureClinicExecutionContext();
+        await context.database.write(async () => {
+          assertClinicExecutionContext(context);
           await appointment.markAsDeleted();
         });
+        assertClinicExecutionContext(context);
         requestSync();
         setDeleteFeedback({
           stage: "success",
@@ -294,7 +299,7 @@ export function AppointmentDetailsScreen({
         });
       }
     })();
-  }, [database, details, dismissDeleteFeedback, goBack, isDeleting, t]);
+  }, [details, dismissDeleteFeedback, goBack, isDeleting, t]);
 
   const subject =
     details?.appointment.subject?.trim() || t("schedule:add.defaultSubject");

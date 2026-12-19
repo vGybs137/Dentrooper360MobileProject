@@ -1,6 +1,5 @@
 import { Q } from "@nozbe/watermelondb";
 
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import type Appointment from "@/database/models/Appointment";
 import type Patient from "@/database/models/Patient";
 import type Payment from "@/database/models/Payment";
@@ -8,6 +7,10 @@ import type Recall from "@/database/models/Recall";
 import type Service from "@/database/models/Service";
 import { hasOutstandingPatientBalance } from "./patientOutstandingBalance";
 import { t } from "@/i18n";
+import {
+  assertClinicExecutionContext,
+  captureClinicExecutionContext,
+} from "@/session/clinicExecutionContext";
 
 export class PatientHasOutstandingBalanceError extends Error {
   constructor() {
@@ -24,14 +27,17 @@ export class PatientHasOutstandingBalanceError extends Error {
 export async function deletePatientAndRelated(
   patientId: string,
 ): Promise<void> {
-  const database = clinicDatabaseManager.requireActive();
+  const context = captureClinicExecutionContext();
+  const database = context.database;
   const patient = await database.get<Patient>("patients").find(patientId);
+  assertClinicExecutionContext(context);
 
   if (hasOutstandingPatientBalance(patient.balance)) {
     throw new PatientHasOutstandingBalanceError();
   }
 
   await database.write(async () => {
+    assertClinicExecutionContext(context);
     const [appointments, payments, services, recalls] = await Promise.all([
       database
         .get<Appointment>("appointments")
@@ -50,6 +56,7 @@ export async function deletePatientAndRelated(
         .query(Q.where("patient_id", patientId))
         .fetch(),
     ]);
+    assertClinicExecutionContext(context);
 
     await database.batch(
       patient.prepareMarkAsDeleted(),
@@ -59,4 +66,5 @@ export async function deletePatientAndRelated(
       ...recalls.map((record) => record.prepareMarkAsDeleted()),
     );
   });
+  assertClinicExecutionContext(context);
 }

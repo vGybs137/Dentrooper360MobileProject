@@ -1,6 +1,6 @@
 # Mobile data operations register
 
-Status: Current owners after P03 HTTP and session split — 2026-12-19. Scope: `mobile-app` on `refactor/mobile-data-layer`, branched from local `main` at `19c522804d5554a3f18cd97ba2708975675dddb5`. Clinical write and read rows still describe the pre-command layout. HTTP and session rows describe the P03 owners. This register is not a claim that the full target architecture in [architecture](architecture.md) is already implemented.
+Status: Current owners after P04 clinic execution context — 2026-12-19. Scope: `mobile-app` on `refactor/mobile-data-layer`, branched from local `main` at `19c522804d5554a3f18cd97ba2708975675dddb5`. Clinical write and read rows still describe the pre-command layout. HTTP and session rows describe the P03 owners. Clinical writes now capture and assert clinic execution context. This register is not a claim that the full target architecture in [architecture](architecture.md) is already implemented.
 
 `feature/calendar-reconstruction` is a separate branch. That branch replaces month/week/day calendar presentation. This register follows `main`.
 
@@ -8,14 +8,16 @@ Status: Current owners after P03 HTTP and session split — 2026-12-19. Scope: `
 
 | File | Symbol | Operation | Current owner | Target owner |
 |---|---|---|---|---|
-| `src/hooks/patients/useAddPatientForm.ts` | `submit` | Create or update a patient; optionally create an appointment in the same `database.write` | Form hook | `helpers/patients` commands plus `database/access` |
-| `src/hooks/schedule/useAddAppointmentForm.ts` | `submit` | Create or update an appointment | Form hook | `helpers/schedule` appointment commands |
-| `src/helpers/schedule/createMonthQuickAddAppointment.ts` | month quick-add writer | Parse text and create an appointment | Schedule helper | Appointment command; keep parser in helpers |
-| `src/helpers/patients/deletePatient.ts` | `deletePatientAndRelated` | Balance check, then mark patient and related rows deleted | Patient helper | Patient delete command; re-check balance inside the writer |
-| `src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx` | `handleConfirmDelete` | `markAsDeleted` on the loaded appointment | Screen | Appointment delete command |
+| `src/hooks/patients/useAddPatientForm.ts` | `submit` | Create or update a patient; optionally create an appointment in the same `database.write` | Form hook; captures clinic context and writes on the captured database | `helpers/patients` commands plus `database/access` |
+| `src/hooks/schedule/useAddAppointmentForm.ts` | `submit` | Create or update an appointment | Form hook; captures clinic context and writes on the captured database | `helpers/schedule` appointment commands |
+| `src/helpers/schedule/createMonthQuickAddAppointment.ts` | month quick-add writer | Parse text and create an appointment | Schedule helper; captures clinic context and writes on the captured database | Appointment command; keep parser in helpers |
+| `src/helpers/patients/deletePatient.ts` | `deletePatientAndRelated` | Balance check, then mark patient and related rows deleted | Patient helper; captures clinic context. Balance check remains outside the writer | Patient delete command; re-check balance inside the writer |
+| `src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx` | `handleConfirmDelete` | `markAsDeleted` on the loaded appointment | Screen; captures clinic context and writes on the captured database | Appointment delete command |
 | `src/helpers/sync/patientPhotoSync.ts` | `applyPatientPhotoPage` | Write `profile_photo` without dirtying `_status` | Sync helper | Remain sync-specific persistence |
 
 After successful clinical writes, callers invoke `requestSync()` except photo apply, which must not dirty sync status.
+
+Clinical writes and `findDuplicatePatient` capture `{ customerId, userId, providerId, database, sessionEpoch }` at the start of the operation through `src/session/clinicExecutionContext.ts`. Later asserts fail with `ClinicContextChangedError` if logout is in progress, the session epoch changed, the clinic or user changed, or the active database instance changed. Photo apply remains sync-specific and does not use this capture.
 
 ## Clinical reads and observations
 
@@ -28,7 +30,7 @@ After successful clinical writes, callers invoke `requestSync()` except photo ap
 | `src/hooks/patients/usePatientPayments.ts` | `usePatientPayments` | Provider-scoped patient payments | Patient hook |
 | `src/hooks/patients/usePatientServices.ts` | `usePatientServices` | Provider-scoped patient services | Patient hook |
 | `src/hooks/patients/usePatientSuggestions.ts` | `usePatientSuggestions` | Bounded LIKE fetch | Patient hook |
-| `src/helpers/patients/patientDuplicate.ts` | `findDuplicatePatient` | Full active-patient fetch, in-memory match | Patient helper |
+| `src/helpers/patients/patientDuplicate.ts` | `findDuplicatePatient` | Full active-patient fetch, in-memory match | Patient helper; uses a passed or newly captured clinic context |
 | `src/hooks/schedule/useAppointmentDetails.ts` | `useAppointmentDetails` | Provider-scoped appointment plus relations | Schedule/appointment hook |
 | `src/hooks/schedule/useAppointmentFormOptions.ts` | `useAppointmentFormOptions` | Types, locations, patients | Schedule hook |
 | `src/hooks/schedule/useUserScheduleHours.ts` | `useUserScheduleHours` | Provider working hours via `observe()` | Schedule hook |
@@ -59,6 +61,7 @@ Target: query construction and observation sources move to `database/access/`. H
 | `src/api/functions/sync.ts` | `pullChanges`, `pushChanges`, `fetchPatientPhotoPage` | Sync and photo HTTP | api | api |
 | `src/helpers/sync/patientPhotoSync.ts` | `applyPatientPhotoPage` | Local photo apply | Sync helper | Remain sync-specific persistence |
 | `src/security/session/revokeRefreshToken.ts` | `revokeRefreshTokenBestEffort` | Calls api revoke | security | security calling api |
+| `src/session/clinicExecutionContext.ts` | `captureClinicExecutionContext`, `assertClinicExecutionContext` | Snapshot and re-check the active clinic session before clinical work | session | session |
 | `src/session/switchClinic.ts` | stored-refresh handoff | Uses `refreshStoredClinicSession` under the refresh lock | session | session |
 | `src/helpers/auth/sessionRefresh.ts` | `recycleTokens`, `restoreSavedSession` | Active-session refresh HTTP plus persist | session helper | session refresh orchestration |
 | `src/hooks/auth/useClinicsList.ts` | `useClinicsList` | Remote clinic list | Auth hook | Keep React Query |
@@ -83,7 +86,7 @@ Clinical lists are not stored in TanStack Query. Query keys live in `src/constan
 | `src/session/deviceLogout.ts` | `completeDeviceLogout` | Best-effort sync, close DBs, wipe credentials |
 | `src/database/ClinicDatabaseManager.ts` | manager | Per-clinic open/close/active database |
 
-Target: keep this engine. Add follow-up execution when a caller joins an in-flight cycle. Capture clinic context so writes cannot silently move to another clinic database.
+Target: keep this engine. Add follow-up execution when a caller joins an in-flight cycle. Clinical writes already capture clinic context so they cannot silently move to another clinic database.
 
 ## Schema tables
 

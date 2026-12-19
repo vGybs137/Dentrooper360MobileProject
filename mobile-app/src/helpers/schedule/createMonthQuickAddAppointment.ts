@@ -1,7 +1,6 @@
-import { Q } from "@nozbe/watermelondb";
+import { Q, type Database } from "@nozbe/watermelondb";
 import dayjs from "dayjs";
 
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import type Appointment from "@/database/models/Appointment";
 import type AppointmentType from "@/database/models/AppointmentType";
 import type Location from "@/database/models/Location";
@@ -16,6 +15,11 @@ import {
 } from "@/helpers/schedule/parseQuickAddAppointment";
 import { formatPatientName } from "@/helpers/patients/patientDisplay";
 import { requestSync } from "@/helpers/sync/requestSync";
+import {
+  assertClinicExecutionContext,
+  captureClinicExecutionContext,
+  type ClinicExecutionContext,
+} from "@/session/clinicExecutionContext";
 import type { ScheduleHourRange } from "@/helpers/schedule/scheduleHours";
 import { t } from "@/i18n";
 import { getDefaultAppointmentDurationMinutes } from "@/stores/schedulePreferencesStore";
@@ -73,13 +77,12 @@ function toNamedCandidate(
   return { id, names: names.length > 0 ? names : [nameEn].filter(Boolean) };
 }
 
-async function loadLookups(): Promise<{
+async function loadLookups(database: Database): Promise<{
   patients: QuickAddPatientCandidate[];
   types: QuickAddNamedCandidate[];
   locations: QuickAddNamedCandidate[];
   fallbackLocationId: string | null;
 }> {
-  const database = clinicDatabaseManager.requireActive();
   const [patientRecords, typeRecords, locationRecords] = await Promise.all([
     database
       .get<Patient>("patients")
@@ -125,10 +128,10 @@ async function loadLookups(): Promise<{
 }
 
 async function loadDayEventTimes(
+  database: Database,
   dayKey: DayKey,
   providerId: string,
 ): Promise<Array<{ startTime: number; endTime: number }>> {
-  const database = clinicDatabaseManager.requireActive();
   const dayStart = toLocalDate(parseDayKey(dayKey));
   const dayEnd = new Date(dayStart);
   dayEnd.setDate(dayEnd.getDate() + 1);
@@ -159,7 +162,6 @@ export async function createMonthQuickAddAppointment({
   hoursForDayKey,
   patientId: forcedPatientId = null,
 }: CreateMonthQuickAddArgs): Promise<CreateMonthQuickAddResult> {
-  const database = clinicDatabaseManager.requireActive();
   const trimmed = text.trim();
   if (!trimmed) {
     return failure(
@@ -168,8 +170,35 @@ export async function createMonthQuickAddAppointment({
     );
   }
 
-  const { patients, types, locations, fallbackLocationId } =
-    await loadLookups();
+  let context: ClinicExecutionContext;
+  try {
+    context = captureClinicExecutionContext();
+  } catch (error) {
+    return failure(
+      t("schedule:quickAdd.error.unableAdd"),
+      error instanceof Error
+        ? error.message
+        : t("errors:generic.pleaseTryAgain"),
+    );
+  }
+  const database = context.database;
+
+  let patients: QuickAddPatientCandidate[];
+  let types: QuickAddNamedCandidate[];
+  let locations: QuickAddNamedCandidate[];
+  let fallbackLocationId: string | null;
+  try {
+    ({ patients, types, locations, fallbackLocationId } =
+      await loadLookups(database));
+    assertClinicExecutionContext(context);
+  } catch (error) {
+    return failure(
+      t("schedule:quickAdd.error.unableAdd"),
+      error instanceof Error
+        ? error.message
+        : t("errors:generic.pleaseTryAgain"),
+    );
+  }
 
   if (!fallbackLocationId) {
     return failure(
@@ -199,10 +228,24 @@ export async function createMonthQuickAddAppointment({
     );
   }
 
-  const dayEvents =
-    resolvedDayKey === dayKey
-      ? events
-      : await loadDayEventTimes(resolvedDayKey, providerId);
+  let dayEvents: { startTime: number; endTime: number }[] = events;
+  if (resolvedDayKey !== dayKey) {
+    try {
+      dayEvents = await loadDayEventTimes(
+        database,
+        resolvedDayKey,
+        providerId,
+      );
+      assertClinicExecutionContext(context);
+    } catch (error) {
+      return failure(
+        t("schedule:quickAdd.error.unableAdd"),
+        error instanceof Error
+          ? error.message
+          : t("errors:generic.pleaseTryAgain"),
+      );
+    }
+  }
 
   const durationMinutes = getDefaultAppointmentDurationMinutes();
   const startMinutes =
@@ -239,7 +282,9 @@ export async function createMonthQuickAddAppointment({
   const patientId = forcedPatientId || parsed.patientId;
 
   try {
+    assertClinicExecutionContext(context);
     await database.write(async () => {
+      assertClinicExecutionContext(context);
       await database.get<Appointment>("appointments").create((record) => {
         applyNewAppointmentFields(record, {
           providerId,
@@ -253,6 +298,7 @@ export async function createMonthQuickAddAppointment({
         });
       });
     });
+    assertClinicExecutionContext(context);
     requestSync();
     return { ok: true };
   } catch (error) {
