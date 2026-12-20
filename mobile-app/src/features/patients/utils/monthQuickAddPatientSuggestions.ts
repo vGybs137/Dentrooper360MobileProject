@@ -1,4 +1,4 @@
-import type { PatientCardData } from "@/helpers/patients/patientDisplay";
+import type { PatientCardData } from "./patientDisplay";
 
 const TRAILING_STOP_WORDS = new Set([
   "at",

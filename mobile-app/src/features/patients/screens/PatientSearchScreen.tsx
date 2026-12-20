@@ -3,10 +3,10 @@ import { useCallback, useDeferredValue, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { PatientCard } from "@/components/patients/PatientCard";
+import { PatientCard } from "../components/PatientCard";
 import { EntitySearchScreen } from "@/components/search";
-import type { PatientCardData } from "@/helpers/patients/patientDisplay";
-import { useActivePatients } from "@/hooks/patients/useActivePatients";
+import type { PatientCardData } from "../utils/patientDisplay";
+import { useActivePatients } from "../hooks/useActivePatients";
 
 export function PatientSearchScreen() {
   const { t } = useTranslation(["patients", "a11y", "common"]);

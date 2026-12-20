@@ -22,7 +22,7 @@ import {
 } from "@/design-system";
 import { EventRail } from "@/components/ui";
 import { formatMoneyAmount } from "@/helpers/payments/currency";
-import type { PatientServiceItem } from "@/hooks/patients/usePatientServices";
+import type { PatientServiceItem } from "../../hooks/usePatientServices";
 
 const NOTE_EXPAND_DURATION_MS = 280;
 const NOTE_SLIDE_DISTANCE = 14;

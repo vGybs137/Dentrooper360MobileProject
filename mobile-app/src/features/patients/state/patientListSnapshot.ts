@@ -4,7 +4,7 @@ import {
   formatNextVisitLabel,
   mapPatientToCardData,
   type PatientCardData,
-} from "@/helpers/patients/patientDisplay";
+} from "../utils/patientDisplay";
 
 export type PatientSort = "name" | "fileDate";
 

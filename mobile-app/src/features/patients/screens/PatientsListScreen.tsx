@@ -3,10 +3,10 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EntityListScreen, personAddIcon, personsIcon } from "@/design-system";
-import { PatientCard } from "@/components/patients/PatientCard";
-import { PatientsListKpis } from "@/components/patients/PatientsListKpis";
-import type { PatientCardData } from "@/helpers/patients/patientDisplay";
-import { useActivePatients } from "@/hooks/patients/useActivePatients";
+import { PatientCard } from "../components/PatientCard";
+import { PatientsListKpis } from "../components/PatientsListKpis";
+import type { PatientCardData } from "../utils/patientDisplay";
+import { useActivePatients } from "../hooks/useActivePatients";
 import { useAddPatientStore, useAuthUser } from "@/stores";
 
 export function PatientsListScreen() {

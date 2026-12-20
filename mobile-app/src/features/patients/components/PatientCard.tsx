@@ -2,7 +2,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Image, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { PatientCardActionMenu } from "@/components/patients/PatientCardActionMenu";
+import { PatientCardActionMenu } from "./PatientCardActionMenu";
 import {
   Button,
   MetricColumn,
@@ -20,7 +20,7 @@ import {
   formatPatientBalance,
   formatPatientNextVisit,
   type PatientCardData,
-} from "@/helpers/patients/patientDisplay";
+} from "../utils/patientDisplay";
 import {
   initialsFromPatientName,
   patientInitialsColorsFromName,

@@ -18,7 +18,7 @@ import {
   formatProviderCurrencyAmount,
   resolveProviderCurrencySymbol,
 } from "@/helpers/payments/currency";
-import type { PatientListKpis } from "@/helpers/patients/patientKpis";
+import type { PatientListKpis } from "../utils/patientKpis";
 import { useResolvedLocale } from "@/stores";
 
 type PatientsListKpisProps = {

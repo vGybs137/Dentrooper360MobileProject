@@ -7,11 +7,11 @@ import {
   mapPatientToCardData,
   patientMatchesSearch,
   type PatientCardData,
-} from "@/helpers/patients/patientDisplay";
+} from "../utils/patientDisplay";
 import {
   PATIENT_SUGGESTION_CANDIDATE_LIMIT,
   patientSuggestionLikePatterns,
-} from "@/helpers/patients/patientSuggestionQuery";
+} from "../utils/patientSuggestionQuery";
 
 const EMPTY_PATIENTS: PatientCardData[] = [];
 

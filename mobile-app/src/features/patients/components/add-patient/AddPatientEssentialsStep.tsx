@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useFormState, useWatch } from "react-hook-form";
 import { Switch, View } from "react-native";
 
-import { PatientFormDivider } from "./PatientFormFieldSection";
+import { PatientFormDivider } from "@/components/patients/addPatient/PatientFormFieldSection";
 import {
   PatientFormFieldRow,
   PatientFormInput,
@@ -23,8 +23,8 @@ import { ThemedText, ThemedView, type DropdownOption, addressIcon, ageIcon, emai
 import {
   PATIENT_FORM_VALIDATION_KEYS,
   PATIENT_GENDER_OPTIONS,
-} from "@/constants/patientForm";
-import type { AddPatientFormState } from "@/hooks/patients/useAddPatientForm";
+} from "../../constants/patientForm";
+import type { AddPatientFormState } from "../../hooks/useAddPatientForm";
 
 
 type ExpandedField = "gender" | null;

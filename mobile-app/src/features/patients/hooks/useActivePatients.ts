@@ -4,18 +4,18 @@ import { useCallback, useDeferredValue, useMemo, useSyncExternalStore } from "re
 import {
   patientMatchesSearch,
   type PatientCardData,
-} from "@/helpers/patients/patientDisplay";
+} from "../utils/patientDisplay";
 import {
   EMPTY_PATIENT_LIST_KPIS,
   type PatientListKpis,
-} from "@/helpers/patients/patientKpis";
+} from "../utils/patientKpis";
 
 import {
   EMPTY_ACTIVE_PATIENTS_SNAPSHOT,
   getActivePatientsSnapshot,
   subscribeActivePatients,
-} from "./activePatientsStore";
-import { sortPatients, type PatientSort } from "./patientListSnapshot";
+} from "../state/activePatientsStore";
+import { sortPatients, type PatientSort } from "../state/patientListSnapshot";
 
 const EMPTY_PATIENTS: PatientCardData[] = [];
 

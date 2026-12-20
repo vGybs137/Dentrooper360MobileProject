@@ -28,19 +28,19 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FormProvider } from "react-hook-form";
 
-import { AddPatientAppointmentStep } from "@/components/patients/addPatient/AddPatientAppointmentStep";
-import { AddPatientEssentialsStep } from "@/components/patients/addPatient/AddPatientEssentialsStep";
+import { AddPatientAppointmentStep } from "./AddPatientAppointmentStep";
+import { AddPatientEssentialsStep } from "./AddPatientEssentialsStep";
 import { PatientFormFocusProvider } from "@/components/patients/addPatient/PatientFormFocusContext";
 import { Button, ThemedIcon, ThemedText, AUTH_SLIDE_EASING, getAuthSlideDuration, useBottomSheetKeyboardAvoidance, useNativeColors, semantic } from "@/design-system";
 
-import { useAddPatientForm } from "@/hooks/patients/useAddPatientForm";
+import { useAddPatientForm } from "../../hooks/useAddPatientForm";
 
 import { ClinicSheetDatabaseProvider } from "@/bootstrap/providers/ClinicDatabaseBoundary";
 import {
   useAddPatientIsPresented,
   useAddPatientPresentKey,
   useAddPatientStore,
-} from "@/stores/addPatientStore";
+} from "../../state/addPatientStore";
 
 
 

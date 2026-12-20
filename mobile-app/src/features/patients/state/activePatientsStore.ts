@@ -7,8 +7,8 @@ import {
   computePatientListKpis,
   EMPTY_PATIENT_LIST_KPIS,
   type PatientListKpis,
-} from "@/helpers/patients/patientKpis";
-import type { PatientCardData } from "@/helpers/patients/patientDisplay";
+} from "../utils/patientKpis";
+import type { PatientCardData } from "../utils/patientDisplay";
 
 import {
   buildNextVisitByPatient,

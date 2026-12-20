@@ -16,7 +16,7 @@ import { FeedbackOverlay, DeleteConfirmationDialog, EmptyState, ThemedView, pers
 
 
 
-import { deletePatientAndRelated } from "@/helpers/patients/deletePatient";
+import { deletePatientAndRelated } from "../services/deletePatient";
 import { displayOrEmpty, formatDisplayDate } from "@/localization";
 import {
   formatNextVisitLabel,
@@ -24,37 +24,35 @@ import {
   formatPatientName,
   formatPatientPhone,
   type PatientCardData,
-} from "@/helpers/patients/patientDisplay";
+} from "../utils/patientDisplay";
 import { requestSync } from "@/core/sync/requestSync";
 import {
   findNextPatientVisit,
   usePatientAppointments,
-} from "@/hooks/patients/usePatientAppointments";
+} from "../hooks/usePatientAppointments";
 import {
   usePatientDetails,
   type PatientDetailsData,
-} from "@/hooks/patients/usePatientDetails";
-import { usePatientPayments } from "@/hooks/patients/usePatientPayments";
-import { usePatientServices } from "@/hooks/patients/usePatientServices";
-import {
-  useAddAppointmentStore,
-  useAddPatientStore,
-  useAuthUser,
-} from "@/stores";
+} from "../hooks/usePatientDetails";
+import { usePatientPayments } from "../hooks/usePatientPayments";
+import { usePatientServices } from "../hooks/usePatientServices";
+import { patientScheduleBinding } from "../services/patientScheduleBinding";
+import { useAddPatientStore } from "../state/addPatientStore";
+import { useAuthUser } from "@/stores";
 
-import { PatientAppointmentsTab } from "./PatientAppointmentsTab";
-import { PatientDetailsActionBar } from "./PatientDetailsActionBar";
-import { PatientDetailsHero } from "./PatientDetailsHero";
+import { PatientAppointmentsTab } from "../components/patient-details/PatientAppointmentsTab";
+import { PatientDetailsActionBar } from "../components/patient-details/PatientDetailsActionBar";
+import { PatientDetailsHero } from "../components/patient-details/PatientDetailsHero";
 import {
   PatientDetailsTabs,
   type PatientDetailsTab,
-} from "./PatientDetailsTabs";
+} from "../components/patient-details/PatientDetailsTabs";
 import {
   PatientOverviewTab,
   type PatientOverviewField,
-} from "./PatientOverviewTab";
-import { PatientPaymentsTab } from "./PatientPaymentsTab";
-import { PatientServicesTab } from "./PatientServicesTab";
+} from "../components/patient-details/PatientOverviewTab";
+import { PatientPaymentsTab } from "../components/patient-details/PatientPaymentsTab";
+import { PatientServicesTab } from "../components/patient-details/PatientServicesTab";
 
 export type PatientDetailsScreenProps = {
   patientId: string | undefined;
@@ -138,9 +136,7 @@ export function PatientDetailsScreen({ patientId }: PatientDetailsScreenProps) {
   const user = useAuthUser();
   const slideDuration = getAuthSlideDuration();
   const openForEdit = useAddPatientStore((state) => state.openForEdit);
-  const openWithPatient = useAddAppointmentStore(
-    (state) => state.openWithPatient,
-  );
+  const { openAddAppointment: openWithPatient } = patientScheduleBinding.require();
   const { patient, isLoading, error } = usePatientDetails(patientId);
   const [activeTab, setActiveTab] = useState<PatientDetailsTab>("overview");
   const {

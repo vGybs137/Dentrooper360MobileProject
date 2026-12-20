@@ -11,7 +11,7 @@ import {
 } from "@/design-system";
 import { EventRail } from "@/components/ui";
 import { formatMoneyAmount } from "@/helpers/payments/currency";
-import type { PatientPaymentItem } from "@/hooks/patients/usePatientPayments";
+import type { PatientPaymentItem } from "../../hooks/usePatientPayments";
 
 export type PatientPaymentResultItemProps = {
   item: PatientPaymentItem;
