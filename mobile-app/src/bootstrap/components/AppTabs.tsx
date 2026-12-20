@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { APP_TABS } from "@/constants/navigation";
 import { useNativeColors } from "@/design-system";
 
-export default function AppTabs() {
+export function AppTabs() {
   const native = useNativeColors();
   const { t } = useTranslation("navigation");
 

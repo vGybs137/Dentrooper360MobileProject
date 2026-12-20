@@ -6,7 +6,7 @@ import {
   toDayKey,
   todayCalendarDate,
 } from "./dateKeys";
-import type { DayCellModel, DayKey, YearMonth } from "./types";
+import type { DayCellModel, DayKey, YearMonth } from "./calendar.types";
 import { PAGER_WINDOW_RADIUS } from "./pagerWindow";
 
 export const WEEK_DAYS = 7;

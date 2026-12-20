@@ -1,4 +1,4 @@
-import { type ErrorBoundaryProps } from "expo-router";
+import type { ErrorBoundaryProps } from "expo-router";
 import { StyleSheet } from "react-native";
 
 import { Button, ThemedText, ThemedView } from "@/design-system";

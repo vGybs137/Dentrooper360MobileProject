@@ -1,7 +1,7 @@
 import { assignColumnsInCluster } from "./assignColumns";
 import { buildOverlapClusters } from "./overlap";
 import { needsVisibilityCap, selectVisibleInCluster } from "./selectVisible";
-import type { TimedDayLayout, TimedEventInput } from "./types";
+import type { TimedDayLayout, TimedEventInput } from "./timedEventLayout.types";
 
 export const DEFAULT_TIMED_GRID_MAX_OVERLAP = 3;
 

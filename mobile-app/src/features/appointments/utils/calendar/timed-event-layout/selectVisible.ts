@@ -1,4 +1,4 @@
-import type { TimedEventInput, TimedOverflowLayout } from "./types";
+import type { TimedEventInput, TimedOverflowLayout } from "./timedEventLayout.types";
 
 function eventDurationMinutes(event: TimedEventInput): number {
   return Math.max(0, event.endMinutes - event.startMinutes);

@@ -10,11 +10,11 @@ type PagerScrollHandlers = {
 };
 
 /** UI-thread `onPageScroll` for `Animated.createAnimatedComponent(PagerView)`. */
-export function usePagerScrollHandler(
+export function useAnimatedPagerScroll(
   handlers: PagerScrollHandlers,
   dependencies?: unknown[],
 ) {
-  const { context, doDependenciesDiffer } = useHandler(handlers, dependencies);
+  const { doDependenciesDiffer } = useHandler(handlers, dependencies);
 
   return useEvent(
     (event) => {

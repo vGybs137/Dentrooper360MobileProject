@@ -5,7 +5,7 @@ import {
   withSessionWriteLock,
   type DeviceCredentialSnapshot,
 } from "@/core/security";
-import { loadClinicRegistry } from "@/core/database/ClinicRegistry";
+import { loadClinicRegistry } from "@/core/database/clinicRegistry";
 import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
 import { synchronize } from "@/core/sync/synchronize";
 import { cancelRequestSync } from "@/core/sync/requestSync";

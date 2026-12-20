@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { buildOverlapClusters, eventsOverlap } from "./overlap";
-import type { TimedEventInput } from "./types";
+import type { TimedEventInput } from "./timedEventLayout.types";
 
 function event(
   id: string,

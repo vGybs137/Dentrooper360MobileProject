@@ -21,11 +21,12 @@ export {
   rememberClinicUserProfile,
   type ClinicRegistryEntry,
   type ClinicRegistryState,
-} from "./ClinicRegistry";
+} from "./clinicRegistry";
 export {
   isClinicSyncInFlight,
   waitForAllClinicSyncsIdle,
   waitForClinicSyncIdle,
 } from "./clinicSyncLock";
+export type { default as Patient } from "./models/Patient";
 export { getWarmClinicMetrics } from "./warmClinicMetrics";
 export { resolveWarmClinicPolicy } from "./warmClinicPolicy";

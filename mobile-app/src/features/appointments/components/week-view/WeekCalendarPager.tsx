@@ -7,7 +7,7 @@ import { WEEK_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule";
 import type { WeekEventsByDay } from "../../hooks/useWeekAppointmentsCache";
 import { useWeekViewAxisLock } from "../../hooks/useWeekViewAxisLock";
 import { useAddAppointmentStore } from "../../state/addAppointmentStore";
-import type { DayPressHandler } from "../../types";
+import type { DayPressCallback } from "../../types";
 import type { DayKey, WeekdayIndex } from "../../utils/calendar";
 
 import { WeekDayHeaderRow } from "./WeekDayHeaderRow";
@@ -26,7 +26,7 @@ export type WeekCalendarPagerProps = {
   onPageScrollStateChanged?: NonNullable<
     React.ComponentProps<typeof PagerView>["onPageScrollStateChanged"]
   >;
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
   onDayHeaderLayout?: (event: LayoutChangeEvent) => void;
   /** When true, time-grid vertical scroll is disabled so sheet dismiss owns the pan. */
   sheetOpen?: boolean;
@@ -39,7 +39,7 @@ type WeekPageProps = {
   eventsByDay: WeekEventsByDay;
   sheetOpen: boolean;
   measureHeader: boolean;
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
   onDayHeaderLayout?: (event: LayoutChangeEvent) => void;
   gridTouchHandlers: ReturnType<typeof useWeekViewAxisLock>["gridTouchHandlers"];
   lockPagerForVerticalScroll: () => void;

@@ -4,7 +4,7 @@ import {
   toDayKey,
   weekdayIndex,
 } from "./dateKeys";
-import type { DayKey } from "./types";
+import type { DayKey } from "./calendar.types";
 
 import { PAGER_WINDOW_RADIUS } from "./pagerWindow";
 

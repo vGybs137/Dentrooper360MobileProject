@@ -4,7 +4,7 @@ import { issueDeviceAccessToken, unpairClinic } from "@/core/session/api/auth";
 import {
   loadClinicRegistry,
   markClinicPendingRemoval,
-} from "@/core/database/ClinicRegistry";
+} from "@/core/database/clinicRegistry";
 import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
 import { waitForClinicSyncIdle } from "@/core/database/clinicSyncLock";
 import { hasUnsyncedChanges, synchronize } from "@/core/sync/synchronize";

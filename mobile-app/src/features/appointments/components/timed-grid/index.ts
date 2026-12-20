@@ -20,7 +20,7 @@ export {
   minutesFromGridY,
   slotMatchesDay,
   snapMinutesToGrid,
-} from "./timedGridSlotUtils";
+} from "./timedGridSlotMinutes";
 export {
   buildHalfHourLineTops,
   buildHourLineTops,

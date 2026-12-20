@@ -1,4 +1,4 @@
-import type { TimedEventInput } from "./types";
+import type { TimedEventInput } from "./timedEventLayout.types";
 
 /** Half-open intervals [start, end) overlap when each starts before the other ends. */
 export function eventsOverlap(

@@ -3,7 +3,7 @@ import { toDayKey, todayCalendarDate } from "@/features/appointments";
 import {
   clearClinicRegistry,
   loadClinicRegistry,
-} from "@/core/database/ClinicRegistry";
+} from "@/core/database/clinicRegistry";
 import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
 import { waitForAllClinicSyncsIdle } from "@/core/sync/synchronize";
 import { cancelRequestSync } from "@/core/sync/requestSync";

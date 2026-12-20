@@ -17,7 +17,7 @@ import {
 } from "@/design-system";
 import { APP_TABS } from "@/constants/navigation";
 
-export default function AppTabs() {
+export function AppTabs() {
   const { t } = useTranslation("navigation");
 
   return (

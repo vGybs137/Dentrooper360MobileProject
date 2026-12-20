@@ -1,7 +1,5 @@
-import { useMemo } from "react";
 import {
   initialWindowMetrics,
-  useSafeAreaInsets,
   type EdgeInsets,
 } from "react-native-safe-area-context";
 
@@ -20,12 +18,4 @@ export function stableSafeAreaInsets(live: EdgeInsets): EdgeInsets {
     bottom: Math.max(live.bottom, INITIAL_INSETS.bottom),
     left: Math.max(live.left, INITIAL_INSETS.left),
   };
-}
-
-export function useStableSafeAreaInsets(): EdgeInsets {
-  const insets = useSafeAreaInsets();
-  return useMemo(
-    () => stableSafeAreaInsets(insets),
-    [insets.bottom, insets.left, insets.right, insets.top],
-  );
 }

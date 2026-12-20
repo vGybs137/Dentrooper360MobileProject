@@ -6,7 +6,7 @@ export type {
   MonthKey,
   WeekdayIndex,
   YearMonth,
-} from "./types";
+} from "./calendar.types";
 
 export {
   addDays,

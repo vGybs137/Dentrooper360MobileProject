@@ -4,7 +4,7 @@ import type {
   MonthKey,
   WeekdayIndex,
   YearMonth,
-} from "./types";
+} from "./calendar.types";
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);

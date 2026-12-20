@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { useNativeColors } from "./themeHooks";
+import { useNativeColors } from "./useNativeColors";
 import {
   useIsSwitchingTheme,
   useResolvedTheme,

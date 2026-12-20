@@ -1,4 +1,4 @@
-export type { DayPressHandler } from "./dayPressHandler";
+export type { DayPressCallback } from "./dayPressCallback";
 export type { MonthDayEventPreview } from "./monthDayEventPreview";
 export type {
   DayEventsSheetHandle,

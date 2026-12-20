@@ -6,7 +6,7 @@ import {
   readDirectoryAsync,
 } from "expo-file-system/legacy";
 
-import { loadClinicRegistry } from "@/core/database/ClinicRegistry";
+import { loadClinicRegistry } from "@/core/database/clinicRegistry";
 import { LEGACY_CLINIC_DB_NAME } from "@/core/database/clinicDbNames";
 import { getItem, setItem } from "@/core/security/vault/secureStorage";
 import { useAuthStore } from "@/stores";

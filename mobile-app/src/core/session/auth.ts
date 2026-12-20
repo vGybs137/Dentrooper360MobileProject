@@ -217,7 +217,7 @@ async function writeSession(
 
   if (resolvedCustomerId && merged.user) {
     const { rememberClinicUserProfile } = await import(
-      "@/core/database/ClinicRegistry"
+      "@/core/database/clinicRegistry"
     );
     await rememberClinicUserProfile(resolvedCustomerId, {
       fullName: merged.user.fullName,

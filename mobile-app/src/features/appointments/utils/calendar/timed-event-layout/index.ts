@@ -23,4 +23,4 @@ export type {
   TimedEventInput,
   TimedEventLayout,
   TimedOverflowLayout,
-} from "./types";
+} from "./timedEventLayout.types";

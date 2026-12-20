@@ -19,7 +19,7 @@ import {
   shouldRecenterPagerWindow,
 } from "../utils/calendar/pagerWindow";
 
-import { usePagerScrollHandler } from "./usePagerScrollHandler";
+import { useAnimatedPagerScroll } from "./useAnimatedPagerScroll";
 
 /** Months before/after the center month in the pager window. */
 export const MONTH_PAGER_RADIUS = PAGER_WINDOW_RADIUS;
@@ -53,7 +53,7 @@ export type UseVisibleMonthResult = {
   headerMonth: YearMonth;
   isDragging: boolean;
   /** UI-thread scroll handler — pass to Animated PagerView. */
-  pageScrollHandler: ReturnType<typeof usePagerScrollHandler>;
+  pageScrollHandler: ReturnType<typeof useAnimatedPagerScroll>;
   onPageSelected: (
     event: NativeSyntheticEvent<PagerViewOnPageSelectedEventData>,
   ) => void;
@@ -185,7 +185,7 @@ export function useVisibleMonth(
     [applyHeaderFromScroll, applyMountFromScroll],
   );
 
-  const pageScrollHandler = usePagerScrollHandler(
+  const pageScrollHandler = useAnimatedPagerScroll(
     {
       onPageScroll: (event) => {
         "worklet";

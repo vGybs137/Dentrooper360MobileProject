@@ -1,5 +1,5 @@
 import { buildOverlapClusters, eventsOverlap } from "./overlap";
-import type { TimedEventInput, TimedEventLayout } from "./types";
+import type { TimedEventInput, TimedEventLayout } from "./timedEventLayout.types";
 
 function eventDurationMinutes(event: TimedEventInput): number {
   return Math.max(0, event.endMinutes - event.startMinutes);

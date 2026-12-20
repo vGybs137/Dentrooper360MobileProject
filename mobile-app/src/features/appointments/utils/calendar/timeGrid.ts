@@ -1,5 +1,5 @@
 import { parseDayKey, toLocalDate } from "./dateKeys";
-import type { DayKey } from "./types";
+import type { DayKey } from "./calendar.types";
 
 export const MINUTES_PER_HOUR = 60;
 export const MINUTES_PER_DAY = MINUTES_PER_HOUR * 24;

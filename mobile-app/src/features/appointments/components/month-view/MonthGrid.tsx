@@ -9,7 +9,7 @@ import {
 } from "../../utils/scheduleEvents";
 import { useMonthViewLayout } from "../../hooks/useMonthViewLayout";
 import type { MonthEventsByDay } from "../../utils/scheduleAppointmentPreview";
-import type { DayPressHandler } from "../../types";
+import type { DayPressCallback } from "../../types";
 import {
   addMonths,
   buildMonthGrid,
@@ -30,7 +30,7 @@ export type MonthGridProps = {
   prevMonthEventsByDay?: MonthEventsByDay;
   nextMonthEventsByDay?: MonthEventsByDay;
   eventIndicators?: DayCellEventIndicators;
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
 };
 
 function MonthGridComponent({

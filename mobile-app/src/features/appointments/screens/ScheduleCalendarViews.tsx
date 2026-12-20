@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { DayCalendar } from "../components/day-view";
 import { MonthCalendar } from "../components/month-view";
-import { ScheduleScreenLayout } from "../components/ScheduleScreen";
+import { ScheduleScreenLayout } from "../components/ScheduleScreenLayout";
 import { WeekCalendar } from "../components/week-view";
 import {
   useSchedulePreferencesHasHydrated,

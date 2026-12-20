@@ -21,7 +21,7 @@ import {
   minutesFromDate,
   minutesFromGridY,
   slotMatchesDay,
-} from "./timedGridSlotUtils";
+} from "./timedGridSlotMinutes";
 
 export type TimedGridSlotLayerProps = {
   dayKey: DayKey;

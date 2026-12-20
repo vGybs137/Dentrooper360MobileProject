@@ -20,7 +20,7 @@ import {
 } from "../../utils/calendar";
 
 import { MONTH_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule";
-import type { DayPressHandler, MonthWeekPagerHandle } from "../../types";
+import type { DayPressCallback, MonthWeekPagerHandle } from "../../types";
 import type { DayCellEventIndicators } from "./DayCell";
 
 import { MonthWeekStrip } from "./MonthWeekStrip";
@@ -34,7 +34,7 @@ export type MonthWeekPagerProps = {
   appointmentsCache?: MonthAppointmentsCache;
   eventIndicators?: DayCellEventIndicators;
   scrollEnabled?: boolean;
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
   onPageSelected: MonthWeekPagerOnPageSelected;
   onPageScrollStateChanged?: MonthWeekPagerOnPageScrollStateChanged;
 };

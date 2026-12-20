@@ -9,7 +9,7 @@ import {
 } from "../../utils/scheduleEvents";
 import { useMonthViewLayout } from "../../hooks/useMonthViewLayout";
 import type { MonthEventsByDay } from "../../utils/scheduleAppointmentPreview";
-import type { DayPressHandler } from "../../types";
+import type { DayPressCallback } from "../../types";
 import {
   addMonths,
   buildWeekCells,
@@ -28,7 +28,7 @@ export type MonthWeekStripProps = {
   nextMonthEventsByDay?: MonthEventsByDay;
   eventIndicators?: DayCellEventIndicators;
   /** Select-only while sheet is open — do not open the sheet on reselect. */
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
 };
 
 /** Single week row of day cells (sheet-open calendar mode). */

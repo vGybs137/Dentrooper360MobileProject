@@ -16,7 +16,7 @@ import {
   useIsCalendarDaySelected,
 } from "../../state/calendarSelectionStore";
 import { useResolvedLocale } from "@/stores";
-import type { DayPressHandler } from "../../types";
+import type { DayPressCallback } from "../../types";
 import {
   buildWeekCells,
   focusMonthForWeek,
@@ -30,7 +30,7 @@ export type WeekDayHeaderRowProps = {
   weekStartKey: DayKey;
   weekStartsOn?: WeekdayIndex;
   gutterWidth: number;
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
   onLayout?: (event: LayoutChangeEvent) => void;
   /**
    * When true, selection comes from WeekHighlightDayContext (week sheet)
@@ -42,7 +42,7 @@ export type WeekDayHeaderRowProps = {
 type WeekDayHeaderCellProps = {
   cell: DayCellModel;
   weekdayLabel: string;
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
   useHighlightContext?: boolean;
 };
 

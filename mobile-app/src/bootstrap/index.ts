@@ -3,7 +3,7 @@
  * root providers, startup screen, route guards and the tab shell.
  */
 
-export { default as AppTabs } from "./components/AppTabs";
+export { AppTabs } from "./components/AppTabs";
 export { AuthGate } from "./components/AuthGate";
 export { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 export { initializeApplication } from "./initializeApplication";

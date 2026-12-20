@@ -14,7 +14,7 @@ import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
 import {
   clearClinicPendingRemoval,
   getOrCreateClinicRegistryEntry,
-} from "@/core/database/ClinicRegistry";
+} from "@/core/database/clinicRegistry";
 import { readAccessTokenCustomerId } from "@/core/database/readAccessTokenCustomerId";
 import { getOrCreateDeviceId } from "@/core/security/pairing/deviceId";
 
@@ -62,7 +62,7 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
   const customerId = user.customerId ?? request.customerId;
   if (customerId) {
     const { rememberClinicUserProfile } = await import(
-      "@/core/database/ClinicRegistry"
+      "@/core/database/clinicRegistry"
     );
     await rememberClinicUserProfile(customerId, {
       fullName: user.fullName,

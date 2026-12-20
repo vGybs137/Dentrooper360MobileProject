@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { layoutTimedDayColumn } from "./layoutTimedDayColumn";
-import type { TimedEventInput, TimedEventLayout } from "./types";
+import type { TimedEventInput, TimedEventLayout } from "./timedEventLayout.types";
 
 function event(
   id: string,

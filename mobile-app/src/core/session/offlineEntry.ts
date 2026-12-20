@@ -1,4 +1,4 @@
-import { clinicHasSuccessfulSync } from "@/core/database/ClinicRegistry";
+import { clinicHasSuccessfulSync } from "@/core/database/clinicRegistry";
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
 import { clearSession } from "@/core/security/session/sessionVault";
 import { readStoredRefreshToken } from "@/core/security/vault/refreshTokenVault";

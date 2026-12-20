@@ -1,6 +1,6 @@
 import type { DayKey } from "../utils/calendar";
 
-export type DayPressHandler = (
+export type DayPressCallback = (
   dayKey: DayKey,
   alreadySelected: boolean,
 ) => void;

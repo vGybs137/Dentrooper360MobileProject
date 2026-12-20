@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 
 import { clinicSqliteFileUri } from "@/core/database/clinicSqliteFiles";
 import { LEGACY_CLINIC_DB_NAME } from "@/core/database/clinicDbNames";
-import { loadClinicRegistry } from "@/core/database/ClinicRegistry";
+import { loadClinicRegistry } from "@/core/database/clinicRegistry";
 
 type ClinicFileProtectionModule = {
   excludeFromBackup(uri: string): boolean;

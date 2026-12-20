@@ -11,7 +11,7 @@ import Animated from "react-native-reanimated";
 import { semantic } from "@/design-system";
 
 import type { MonthAppointmentsCache } from "../../utils/scheduleAppointmentPreview";
-import type { usePagerScrollHandler } from "../../hooks/usePagerScrollHandler";
+import type { useAnimatedPagerScroll } from "../../hooks/useAnimatedPagerScroll";
 import { monthEventsSlice } from "../../utils/scheduleEvents";
 import {
   addMonths,
@@ -21,7 +21,7 @@ import {
 } from "../../utils/calendar";
 
 import { MONTH_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule";
-import type { DayPressHandler, MonthPagerHandle } from "../../types";
+import type { DayPressCallback, MonthPagerHandle } from "../../types";
 import type { DayCellEventIndicators } from "./DayCell";
 
 import { MonthGrid } from "./MonthGrid";
@@ -38,8 +38,8 @@ export type MonthPagerProps = {
   appointmentsCache?: MonthAppointmentsCache;
   eventIndicators?: DayCellEventIndicators;
   scrollEnabled?: boolean;
-  onDayPress?: DayPressHandler;
-  pageScrollHandler: ReturnType<typeof usePagerScrollHandler>;
+  onDayPress?: DayPressCallback;
+  pageScrollHandler: ReturnType<typeof useAnimatedPagerScroll>;
   onPageSelected: MonthPagerOnPageSelected;
   onPageScrollStateChanged?: MonthPagerOnPageScrollStateChanged;
 };
@@ -60,7 +60,7 @@ type MonthPagerPageProps = {
   weekStartsOn: WeekdayIndex;
   appointmentsCache: MonthAppointmentsCache;
   eventIndicators: DayCellEventIndicators;
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
 };
 
 function shouldRenderPage(index: number, renderCenter: number): boolean {

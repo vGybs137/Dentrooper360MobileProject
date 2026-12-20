@@ -1,4 +1,4 @@
-import { loadClinicRegistry } from "@/core/database/ClinicRegistry";
+import { loadClinicRegistry } from "@/core/database/clinicRegistry";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
 import { useAuthStore } from "@/stores";
 

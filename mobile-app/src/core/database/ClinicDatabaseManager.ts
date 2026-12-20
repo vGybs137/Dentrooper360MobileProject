@@ -22,7 +22,7 @@ import {
   markClinicOpened,
   removeClinicRegistryEntry,
   type ClinicRegistryEntry,
-} from "./ClinicRegistry";
+} from "./clinicRegistry";
 import { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames";
 import { waitForClinicSyncIdle } from "./clinicSyncLock";
 import { openClinicDatabase } from "./createClinicDatabase";

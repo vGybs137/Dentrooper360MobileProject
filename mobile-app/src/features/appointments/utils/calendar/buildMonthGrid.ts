@@ -13,7 +13,7 @@ import type {
   MonthGrid,
   WeekdayIndex,
   YearMonth,
-} from "./types";
+} from "./calendar.types";
 
 export const MONTH_GRID_ROWS = 6;
 export const MONTH_GRID_COLS = 7;

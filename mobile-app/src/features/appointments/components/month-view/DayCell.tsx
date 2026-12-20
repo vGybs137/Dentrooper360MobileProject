@@ -25,7 +25,7 @@ import {
   useCalendarSelectionStore,
   useIsCalendarDaySelected,
 } from "../../state/calendarSelectionStore";
-import type { DayPressHandler, MonthDayEventPreview } from "../../types";
+import type { DayPressCallback, MonthDayEventPreview } from "../../types";
 import { type DayCellModel, weekdayIndex } from "../../utils/calendar";
 
 
@@ -46,7 +46,7 @@ export type DayCellProps = {
   eventsAvailableHeight: number;
   /** Default `crossfade` — chip↔dot progress worklets. Prefer static modes when settled. */
   eventIndicators?: DayCellEventIndicators;
-  onDayPress?: DayPressHandler;
+  onDayPress?: DayPressCallback;
   style?: StyleProp<ViewStyle>;
 };
 

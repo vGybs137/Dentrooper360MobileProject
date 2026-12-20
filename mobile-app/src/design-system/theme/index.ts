@@ -1,6 +1,6 @@
 export { ThemeEffects } from "./ThemeEffects";
 export { ThemeSwitchOverlay } from "./ThemeSwitchOverlay";
-export { useNativeColors } from "./themeHooks";
+export { useNativeColors } from "./useNativeColors";
 export {
   applyThemeColorScheme,
   useIsSwitchingTheme,
