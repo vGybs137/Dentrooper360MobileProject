@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { phoneIcon } from "@/design-system";
-import { PATIENT_COUNTRY_CODE_OPTIONS } from "@/features/patients/constants/patientForm";
-import { usePatientPreferencesStore } from "@/stores";
+import {
+  PATIENT_COUNTRY_CODE_OPTIONS,
+  usePatientPreferencesStore,
+} from "@/features/patients";
 
 import { SettingsSection } from "./SettingsSection";
 import { SettingsSelectRow } from "./SettingsSelectRow";

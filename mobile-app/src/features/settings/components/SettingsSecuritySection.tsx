@@ -8,13 +8,15 @@ import {
   lockIcon,
   useNativeColors,
 } from "@/design-system";
-import { authenticateDeviceOwner, canOfferBiometricLock } from "@/core/security";
 import {
   APP_LOCK_TIMEOUT_15_MIN_MS,
   APP_LOCK_TIMEOUT_5_MIN_MS,
   APP_LOCK_TIMEOUT_IMMEDIATE_MS,
-} from "@/core/security/biometric/shouldLockSession";
-import { markAppUnlocked, useAppLockStore } from "@/stores";
+  authenticateDeviceOwner,
+  canOfferBiometricLock,
+  markAppUnlocked,
+  useAppLockStore,
+} from "@/core/security";
 
 import { SettingsSection, SettingsRow } from "./SettingsSection";
 import { SettingsSelectRow } from "./SettingsSelectRow";

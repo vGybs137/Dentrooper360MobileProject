@@ -15,11 +15,8 @@ import { Button, DeleteConfirmationDialog, ThemedIcon, ThemedText, ThemedView, c
 
 import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
 import { queryKeys } from "@/constants/queryKeys";
-import {
-  loadClinicRegistry,
-  rememberClinicUserProfile,
-  type ClinicRegistryEntry,
-} from "@/core/database/ClinicRegistry";
+import { loadClinicRegistry, type ClinicRegistryEntry } from "@/core/database";
+import { rememberActiveClinicSession } from "@/core/session";
 import { sameCustomerId } from "@/helpers/auth/customerId";
 import {
   initialsFromPatientName,
@@ -36,9 +33,7 @@ import {
 
 
 
-import { persistClinicRefreshToken } from "@/core/security/vault/clinicRefreshTokenVault";
 import {
-  useAuthStore,
   useAuthUser,
   useClinicSwitchError,
   useClinicSwitchStore,
@@ -150,18 +145,8 @@ export function SettingsProfileCard() {
     if (!activeCustomerId || !user) {
       return;
     }
-    const authState = useAuthStore.getState();
-    const refreshToken = authState.refreshToken;
-    const capturedEpoch = authState.sessionEpoch;
     void (async () => {
-      if (refreshToken) {
-        await persistClinicRefreshToken(
-          activeCustomerId,
-          refreshToken,
-          capturedEpoch,
-        );
-      }
-      await rememberClinicUserProfile(activeCustomerId, {
+      await rememberActiveClinicSession(activeCustomerId, {
         fullName: user.fullName,
         email: user.email,
       });

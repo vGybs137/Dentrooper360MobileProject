@@ -7,18 +7,18 @@ import {
   locationIcon,
   weekStartIcon,
 } from "@/design-system";
-import type { WeekdayIndex } from "@/features/appointments/utils/calendar";
-import { useAppointmentFormOptions } from "@/features/appointments/hooks/useAppointmentFormOptions";
 import {
   applyScheduleViewPreference,
   DEFAULT_APPOINTMENT_DURATION_OPTIONS,
   setScheduleViewMode,
+  useAppointmentFormOptions,
   useDefaultLocationId,
   useSchedulePreferencesStore,
   type DefaultAppointmentDurationMinutes,
   type DefaultCalendarView,
   type HourFormat,
-} from "@/stores";
+  type WeekdayIndex,
+} from "@/features/appointments";
 
 import { SettingsSection } from "./SettingsSection";
 import { SettingsSelectRow } from "./SettingsSelectRow";

@@ -11,15 +11,15 @@ import Animated, {
 import { ThemedText, ThemedView, semantic } from "@/design-system";
 import { getWebTabBarInset } from "@/constants/navigation";
 
-import { SettingsAboutSection } from "./SettingsAboutSection";
-import { SettingsAccountSection } from "./SettingsAccountSection";
-import { SettingsAppearanceSection } from "./SettingsAppearanceSection";
-import { SettingsPatientsSection } from "./SettingsPatientsSection";
-import { SettingsPrivacySection } from "./SettingsPrivacySection";
-import { SettingsProfileCard } from "./SettingsProfileCard";
-import { SettingsScheduleSection } from "./SettingsScheduleSection";
-import { SettingsSecuritySection } from "./SettingsSecuritySection";
-import { SettingsSyncSection } from "./SettingsSyncSection";
+import { SettingsAboutSection } from "../components/SettingsAboutSection";
+import { SettingsAccountSection } from "../components/SettingsAccountSection";
+import { SettingsAppearanceSection } from "../components/SettingsAppearanceSection";
+import { SettingsPatientsSection } from "../components/SettingsPatientsSection";
+import { SettingsPrivacySection } from "../components/SettingsPrivacySection";
+import { SettingsProfileCard } from "../components/SettingsProfileCard";
+import { SettingsScheduleSection } from "../components/SettingsScheduleSection";
+import { SettingsSecuritySection } from "../components/SettingsSecuritySection";
+import { SettingsSyncSection } from "../components/SettingsSyncSection";
 
 export function SettingsScreen() {
   const { t } = useTranslation("settings");

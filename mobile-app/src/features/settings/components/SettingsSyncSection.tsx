@@ -11,13 +11,13 @@ import {
   wifiIcon,
   useNativeColors,
 } from "@/design-system";
-import { synchronize } from "@/core/sync/synchronize";
+import { ApiError } from "@/core/api";
+import { synchronize } from "@/core/sync";
 import { formatLastSyncedAt } from "@/helpers/sync/formatLastSyncedAt";
 import { useIsOnCellular } from "@/core/sync/hooks/useIsOnCellular";
 import { useSyncStatus } from "@/core/sync/hooks/useSyncStatus";
 import { t as translate } from "@/localization";
 import { useCustomerId, useSyncStatusStore, useSyncWifiOnly } from "@/stores";
-import { ApiError } from "@/core/api/types";
 
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 
