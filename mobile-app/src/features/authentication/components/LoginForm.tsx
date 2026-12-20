@@ -10,8 +10,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PatientFormFieldRow } from "@/components/patients/addPatient/PatientFormField";
-import { Button, ThemedIcon, ThemedText, ThemedView, fingerprintIcon, lockIcon, personIcon, visibilityIcon, useNativeColors, semantic, FeedbackOverlay, type FeedbackOverlayProps, useSplashFooterOffset } from "@/design-system";
+import { Button, FormFieldRow, ThemedIcon, ThemedText, ThemedView, fingerprintIcon, lockIcon, personIcon, visibilityIcon, useNativeColors, semantic, FeedbackOverlay, type FeedbackOverlayProps, useSplashFooterOffset } from "@/design-system";
 
 import { useLoginForm, type LoginFormState } from "../hooks/useLoginForm";
 
@@ -221,7 +220,7 @@ export function LoginForm({
             </ThemedView>
           ) : null}
           <LoginFieldShell focused={focusedField === "username"}>
-            <PatientFormFieldRow align="center" icon={personIcon}>
+            <FormFieldRow align="center" icon={personIcon}>
               <ThemedText
                 as="input"
                 autoCapitalize="none"
@@ -241,10 +240,10 @@ export function LoginForm({
                 rules={{ required: true }}
                 textContentType="username"
               />
-            </PatientFormFieldRow>
+            </FormFieldRow>
           </LoginFieldShell>
           <LoginFieldShell focused={focusedField === "password"}>
-            <PatientFormFieldRow align="center" icon={lockIcon}>
+            <FormFieldRow align="center" icon={lockIcon}>
               <ThemedText
                 as="input"
                 autoComplete="password"
@@ -282,7 +281,7 @@ export function LoginForm({
                   </Button>
                 }
               />
-            </PatientFormFieldRow>
+            </FormFieldRow>
           </LoginFieldShell>
         </ThemedView>
       </Animated.View>

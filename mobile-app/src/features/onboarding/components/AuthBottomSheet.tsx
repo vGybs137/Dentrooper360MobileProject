@@ -1,5 +1,5 @@
-import { type ReactNode } from "react";
-import { type ViewProps } from "react-native";
+import type { ReactNode } from "react";
+import type { ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ThemedView, semantic } from "@/design-system";

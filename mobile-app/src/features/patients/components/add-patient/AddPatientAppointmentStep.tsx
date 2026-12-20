@@ -4,6 +4,8 @@ import { useWatch } from "react-hook-form";
 import { Switch, View } from "react-native";
 
 import {
+  FormDivider,
+  FormFieldRow,
   ThemedText,
   ThemedView,
   calendarIcon,
@@ -11,9 +13,6 @@ import {
 } from "@/design-system";
 import type { AddPatientFormState } from "../../hooks/useAddPatientForm";
 import { addPatientAppointmentBinding } from "../../services/addPatientAppointmentBinding";
-
-import { PatientFormDivider } from "@/components/patients/addPatient/PatientFormFieldSection";
-import { PatientFormFieldRow } from "@/components/patients/addPatient/PatientFormField";
 
 type AddPatientAppointmentStepProps = {
   formState: AddPatientFormState;
@@ -34,7 +33,7 @@ function AddPatientAppointmentStepComponent({
 
   return (
     <ThemedView space="default" variant="stack">
-      <PatientFormFieldRow align="center" icon={calendarIcon}>
+      <FormFieldRow align="center" icon={calendarIcon}>
         <View className="w-full flex-row items-center justify-between gap-inline px-inline">
           <ThemedText
             tone={addAppointment ? "default" : "muted"}
@@ -58,11 +57,11 @@ function AddPatientAppointmentStepComponent({
             value={addAppointment}
           />
         </View>
-      </PatientFormFieldRow>
+      </FormFieldRow>
 
       {addAppointment ? (
         <>
-          <PatientFormDivider className="mt-2" />
+          <FormDivider className="mt-2" />
           <AppointmentDetailsStep
             formState={appointmentFormState}
             onInputBlur={onInputBlur}

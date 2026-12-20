@@ -2,17 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
-import Animated from "react-native-reanimated";
 
-import { Button, DeleteConfirmationDialog, ThemedIcon, ThemedText, ThemedView, chevronDownIcon, deleteIcon, personAddIcon, useInlineCollapse, useResolvedTheme, semantic } from "@/design-system";
-
-
-
-
-
-
-
+import { ThemedView, useInlineCollapse, useResolvedTheme } from "@/design-system";
 import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
 import { queryKeys } from "@/constants/queryKeys";
 import { loadClinicRegistry, type ClinicRegistryEntry } from "@/core/database";
@@ -24,15 +15,10 @@ import {
 } from "@/helpers/patients/patientInitials";
 import {
   mergeClinicSwitcherRows,
-  removeClinicErrorMessage,
   switchClinicErrorMessage,
   useClinicsList,
-  useRemoveClinicMutation,
   useSwitchClinicMutation,
 } from "@/features/clinics";
-
-
-
 import {
   useAuthUser,
   useClinicSwitchError,
@@ -40,55 +26,62 @@ import {
   useCustomerId,
   useIsSwitchingClinic,
 } from "@/stores";
-
-
 import type { ClinicMembership } from "@/core/session/types";
 
-const PROFILE_OPTION_HEIGHT = 72;
+import { useRemoveClinicConfirmation } from "../hooks/useRemoveClinicConfirmation";
+import { clinicFallbackLabel } from "../utils/clinicFallbackLabel";
+import { clinicSwitcherPanelHeight } from "../utils/clinicSwitcherPanelHeight";
+import type { ClinicLabelTranslate, ListedClinic } from "../utils/listedClinic.types";
+import { listedClinicLabel } from "../utils/listedClinicLabel";
+import { registryMembership } from "../utils/registryMembership";
+import { AddClinicAccountOption } from "./AddClinicAccountOption";
+import { ClinicSwitcherErrorText } from "./ClinicSwitcherErrorText";
+import { ClinicSwitcherOption } from "./ClinicSwitcherOption";
+import { ClinicSwitcherPanel } from "./ClinicSwitcherPanel";
+import { RemoveClinicDialog } from "./RemoveClinicDialog";
+import { SettingsProfileHeader } from "./SettingsProfileHeader";
 
-type ListedClinic = ClinicMembership & {
-  /** True when GET /clinics includes this membership (switchClinic works). */
-  canMembershipSwitch: boolean;
-  profileName: string | null;
-};
+/** Server memberships merged with locally paired registry clinics, excluding the active clinic. */
+function buildSwitchableClinics(
+  apiClinics: ClinicMembership[],
+  registry: Record<string, ClinicRegistryEntry>,
+  serverListLoaded: boolean,
+  activeCustomerId: string | null,
+  t: ClinicLabelTranslate,
+): ListedClinic[] {
+  const byId = new Map<string, ListedClinic>();
+  const merged = mergeClinicSwitcherRows(
+    apiClinics.map((clinic) => clinic.customerId),
+    Object.keys(registry),
+    serverListLoaded,
+  );
 
-function clinicFallbackLabel(
-  clinic: Pick<ClinicMembership, "customerId" | "clinicDisplayName">,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
-  const name = clinic.clinicDisplayName?.trim();
-  if (name) {
-    return name;
+  for (const row of merged) {
+    if (row.fromServer) {
+      const clinic = apiClinics.find((item) =>
+        sameCustomerId(item.customerId, row.customerId),
+      );
+      if (!clinic) {
+        continue;
+      }
+      const entry = Object.entries(registry).find(([customerId]) =>
+        sameCustomerId(customerId, clinic.customerId),
+      )?.[1];
+      byId.set(clinic.customerId, {
+        ...clinic,
+        canMembershipSwitch: true,
+        profileName: entry?.lastUserFullName ?? null,
+      });
+      continue;
+    }
+
+    const entry = registry[row.customerId];
+    byId.set(row.customerId, registryMembership(row.customerId, entry, row.isActive));
   }
-  const id = clinic.customerId;
-  return t("settings:clinics.fallbackName", {
-    idPrefix: id.length > 8 ? id.slice(0, 8) : id,
-  });
-}
 
-function listedClinicLabel(
-  clinic: ListedClinic,
-  t: (key: string, options?: Record<string, unknown>) => string,
-): string {
-  return clinic.profileName?.trim() || clinicFallbackLabel(clinic, t);
-}
-
-function registryMembership(
-  customerId: string,
-  entry: ClinicRegistryEntry | undefined,
-  isActive: boolean,
-): ListedClinic {
-  return {
-    customerId,
-    providerId: "",
-    clinicDisplayName: null,
-    syncScope: "",
-    scopeVersion: 0,
-    roleName: null,
-    isActive,
-    canMembershipSwitch: false,
-    profileName: entry?.lastUserFullName ?? null,
-  };
+  return [...byId.values()]
+    .filter((clinic) => !sameCustomerId(clinic.customerId, activeCustomerId))
+    .sort((a, b) => listedClinicLabel(a, t).localeCompare(listedClinicLabel(b, t)));
 }
 
 export function SettingsProfileCard() {
@@ -106,8 +99,7 @@ export function SettingsProfileCard() {
     enabled: clinicSwitchEnabled,
   });
   const switchMutation = useSwitchClinicMutation();
-  const removeMutation = useRemoveClinicMutation();
-  const [removeTarget, setRemoveTarget] = useState<ListedClinic | null>(null);
+  const removal = useRemoveClinicConfirmation();
   const isSwitching = useIsSwitchingClinic();
   const switchStoreError = useClinicSwitchError();
   const clearSwitchError = useClinicSwitchStore((state) => state.clearError);
@@ -156,82 +148,36 @@ export function SettingsProfileCard() {
     })();
   }, [activeCustomerId, queryClient, user]);
 
-  const otherClinics = useMemo(() => {
-    const apiClinics = clinicsQuery.data?.clinics ?? [];
-    const registry = registryQuery.data?.clinics ?? {};
-    const byId = new Map<string, ListedClinic>();
-    const merged = mergeClinicSwitcherRows(
-      apiClinics.map((clinic) => clinic.customerId),
-      Object.keys(registry),
+  const otherClinics = useMemo(
+    () =>
+      buildSwitchableClinics(
+        clinicsQuery.data?.clinics ?? [],
+        registryQuery.data?.clinics ?? {},
+        clinicsQuery.isSuccess,
+        activeCustomerId,
+        t,
+      ),
+    [
+      activeCustomerId,
+      clinicsQuery.data?.clinics,
       clinicsQuery.isSuccess,
-    );
-
-    for (const row of merged) {
-      if (row.fromServer) {
-        const clinic = apiClinics.find((item) =>
-          sameCustomerId(item.customerId, row.customerId),
-        );
-        if (!clinic) {
-          continue;
-        }
-        const entry = Object.entries(registry).find(([customerId]) =>
-          sameCustomerId(customerId, clinic.customerId),
-        )?.[1];
-        byId.set(clinic.customerId, {
-          ...clinic,
-          canMembershipSwitch: true,
-          profileName: entry?.lastUserFullName ?? null,
-        });
-        continue;
-      }
-
-      const entry = registry[row.customerId];
-      byId.set(
-        row.customerId,
-        registryMembership(row.customerId, entry, row.isActive),
-      );
-    }
-
-    return [...byId.values()]
-      .filter((clinic) => !sameCustomerId(clinic.customerId, activeCustomerId))
-      .sort((a, b) =>
-        listedClinicLabel(a, t).localeCompare(listedClinicLabel(b, t)),
-      );
-  }, [
-    activeCustomerId,
-    clinicsQuery.data?.clinics,
-    clinicsQuery.isSuccess,
-    registryQuery.data?.clinics,
-    t,
-  ]);
-
-  const optionGap = semantic.space.gap.compact;
-  const rowCount = otherClinics.length + 1; // clinics + "Add account"
-  const separatorHeight = 1;
-  const contentHeight =
-    separatorHeight +
-    semantic.space.stack.compact +
-    rowCount * PROFILE_OPTION_HEIGHT +
-    Math.max(rowCount - 1, 0) * optionGap +
-    semantic.space.stack.compact;
-  const { containerStyle, chevronStyle, mounted } = useInlineCollapse(
-    expanded && clinicSwitchEnabled,
-    contentHeight,
+      registryQuery.data?.clinics,
+      t,
+    ],
   );
 
-  const busy = isSwitching || switchMutation.isPending || removeMutation.isPending;
+  const rowCount = otherClinics.length + 1; // clinics + "Add account"
+  const { containerStyle, chevronStyle, mounted } = useInlineCollapse(
+    expanded && clinicSwitchEnabled,
+    clinicSwitcherPanelHeight(rowCount),
+  );
+
+  const busy = isSwitching || switchMutation.isPending || removal.isRemoving;
   const switchError =
     switchStoreError ??
     (switchMutation.isError
       ? switchClinicErrorMessage(switchMutation.error)
       : undefined);
-  const removeError = removeMutation.isError
-    ? removeClinicErrorMessage(removeMutation.error)
-    : undefined;
-  const removeTargetLabel = removeTarget
-    ? clinicFallbackLabel(removeTarget, t)
-    : null;
-
   function requestClinic(clinic: ListedClinic) {
     if (busy || !clinic.isActive) {
       return;
@@ -254,50 +200,15 @@ export function SettingsProfileCard() {
     } as Href);
   }
 
-  const profileRow = (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: semantic.space.gap.default,
-        paddingHorizontal: semantic.space.inline.comfortable,
-        paddingVertical: semantic.space.stack.default,
-      }}
-    >
-      <View
-        className="items-center justify-center rounded-pill"
-        style={{
-          width: semantic.size.touch,
-          height: semantic.size.touch,
-          backgroundColor: initialsColors.background,
-        }}
-      >
-        <Text
-          className="text-body font-semibold"
-          style={{ color: initialsColors.foreground }}
-        >
-          {initials}
-        </Text>
-      </View>
-
-      <View style={{ flex: 1, minWidth: 0, gap: semantic.space.gap.compact }}>
-        <ThemedText className="font-semibold" numberOfLines={1} variant="body">
-          {displayName}
-        </ThemedText>
-        {activeClinicLabel ? (
-          <ThemedText numberOfLines={1} tone="muted" variant="label">
-            {activeClinicLabel}
-          </ThemedText>
-        ) : null}
-      </View>
-
-      {clinicSwitchEnabled ? (
-        <Animated.View style={chevronStyle}>
-          <ThemedIcon dimension={16} name={chevronDownIcon} tone="muted" />
-        </Animated.View>
-      ) : null}
-    </View>
-  );
+  function toggleSwitcher() {
+    if (!expanded) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.auth.clinicRegistry,
+      });
+      void clinicsQuery.refetch();
+    }
+    setExpanded((current) => !current);
+  }
 
   return (
     <>
@@ -307,248 +218,53 @@ export function SettingsProfileCard() {
         surface="sunken"
         variant="card"
       >
-        {clinicSwitchEnabled ? (
-          <Button
-            accessibilityState={{ expanded }}
-            className="w-full"
-            onPress={() => {
-              if (!expanded) {
-                void queryClient.invalidateQueries({
-                  queryKey: queryKeys.auth.clinicRegistry,
-                });
-                void clinicsQuery.refetch();
-              }
-              setExpanded((current) => !current);
-            }}
-            ripple={false}
-            size="none"
-            tone="neutral"
-            variant="ghost"
-          >
-            {profileRow}
-          </Button>
-        ) : (
-          profileRow
-        )}
+        <SettingsProfileHeader
+          chevronStyle={chevronStyle}
+          clinicLabel={activeClinicLabel}
+          displayName={displayName}
+          expanded={expanded}
+          initials={initials}
+          initialsColors={initialsColors}
+          onToggle={toggleSwitcher}
+          switchable={clinicSwitchEnabled}
+        />
 
         {clinicSwitchEnabled && mounted ? (
-          <Animated.View
-            pointerEvents={expanded ? "auto" : "none"}
-            style={containerStyle}
-          >
-            <View
-              style={{
-                paddingBottom: semantic.space.stack.compact,
-                gap: optionGap,
-              }}
-            >
-              <View
-                className="h-px bg-border-subtle"
-                style={{
-                  marginHorizontal: semantic.space.inline.comfortable,
-                  marginBottom: semantic.space.stack.compact,
-                }}
-              />
-              {otherClinics.map((clinic) => {
-                const label = listedClinicLabel(clinic, t);
-                const clinicName = clinicFallbackLabel(clinic, t);
-                const canPress = clinic.isActive && !busy;
-                const optionInitials = initialsFromPatientName(label);
-                const optionColors = patientInitialsColorsFromName(label, {
-                  isDark: resolvedTheme === "dark",
-                });
-                return (
-                  <View
-                    key={clinic.customerId}
-                    style={{
-                      minHeight: PROFILE_OPTION_HEIGHT,
-                      flexDirection: "row",
-                      alignItems: "center",
-                    }}
-                  >
-                  <Button
-                    accessibilityLabel={label}
-                    accessibilityState={{ disabled: !canPress }}
-                    className="w-full"
-                    disabled={!canPress}
-                    onPress={() => requestClinic(clinic)}
-                    ripple={canPress}
-                    size="none"
-                    style={{ flex: 1, minHeight: PROFILE_OPTION_HEIGHT }}
-                    tone="neutral"
-                    variant="ghost"
-                  >
-                    <View
-                      style={{
-                        width: "100%",
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: semantic.space.gap.default,
-                        paddingHorizontal: semantic.space.inline.comfortable,
-                        paddingVertical: semantic.space.stack.compact,
-                        opacity: canPress ? 1 : 0.5,
-                      }}
-                    >
-                      <View
-                        className="items-center justify-center rounded-pill"
-                        style={{
-                          width: semantic.size.touch,
-                          height: semantic.size.touch,
-                          backgroundColor: optionColors.background,
-                        }}
-                      >
-                        <Text
-                          className="text-body font-semibold"
-                          style={{ color: optionColors.foreground }}
-                        >
-                          {optionInitials}
-                        </Text>
-                      </View>
-                      <View
-                        style={{
-                          flex: 1,
-                          minWidth: 0,
-                          gap: semantic.space.gap.compact,
-                        }}
-                      >
-                        <ThemedText
-                          className="font-semibold"
-                          numberOfLines={1}
-                          variant="body"
-                        >
-                          {label}
-                        </ThemedText>
-                        <ThemedText
-                          numberOfLines={1}
-                          tone="muted"
-                          variant="label"
-                        >
-                          {clinicName}
-                        </ThemedText>
-                      </View>
-                    </View>
-                  </Button>
-                  <Button
-                    accessibilityLabel={t("settings:clinics.removeTitle")}
-                    disabled={busy}
-                    hitSlop={8}
-                    onPress={() => {
-                      if (busy) {
-                        return;
-                      }
-                      removeMutation.reset();
-                      setRemoveTarget(clinic);
-                    }}
-                    size="sm"
-                    tone="alert"
-                    variant="ghost"
-                  >
-                    <ThemedIcon name={deleteIcon} tone="alert" />
-                  </Button>
-                  </View>
-                );
-              })}
-              <Button
-                accessibilityLabel={t("settings:profile.addAccount")}
-                className="w-full"
-                disabled={busy}
-                onPress={handleAddAccount}
-                ripple={!busy}
-                size="none"
-                style={{ minHeight: PROFILE_OPTION_HEIGHT }}
-                tone="neutral"
-                variant="ghost"
-              >
-                <View
-                  style={{
-                    width: "100%",
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: semantic.space.gap.default,
-                    paddingHorizontal: semantic.space.inline.comfortable,
-                    paddingVertical: semantic.space.stack.compact,
-                    opacity: busy ? 0.5 : 1,
-                  }}
-                >
-                  <View
-                    className="items-center justify-center rounded-pill bg-brand-subtle"
-                    style={{
-                      width: semantic.size.touch,
-                      height: semantic.size.touch,
-                    }}
-                  >
-                    <ThemedIcon name={personAddIcon} tone="brand" />
-                  </View>
-                  <View
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      gap: semantic.space.gap.compact,
-                    }}
-                  >
-                    <ThemedText
-                      className="font-semibold"
-                      numberOfLines={1}
-                      tone="brand"
-                      variant="body"
-                    >
-                      {t("settings:profile.addAccount")}
-                    </ThemedText>
-                    <ThemedText
-                      numberOfLines={1}
-                      tone="muted"
-                      variant="label"
-                    >
-                      {t("settings:profile.addAccountDescription")}
-                    </ThemedText>
-                  </View>
-                </View>
-              </Button>
-            </View>
-          </Animated.View>
+          <ClinicSwitcherPanel containerStyle={containerStyle} expanded={expanded}>
+            {otherClinics.map((clinic) => {
+              const label = listedClinicLabel(clinic, t);
+              return (
+                <ClinicSwitcherOption
+                  busy={busy}
+                  canSelect={clinic.isActive && !busy}
+                  clinicName={clinicFallbackLabel(clinic, t)}
+                  initials={initialsFromPatientName(label)}
+                  initialsColors={patientInitialsColorsFromName(label, {
+                    isDark: resolvedTheme === "dark",
+                  })}
+                  key={clinic.customerId}
+                  label={label}
+                  onRemove={() => removal.requestRemove(clinic)}
+                  onSelect={() => requestClinic(clinic)}
+                />
+              );
+            })}
+            <AddClinicAccountOption disabled={busy} onPress={handleAddAccount} />
+          </ClinicSwitcherPanel>
         ) : null}
 
-        {switchError || removeError ? (
-          <View
-            style={{
-              paddingHorizontal: semantic.space.inline.comfortable,
-              paddingBottom: semantic.space.stack.compact,
-            }}
-          >
-            <ThemedText tone="alert" variant="label">
-              {switchError ?? removeError}
-            </ThemedText>
-          </View>
+        {switchError || removal.removeError ? (
+          <ClinicSwitcherErrorText message={switchError ?? removal.removeError ?? ""} />
         ) : null}
       </ThemedView>
-      <DeleteConfirmationDialog
-        confirming={removeMutation.isPending}
-        confirmingLabel={t("settings:account.removing")}
-        confirmLabel={t("settings:clinics.removeConfirm")}
-        message={
-          removeTargetLabel
-            ? t("settings:clinics.removeMessage", { clinic: removeTargetLabel })
-            : t("settings:clinics.removeMessageFallback")
-        }
-        onCancel={() => {
-          if (removeMutation.isPending) {
-            return;
-          }
-          setRemoveTarget(null);
-        }}
-        onConfirm={() => {
-          if (!removeTarget) {
-            return;
-          }
-          removeMutation.mutate(removeTarget.customerId, {
-            onSuccess: () => {
-              setRemoveTarget(null);
-            },
-          });
-        }}
-        title={t("settings:clinics.removeTitle")}
-        visible={removeTarget != null}
+      <RemoveClinicDialog
+        clinicLabel={removal.removeTarget ? clinicFallbackLabel(removal.removeTarget, t) : null}
+        onCancel={removal.cancelRemove}
+        onConfirm={removal.confirmRemove}
+        removing={removal.isRemoving}
+        visible={removal.removeTarget != null}
       />
     </>
   );
 }
+

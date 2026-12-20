@@ -6,30 +6,28 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { View } from "react-native";
+import type { View } from "react-native";
 
-type PatientFormFocusContextValue = {
+type FormFocusContextValue = {
   focusField: (field: View) => void;
   onInputBlur?: () => void;
 };
 
-const PatientFormFocusContext = createContext<PatientFormFocusContextValue | null>(
-  null,
-);
+const FormFocusContext = createContext<FormFocusContextValue | null>(null);
 
-type PatientFormFocusProviderProps = {
+type FormFocusProviderProps = {
   contentRef: RefObject<View | null>;
   onInputFocus: (scrollY?: number) => void;
   onInputBlur?: () => void;
   children: ReactNode;
 };
 
-export function PatientFormFocusProvider({
+export function FormFocusProvider({
   contentRef,
   onInputFocus,
   onInputBlur,
   children,
-}: PatientFormFocusProviderProps) {
+}: FormFocusProviderProps) {
   const focusField = useCallback(
     (field: View) => {
       const content = contentRef.current;
@@ -52,14 +50,14 @@ export function PatientFormFocusProvider({
   );
 
   return (
-    <PatientFormFocusContext.Provider value={{ focusField, onInputBlur }}>
+    <FormFocusContext.Provider value={{ focusField, onInputBlur }}>
       {children}
-    </PatientFormFocusContext.Provider>
+    </FormFocusContext.Provider>
   );
 }
 
-export function usePatientFormFocusField() {
-  const context = useContext(PatientFormFocusContext);
+export function useFormFocusField() {
+  const context = useContext(FormFocusContext);
   const fieldRef = useRef<View>(null);
 
   const reportFocus = useCallback(

@@ -1,20 +1,17 @@
 import { Image } from "expo-image";
-import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { View, type StyleProp, type ViewStyle } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { StyleProp, ViewStyle } from "react-native";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 
-import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
-import { semantic } from "../tokens";
+import {
+  BRAND_MARK_SIZE,
+  BRAND_WORDMARK_HEIGHT,
+  BRAND_WORDMARK_WIDTH,
+} from "./brandLogo.constants";
 
 const markLogo = require("../../assets/no-text-logo.svg");
 const wordmarkLogo = require("../../assets/text-logo.svg");
-
-export const BRAND_MARK_SIZE = 160;
-export const BRAND_WORDMARK_WIDTH = 280;
-export const BRAND_WORDMARK_HEIGHT = 36;
 
 type BrandLogoProps = {
   showWordmark?: boolean;
@@ -48,80 +45,6 @@ export function BrandLogo({
           />
         </Animated.View>
       ) : null}
-    </ThemedView>
-  );
-}
-
-export function SplashAttribution() {
-  const { t } = useTranslation("common");
-
-  return (
-    <ThemedView align="center" space="compact" variant="stack">
-      <ThemedText align="center" tone="muted" variant="label">
-        {t("brand.from")}
-      </ThemedText>
-      <ThemedText align="center" variant="label">
-        {t("brand.company")}
-      </ThemedText>
-    </ThemedView>
-  );
-}
-
-export function useSplashFooterOffset() {
-  const insets = useSafeAreaInsets();
-
-  return (
-    semantic.type.label.lineHeight * 2 +
-    semantic.space.gap.compact +
-    semantic.space.page +
-    insets.bottom
-  );
-}
-
-export function SplashFooter() {
-  const insets = useSafeAreaInsets();
-
-  return (
-    <View
-      className="absolute inset-x-0 bottom-0 items-center"
-      pointerEvents="none"
-      style={{ paddingBottom: semantic.space.page + insets.bottom }}
-    >
-      <SplashAttribution />
-    </View>
-  );
-}
-
-export function BrandedSplash({ children }: { children?: ReactNode }) {
-  const insets = useSafeAreaInsets();
-
-  return (
-    <ThemedView surface="default" style={{ flex: 1 }}>
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <BrandLogo />
-      </View>
-      <View
-        pointerEvents="box-none"
-        style={{
-          position: "absolute",
-          right: 0,
-          bottom: 0,
-          left: 0,
-          alignItems: "center",
-          paddingHorizontal: semantic.space.inline.comfortable,
-          paddingBottom: semantic.space.page + insets.bottom,
-          gap: semantic.space.gap.default,
-        }}
-      >
-        {children}
-        <SplashAttribution />
-      </View>
     </ThemedView>
   );
 }

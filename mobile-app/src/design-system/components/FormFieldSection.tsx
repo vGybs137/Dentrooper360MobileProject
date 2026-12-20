@@ -1,23 +1,24 @@
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
-
-import { ThemedIcon, ThemedText, type ThemedIconProps } from "../../../design-system/components";
 
 import { cn } from "@/shared";
 
-type PatientFormFieldSectionProps = {
+import { ThemedIcon, type ThemedIconProps } from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
+
+type FormFieldSectionProps = {
   icon: NonNullable<ThemedIconProps["name"]>;
   title: string;
   children: ReactNode;
   className?: string;
 };
 
-export function PatientFormFieldSection({
+export function FormFieldSection({
   icon,
   title,
   children,
   className,
-}: PatientFormFieldSectionProps) {
+}: FormFieldSectionProps) {
   return (
     <View className={cn("w-full gap-gap-compact", className)}>
       <View className="flex-row items-center gap-3">
@@ -31,8 +32,4 @@ export function PatientFormFieldSection({
       <View className="min-w-0 flex-1 gap-gap-compact pl-8">{children}</View>
     </View>
   );
-}
-
-export function PatientFormDivider({ className }: { className?: string }) {
-  return <View className={cn("h-px w-full bg-border-subtle", className)} />;
 }

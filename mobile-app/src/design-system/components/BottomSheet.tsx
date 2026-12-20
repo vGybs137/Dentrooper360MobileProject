@@ -1,8 +1,8 @@
 import { useEffect, type ReactNode } from "react";
-import {
-  type LayoutChangeEvent,
-  type StyleProp,
-  type ViewStyle,
+import type {
+  LayoutChangeEvent,
+  StyleProp,
+  ViewStyle,
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

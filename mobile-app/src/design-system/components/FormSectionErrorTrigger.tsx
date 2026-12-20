@@ -2,20 +2,21 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { ActionMenu, ThemedIcon } from "../../../design-system/components";
-import { infoIcon } from "../../../design-system";
+import { infoIcon } from "../icons";
+import { ActionMenu } from "./ActionMenu";
+import { ThemedIcon } from "./ThemedIcon";
 
-type PatientFormSectionErrorTriggerProps = {
+type FormSectionErrorTriggerProps = {
   errors: readonly string[];
   title: string;
   accessibilityLabel?: string;
 };
 
-function PatientFormSectionErrorTriggerComponent({
+function FormSectionErrorTriggerComponent({
   errors,
   title,
   accessibilityLabel,
-}: PatientFormSectionErrorTriggerProps) {
+}: FormSectionErrorTriggerProps) {
   const { t } = useTranslation("a11y");
   const resolvedAccessibilityLabel =
     accessibilityLabel ?? t("a11y:showSectionErrors");
@@ -46,6 +47,4 @@ function PatientFormSectionErrorTriggerComponent({
   );
 }
 
-export const PatientFormSectionErrorTrigger = memo(
-  PatientFormSectionErrorTriggerComponent,
-);
+export const FormSectionErrorTrigger = memo(FormSectionErrorTriggerComponent);

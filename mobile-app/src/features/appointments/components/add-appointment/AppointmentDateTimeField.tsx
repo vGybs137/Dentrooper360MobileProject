@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 

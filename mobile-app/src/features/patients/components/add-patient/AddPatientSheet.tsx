@@ -30,8 +30,8 @@ import { FormProvider } from "react-hook-form";
 
 import { AddPatientAppointmentStep } from "./AddPatientAppointmentStep";
 import { AddPatientEssentialsStep } from "./AddPatientEssentialsStep";
-import { PatientFormFocusProvider } from "@/components/patients/addPatient/PatientFormFocusContext";
-import { Button, ThemedIcon, ThemedText, AUTH_SLIDE_EASING, getAuthSlideDuration, useBottomSheetKeyboardAvoidance, useNativeColors, semantic } from "@/design-system";
+import { Button, FormFocusProvider, ThemedIcon, ThemedText, AUTH_SLIDE_EASING,
+  getAuthSlideDuration, useBottomSheetKeyboardAvoidance, useNativeColors, semantic } from "@/design-system";
 
 import { useAddPatientForm } from "../../hooks/useAddPatientForm";
 
@@ -366,7 +366,7 @@ export function AddPatientSheet() {
                   <ActivityIndicator color={native.brand.default} />
                 </View>
               ) : (
-                <PatientFormFocusProvider
+                <FormFocusProvider
                   contentRef={contentRef}
                   onInputBlur={handleInputBlur}
                   onInputFocus={handleInputFocus}
@@ -386,7 +386,7 @@ export function AddPatientSheet() {
                       />
                     )}
                   </Animated.View>
-                </PatientFormFocusProvider>
+                </FormFocusProvider>
               )}
             </View>
           </FormProvider>

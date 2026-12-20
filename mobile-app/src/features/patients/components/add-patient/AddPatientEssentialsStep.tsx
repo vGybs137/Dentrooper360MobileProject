@@ -3,14 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useFormState, useWatch } from "react-hook-form";
 import { Switch, View } from "react-native";
 
-import { PatientFormDivider } from "@/components/patients/addPatient/PatientFormFieldSection";
-import {
-  PatientFormFieldRow,
-  PatientFormInput,
-} from "@/components/patients/addPatient/PatientFormField";
-import { PatientFormInlineSelect } from "@/components/patients/addPatient/PatientFormInlineSelect";
-import { PatientFormSection } from "@/components/patients/addPatient/PatientFormSection";
-import { ThemedText, ThemedView, type DropdownOption, addressIcon, ageIcon, emailIcon, personIcon, personsIcon, phoneIcon, starIcon, useNativeColors } from "@/design-system";
+import { FormDivider, FormFieldRow, FormInlineSelect, FormInput, FormSection, ThemedText, ThemedView, type DropdownOption, addressIcon, ageIcon, emailIcon, personIcon, personsIcon, phoneIcon, starIcon, useNativeColors } from "@/design-system";
 
 
 
@@ -152,15 +145,15 @@ function AddPatientEssentialsStepComponent({
 
   return (
     <ThemedView space="default" variant="stack">
-      <PatientFormSection
+      <FormSection
         errorAccessibilityLabel={t("a11y:showNameErrors")}
         errorTitle={t("patients:form.nameIssues")}
         errors={nameSectionErrors}
         showErrors={showNameSectionErrors}
       >
         <View className="items-start gap-2">
-          <PatientFormFieldRow align="center" icon={personIcon}>
-            <PatientFormInput
+          <FormFieldRow align="center" icon={personIcon}>
+            <FormInput
               autoCapitalize="words"
               autoCorrect={false}
               name="firstName"
@@ -170,17 +163,17 @@ function AddPatientEssentialsStepComponent({
               }}
               {...sectionInputProps}
             />
-          </PatientFormFieldRow>
+          </FormFieldRow>
 
           <View className="ml-8 gap-2 self-stretch">
-            <PatientFormInput
+            <FormInput
               autoCapitalize="words"
               autoCorrect={false}
               name="fatherName"
               placeholder={t("patients:form.fatherName")}
               {...sectionInputProps}
             />
-            <PatientFormInput
+            <FormInput
               autoCapitalize="words"
               autoCorrect={false}
               name="lastName"
@@ -192,19 +185,19 @@ function AddPatientEssentialsStepComponent({
             />
           </View>
         </View>
-      </PatientFormSection>
+      </FormSection>
 
-      <PatientFormDivider />
+      <FormDivider />
 
-      <PatientFormSection
+      <FormSection
         errorAccessibilityLabel={t("a11y:showPhoneErrors")}
         errorTitle={t("patients:form.phoneIssues")}
         errors={phoneSectionErrors}
         showErrors={showPhoneSectionErrors}
       >
         <View className="items-start gap-2">
-          <PatientFormFieldRow align="center" icon={phoneIcon}>
-            <PatientFormInput
+          <FormFieldRow align="center" icon={phoneIcon}>
+            <FormInput
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="phone-pad"
@@ -215,10 +208,10 @@ function AddPatientEssentialsStepComponent({
               }}
               {...sectionInputProps}
             />
-          </PatientFormFieldRow>
+          </FormFieldRow>
 
           <View className="ml-8 gap-2 self-stretch">
-            <PatientFormInput
+            <FormInput
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="phone-pad"
@@ -231,13 +224,13 @@ function AddPatientEssentialsStepComponent({
             />
           </View>
         </View>
-      </PatientFormSection>
+      </FormSection>
 
-      <PatientFormDivider />
+      <FormDivider />
 
       <View className="items-start gap-2">
-        <PatientFormFieldRow align="center" icon={ageIcon}>
-          <PatientFormInput
+        <FormFieldRow align="center" icon={ageIcon}>
+          <FormInput
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="number-pad"
@@ -245,10 +238,10 @@ function AddPatientEssentialsStepComponent({
             placeholder={t("patients:form.age")}
             {...inputHandlers}
           />
-        </PatientFormFieldRow>
+        </FormFieldRow>
 
         <View className="ml-8 self-stretch">
-          <PatientFormInlineSelect
+          <FormInlineSelect
             onBeforeSearchFocus={collapsePanels}
             onChange={(value) =>
               setValue("gender", value, {
@@ -267,10 +260,10 @@ function AddPatientEssentialsStepComponent({
         </View>
       </View>
 
-      <PatientFormDivider />
+      <FormDivider />
 
-      <PatientFormFieldRow icon={emailIcon}>
-        <PatientFormInput
+      <FormFieldRow icon={emailIcon}>
+        <FormInput
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
@@ -278,35 +271,35 @@ function AddPatientEssentialsStepComponent({
           placeholder={t("patients:form.email")}
           {...inputHandlers}
         />
-      </PatientFormFieldRow>
+      </FormFieldRow>
 
-      <PatientFormDivider />
+      <FormDivider />
 
-      <PatientFormFieldRow icon={personsIcon}>
-        <PatientFormInput
+      <FormFieldRow icon={personsIcon}>
+        <FormInput
           autoCapitalize="words"
           autoCorrect={false}
           name="referralSource"
           placeholder={t("patients:form.referralSource")}
           {...inputHandlers}
         />
-      </PatientFormFieldRow>
+      </FormFieldRow>
 
-      <PatientFormDivider />
+      <FormDivider />
 
-      <PatientFormFieldRow align="center" icon={addressIcon}>
-        <PatientFormInput
+      <FormFieldRow align="center" icon={addressIcon}>
+        <FormInput
           autoCapitalize="sentences"
           autoCorrect
           name="address"
           placeholder={t("patients:form.address")}
           {...inputHandlers}
         />
-      </PatientFormFieldRow>
+      </FormFieldRow>
 
-      <PatientFormDivider />
+      <FormDivider />
 
-      <PatientFormFieldRow align="center" icon={starIcon}>
+      <FormFieldRow align="center" icon={starIcon}>
         <View className="w-full flex-row items-center justify-between gap-inline px-inline">
           <ThemedText tone={isVip ? "default" : "muted"} variant="body">
             {t("patients:form.vipPatient")}
@@ -327,7 +320,7 @@ function AddPatientEssentialsStepComponent({
             value={isVip}
           />
         </View>
-      </PatientFormFieldRow>
+      </FormFieldRow>
     </ThemedView>
   );
 }

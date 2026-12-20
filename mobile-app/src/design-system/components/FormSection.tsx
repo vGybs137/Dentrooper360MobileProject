@@ -1,9 +1,9 @@
 import { memo, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { PatientFormSectionErrorTrigger } from "./PatientFormSectionErrorTrigger";
+import { FormSectionErrorTrigger } from "./FormSectionErrorTrigger";
 
-type PatientFormSectionProps = {
+type FormSectionProps = {
   children: ReactNode;
   errors: readonly string[];
   showErrors: boolean;
@@ -11,13 +11,13 @@ type PatientFormSectionProps = {
   errorAccessibilityLabel: string;
 };
 
-function PatientFormSectionComponent({
+function FormSectionComponent({
   children,
   errors,
   showErrors,
   errorTitle,
   errorAccessibilityLabel,
-}: PatientFormSectionProps) {
+}: FormSectionProps) {
   const hasErrors = showErrors && errors.length > 0;
 
   return (
@@ -25,7 +25,7 @@ function PatientFormSectionComponent({
       <View className="min-w-0 flex-1">{children}</View>
       {hasErrors ? (
         <View className="shrink-0 self-center">
-          <PatientFormSectionErrorTrigger
+          <FormSectionErrorTrigger
             accessibilityLabel={errorAccessibilityLabel}
             errors={errors}
             title={errorTitle}
@@ -36,4 +36,4 @@ function PatientFormSectionComponent({
   );
 }
 
-export const PatientFormSection = memo(PatientFormSectionComponent);
+export const FormSection = memo(FormSectionComponent);

@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, View } from "react-native";
 
-import { FeedbackOverlay, ActionMenu, DeleteConfirmationDialog, ThemedIcon, addAppointmentIcon, deleteIcon, editIcon, ellipsisIcon, type FeedbackOverlayProps } from "@/design-system";
+import { FeedbackOverlayModal, ActionMenu, DeleteConfirmationDialog, ThemedIcon, addAppointmentIcon, deleteIcon, editIcon, ellipsisIcon, type FeedbackOverlayProps } from "@/design-system";
 
 
 
@@ -148,18 +147,7 @@ export function PatientCardActionMenu({ patient }: PatientCardActionMenuProps) {
         visible={deleteVisible}
       />
 
-      {deleteFeedback ? (
-        <Modal
-          animationType="fade"
-          statusBarTranslucent
-          transparent
-          visible
-        >
-          <View className="flex-1">
-            <FeedbackOverlay {...deleteFeedback} />
-          </View>
-        </Modal>
-      ) : null}
+      <FeedbackOverlayModal feedback={deleteFeedback} />
     </>
   );
 }

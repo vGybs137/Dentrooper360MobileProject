@@ -3,12 +3,7 @@ import { useFormState, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import {
-  PatientFormInlineSelect,
-  usePatientFormFieldFocusHandlers,
-} from "@/components/patients/addPatient/PatientFormInlineSelect";
-import { PatientFormSection } from "@/components/patients/addPatient/PatientFormSection";
-import { InlineSelectColorLeading, InlineSelectSymbolLeading, ThemedIcon, ThemedText, ThemedView, locationIcon, notesIcon, type DropdownOption } from "@/design-system";
+import { FormInlineSelect, FormSection, useFormFieldFocus, InlineSelectColorLeading, InlineSelectSymbolLeading, ThemedIcon, ThemedText, ThemedView, locationIcon, notesIcon, type DropdownOption } from "@/design-system";
 
 
 
@@ -139,11 +134,11 @@ function AddAppointmentDetailsStepComponent({
   }, []);
 
   // Subject must not call the notes focus handler — that scrolls the sheet to end.
-  const subjectFocus = usePatientFormFieldFocusHandlers({
+  const subjectFocus = useFormFieldFocus({
     onFocus: collapsePanels,
   });
 
-  const notesFocus = usePatientFormFieldFocusHandlers({
+  const notesFocus = useFormFieldFocus({
     onBlur: onInputBlur,
     onFocus: collapsePanels,
     onFocusWithoutMeasure: onInputFocus,
@@ -151,7 +146,7 @@ function AddAppointmentDetailsStepComponent({
 
   return (
     <ThemedView space="default" variant="stack">
-      <PatientFormSection
+      <FormSection
         errorAccessibilityLabel={t("a11y:showSubjectErrors")}
         errorTitle={t("schedule:add.subjectIssues")}
         errors={subjectSectionErrors}
@@ -177,7 +172,7 @@ function AddAppointmentDetailsStepComponent({
             value={patientSubject ?? undefined}
           />
         </View>
-      </PatientFormSection>
+      </FormSection>
 
       <FormDivider className="mt-2" />
 
@@ -196,7 +191,7 @@ function AddAppointmentDetailsStepComponent({
       <View className="w-full flex-row items-center gap-3 self-stretch">
         <InlineSelectColorLeading color={typeColor} />
         <View className="min-w-0 flex-1 self-stretch">
-          <PatientFormInlineSelect
+          <FormInlineSelect
             onChange={(value) =>
               setValue("typeId", value, {
                 shouldDirty: true,
@@ -217,7 +212,7 @@ function AddAppointmentDetailsStepComponent({
       <View className="w-full flex-row items-center gap-3 self-stretch">
         <InlineSelectSymbolLeading name={locationIcon} />
         <View className="min-w-0 flex-1 self-stretch">
-          <PatientFormInlineSelect
+          <FormInlineSelect
             onChange={(value) =>
               setValue("locationId", value, {
                 shouldDirty: true,
