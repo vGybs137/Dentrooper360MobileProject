@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -7,8 +7,6 @@ import {
   type FlatList as FlatListType,
 } from "react-native";
 
-import { AppointmentSearchDayGroup } from "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup";
-import { AppointmentSearchResultItem } from "@/components/schedule/appointmentSearch/AppointmentSearchResultItem";
 import {
   EmptyState,
   ThemedText,
@@ -16,10 +14,13 @@ import {
   useNativeColors,
   semantic,
 } from "@/design-system";
-import type { PatientAppointmentItem } from "@/hooks/patients/usePatientAppointments";
+import type { PatientAppointmentItem } from "../../hooks/usePatientAppointments";
 import { useScrollToClosestDay } from "@/hooks/ui/useScrollToClosestDay";
-import type { MonthDayEventPreview } from "@/types/schedule";
-import { toDayKey, type DayKey } from "@/helpers/schedule/calendar";
+import {
+  patientScheduleBinding,
+  type PatientScheduleAppointmentPreview,
+  type PatientSchedulePort,
+} from "../../services/patientScheduleBinding";
 
 type PatientAppointmentsTabProps = {
   appointments: readonly PatientAppointmentItem[];
@@ -29,11 +30,13 @@ type PatientAppointmentsTabProps = {
 };
 
 type PatientAppointmentDayGroup = {
-  dayKey: DayKey;
-  events: MonthDayEventPreview[];
+  dayKey: string;
+  events: PatientScheduleAppointmentPreview[];
 };
 
-function toSearchPreview(item: PatientAppointmentItem): MonthDayEventPreview {
+function toSearchPreview(
+  item: PatientAppointmentItem,
+): PatientScheduleAppointmentPreview {
   return {
     id: item.id,
     title: item.subject,
@@ -46,8 +49,9 @@ function toSearchPreview(item: PatientAppointmentItem): MonthDayEventPreview {
 
 function groupAppointmentsByDay(
   appointments: readonly PatientAppointmentItem[],
+  toDayKey: PatientSchedulePort["toDayKey"],
 ): PatientAppointmentDayGroup[] {
-  const groups = new Map<DayKey, MonthDayEventPreview[]>();
+  const groups = new Map<string, PatientScheduleAppointmentPreview[]>();
 
   for (const appointment of appointments) {
     const dayKey = toDayKey(appointment.startTime);
@@ -67,6 +71,17 @@ function groupAppointmentsByDay(
   }));
 }
 
+function renderDayGroup({ item }: { item: PatientAppointmentDayGroup }) {
+  const { AppointmentListItem, DayGroup } = patientScheduleBinding.require();
+  return (
+    <DayGroup
+      dayKey={item.dayKey}
+      items={item.events}
+      renderItem={(event) => <AppointmentListItem event={event} />}
+    />
+  );
+}
+
 export function PatientAppointmentsTab({
   appointments,
   isLoading,
@@ -76,27 +91,17 @@ export function PatientAppointmentsTab({
   const { t } = useTranslation(["patients", "schedule"]);
   const native = useNativeColors();
   const listRef = useRef<FlatListType<PatientAppointmentDayGroup>>(null);
+  const { toDayKey } = patientScheduleBinding.require();
 
   const dayGroups = useMemo(
-    () => groupAppointmentsByDay(appointments),
-    [appointments],
+    () => groupAppointmentsByDay(appointments, toDayKey),
+    [appointments, toDayKey],
   );
 
   const { onScrollToIndexFailed } = useScrollToClosestDay(
     listRef,
     dayGroups,
     isLoading,
-  );
-
-  const renderItem = useCallback(
-    ({ item }: { item: PatientAppointmentDayGroup }) => (
-      <AppointmentSearchDayGroup
-        dayKey={item.dayKey}
-        items={item.events}
-        renderItem={(event) => <AppointmentSearchResultItem event={event} />}
-      />
-    ),
-    [],
   );
 
   if (isLoading) {
@@ -137,7 +142,7 @@ export function PatientAppointmentsTab({
       data={dayGroups}
       keyExtractor={(item) => item.dayKey}
       onScrollToIndexFailed={onScrollToIndexFailed}
-      renderItem={renderItem}
+      renderItem={renderDayGroup}
       showsVerticalScrollIndicator={false}
     />
   );

@@ -7,46 +7,44 @@ import {
   type FlatList as FlatListType,
 } from "react-native";
 
-import { AppointmentSearchDayGroup } from "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup";
 import {
   EmptyState,
   ThemedText,
-  notesIcon,
+  balanceIcon,
   useNativeColors,
   semantic,
 } from "@/design-system";
 import { groupByDayKey } from "@/helpers/ui/dayGroups";
-import type { PatientServiceItem } from "@/hooks/patients/usePatientServices";
+import type { PatientPaymentItem } from "../../hooks/usePatientPayments";
 import { useScrollToClosestDay } from "@/hooks/ui/useScrollToClosestDay";
-import { useAuthUser } from "@/stores";
-import { toDayKey, type DayKey } from "@/helpers/schedule/calendar";
+import { patientScheduleBinding } from "../../services/patientScheduleBinding";
 
-import { PatientServiceResultItem } from "./PatientServiceResultItem";
+import { PatientPaymentResultItem } from "./PatientPaymentResultItem";
 
-type PatientServicesTabProps = {
-  services: readonly PatientServiceItem[];
+type PatientPaymentsTabProps = {
+  payments: readonly PatientPaymentItem[];
   isLoading: boolean;
   error?: Error | null;
 };
 
-type PatientServiceDayGroup = {
-  dayKey: DayKey;
-  items: PatientServiceItem[];
+type PatientPaymentDayGroup = {
+  dayKey: string;
+  items: PatientPaymentItem[];
 };
 
-export function PatientServicesTab({
-  services,
+export function PatientPaymentsTab({
+  payments,
   isLoading,
   error = null,
-}: PatientServicesTabProps) {
+}: PatientPaymentsTabProps) {
   const { t } = useTranslation("patients");
   const native = useNativeColors();
-  const user = useAuthUser();
-  const listRef = useRef<FlatListType<PatientServiceDayGroup>>(null);
+  const listRef = useRef<FlatListType<PatientPaymentDayGroup>>(null);
+  const { DayGroup, toDayKey } = patientScheduleBinding.require();
 
   const dayGroups = useMemo(
-    () => groupByDayKey(services, (service) => toDayKey(service.date)),
-    [services],
+    () => groupByDayKey(payments, (payment) => toDayKey(payment.date)),
+    [payments, toDayKey],
   );
 
   const { onScrollToIndexFailed } = useScrollToClosestDay(
@@ -55,19 +53,15 @@ export function PatientServicesTab({
     isLoading,
   );
 
-  const currency = user?.currencySymbol;
-
   const renderItem = useCallback(
-    ({ item }: { item: PatientServiceDayGroup }) => (
-      <AppointmentSearchDayGroup
+    ({ item }: { item: PatientPaymentDayGroup }) => (
+      <DayGroup
         dayKey={item.dayKey}
         items={item.items}
-        renderItem={(service) => (
-          <PatientServiceResultItem currency={currency} item={service} />
-        )}
+        renderItem={(payment) => <PatientPaymentResultItem item={payment} />}
       />
     ),
-    [currency],
+    [DayGroup],
   );
 
   if (isLoading) {
@@ -81,13 +75,13 @@ export function PatientServicesTab({
   if (error) {
     return (
       <ThemedText className="px-page py-stack" tone="alert" variant="body">
-        {t("patients:tabs.servicesError")}
+        {t("patients:tabs.paymentsError")}
       </ThemedText>
     );
   }
 
-  if (services.length === 0) {
-    return <EmptyState icon={notesIcon} title={t("patients:tabs.noServices")} />;
+  if (payments.length === 0) {
+    return <EmptyState icon={balanceIcon} title={t("patients:tabs.noPayments")} />;
   }
 
   return (

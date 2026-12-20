@@ -13,10 +13,11 @@ import { FeedbackOverlay, ActionMenu, DeleteConfirmationDialog, ThemedIcon, addA
 
 
 
-import type { PatientCardData } from "@/helpers/patients/patientDisplay";
-import { deletePatientAndRelated } from "@/helpers/patients/deletePatient";
+import type { PatientCardData } from "../utils/patientDisplay";
+import { deletePatientAndRelated } from "../services/deletePatient";
 import { requestSync } from "@/core/sync/requestSync";
-import { useAddAppointmentStore, useAddPatientStore } from "@/stores";
+import { patientScheduleBinding } from "../services/patientScheduleBinding";
+import { useAddPatientStore } from "../state/addPatientStore";
 
 type PatientCardActionMenuProps = {
   patient: PatientCardData;
@@ -24,9 +25,7 @@ type PatientCardActionMenuProps = {
 
 export function PatientCardActionMenu({ patient }: PatientCardActionMenuProps) {
   const { t } = useTranslation(["patients", "common", "errors", "a11y"]);
-  const openWithPatient = useAddAppointmentStore(
-    (state) => state.openWithPatient,
-  );
+  const { openAddAppointment: openWithPatient } = patientScheduleBinding.require();
   const openForEdit = useAddPatientStore((state) => state.openForEdit);
   const [deleteVisible, setDeleteVisible] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);

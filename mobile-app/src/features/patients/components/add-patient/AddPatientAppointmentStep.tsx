@@ -3,18 +3,17 @@ import { useTranslation } from "react-i18next";
 import { useWatch } from "react-hook-form";
 import { Switch, View } from "react-native";
 
-import { AddAppointmentDetailsStep } from "@/components/schedule/addAppointment/AddAppointmentDetailsStep";
 import {
   ThemedText,
   ThemedView,
   calendarIcon,
   useNativeColors,
 } from "@/design-system";
-import type { AddAppointmentFormState } from "@/hooks/schedule/useAddAppointmentForm";
-import type { AddPatientFormState } from "@/hooks/patients/useAddPatientForm";
+import type { AddPatientFormState } from "../../hooks/useAddPatientForm";
+import { addPatientAppointmentBinding } from "../../services/addPatientAppointmentBinding";
 
-import { PatientFormDivider } from "./PatientFormFieldSection";
-import { PatientFormFieldRow } from "./PatientFormField";
+import { PatientFormDivider } from "@/components/patients/addPatient/PatientFormFieldSection";
+import { PatientFormFieldRow } from "@/components/patients/addPatient/PatientFormField";
 
 type AddPatientAppointmentStepProps = {
   formState: AddPatientFormState;
@@ -29,6 +28,7 @@ function AddPatientAppointmentStepComponent({
 }: AddPatientAppointmentStepProps) {
   const { t } = useTranslation(["patients", "a11y"]);
   const native = useNativeColors();
+  const { AppointmentDetailsStep } = addPatientAppointmentBinding.require();
   const { control, setValue, appointmentFormState } = formState;
   const addAppointment = useWatch({ control, name: "addAppointment" });
 
@@ -63,10 +63,8 @@ function AddPatientAppointmentStepComponent({
       {addAppointment ? (
         <>
           <PatientFormDivider className="mt-2" />
-          <AddAppointmentDetailsStep
-            formState={
-              appointmentFormState as unknown as AddAppointmentFormState
-            }
+          <AppointmentDetailsStep
+            formState={appointmentFormState}
             onInputBlur={onInputBlur}
             onInputFocus={onInputFocus}
           />

@@ -3,8 +3,8 @@ import dayjs from "dayjs";
 import type Patient from "@/core/database/models/Patient";
 import { dayjsDateTimePattern } from "@/helpers/ui/timeFormat";
 import { t } from "@/localization";
-import type { HourFormat } from "@/stores/schedulePreferencesStore";
-import { useSchedulePreferencesStore } from "@/stores/schedulePreferencesStore";
+
+type HourFormat = Parameters<typeof dayjsDateTimePattern>[0];
 
 export type PatientCardData = {
   id: string;
@@ -114,9 +114,7 @@ export function formatNextVisitLabel(
     return null;
   }
 
-  const format =
-    hourFormat ?? useSchedulePreferencesStore.getState().hourFormat;
-  return dayjs(date).format(dayjsDateTimePattern(format));
+  return dayjs(date).format(dayjsDateTimePattern(hourFormat));
 }
 
 export function mapPatientToCardData(

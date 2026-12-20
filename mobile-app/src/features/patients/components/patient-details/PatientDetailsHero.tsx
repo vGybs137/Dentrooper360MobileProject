@@ -16,14 +16,14 @@ import { DetailsHeroAvatar, DetailsHeroCta } from "@/components/ui";
 import {
   formatPatientName,
   type PatientCardData,
-} from "@/helpers/patients/patientDisplay";
+} from "../../utils/patientDisplay";
 import {
   openPatientPhoneCall,
   openPatientWhatsApp,
   patientPhoneDigits,
-} from "@/helpers/patients/patientContact";
-import type { PatientDetailsData } from "@/hooks/patients/usePatientDetails";
-import { useAddAppointmentStore } from "@/stores";
+} from "../../utils/patientContact";
+import type { PatientDetailsData } from "../../hooks/usePatientDetails";
+import { patientScheduleBinding } from "../../services/patientScheduleBinding";
 
 type PatientDetailsHeroProps = {
   patient: PatientDetailsData;
@@ -50,9 +50,7 @@ function toAppointmentPatientDraft(
 export function PatientDetailsHero({ patient }: PatientDetailsHeroProps) {
   const { t } = useTranslation(["patients", "common", "a11y"]);
   const insets = useSafeAreaInsets();
-  const openWithPatient = useAddAppointmentStore(
-    (state) => state.openWithPatient,
-  );
+  const { openAddAppointment: openWithPatient } = patientScheduleBinding.require();
   const displayName = formatPatientName(patient) || t("common:patient.unnamed");
   const hasPhone = Boolean(
     patientPhoneDigits(patient.countryCode, patient.phoneNumber),

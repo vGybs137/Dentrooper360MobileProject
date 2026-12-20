@@ -9,22 +9,19 @@ import {
 import { Alert } from "react-native";
 import { useForm, useWatch } from "react-hook-form";
 
-import type Appointment from "@/core/database/models/Appointment";
 import type Patient from "@/core/database/models/Patient";
-import { combineDateAndTime } from "@/helpers/schedule/appointmentDate";
-import { buildAppointmentSubjectFromPatient } from "@/helpers/schedule/appointmentSubject";
-import {
-  applyNewAppointmentFields,
-  defaultAppointmentStart,
-} from "@/helpers/schedule/createAppointment";
 import { generateGuid } from "@/shared";
 import {
   birthDateFromAge,
   formatAgeInput,
   parseAgeInput,
-} from "@/helpers/patients/patientAge";
-import { formatPatientName } from "@/helpers/patients/patientDisplay";
-import { findDuplicatePatient } from "@/helpers/patients/patientDuplicate";
+} from "../utils/patientAge";
+import {
+  formatPatientName,
+  type PatientCardData,
+} from "../utils/patientDisplay";
+import { findDuplicatePatient } from "../services/patientDuplicate";
+import { addPatientAppointmentBinding } from "../services/addPatientAppointmentBinding";
 import { t } from "@/localization";
 import { requestSync } from "@/core/sync/requestSync";
 import {
@@ -32,19 +29,21 @@ import {
   useAddPatientIsPresented,
   useAddPatientStep,
   useAddPatientStore,
-} from "@/stores/addPatientStore";
-import {
-  getDefaultAppointmentDurationMinutes,
-  getDefaultLocationId,
-  getDefaultPatientCountryCode,
-  resolveDefaultLocationId,
-  useAuthUser,
-} from "@/stores";
+} from "../state/addPatientStore";
+import { getDefaultPatientCountryCode } from "../state/patientPreferencesStore";
+import { useAuthUser } from "@/stores";
 
-import {
-  useAppointmentFormOptions,
-  type AppointmentPatientOption,
-} from "@/hooks/schedule/useAppointmentFormOptions";
+
+
+
+
+
+
+
+
+
+
+
 
 export type AddPatientFields = {
   firstName: string;
@@ -68,7 +67,8 @@ export type AddPatientFields = {
 };
 
 function buildDefaultValues(): AddPatientFields {
-  const start = defaultAppointmentStart();
+  const appointment = addPatientAppointmentBinding.require();
+  const start = appointment.defaultAppointmentStart();
   return {
     firstName: "",
     fatherName: "",
@@ -84,10 +84,10 @@ function buildDefaultValues(): AddPatientFields {
     addAppointment: false,
     subject: "",
     typeId: "",
-    locationId: getDefaultLocationId() ?? "",
+    locationId: appointment.getDefaultLocationId() ?? "",
     startTime: start,
     endTime: dayjs(start)
-      .add(getDefaultAppointmentDurationMinutes(), "minute")
+      .add(appointment.getDefaultAppointmentDurationMinutes(), "minute")
       .toDate(),
     description: "",
   };
@@ -148,7 +148,7 @@ export function useAddPatientForm() {
   const endTime = useWatch({ control, name: "endTime" });
   const subject = useWatch({ control, name: "subject" });
 
-  const appointmentOptions = useAppointmentFormOptions({
+  const appointmentOptions = addPatientAppointmentBinding.require().useAppointmentFormOptions({
     enabled: isPresented && step === "appointment" && addAppointment,
     loadPatients: false,
   });
@@ -225,8 +225,8 @@ export function useAddPatientForm() {
         if (cancelled) {
           return;
         }
-
-        const start = defaultAppointmentStart();
+        const appointmentDefaults = addPatientAppointmentBinding.require();
+        const start = appointmentDefaults.defaultAppointmentStart();
         form.reset({
           firstName: record.firstName?.trim() ?? "",
           fatherName: record.fatherName?.trim() ?? "",
@@ -242,10 +242,10 @@ export function useAddPatientForm() {
           addAppointment: false,
           subject: formatPatientName(record) || "",
           typeId: "",
-          locationId: getDefaultLocationId() ?? "",
+          locationId: appointmentDefaults.getDefaultLocationId() ?? "",
           startTime: start,
           endTime: dayjs(start)
-            .add(getDefaultAppointmentDurationMinutes(), "minute")
+            .add(appointmentDefaults.getDefaultAppointmentDurationMinutes(), "minute")
             .toDate(),
           description: "",
         });
@@ -279,7 +279,7 @@ export function useAddPatientForm() {
       return;
     }
 
-    const resolved = resolveDefaultLocationId(availableIds);
+    const resolved = addPatientAppointmentBinding.require().resolveDefaultLocationId(availableIds);
     if (resolved) {
       form.setValue("locationId", resolved);
     }
@@ -300,7 +300,7 @@ export function useAddPatientForm() {
     );
   }, [fatherName, firstName, lastName]);
 
-  const syntheticSelectedPatient: AppointmentPatientOption | null = useMemo(
+  const syntheticSelectedPatient: PatientCardData | null = useMemo(
     () => ({
       id: editingPatientId ?? "draft",
       displayName: draftDisplayName,
@@ -401,7 +401,7 @@ export function useAddPatientForm() {
       form.setValue(
         "endTime",
         dayjs(time)
-          .add(getDefaultAppointmentDurationMinutes(), "minute")
+          .add(addPatientAppointmentBinding.require().getDefaultAppointmentDurationMinutes(), "minute")
           .toDate(),
         {
           shouldDirty: true,
@@ -424,11 +424,11 @@ export function useAddPatientForm() {
 
   const setAppointmentDate = useCallback(
     (date: Date) => {
+      const { combineDateAndTime } = addPatientAppointmentBinding.require();
       const currentStart = form.getValues("startTime");
       const currentEnd = form.getValues("endTime");
       const nextStart = combineDateAndTime(date, currentStart);
       const nextEnd = combineDateAndTime(date, currentEnd);
-
       form.setValue("startTime", nextStart, {
         shouldDirty: true,
         shouldTouch: true,
@@ -561,20 +561,16 @@ export function useAddPatientForm() {
         }
 
         if (data.addAppointment && user?.id && patientId) {
-          const nextSubject =
-            buildAppointmentSubjectFromPatient(syntheticSelectedPatient);
-
-          await database.get<Appointment>("appointments").create((record) => {
-            applyNewAppointmentFields(record, {
-              providerId: user.id,
-              patientId: patientId,
-              typeId: data.typeId || null,
-              locationId: data.locationId,
-              subject: nextSubject,
-              description: data.description.trim() || null,
-              startTime: data.startTime,
-              endTime: data.endTime,
-            });
+          const appointment = addPatientAppointmentBinding.require();
+          await appointment.createAppointment(database, {
+            providerId: user.id,
+            patientId: patientId,
+            typeId: data.typeId || null,
+            locationId: data.locationId,
+            subject: appointment.buildAppointmentSubject(syntheticSelectedPatient),
+            description: data.description.trim() || null,
+            startTime: data.startTime,
+            endTime: data.endTime,
           });
         }
       });
