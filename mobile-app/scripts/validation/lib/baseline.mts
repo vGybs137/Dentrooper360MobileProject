@@ -50,17 +50,77 @@ export function loadBaseline(projectRoot: string): ArchitectureBaseline {
   return loadJson<ArchitectureBaseline>(baselinePath);
 }
 
-function applyMappings(filePath: string, mappings: Array<{ from: string; to: string }>): string {
+export function applyPathMapping(filePath: string, mappings: Array<{ from: string; to: string }>): string {
   const normalized = toPosix(filePath);
   const mapping = mappings.find((entry) => entry.from === normalized);
   return mapping ? mapping.to : normalized;
 }
 
-export function remapDiagnostic(diagnostic: Diagnostic, baseline: ArchitectureBaseline): Diagnostic {
+export function applyTargetMapping(
+  target: string | null,
+  mappings: Array<{ from: string; to: string }>,
+): string | null {
+  if (!target) {
+    return target;
+  }
+  if (target.includes(",")) {
+    return target
+      .split(",")
+      .map((part) => applyPathMapping(part, mappings))
+      .join(",");
+  }
+  return applyPathMapping(target, mappings);
+}
+
+function remapFingerprint(
+  fingerprint: string,
+  rule: string,
+  file: string,
+  mappings: Array<{ from: string; to: string }>,
+): string {
+  const prefix = `${rule}|${file}|`;
+  const rest = fingerprint.startsWith(prefix) ? fingerprint.slice(prefix.length) : fingerprint.split("|").slice(2).join("|");
+  const mappedFile = applyPathMapping(file, mappings);
+  const mappedRest = applyTargetMapping(rest, mappings) ?? rest;
+  return `${rule}|${mappedFile}|${mappedRest}`;
+}
+
+export function remapBaselineViolation(
+  entry: BaselineViolation,
+  mappings: Array<{ from: string; to: string }>,
+): BaselineViolation {
+  const file = applyPathMapping(entry.file, mappings);
+  const target = applyTargetMapping(entry.target, mappings);
   return {
-    ...diagnostic,
-    file: applyMappings(diagnostic.file, baseline.pathMappings),
-    target: diagnostic.target ? applyMappings(diagnostic.target, baseline.pathMappings) : null,
+    ...entry,
+    file,
+    target,
+    fingerprint: remapFingerprint(entry.fingerprint, entry.rule, entry.file, mappings),
+  };
+}
+
+export function remapBaselineMetric(
+  entry: BaselineMetric,
+  mappings: Array<{ from: string; to: string }>,
+): BaselineMetric {
+  const file = applyPathMapping(entry.file, mappings);
+  return {
+    ...entry,
+    file,
+    fingerprint: remapFingerprint(entry.fingerprint, entry.rule, entry.file, mappings),
+  };
+}
+
+export function applyBaselinePathMappings(baseline: ArchitectureBaseline): ArchitectureBaseline {
+  const mappings = baseline.pathMappings ?? [];
+  if (mappings.length === 0) {
+    return baseline;
+  }
+  return {
+    ...baseline,
+    violations: baseline.violations.map((entry) => remapBaselineViolation(entry, mappings)),
+    metrics: baseline.metrics.map((entry) => remapBaselineMetric(entry, mappings)),
+    resolved: baseline.resolved.map((entry) => remapBaselineViolation(entry, mappings)),
   };
 }
 
@@ -76,16 +136,17 @@ export function compareWithBaseline(
   baseline: ArchitectureBaseline,
   rulePrefix?: string,
 ): BaselineComparison {
-  const current = diagnostics.map((item) => remapDiagnostic(item, baseline));
+  const mappedBaseline = applyBaselinePathMappings(baseline);
+  const current = diagnostics;
   const relevantViolations = rulePrefix
-    ? baseline.violations.filter((entry) => entry.rule.startsWith(rulePrefix))
-    : baseline.violations;
+    ? mappedBaseline.violations.filter((entry) => entry.rule.startsWith(rulePrefix))
+    : mappedBaseline.violations;
   const relevantResolved = rulePrefix
-    ? baseline.resolved.filter((entry) => entry.rule.startsWith(rulePrefix))
-    : baseline.resolved;
+    ? mappedBaseline.resolved.filter((entry) => entry.rule.startsWith(rulePrefix))
+    : mappedBaseline.resolved;
   const relevantMetrics = rulePrefix
-    ? baseline.metrics.filter((entry) => entry.rule.startsWith(rulePrefix))
-    : baseline.metrics;
+    ? mappedBaseline.metrics.filter((entry) => entry.rule.startsWith(rulePrefix))
+    : mappedBaseline.metrics;
   const baselineByFingerprint = new Map(relevantViolations.map((entry) => [entry.fingerprint, entry]));
   const resolved = new Set(relevantResolved.map((entry) => entry.fingerprint));
   const metricByFingerprint = new Map(relevantMetrics.map((entry) => [entry.fingerprint, entry]));

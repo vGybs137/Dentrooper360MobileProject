@@ -84,7 +84,8 @@
     "check:architecture": "node scripts/validation/check-architecture.mts",
     "check:naming": "node scripts/validation/check-naming.mts",
     "check:responsibilities": "node scripts/validation/check-responsibilities.mts",
-    "test:validation": "node --test scripts/validation/__tests__/validators.test.mts",
+    "check:baseline-integrity": "node scripts/validation/check-baseline-integrity.mts",
+    "test:validation": "node --test scripts/validation/__tests__/validators.test.mts scripts/validation/__tests__/baseline-integrity.test.mts",
     "test:hardening": "npx --yes tsx scripts/run-hardening-tests.mts",
     "i18n:check": "npx --yes tsx scripts/check-i18n-keys.mts",
     "check": "node scripts/validation/run-check.mts"

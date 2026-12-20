@@ -15,7 +15,11 @@ if (process.env.GITHUB_ACTIONS === "true") {
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const baselinePath = path.join(projectRoot, "architecture-baseline.json");
-if (fs.existsSync(baselinePath) && !process.argv.includes("--replace-unreviewed")) {
+if (process.argv.includes("--replace-unreviewed")) {
+  console.error("Refusing --replace-unreviewed. Baseline expansion requires a reviewed migration update, not a rewrite.");
+  process.exit(1);
+}
+if (fs.existsSync(baselinePath)) {
   console.error("architecture-baseline.json already exists. Refusing to regenerate it.");
   process.exit(1);
 }

@@ -37,6 +37,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Node.js
         id: setup
@@ -121,6 +122,16 @@ jobs:
         run: |
           set -euo pipefail
           npm run check:responsibilities 2>&1 | tee artifacts/check-responsibilities.log
+
+      - name: Check baseline integrity
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        env:
+          BASELINE_COMPARE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          npm run check:baseline-integrity 2>&1 | tee artifacts/check-baseline-integrity.log
 
       - name: Test validation checkers
         if: always() && steps.install.outcome == 'success'
