@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { AuthUser } from "@/types/auth/authUser";
+import type { AuthUser } from "@/core/security";
 import { userForDeviceSession } from "./sessionUser";
 
 const provider = {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { ApiError } from "@/types/api";
+import { ApiError } from "@/core/api/types";
 
 import { isTransientSyncError } from "./syncRetry";
 

@@ -194,6 +194,38 @@ test("circular dependencies are rejected", () => {
   assert.ok(diagnostics.some((item) => item.rule === "ARCH-CYCLE"));
 });
 
+test("approved core graph rejects edges outside the allowlist", () => {
+  const policy = { ...fixturePolicy, coreAllowlist: { api: [], database: ["api"] } };
+  const root = createWorkspace(
+    {
+      "src/core/api/index.ts": 'export { client } from "./client";\n',
+      "src/core/api/client.ts": 'import { db } from "@/core/database";\nexport const client = db;\n',
+      "src/core/database/index.ts": 'export { db } from "./db";\n',
+      "src/core/database/db.ts": "export const db = 1;\n",
+    },
+    { policy },
+  );
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.ok(
+    diagnostics.some((item) => item.rule === "ARCH-CORE-DEPENDENCY" && item.file === "src/core/api/client.ts"),
+  );
+});
+
+test("approved core graph accepts allowlisted public imports", () => {
+  const policy = { ...fixturePolicy, coreAllowlist: { api: [], database: ["api"] } };
+  const root = createWorkspace(
+    {
+      "src/core/api/index.ts": 'export { client } from "./client";\n',
+      "src/core/api/client.ts": "export const client = 1;\n",
+      "src/core/database/index.ts": 'export { db } from "./db";\n',
+      "src/core/database/db.ts": 'import { client } from "@/core/api";\nexport const db = client;\n',
+    },
+    { policy },
+  );
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.equal(diagnostics.some((item) => item.rule === "ARCH-CORE-DEPENDENCY"), false);
+});
+
 test("type-only dependencies are included in the graph", () => {
   const root = createWorkspace({
     "src/features/patients/types.ts": "export type PatientId = string;\n",

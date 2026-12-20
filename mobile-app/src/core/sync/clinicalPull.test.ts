@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import { ApiError } from "@/types/api";
-import type { MobilePullResponse } from "@/types/sync";
+import { ApiError } from "@/core/api/types";
+import type { MobilePullResponse } from "@/core/sync/types";
 
 import { pullClinicalChanges, stripProfilePhotos } from "./clinicalPull";
 import {
