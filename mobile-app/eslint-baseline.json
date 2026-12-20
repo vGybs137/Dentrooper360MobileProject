@@ -24,27 +24,7 @@
       "count": 1
     },
     {
-      "file": "src/app/_layout.tsx",
-      "severity": "warning",
-      "ruleId": "import/no-duplicates",
-      "message": "'./node_modules/react-native-gesture-handler/lib/module/index.js' imported multiple times.",
-      "source": "import { GestureHandlerRootView } from \"react-native-gesture-handler\";",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/app/_layout.tsx",
-      "severity": "warning",
-      "ruleId": "import/no-duplicates",
-      "message": "'./node_modules/react-native-gesture-handler/lib/module/index.js' imported multiple times.",
-      "source": "import \"react-native-gesture-handler\";",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/app/(auth)/login.tsx",
+      "file": "src/features/authentication/screens/LoginScreen.tsx",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -54,7 +34,7 @@
       "count": 1
     },
     {
-      "file": "src/app/(auth)/login.tsx",
+      "file": "src/features/authentication/screens/LoginScreen.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has a missing dependency: 'splashIntro'. Either include it or remove the dependency array.",
@@ -64,7 +44,7 @@
       "count": 1
     },
     {
-      "file": "src/app/index.tsx",
+      "file": "src/bootstrap/startup/useStartupRecovery.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -74,17 +54,7 @@
       "count": 1
     },
     {
-      "file": "src/app/index.tsx",
-      "severity": "error",
-      "ruleId": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
-      "source": "void enterSchedule(true);",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/app/AppLockOverlay.tsx",
+      "file": "src/bootstrap/components/AppLockOverlay.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -94,7 +64,7 @@
       "count": 1
     },
     {
-      "file": "src/components/app/PrivacyShield.tsx",
+      "file": "src/bootstrap/components/PrivacyShield.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1064,7 +1034,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/auth/useQrScannerMotion.ts",
+      "file": "src/features/onboarding/hooks/useQrScannerMotion.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value used previously in an effect function or as an effect dependency is not allowed. Consider moving the modification before calling useEffect().",
@@ -1074,7 +1044,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/auth/useQrScannerMotion.ts",
+      "file": "src/features/onboarding/hooks/useQrScannerMotion.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value used previously in an effect function or as an effect dependency is not allowed. Consider moving the modification before calling useEffect().",
@@ -1084,7 +1054,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/auth/useQrScannerMotion.ts",
+      "file": "src/features/onboarding/hooks/useQrScannerMotion.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value used previously in an effect function or as an effect dependency is not allowed. Consider moving the modification before calling useEffect().",
@@ -1094,7 +1064,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/auth/useQrScannerMotion.ts",
+      "file": "src/features/onboarding/hooks/useQrScannerMotion.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has an unnecessary dependency: 'semantic.motion.overlay.duration'. Either exclude it or remove the dependency array. Outer scope values like 'semantic.motion.overlay.duration' aren't valid dependencies because mutating them doesn't re-render the component.",
@@ -1754,7 +1724,7 @@
       "count": 1
     },
     {
-      "file": "src/providers/ClinicSessionProvider.tsx",
+      "file": "src/bootstrap/providers/ClinicSessionProvider.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1764,7 +1734,7 @@
       "count": 1
     },
     {
-      "file": "src/providers/ClinicSessionProvider.tsx",
+      "file": "src/bootstrap/providers/ClinicSessionProvider.tsx",
       "severity": "warning",
       "ruleId": "@typescript-eslint/no-unused-vars",
       "message": "'DatabaseProvider' is defined but never used.",

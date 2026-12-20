@@ -930,6 +930,198 @@
     {
       "from": "src/types/sync/syncTableName.ts",
       "to": "src/core/sync/types/syncTableName.ts"
+    },
+    {
+      "from": "src/components/app/AuthFlowSplashBridge.tsx",
+      "to": "src/features/authentication/components/AuthFlowSplashBridge.tsx"
+    },
+    {
+      "from": "src/components/app/LoginForm.tsx",
+      "to": "src/features/authentication/components/LoginForm.tsx"
+    },
+    {
+      "from": "src/components/app/SplashIntroLayout.tsx",
+      "to": "src/features/authentication/components/SplashIntroLayout.tsx"
+    },
+    {
+      "from": "src/hooks/auth/useAuthLogoRestOffset.ts",
+      "to": "src/features/authentication/hooks/useAuthLogoRestOffset.ts"
+    },
+    {
+      "from": "src/hooks/auth/useAuthMotion.ts",
+      "to": "src/features/authentication/hooks/useAuthMotion.ts"
+    },
+    {
+      "from": "src/hooks/auth/useLoginForm.ts",
+      "to": "src/features/authentication/hooks/useLoginForm.ts"
+    },
+    {
+      "from": "src/hooks/auth/useLoginMutation.ts",
+      "to": "src/features/authentication/hooks/useLoginMutation.ts"
+    },
+    {
+      "from": "src/hooks/auth/useSplashIntro.ts",
+      "to": "src/features/authentication/hooks/useSplashIntro.ts"
+    },
+    {
+      "from": "src/stores/authFlowStore.ts",
+      "to": "src/features/authentication/state/authFlowStore.ts"
+    },
+    {
+      "from": "src/types/auth/loginRequest.ts",
+      "to": "src/features/authentication/types/loginRequest.ts"
+    },
+    {
+      "from": "src/helpers/auth/mergeClinicSwitcher.ts",
+      "to": "src/features/clinics/utils/mergeClinicSwitcher.ts"
+    },
+    {
+      "from": "src/helpers/auth/mergeClinicSwitcher.test.ts",
+      "to": "src/features/clinics/utils/mergeClinicSwitcher.test.ts"
+    },
+    {
+      "from": "src/hooks/auth/useClinicsList.ts",
+      "to": "src/features/clinics/hooks/useClinicsList.ts"
+    },
+    {
+      "from": "src/hooks/auth/useRemoveClinicMutation.ts",
+      "to": "src/features/clinics/hooks/useRemoveClinicMutation.ts"
+    },
+    {
+      "from": "src/hooks/auth/useSwitchClinicMutation.ts",
+      "to": "src/features/clinics/hooks/useSwitchClinicMutation.ts"
+    },
+    {
+      "from": "src/types/auth/clinics.ts",
+      "to": "src/features/clinics/types/clinics.ts"
+    },
+    {
+      "from": "src/components/app/AddClinicAccountChooser.tsx",
+      "to": "src/features/onboarding/components/ClinicSignInSelection.tsx"
+    },
+    {
+      "from": "src/components/app/AuthBottomSheet.tsx",
+      "to": "src/features/onboarding/components/AuthBottomSheet.tsx"
+    },
+    {
+      "from": "src/components/app/QrViewfinder.tsx",
+      "to": "src/features/onboarding/components/QrViewfinder.tsx"
+    },
+    {
+      "from": "src/helpers/auth/pairPayload.ts",
+      "to": "src/features/onboarding/api/pairPayload.ts"
+    },
+    {
+      "from": "src/helpers/auth/pairPayload.test.ts",
+      "to": "src/features/onboarding/api/pairPayload.test.ts"
+    },
+    {
+      "from": "src/helpers/auth/parseValidatedQrPayload.ts",
+      "to": "src/features/onboarding/utils/parseValidatedQrPayload.ts"
+    },
+    {
+      "from": "src/helpers/auth/parseValidatedQrPayload.test.ts",
+      "to": "src/features/onboarding/utils/parseValidatedQrPayload.test.ts"
+    },
+    {
+      "from": "src/hooks/auth/usePairMutation.ts",
+      "to": "src/features/onboarding/hooks/usePairMutation.ts"
+    },
+    {
+      "from": "src/hooks/auth/useQrScannerMotion.ts",
+      "to": "src/features/onboarding/hooks/useQrScannerMotion.ts"
+    },
+    {
+      "from": "src/types/auth/pairRequest.ts",
+      "to": "src/features/onboarding/types/pairRequest.ts"
+    },
+    {
+      "from": "src/types/auth/pairResponse.ts",
+      "to": "src/features/onboarding/types/pairResponse.ts"
+    },
+    {
+      "from": "src/components/app/AppLockOverlay.tsx",
+      "to": "src/bootstrap/components/AppLockOverlay.tsx"
+    },
+    {
+      "from": "src/components/app/AppTabs.tsx",
+      "to": "src/bootstrap/components/AppTabs.tsx"
+    },
+    {
+      "from": "src/components/app/AppTabs.web.tsx",
+      "to": "src/bootstrap/components/AppTabs.web.tsx"
+    },
+    {
+      "from": "src/components/app/AuthGate.tsx",
+      "to": "src/bootstrap/components/AuthGate.tsx"
+    },
+    {
+      "from": "src/components/app/ClinicSwitchOverlay.tsx",
+      "to": "src/bootstrap/components/ClinicSwitchOverlay.tsx"
+    },
+    {
+      "from": "src/components/app/ConnectivitySnackbar.tsx",
+      "to": "src/bootstrap/components/ConnectivitySnackbar.tsx"
+    },
+    {
+      "from": "src/components/app/PrivacyShield.tsx",
+      "to": "src/bootstrap/components/PrivacyShield.tsx"
+    },
+    {
+      "from": "src/components/app/RouteErrorBoundary.tsx",
+      "to": "src/bootstrap/components/RouteErrorBoundary.tsx"
+    },
+    {
+      "from": "src/helpers/auth/nativeSplash.ts",
+      "to": "src/bootstrap/startup/nativeSplash.ts"
+    },
+    {
+      "from": "src/helpers/sync/clearApplicationData.ts",
+      "to": "src/bootstrap/startup/clearApplicationData.ts"
+    },
+    {
+      "from": "src/hooks/auth/useAppLockOnResume.ts",
+      "to": "src/bootstrap/lifecycle/useAppLockOnResume.ts"
+    },
+    {
+      "from": "src/hooks/auth/useStartupSessionCheck.ts",
+      "to": "src/bootstrap/startup/useStartupSessionCheck.ts"
+    },
+    {
+      "from": "src/providers/ClinicDatabaseBoundary.tsx",
+      "to": "src/bootstrap/providers/ClinicDatabaseBoundary.tsx"
+    },
+    {
+      "from": "src/providers/ClinicSessionProvider.tsx",
+      "to": "src/bootstrap/providers/ClinicSessionProvider.tsx"
+    },
+    {
+      "from": "src/providers/I18nProvider.tsx",
+      "to": "src/bootstrap/providers/I18nProvider.tsx"
+    },
+    {
+      "from": "src/providers/QueryProvider.tsx",
+      "to": "src/bootstrap/providers/QueryProvider.tsx"
+    },
+    {
+      "from": "src/providers/clinicSessionDatabase.ts",
+      "to": "src/bootstrap/providers/clinicSessionDatabase.ts"
+    },
+    {
+      "from": "src/providers/clinicSessionDatabase.test.ts",
+      "to": "src/bootstrap/providers/clinicSessionDatabase.test.ts"
+    },
+    {
+      "from": "src/app/(auth)/login.tsx",
+      "to": "src/features/authentication/screens/LoginScreen.tsx"
+    },
+    {
+      "from": "src/app/(auth)/qr-scanner.tsx",
+      "to": "src/features/onboarding/screens/QrScannerScreen.tsx"
+    },
+    {
+      "from": "src/app/index.tsx",
+      "to": "src/bootstrap/startup/prepareScheduleEntry.ts"
     }
   ],
   "violations": [
@@ -1037,111 +1229,6 @@
       "file": "src/api/functions/sync.ts",
       "target": "src/api/httpClient.ts",
       "symbol": "../httpClient"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/_layout.tsx|src/hooks/auth/useTokenRefresh.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/_layout.tsx",
-      "target": "src/hooks/auth/useTokenRefresh.ts",
-      "symbol": "@/hooks/auth/useTokenRefresh"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/_layout.tsx|src/hooks/sync/useConnectivitySync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/_layout.tsx",
-      "target": "src/hooks/sync/useConnectivitySync.ts",
-      "symbol": "@/hooks/sync/useConnectivitySync"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/_layout.tsx|src/hooks/sync/usePeriodicSync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/_layout.tsx",
-      "target": "src/hooks/sync/usePeriodicSync.ts",
-      "symbol": "@/hooks/sync/usePeriodicSync"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/(auth)/qr-scanner.tsx|src/helpers/auth/deviceId.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/helpers/auth/deviceId.ts",
-      "symbol": "@/helpers/auth/deviceId"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/database/ClinicDatabaseManager.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/database/ClinicDatabaseManager.ts",
-      "symbol": "@/database/ClinicDatabaseManager"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/database/clinicSqliteFiles.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/database/clinicSqliteFiles.ts",
-      "symbol": "@/database/clinicSqliteFiles"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/auth/offlineEntry.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/offlineEntry.ts",
-      "symbol": "@/helpers/auth/offlineEntry"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/auth/reconcilePairedClinicBinding.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/reconcilePairedClinicBinding.ts",
-      "symbol": "@/helpers/auth/reconcilePairedClinicBinding"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/auth/refreshFailure.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/refreshFailure.ts",
-      "symbol": "@/helpers/auth/refreshFailure"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/auth/sessionRefresh.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/sessionRefresh.ts",
-      "symbol": "@/helpers/auth/sessionRefresh"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/sync/connectivity.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/sync/connectivity.ts",
-      "symbol": "@/helpers/sync/connectivity"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/hooks/auth/useStartupSync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/hooks/auth/useStartupSync.ts",
-      "symbol": "@/hooks/auth/useStartupSync"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/security/session/sessionVault.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/security/session/sessionVault.ts",
-      "symbol": "@/security/session/sessionVault"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/session/deviceLogout.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/session/deviceLogout.ts",
-      "symbol": "@/session/deviceLogout"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/session/removeClinic.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/session/removeClinic.ts",
-      "symbol": "@/session/removeClinic"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/components/app/AppLockOverlay.tsx|src/security/biometric/deviceAuth.ts",
@@ -1821,13 +1908,6 @@
       "file": "src/hooks/auth/useLoginMutation.ts",
       "target": "src/types/api/index.ts",
       "symbol": "@/types/api"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/usePairMutation.ts|src/types/auth/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/auth/usePairMutation.ts",
-      "target": "src/types/auth/index.ts",
-      "symbol": "@/types/auth"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useRemoveClinicMutation.ts|src/session/removeClinic.ts",
@@ -2628,104 +2708,6 @@
       "symbol": "@/components/schedule/addAppointment"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/_layout.tsx|src/components/app/AuthFlowSplashBridge.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/_layout.tsx",
-      "target": "src/components/app/AuthFlowSplashBridge.tsx",
-      "symbol": "@/components/app/AuthFlowSplashBridge"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/login.tsx|src/components/app/LoginForm.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/login.tsx",
-      "target": "src/components/app/LoginForm.tsx",
-      "symbol": "@/components/app/LoginForm"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/login.tsx|src/hooks/auth/useAuthLogoRestOffset.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/login.tsx",
-      "target": "src/hooks/auth/useAuthLogoRestOffset.ts",
-      "symbol": "@/hooks/auth/useAuthLogoRestOffset"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/login.tsx|src/hooks/auth/useSplashIntro.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/login.tsx",
-      "target": "src/hooks/auth/useSplashIntro.ts",
-      "symbol": "@/hooks/auth/useSplashIntro"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/onboarding.tsx|src/components/app/AuthBottomSheet.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/onboarding.tsx",
-      "target": "src/components/app/AuthBottomSheet.tsx",
-      "symbol": "@/components/app/AuthBottomSheet"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/onboarding.tsx|src/components/app/SplashIntroLayout.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/onboarding.tsx",
-      "target": "src/components/app/SplashIntroLayout.tsx",
-      "symbol": "@/components/app/SplashIntroLayout"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/components/app/AddClinicAccountChooser.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/components/app/AddClinicAccountChooser.tsx",
-      "symbol": "@/components/app/AddClinicAccountChooser"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/components/app/LoginForm.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/components/app/LoginForm.tsx",
-      "symbol": "@/components/app/LoginForm"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/components/app/QrViewfinder.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/components/app/QrViewfinder.tsx",
-      "symbol": "@/components/app/QrViewfinder"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/helpers/auth/parseValidatedQrPayload.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/helpers/auth/parseValidatedQrPayload.ts",
-      "symbol": "@/helpers/auth/parseValidatedQrPayload"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/hooks/auth/useAuthLogoRestOffset.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/hooks/auth/useAuthLogoRestOffset.ts",
-      "symbol": "@/hooks/auth/useAuthLogoRestOffset"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/hooks/auth/useClinicsList.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/hooks/auth/useClinicsList.ts",
-      "symbol": "@/hooks/auth/useClinicsList"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/hooks/auth/usePairMutation.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/hooks/auth/usePairMutation.ts",
-      "symbol": "@/hooks/auth/usePairMutation"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/hooks/auth/useQrScannerMotion.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/hooks/auth/useQrScannerMotion.ts",
-      "symbol": "@/hooks/auth/useQrScannerMotion"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/patients.tsx|src/components/patients/PatientsListScreen.tsx",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/app/(tabs)/patients.tsx",
@@ -3027,53 +3009,11 @@
       "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchBackButton"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsAccountSection.tsx|src/hooks/auth/useClinicsList.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsAccountSection.tsx",
-      "target": "src/hooks/auth/useClinicsList.ts",
-      "symbol": "@/hooks/auth/useClinicsList"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsAccountSection.tsx|src/hooks/auth/useRemoveClinicMutation.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsAccountSection.tsx",
-      "target": "src/hooks/auth/useRemoveClinicMutation.ts",
-      "symbol": "@/hooks/auth/useRemoveClinicMutation"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsPatientsSection.tsx|src/constants/patientForm.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/components/settings/SettingsPatientsSection.tsx",
       "target": "src/constants/patientForm.ts",
       "symbol": "@/constants/patientForm"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsProfileCard.tsx|src/helpers/auth/mergeClinicSwitcher.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/helpers/auth/mergeClinicSwitcher.ts",
-      "symbol": "@/helpers/auth/mergeClinicSwitcher"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsProfileCard.tsx|src/hooks/auth/useClinicsList.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/hooks/auth/useClinicsList.ts",
-      "symbol": "@/hooks/auth/useClinicsList"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsProfileCard.tsx|src/hooks/auth/useRemoveClinicMutation.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/hooks/auth/useRemoveClinicMutation.ts",
-      "symbol": "@/hooks/auth/useRemoveClinicMutation"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsProfileCard.tsx|src/hooks/auth/useSwitchClinicMutation.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/hooks/auth/useSwitchClinicMutation.ts",
-      "symbol": "@/hooks/auth/useSwitchClinicMutation"
     },
     {
       "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsScheduleSection.tsx|src/helpers/schedule/calendar/index.ts",
@@ -3216,20 +3156,6 @@
       "symbol": "@/stores/schedulePreferencesStore"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/auth/useLoginForm.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/auth/useQrScannerMotion.ts|src/hooks/auth/useAuthMotion.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/auth/useQrScannerMotion.ts",
-      "target": "src/hooks/auth/useAuthMotion.ts",
-      "symbol": "@/hooks/auth/useAuthMotion"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentDate.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/hooks/patients/useAddPatientForm.ts",
@@ -3368,20 +3294,6 @@
       "file": "src/stores/index.ts",
       "target": "src/stores/addPatientStore.ts",
       "symbol": "./addPatientStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/stores/index.ts|src/stores/authFlowStore.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/authFlowStore.ts",
-      "symbol": "./authFlowStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/stores/index.ts|src/stores/authFlowStore.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/authFlowStore.ts",
-      "symbol": "./authFlowStore"
     },
     {
       "fingerprint": "ARCH-DEEP-FEATURE|src/stores/index.ts|src/stores/calendarSelectionStore.ts",
@@ -3629,13 +3541,6 @@
       "symbol": "@/helpers/schedule/calendar"
     },
     {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/auth/useLoginForm.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
-    },
-    {
       "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentDate.ts",
       "rule": "ARCH-FEATURE-DEPENDENCY",
       "file": "src/hooks/patients/useAddPatientForm.ts",
@@ -3704,111 +3609,6 @@
       "file": "src/api/functions/auth.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/_layout.tsx|src/hooks/auth/useTokenRefresh.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/_layout.tsx",
-      "target": "src/hooks/auth/useTokenRefresh.ts",
-      "symbol": "@/hooks/auth/useTokenRefresh"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/_layout.tsx|src/hooks/sync/useConnectivitySync.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/_layout.tsx",
-      "target": "src/hooks/sync/useConnectivitySync.ts",
-      "symbol": "@/hooks/sync/useConnectivitySync"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/_layout.tsx|src/hooks/sync/usePeriodicSync.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/_layout.tsx",
-      "target": "src/hooks/sync/usePeriodicSync.ts",
-      "symbol": "@/hooks/sync/usePeriodicSync"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/(auth)/qr-scanner.tsx|src/helpers/auth/deviceId.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/helpers/auth/deviceId.ts",
-      "symbol": "@/helpers/auth/deviceId"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/database/ClinicDatabaseManager.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/database/ClinicDatabaseManager.ts",
-      "symbol": "@/database/ClinicDatabaseManager"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/database/clinicSqliteFiles.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/database/clinicSqliteFiles.ts",
-      "symbol": "@/database/clinicSqliteFiles"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/auth/offlineEntry.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/offlineEntry.ts",
-      "symbol": "@/helpers/auth/offlineEntry"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/auth/reconcilePairedClinicBinding.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/reconcilePairedClinicBinding.ts",
-      "symbol": "@/helpers/auth/reconcilePairedClinicBinding"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/auth/refreshFailure.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/refreshFailure.ts",
-      "symbol": "@/helpers/auth/refreshFailure"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/auth/sessionRefresh.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/sessionRefresh.ts",
-      "symbol": "@/helpers/auth/sessionRefresh"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/sync/connectivity.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/sync/connectivity.ts",
-      "symbol": "@/helpers/sync/connectivity"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/hooks/auth/useStartupSync.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/hooks/auth/useStartupSync.ts",
-      "symbol": "@/hooks/auth/useStartupSync"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/security/session/sessionVault.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/security/session/sessionVault.ts",
-      "symbol": "@/security/session/sessionVault"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/session/deviceLogout.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/session/deviceLogout.ts",
-      "symbol": "@/session/deviceLogout"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/session/removeClinic.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/session/removeClinic.ts",
-      "symbol": "@/session/removeClinic"
     },
     {
       "fingerprint": "ARCH-LAYER|src/components/patients/addPatient/AddPatientSheet.tsx|src/providers/ClinicDatabaseBoundary.tsx",
@@ -4252,20 +4052,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/hooks/auth/useLoginForm.ts|src/helpers/sync/clearApplicationData.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/helpers/sync/clearApplicationData.ts",
-      "symbol": "@/helpers/sync/clearApplicationData"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/hooks/auth/useLoginForm.ts|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LAYER|src/hooks/auth/useRemoveClinicMutation.ts|src/stores/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/hooks/auth/useRemoveClinicMutation.ts",
@@ -4514,27 +4300,6 @@
       "fingerprint": "ARCH-LEGACY-BARREL|src/api/functions/auth.ts|src/stores/index.ts",
       "rule": "ARCH-LEGACY-BARREL",
       "file": "src/api/functions/auth.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/app/(auth)/onboarding.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/app/(auth)/onboarding.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/app/(auth)/qr-scanner.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/app/index.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/app/index.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -4840,13 +4605,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/hooks/auth/useLoginForm.ts|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LEGACY-BARREL|src/hooks/auth/useRemoveClinicMutation.ts|src/stores/index.ts",
       "rule": "ARCH-LEGACY-BARREL",
       "file": "src/hooks/auth/useRemoveClinicMutation.ts",
@@ -5071,109 +4829,11 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/AppLockOverlay.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/components/app/AppLockOverlay.tsx",
-      "symbol": "@/components/app/AppLockOverlay"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/ClinicSwitchOverlay.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/components/app/ClinicSwitchOverlay.tsx",
-      "symbol": "@/components/app/ClinicSwitchOverlay"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/ConnectivitySnackbar.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/components/app/ConnectivitySnackbar.tsx",
-      "symbol": "@/components/app/ConnectivitySnackbar"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/PrivacyShield.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/components/app/PrivacyShield.tsx",
-      "symbol": "@/components/app/PrivacyShield"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/RouteErrorBoundary.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/components/app/RouteErrorBoundary.tsx",
-      "symbol": "@/components/app/RouteErrorBoundary"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/helpers/auth/nativeSplash.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/helpers/auth/nativeSplash.ts",
-      "symbol": "@/helpers/auth/nativeSplash"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/hooks/auth/useAppLockOnResume.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/hooks/auth/useAppLockOnResume.ts",
-      "symbol": "@/hooks/auth/useAppLockOnResume"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/providers/ClinicDatabaseBoundary.tsx",
-      "symbol": "@/providers/ClinicDatabaseBoundary"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/providers/ClinicSessionProvider.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/providers/ClinicSessionProvider.tsx",
-      "symbol": "@/providers/ClinicSessionProvider"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/providers/I18nProvider.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/providers/I18nProvider.tsx",
-      "symbol": "@/providers/I18nProvider"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/providers/QueryProvider.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/providers/QueryProvider.tsx",
-      "symbol": "@/providers/QueryProvider"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/login.tsx|src/helpers/auth/nativeSplash.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(auth)/login.tsx",
-      "target": "src/helpers/auth/nativeSplash.ts",
-      "symbol": "@/helpers/auth/nativeSplash"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/login.tsx|src/helpers/ui/routeParams.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/app/(auth)/login.tsx",
       "target": "src/helpers/ui/routeParams.ts",
       "symbol": "@/helpers/ui/routeParams"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/onboarding.tsx|src/helpers/auth/nativeSplash.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(auth)/onboarding.tsx",
-      "target": "src/helpers/auth/nativeSplash.ts",
-      "symbol": "@/helpers/auth/nativeSplash"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/onboarding.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(auth)/onboarding.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/qr-scanner.tsx|src/constants/queryKeys.ts",
@@ -5197,41 +4857,6 @@
       "symbol": "@/helpers/ui/routeParams"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/qr-scanner.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/components/app/AppTabs.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(tabs)/_layout.tsx",
-      "target": "src/components/app/AppTabs.tsx",
-      "symbol": "@/components/app/AppTabs"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/components/app/AppTabs.web.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(tabs)/_layout.tsx",
-      "target": "src/components/app/AppTabs.web.tsx",
-      "symbol": "@/components/app/AppTabs"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/components/app/AuthGate.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(tabs)/_layout.tsx",
-      "target": "src/components/app/AuthGate.tsx",
-      "symbol": "@/components/app/AuthGate"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(tabs)/_layout.tsx",
-      "target": "src/providers/ClinicDatabaseBoundary.tsx",
-      "symbol": "@/providers/ClinicDatabaseBoundary"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/patients.tsx|src/constants/navigation.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/app/(tabs)/patients.tsx",
@@ -5251,90 +4876,6 @@
       "file": "src/app/(tabs)/recalls.tsx",
       "target": "src/constants/navigation.ts",
       "symbol": "@/constants/navigation"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/appointments/_layout.tsx|src/components/app/AuthGate.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/appointments/_layout.tsx",
-      "target": "src/components/app/AuthGate.tsx",
-      "symbol": "@/components/app/AuthGate"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/appointments/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/appointments/_layout.tsx",
-      "target": "src/providers/ClinicDatabaseBoundary.tsx",
-      "symbol": "@/providers/ClinicDatabaseBoundary"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/index.tsx|src/helpers/auth/nativeSplash.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/auth/nativeSplash.ts",
-      "symbol": "@/helpers/auth/nativeSplash"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/index.tsx|src/helpers/sync/clearApplicationData.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/sync/clearApplicationData.ts",
-      "symbol": "@/helpers/sync/clearApplicationData"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/index.tsx|src/hooks/auth/useStartupSessionCheck.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/index.tsx",
-      "target": "src/hooks/auth/useStartupSessionCheck.ts",
-      "symbol": "@/hooks/auth/useStartupSessionCheck"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/index.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/index.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/patients/_layout.tsx|src/components/app/AuthGate.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/patients/_layout.tsx",
-      "target": "src/components/app/AuthGate.tsx",
-      "symbol": "@/components/app/AuthGate"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/patients/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/patients/_layout.tsx",
-      "target": "src/providers/ClinicDatabaseBoundary.tsx",
-      "symbol": "@/providers/ClinicDatabaseBoundary"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/payments/_layout.tsx|src/components/app/AuthGate.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/payments/_layout.tsx",
-      "target": "src/components/app/AuthGate.tsx",
-      "symbol": "@/components/app/AuthGate"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/payments/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/payments/_layout.tsx",
-      "target": "src/providers/ClinicDatabaseBoundary.tsx",
-      "symbol": "@/providers/ClinicDatabaseBoundary"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/recalls/_layout.tsx|src/components/app/AuthGate.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/recalls/_layout.tsx",
-      "target": "src/components/app/AuthGate.tsx",
-      "symbol": "@/components/app/AuthGate"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/recalls/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/recalls/_layout.tsx",
-      "target": "src/providers/ClinicDatabaseBoundary.tsx",
-      "symbol": "@/providers/ClinicDatabaseBoundary"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppTabs.tsx|src/constants/navigation.ts",
@@ -6240,20 +5781,6 @@
       "symbol": "@/helpers/auth/customerId"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginForm.ts|src/helpers/sync/clearApplicationData.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/helpers/sync/clearApplicationData.ts",
-      "symbol": "@/helpers/sync/clearApplicationData"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginForm.ts|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useRemoveClinicMutation.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/auth/useRemoveClinicMutation.ts",
@@ -6709,13 +6236,6 @@
       "symbol": "./schedule"
     },
     {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/helpers/auth/pairPayload.ts|src/helpers/auth/customerId.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/helpers/auth/pairPayload.ts",
-      "target": "src/helpers/auth/customerId.ts",
-      "symbol": "./customerId"
-    },
-    {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addAppointmentStore.ts",
       "rule": "ARCH-RELATIVE-ESCAPE",
       "file": "src/stores/index.ts",
@@ -6742,20 +6262,6 @@
       "file": "src/stores/index.ts",
       "target": "src/stores/addPatientStore.ts",
       "symbol": "./addPatientStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/authFlowStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/authFlowStore.ts",
-      "symbol": "./authFlowStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/authFlowStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/authFlowStore.ts",
-      "symbol": "./authFlowStore"
     },
     {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/calendarSelectionStore.ts",
@@ -7780,13 +7286,6 @@
       "symbol": "types"
     },
     {
-      "fingerprint": "NAME-GENERIC-TOKEN|src/components/app/AddClinicAccountChooser.tsx|Chooser",
-      "rule": "NAME-GENERIC-TOKEN",
-      "file": "src/components/app/AddClinicAccountChooser.tsx",
-      "target": "Chooser",
-      "symbol": "AddClinicAccountChooser"
-    },
-    {
       "fingerprint": "NAME-GENERIC-TOKEN|src/components/schedule/timedGrid/timedGridSlotUtils.ts|Utils",
       "rule": "NAME-GENERIC-TOKEN",
       "file": "src/components/schedule/timedGrid/timedGridSlotUtils.ts",
@@ -8011,13 +7510,6 @@
       "symbol": "ErrorBoundaryProps"
     },
     {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/SplashIntroLayout.tsx|@/hooks/auth/useSplashIntro",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/app/SplashIntroLayout.tsx",
-      "target": "@/hooks/auth/useSplashIntro",
-      "symbol": "useSplashIntro"
-    },
-    {
       "fingerprint": "NAME-IMPORT-TYPE|src/components/app/SplashIntroLayout.tsx|react",
       "rule": "NAME-IMPORT-TYPE",
       "file": "src/components/app/SplashIntroLayout.tsx",
@@ -8086,27 +7578,6 @@
       "file": "src/app/(auth)/qr-scanner.tsx",
       "target": "QrScannerScreen",
       "symbol": "QrScannerScreen:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/app/index.tsx|<anonymous@180>",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/app/index.tsx",
-      "target": "<anonymous@180>",
-      "symbol": "<anonymous@180>:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/app/index.tsx|<anonymous@262>",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/app/index.tsx",
-      "target": "<anonymous@262>",
-      "symbol": "<anonymous@262>:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/app/index.tsx|Index",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/app/index.tsx",
-      "target": "Index",
-      "symbol": "Index:complexity"
     },
     {
       "fingerprint": "RESP-COMPLEXITY|src/components/app/LoginForm.tsx|LoginForm",
@@ -8478,20 +7949,6 @@
       "file": "src/app/(auth)/qr-scanner.tsx",
       "target": "QrScannerScreen",
       "symbol": "QrScannerScreen"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/app/index.tsx|<anonymous@180>",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/app/index.tsx",
-      "target": "<anonymous@180>",
-      "symbol": "<anonymous@180>"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/app/index.tsx|Index",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/app/index.tsx",
-      "target": "Index",
-      "symbol": "Index"
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/app/AppLockOverlay.tsx|AppLockOverlay",
@@ -10727,13 +10184,6 @@
       "symbol": "useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme"
     },
     {
-      "fingerprint": "RESP-NCLOC-HARD|src/app/index.tsx|ncloc",
-      "rule": "RESP-NCLOC-HARD",
-      "file": "src/app/index.tsx",
-      "target": null,
-      "symbol": "ncloc"
-    },
-    {
       "fingerprint": "RESP-NCLOC-HARD|src/components/patients/patientDetails/PatientDetailsScreen.tsx|ncloc",
       "rule": "RESP-NCLOC-HARD",
       "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
@@ -10972,13 +10422,6 @@
       "symbol": "cohesion"
     },
     {
-      "fingerprint": "RESP-SEMANTIC-REVIEW|src/app/index.tsx|Index",
-      "rule": "RESP-SEMANTIC-REVIEW",
-      "file": "src/app/index.tsx",
-      "target": "Index",
-      "symbol": "cohesion"
-    },
-    {
       "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/app/LoginForm.tsx|LoginForm",
       "rule": "RESP-SEMANTIC-REVIEW",
       "file": "src/components/app/LoginForm.tsx",
@@ -11159,13 +10602,6 @@
       "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
       "target": "useWeekAppointmentsCache",
       "symbol": "cohesion"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/core/session/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/core/session/index.ts",
-      "symbol": "@/core/session"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/bootstrap/sessionUiTeardown.ts|src/stores/index.ts",
@@ -16385,6 +15821,762 @@
       "file": "src/stores/authStore.ts",
       "target": "src/types/auth/index.ts",
       "symbol": "@/types/auth"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/_layout.tsx|src/hooks/auth/useTokenRefresh.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/_layout.tsx",
+      "target": "src/hooks/auth/useTokenRefresh.ts",
+      "symbol": "@/hooks/auth/useTokenRefresh"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/_layout.tsx|src/hooks/sync/useConnectivitySync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/_layout.tsx",
+      "target": "src/hooks/sync/useConnectivitySync.ts",
+      "symbol": "@/hooks/sync/useConnectivitySync"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/_layout.tsx|src/hooks/sync/usePeriodicSync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/_layout.tsx",
+      "target": "src/hooks/sync/usePeriodicSync.ts",
+      "symbol": "@/hooks/sync/usePeriodicSync"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/(auth)/qr-scanner.tsx|src/helpers/auth/deviceId.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/helpers/auth/deviceId.ts",
+      "symbol": "@/helpers/auth/deviceId"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/database/ClinicDatabaseManager.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/database/ClinicDatabaseManager.ts",
+      "symbol": "@/database/ClinicDatabaseManager"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/database/clinicSqliteFiles.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/database/clinicSqliteFiles.ts",
+      "symbol": "@/database/clinicSqliteFiles"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/auth/offlineEntry.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/offlineEntry.ts",
+      "symbol": "@/helpers/auth/offlineEntry"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/auth/reconcilePairedClinicBinding.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/reconcilePairedClinicBinding.ts",
+      "symbol": "@/helpers/auth/reconcilePairedClinicBinding"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/auth/refreshFailure.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/refreshFailure.ts",
+      "symbol": "@/helpers/auth/refreshFailure"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/auth/sessionRefresh.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/sessionRefresh.ts",
+      "symbol": "@/helpers/auth/sessionRefresh"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/helpers/sync/connectivity.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/sync/connectivity.ts",
+      "symbol": "@/helpers/sync/connectivity"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/hooks/auth/useStartupSync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/hooks/auth/useStartupSync.ts",
+      "symbol": "@/hooks/auth/useStartupSync"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/security/session/sessionVault.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/security/session/sessionVault.ts",
+      "symbol": "@/security/session/sessionVault"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/session/deviceLogout.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/session/deviceLogout.ts",
+      "symbol": "@/session/deviceLogout"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/session/removeClinic.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/session/removeClinic.ts",
+      "symbol": "@/session/removeClinic"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/usePairMutation.ts|src/types/auth/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/auth/usePairMutation.ts",
+      "target": "src/types/auth/index.ts",
+      "symbol": "@/types/auth"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/_layout.tsx|src/components/app/AuthFlowSplashBridge.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/_layout.tsx",
+      "target": "src/components/app/AuthFlowSplashBridge.tsx",
+      "symbol": "@/components/app/AuthFlowSplashBridge"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/login.tsx|src/components/app/LoginForm.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/login.tsx",
+      "target": "src/components/app/LoginForm.tsx",
+      "symbol": "@/components/app/LoginForm"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/login.tsx|src/hooks/auth/useAuthLogoRestOffset.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/login.tsx",
+      "target": "src/hooks/auth/useAuthLogoRestOffset.ts",
+      "symbol": "@/hooks/auth/useAuthLogoRestOffset"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/login.tsx|src/hooks/auth/useSplashIntro.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/login.tsx",
+      "target": "src/hooks/auth/useSplashIntro.ts",
+      "symbol": "@/hooks/auth/useSplashIntro"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/onboarding.tsx|src/components/app/AuthBottomSheet.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/onboarding.tsx",
+      "target": "src/components/app/AuthBottomSheet.tsx",
+      "symbol": "@/components/app/AuthBottomSheet"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/onboarding.tsx|src/components/app/SplashIntroLayout.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/onboarding.tsx",
+      "target": "src/components/app/SplashIntroLayout.tsx",
+      "symbol": "@/components/app/SplashIntroLayout"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/components/app/AddClinicAccountChooser.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/components/app/AddClinicAccountChooser.tsx",
+      "symbol": "@/components/app/AddClinicAccountChooser"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/components/app/LoginForm.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/components/app/LoginForm.tsx",
+      "symbol": "@/components/app/LoginForm"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/components/app/QrViewfinder.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/components/app/QrViewfinder.tsx",
+      "symbol": "@/components/app/QrViewfinder"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/helpers/auth/parseValidatedQrPayload.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/helpers/auth/parseValidatedQrPayload.ts",
+      "symbol": "@/helpers/auth/parseValidatedQrPayload"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/hooks/auth/useAuthLogoRestOffset.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/hooks/auth/useAuthLogoRestOffset.ts",
+      "symbol": "@/hooks/auth/useAuthLogoRestOffset"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/hooks/auth/useClinicsList.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/hooks/auth/useClinicsList.ts",
+      "symbol": "@/hooks/auth/useClinicsList"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/hooks/auth/usePairMutation.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/hooks/auth/usePairMutation.ts",
+      "symbol": "@/hooks/auth/usePairMutation"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(auth)/qr-scanner.tsx|src/hooks/auth/useQrScannerMotion.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/hooks/auth/useQrScannerMotion.ts",
+      "symbol": "@/hooks/auth/useQrScannerMotion"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsAccountSection.tsx|src/hooks/auth/useClinicsList.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsAccountSection.tsx",
+      "target": "src/hooks/auth/useClinicsList.ts",
+      "symbol": "@/hooks/auth/useClinicsList"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsAccountSection.tsx|src/hooks/auth/useRemoveClinicMutation.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsAccountSection.tsx",
+      "target": "src/hooks/auth/useRemoveClinicMutation.ts",
+      "symbol": "@/hooks/auth/useRemoveClinicMutation"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsProfileCard.tsx|src/helpers/auth/mergeClinicSwitcher.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "src/helpers/auth/mergeClinicSwitcher.ts",
+      "symbol": "@/helpers/auth/mergeClinicSwitcher"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsProfileCard.tsx|src/hooks/auth/useClinicsList.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "src/hooks/auth/useClinicsList.ts",
+      "symbol": "@/hooks/auth/useClinicsList"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsProfileCard.tsx|src/hooks/auth/useRemoveClinicMutation.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "src/hooks/auth/useRemoveClinicMutation.ts",
+      "symbol": "@/hooks/auth/useRemoveClinicMutation"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsProfileCard.tsx|src/hooks/auth/useSwitchClinicMutation.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "src/hooks/auth/useSwitchClinicMutation.ts",
+      "symbol": "@/hooks/auth/useSwitchClinicMutation"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/auth/useLoginForm.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/auth/useQrScannerMotion.ts|src/hooks/auth/useAuthMotion.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/auth/useQrScannerMotion.ts",
+      "target": "src/hooks/auth/useAuthMotion.ts",
+      "symbol": "@/hooks/auth/useAuthMotion"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/stores/index.ts|src/stores/authFlowStore.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/authFlowStore.ts",
+      "symbol": "./authFlowStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/stores/index.ts|src/stores/authFlowStore.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/authFlowStore.ts",
+      "symbol": "./authFlowStore"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/auth/useLoginForm.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/_layout.tsx|src/hooks/auth/useTokenRefresh.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/_layout.tsx",
+      "target": "src/hooks/auth/useTokenRefresh.ts",
+      "symbol": "@/hooks/auth/useTokenRefresh"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/_layout.tsx|src/hooks/sync/useConnectivitySync.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/_layout.tsx",
+      "target": "src/hooks/sync/useConnectivitySync.ts",
+      "symbol": "@/hooks/sync/useConnectivitySync"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/_layout.tsx|src/hooks/sync/usePeriodicSync.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/_layout.tsx",
+      "target": "src/hooks/sync/usePeriodicSync.ts",
+      "symbol": "@/hooks/sync/usePeriodicSync"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/(auth)/qr-scanner.tsx|src/helpers/auth/deviceId.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/helpers/auth/deviceId.ts",
+      "symbol": "@/helpers/auth/deviceId"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/database/ClinicDatabaseManager.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/database/ClinicDatabaseManager.ts",
+      "symbol": "@/database/ClinicDatabaseManager"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/database/clinicSqliteFiles.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/database/clinicSqliteFiles.ts",
+      "symbol": "@/database/clinicSqliteFiles"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/auth/offlineEntry.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/offlineEntry.ts",
+      "symbol": "@/helpers/auth/offlineEntry"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/auth/reconcilePairedClinicBinding.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/reconcilePairedClinicBinding.ts",
+      "symbol": "@/helpers/auth/reconcilePairedClinicBinding"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/auth/refreshFailure.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/refreshFailure.ts",
+      "symbol": "@/helpers/auth/refreshFailure"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/auth/sessionRefresh.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/sessionRefresh.ts",
+      "symbol": "@/helpers/auth/sessionRefresh"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/helpers/sync/connectivity.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/sync/connectivity.ts",
+      "symbol": "@/helpers/sync/connectivity"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/hooks/auth/useStartupSync.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/hooks/auth/useStartupSync.ts",
+      "symbol": "@/hooks/auth/useStartupSync"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/security/session/sessionVault.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/security/session/sessionVault.ts",
+      "symbol": "@/security/session/sessionVault"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/session/deviceLogout.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/session/deviceLogout.ts",
+      "symbol": "@/session/deviceLogout"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/session/removeClinic.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/session/removeClinic.ts",
+      "symbol": "@/session/removeClinic"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/hooks/auth/useLoginForm.ts|src/helpers/sync/clearApplicationData.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/helpers/sync/clearApplicationData.ts",
+      "symbol": "@/helpers/sync/clearApplicationData"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/hooks/auth/useLoginForm.ts|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/app/(auth)/onboarding.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/app/(auth)/onboarding.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/app/(auth)/qr-scanner.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/app/index.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/app/index.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/hooks/auth/useLoginForm.ts|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/AppLockOverlay.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/components/app/AppLockOverlay.tsx",
+      "symbol": "@/components/app/AppLockOverlay"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/ClinicSwitchOverlay.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/components/app/ClinicSwitchOverlay.tsx",
+      "symbol": "@/components/app/ClinicSwitchOverlay"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/ConnectivitySnackbar.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/components/app/ConnectivitySnackbar.tsx",
+      "symbol": "@/components/app/ConnectivitySnackbar"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/PrivacyShield.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/components/app/PrivacyShield.tsx",
+      "symbol": "@/components/app/PrivacyShield"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/components/app/RouteErrorBoundary.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/components/app/RouteErrorBoundary.tsx",
+      "symbol": "@/components/app/RouteErrorBoundary"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/helpers/auth/nativeSplash.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/helpers/auth/nativeSplash.ts",
+      "symbol": "@/helpers/auth/nativeSplash"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/hooks/auth/useAppLockOnResume.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/hooks/auth/useAppLockOnResume.ts",
+      "symbol": "@/hooks/auth/useAppLockOnResume"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/providers/ClinicDatabaseBoundary.tsx",
+      "symbol": "@/providers/ClinicDatabaseBoundary"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/providers/ClinicSessionProvider.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/providers/ClinicSessionProvider.tsx",
+      "symbol": "@/providers/ClinicSessionProvider"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/providers/I18nProvider.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/providers/I18nProvider.tsx",
+      "symbol": "@/providers/I18nProvider"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/providers/QueryProvider.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/providers/QueryProvider.tsx",
+      "symbol": "@/providers/QueryProvider"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/login.tsx|src/helpers/auth/nativeSplash.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(auth)/login.tsx",
+      "target": "src/helpers/auth/nativeSplash.ts",
+      "symbol": "@/helpers/auth/nativeSplash"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/onboarding.tsx|src/helpers/auth/nativeSplash.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(auth)/onboarding.tsx",
+      "target": "src/helpers/auth/nativeSplash.ts",
+      "symbol": "@/helpers/auth/nativeSplash"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/onboarding.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(auth)/onboarding.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/qr-scanner.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/components/app/AppTabs.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(tabs)/_layout.tsx",
+      "target": "src/components/app/AppTabs.tsx",
+      "symbol": "@/components/app/AppTabs"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/components/app/AppTabs.web.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(tabs)/_layout.tsx",
+      "target": "src/components/app/AppTabs.web.tsx",
+      "symbol": "@/components/app/AppTabs"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/components/app/AuthGate.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(tabs)/_layout.tsx",
+      "target": "src/components/app/AuthGate.tsx",
+      "symbol": "@/components/app/AuthGate"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(tabs)/_layout.tsx",
+      "target": "src/providers/ClinicDatabaseBoundary.tsx",
+      "symbol": "@/providers/ClinicDatabaseBoundary"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/appointments/_layout.tsx|src/components/app/AuthGate.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/appointments/_layout.tsx",
+      "target": "src/components/app/AuthGate.tsx",
+      "symbol": "@/components/app/AuthGate"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/appointments/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/appointments/_layout.tsx",
+      "target": "src/providers/ClinicDatabaseBoundary.tsx",
+      "symbol": "@/providers/ClinicDatabaseBoundary"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/index.tsx|src/helpers/auth/nativeSplash.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/auth/nativeSplash.ts",
+      "symbol": "@/helpers/auth/nativeSplash"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/index.tsx|src/helpers/sync/clearApplicationData.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/sync/clearApplicationData.ts",
+      "symbol": "@/helpers/sync/clearApplicationData"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/index.tsx|src/hooks/auth/useStartupSessionCheck.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/index.tsx",
+      "target": "src/hooks/auth/useStartupSessionCheck.ts",
+      "symbol": "@/hooks/auth/useStartupSessionCheck"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/index.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/index.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/patients/_layout.tsx|src/components/app/AuthGate.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/patients/_layout.tsx",
+      "target": "src/components/app/AuthGate.tsx",
+      "symbol": "@/components/app/AuthGate"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/patients/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/patients/_layout.tsx",
+      "target": "src/providers/ClinicDatabaseBoundary.tsx",
+      "symbol": "@/providers/ClinicDatabaseBoundary"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/payments/_layout.tsx|src/components/app/AuthGate.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/payments/_layout.tsx",
+      "target": "src/components/app/AuthGate.tsx",
+      "symbol": "@/components/app/AuthGate"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/payments/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/payments/_layout.tsx",
+      "target": "src/providers/ClinicDatabaseBoundary.tsx",
+      "symbol": "@/providers/ClinicDatabaseBoundary"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/recalls/_layout.tsx|src/components/app/AuthGate.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/recalls/_layout.tsx",
+      "target": "src/components/app/AuthGate.tsx",
+      "symbol": "@/components/app/AuthGate"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/recalls/_layout.tsx|src/providers/ClinicDatabaseBoundary.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/recalls/_layout.tsx",
+      "target": "src/providers/ClinicDatabaseBoundary.tsx",
+      "symbol": "@/providers/ClinicDatabaseBoundary"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginForm.ts|src/helpers/sync/clearApplicationData.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/helpers/sync/clearApplicationData.ts",
+      "symbol": "@/helpers/sync/clearApplicationData"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginForm.ts|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/helpers/auth/pairPayload.ts|src/helpers/auth/customerId.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/helpers/auth/pairPayload.ts",
+      "target": "src/helpers/auth/customerId.ts",
+      "symbol": "./customerId"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/authFlowStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/authFlowStore.ts",
+      "symbol": "./authFlowStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/authFlowStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/authFlowStore.ts",
+      "symbol": "./authFlowStore"
+    },
+    {
+      "fingerprint": "NAME-GENERIC-TOKEN|src/components/app/AddClinicAccountChooser.tsx|Chooser",
+      "rule": "NAME-GENERIC-TOKEN",
+      "file": "src/components/app/AddClinicAccountChooser.tsx",
+      "target": "Chooser",
+      "symbol": "AddClinicAccountChooser"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/SplashIntroLayout.tsx|@/hooks/auth/useSplashIntro",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/app/SplashIntroLayout.tsx",
+      "target": "@/hooks/auth/useSplashIntro",
+      "symbol": "useSplashIntro"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/app/index.tsx|<anonymous@180>",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/app/index.tsx",
+      "target": "<anonymous@180>",
+      "symbol": "<anonymous@180>:complexity"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/app/index.tsx|<anonymous@262>",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/app/index.tsx",
+      "target": "<anonymous@262>",
+      "symbol": "<anonymous@262>:complexity"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/app/index.tsx|Index",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/app/index.tsx",
+      "target": "Index",
+      "symbol": "Index:complexity"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/app/index.tsx|<anonymous@180>",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/app/index.tsx",
+      "target": "<anonymous@180>",
+      "symbol": "<anonymous@180>"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/app/index.tsx|Index",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/app/index.tsx",
+      "target": "Index",
+      "symbol": "Index"
+    },
+    {
+      "fingerprint": "RESP-NCLOC-HARD|src/app/index.tsx|ncloc",
+      "rule": "RESP-NCLOC-HARD",
+      "file": "src/app/index.tsx",
+      "target": null,
+      "symbol": "ncloc"
+    },
+    {
+      "fingerprint": "RESP-SEMANTIC-REVIEW|src/app/index.tsx|Index",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "file": "src/app/index.tsx",
+      "target": "Index",
+      "symbol": "cohesion"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/core/session/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/core/session/index.ts",
+      "symbol": "@/core/session"
     }
   ]
 }

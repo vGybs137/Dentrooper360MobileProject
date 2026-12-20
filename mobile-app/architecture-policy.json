@@ -108,10 +108,10 @@
     "react-native-get-random-values"
   ],
   "prohibitedRouteImportPatterns": [
-    "@/api",
-    "@/database",
-    "@/security",
-    "@/session",
+    "@/core/api",
+    "@/core/database",
+    "@/core/security",
+    "@/core/session",
     "axios"
   ],
   "frameworkExceptions": [
