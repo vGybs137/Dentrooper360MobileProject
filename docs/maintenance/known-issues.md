@@ -2,7 +2,7 @@
 
 This register tracks findings discovered during structural cleanup. Recording an issue does not authorize remediation. Avoid including credentials, patient information or sensitive exploit details; report sensitive findings through an appropriate restricted channel.
 
-ISSUE-001 through ISSUE-048 are the register. Five are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, and ISSUE-045. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
+ISSUE-001 through ISSUE-050 are the register. Five are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, and ISSUE-045. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
 
 Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
@@ -1545,6 +1545,66 @@ Do not edit the workflow or suppress these tests without a separate approval. A 
 ### Related references
 
 ISSUE-017, ISSUE-018, ISSUE-047, SS-021, SS-030, SS-031
+
+## ISSUE-049 — Route infrastructure patterns still name pre-Phase 3 aliases
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/architecture-policy.json` `prohibitedRouteImportPatterns`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 3 core infrastructure migration
+
+### Description
+
+The patterns are `@/api`, `@/database`, `@/security`, `@/session`, and `axios`. After Phase 3 the first four aliases no longer exist, so only `axios` can match. Switching to `@/core/api`, `@/core/database`, `@/core/security`, and `@/core/session` would report 10 route imports that the baseline cannot absorb: `src/app/index.tsx` (eight, including dynamic imports), `src/app/_layout.tsx` (`useTokenRefresh`), and `src/app/(auth)/qr-scanner.tsx` (`deviceId`).
+
+### Evidence (sanitized)
+
+The maintainer chose to keep the legacy patterns during Phase 3. The two route entries keyed to `@/database/ClinicDatabaseManager` and `@/security` moved to resolved history. `ARCH-LAYER` still reports every app-to-core import, so those route imports stay recorded in the baseline.
+
+### Potential impact
+
+`ARCH-ROUTE-INFRASTRUCTURE` reports only `axios` until the patterns are updated. New route imports of core modules are still rejected by `ARCH-LAYER`.
+
+### Suggested follow-up or investigation
+
+Switch the patterns to `@/core/...` when Phase 4 thins `src/app/index.tsx` and moves startup recovery to bootstrap.
+
+### Related references
+
+`mobile-app/docs/phase-3-migration-results.md`
+
+## ISSUE-050 — Core modules call localization directly
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/core/api/httpClientInterceptors.ts`; `mobile-app/src/core/session/refresh/sessionRefresh.ts`; `mobile-app/src/core/session/switchClinic.ts`; `mobile-app/src/core/session/biometricLogin.ts`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 3 core infrastructure migration
+
+### Description
+
+These core files import `t` from `@/localization/i18n` for user-facing error text. Core may depend only on shared and on approved core modules.
+
+### Evidence (sanitized)
+
+The existing `ARCH-LAYER` and `ARCH-PUBLIC-ENTRY` entries were relocated with path mappings. The maintainer deferred the fix during Phase 3.
+
+### Potential impact
+
+Core error text depends on the localization runtime. Moving translation to callers changes where error messages are produced.
+
+### Suggested follow-up or investigation
+
+Return error codes from core and translate them in features or bootstrap in a separately authorized task.
+
+### Related references
+
+`mobile-app/docs/phase-3-migration-results.md`
 
 ## Entry template
 

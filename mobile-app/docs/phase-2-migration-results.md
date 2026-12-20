@@ -1,6 +1,6 @@
 # Phase 2 migration results
 
-Status: shared foundations relocated. Phase 3 has not started.
+Status: shared foundations relocated. Phase 3 results are in [phase-3-migration-results.md](phase-3-migration-results.md).
 
 Phase 2 moved eligible design-system, localization, and domain-independent shared modules into the feature-first roots. Translation keys, token values, routes, persisted keys, and runtime behavior were preserved. Locale preference state remains in `src/stores/localePreferencesStore.ts` because it persists through `secureStorage`. `src/helpers/i18n/navBackChevron.ts` remains in place because it is design-system owned and still depends on the locale store.
 
