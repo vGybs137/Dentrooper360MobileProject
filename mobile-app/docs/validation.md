@@ -1,5 +1,5 @@
 # Automated validation
-Status: implemented in Phase 1. Uses the existing npm lockfile, TypeScript compiler API, ESLint, and Node.js 24.22.1. No new npm dependencies were added.
+Status: implemented in Phase 1. Phase 2 relocated shared foundations and recorded the results in [phase-2-migration-results.md](phase-2-migration-results.md). Uses the existing npm lockfile, TypeScript compiler API, ESLint, and Node.js 24.22.1. No new npm dependencies were added.
 
 | Command | Required behavior |
 |---|---|
@@ -10,9 +10,10 @@ Status: implemented in Phase 1. Uses the existing npm lockfile, TypeScript compi
 | `npm run check:naming` | AST and path checks for directory casing, filename/export agreement, hooks, stores, banned generic filenames, interface prefixes, default exports, and `import type`. |
 | `npm run check:responsibilities` | Primary runtime export count, barrel purity, wildcard exports, NCLOC / function length / complexity ratchets, and semantic review candidates. |
 | `npm run test:validation` | Isolated fixture tests for the validators. |
-| `npm run test:hardening` | Existing hardening suite. Paths are unchanged in Phase 1. |
-| `npm run i18n:check` | Existing translation key check. Paths are unchanged in Phase 1. |
-| `npm run check` | Runs typecheck, lint, architecture, naming, responsibilities, validator tests, hardening, and i18n. Returns nonzero if any gate fails. |
+| `npm run test:hardening` | Existing hardening suite. Hardening test file paths remain under the Phase 1 locations. |
+| `npm run i18n:check` | Existing translation key check. Reads `src/localization/resources`. |
+| `npm run check:baseline-integrity` | Compares the working architecture and ESLint baselines with Git `HEAD`, allowing reviewed path mappings and resolved-history updates. |
+| `npm run check` | Runs typecheck, lint:ci, architecture, naming, responsibilities, baseline integrity, validator tests, hardening, and i18n. Returns nonzero if any gate fails. |
 
 ## Policy and baseline
 
@@ -20,7 +21,7 @@ Status: implemented in Phase 1. Uses the existing npm lockfile, TypeScript compi
 - `architecture-owner-map.json` maps current Phase 0 paths to target owners while legacy roots remain.
 - `architecture-baseline.json` records individual fingerprints (`rule|normalizedPath|targetOrSymbol`) and metric ceilings from commit `239e4bac79959ff7fdc9e994d94e4faabe65211f`.
 - New violations fail. Metric growth fails. Resolved baseline entries fail until they are removed. Reintroduced resolved fingerprints fail.
-- Path mappings may be added later only through reviewed migration updates.
+- Path mappings record Phase 2 relocations for tokens, theme, design-system components, localization, and shared utilities.
 - Do not regenerate or expand the baseline to accept new violations.
 - Security and data-integrity failures are not accepted through this baseline.
 
@@ -28,7 +29,7 @@ Feature allowlists follow `docs/architecture.md`. Unapproved Phase 0 cross-featu
 
 ## CI and branch protection
 
-`.github/workflows/mobile-app.yml` runs from `mobile-app/` with `npm ci --engine-strict` and executes the Phase 1 gates. Maintainers should configure the GitHub required status check to the mobile-app workflow job. Branch protection has not been verified as enabled.
+`.github/workflows/mobile-app.yml` runs from `mobile-app/` with `npm ci --engine-strict` and executes the Phase 1 gates, including baseline integrity. Maintainers should configure the GitHub required status check to the mobile-app workflow job. Branch protection has not been verified as enabled.
 
 ## Manual review
 
