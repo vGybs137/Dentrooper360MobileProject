@@ -1,6 +1,6 @@
 # Phase 4 migration results
 
-Status: authentication, onboarding, clinics, and bootstrap relocated. Uncommitted. Phase 5 has not started.
+Status: authentication, onboarding, clinics, and bootstrap relocated. Committed through `bf08d05`. Phase 5 results: `phase-5-migration-results.md`.
 
 Starting commit: `d1877d3` (`docs(mobile): document phase 3 migration results`).
 

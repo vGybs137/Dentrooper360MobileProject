@@ -1186,6 +1186,8 @@ A manual parser script is present and is not part of the hardening runner. Runni
 
 `npx --yes tsx --tsconfig tsconfig.json scripts/test-quick-add-parser.ts` failed with `Unexpected "typeof"` from `react-native/index.js`.
 
+Mobile Phase 5 updated the script's imports to `src/features/appointments/quick-add/parseQuickAddAppointment` and `src/features/appointments/utils/calendar`. It still fails with the same error.
+
 ### Potential impact
 
 Quick-add parser checks are not part of the automated baseline.
@@ -1611,6 +1613,66 @@ Return error codes from core and translate them in features or bootstrap in a se
 ### Related references
 
 `mobile-app/docs/phase-3-migration-results.md`
+
+## ISSUE-051 — Feature add-sheets import a bootstrap provider
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/patients/components/add-patient/AddPatientSheet.tsx` and `mobile-app/src/features/appointments/components/add-appointment/AddAppointmentSheet.tsx` (`ClinicSheetDatabaseProvider` import); `mobile-app/src/bootstrap/providers/ClinicDatabaseBoundary.tsx`; `mobile-app/src/bootstrap/providers/ClinicSessionProvider.tsx`; `mobile-app/src/features/appointments/state/addAppointmentStore.ts`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 5 patients and appointments migration
+
+### Description
+
+Both add-sheets deep-import `ClinicSheetDatabaseProvider` from `@/bootstrap/providers/ClinicDatabaseBoundary`, a features → bootstrap edge baselined in Phase 4. If `ClinicDatabaseBoundary`, `ClinicSessionProvider`, or `addAppointmentStore` (re-exported by `@/stores`, which core imports) imports a whole feature entry, the analyzer reports a new file cycle. The cycle runs through bootstrap, core database and sync, `@/stores`, and both features. Those three files therefore keep deep imports of `ActivePatientsProvider`, `prefetchScheduleAppointments`, and `patientDisplay` instead of the public entries.
+
+### Evidence (sanitized)
+
+During Phase 5, `npm run check:architecture` reported a new `ARCH-CYCLE` covering 86 files when those three imports used `@/features/patients` and `@/features/appointments`. Restoring the deep imports removed it. The baselined `clinicSqliteFiles` cycle is unchanged.
+
+### Potential impact
+
+Three baselined `ARCH-DEEP-FEATURE` entries remain. Any future edge that brings a feature entry into the provider or `@/stores` paths can recreate the cycle.
+
+### Suggested follow-up or investigation
+
+In a separately authorized task, give the sheets their clinic database through a prop, context or port supplied by bootstrap, then switch the three files to public entries.
+
+### Related references
+
+`mobile-app/docs/phase-5-migration-results.md`; `mobile-app/docs/phase-4-migration-results.md`
+
+## ISSUE-052 — Appointment record creation has no automated test
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/appointments/services/createAppointmentRecord.ts`; `mobile-app/src/features/appointments/services/createAppointment.ts` `applyNewAppointmentFields`
+- Category: Test gap
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 5 patients and appointments migration
+
+### Description
+
+`createAppointmentRecord` creates the appointment inside the add-patient `database.write`. A plain `node:assert` test with a fake database cannot load it under `tsx`: `applyNewAppointmentFields` imports `generateGuid` from `@/shared`, and that barrel loads React Native.
+
+### Evidence (sanitized)
+
+`npx --yes tsx --tsconfig tsconfig.json <test file>` failed with `Unexpected "typeof"` from `react-native/index.js`, matching ISSUE-037.
+
+### Potential impact
+
+The combined patient and appointment save relies on code review and manual device verification.
+
+### Suggested follow-up or investigation
+
+In a test-infrastructure task, add a React Native-capable runner or narrow the GUID import so the test can run.
+
+### Related references
+
+ISSUE-037; `mobile-app/docs/phase-5-migration-results.md`
 
 ## Entry template
 
