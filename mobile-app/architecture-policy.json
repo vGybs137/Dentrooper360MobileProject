@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "sourceRoot": "src",
+  "targetRoots": [
+    "app",
+    "bootstrap",
+    "features",
+    "core",
+    "shared",
+    "design-system",
+    "localization"
+  ],
+  "legacyRoots": [
+    "api",
+    "assets",
+    "components",
+    "constants",
+    "contexts",
+    "database",
+    "helpers",
+    "hooks",
+    "i18n",
+    "providers",
+    "security",
+    "services",
+    "session",
+    "stores",
+    "theme",
+    "tokens",
+    "types"
+  ],
+  "features": [
+    "authentication",
+    "onboarding",
+    "clinics",
+    "appointments",
+    "patients",
+    "payments",
+    "recalls",
+    "settings"
+  ],
+  "coreModules": [
+    "api",
+    "database",
+    "security",
+    "session",
+    "sync"
+  ],
+  "layerAllowlist": {
+    "app": ["bootstrap", "features", "shared", "design-system", "localization"],
+    "bootstrap": ["features", "core", "shared", "design-system", "localization"],
+    "features": ["core", "shared", "design-system", "localization"],
+    "core": ["shared"],
+    "design-system": ["shared"],
+    "localization": ["shared"],
+    "shared": []
+  },
+  "featureAllowlist": {
+    "authentication": [],
+    "onboarding": ["authentication", "clinics"],
+    "clinics": [],
+    "appointments": ["patients"],
+    "patients": [],
+    "payments": [],
+    "recalls": [],
+    "settings": ["clinics", "authentication", "appointments", "patients"]
+  },
+  "coreAllowlist": {
+    "api": [],
+    "database": [],
+    "security": [],
+    "session": [],
+    "sync": []
+  },
+  "corePublicApiPolicy": "architecture.md permits core modules to import approved core public APIs. The directed core graph in the Phase 0 assessment was not maintainer-approved (decision D2). Until that graph is approved, core-to-core imports are allowed only through public entry points, cycles remain forbidden, and existing core-to-core edges are recorded in the migration baseline when they violate another rule.",
+  "publicEntryPoints": {
+    "bootstrap": ["src/bootstrap/index.ts"],
+    "shared": ["src/shared/index.ts"],
+    "design-system": ["src/design-system/index.ts"],
+    "localization": ["src/localization/index.ts"],
+    "features/authentication": ["src/features/authentication/index.ts"],
+    "features/onboarding": ["src/features/onboarding/index.ts"],
+    "features/clinics": ["src/features/clinics/index.ts"],
+    "features/appointments": ["src/features/appointments/index.ts"],
+    "features/patients": ["src/features/patients/index.ts"],
+    "features/payments": ["src/features/payments/index.ts"],
+    "features/recalls": ["src/features/recalls/index.ts"],
+    "features/settings": ["src/features/settings/index.ts"],
+    "core/api": ["src/core/api/index.ts"],
+    "core/database": ["src/core/database/index.ts"],
+    "core/security": ["src/core/security/index.ts"],
+    "core/session": ["src/core/session/index.ts"],
+    "core/sync": ["src/core/sync/index.ts"]
+  },
+  "legacyGlobalBarrels": [
+    "src/stores/index.ts",
+    "src/constants/index.ts"
+  ],
+  "routeRoots": ["src/app"],
+  "routeAllowedExternalPackages": [
+    "react",
+    "react-native",
+    "expo-router",
+    "expo-router/ui",
+    "react-i18next",
+    "react-native-safe-area-context",
+    "react-native-gesture-handler",
+    "react-native-get-random-values"
+  ],
+  "prohibitedRouteImportPatterns": [
+    "@/api",
+    "@/database",
+    "@/security",
+    "@/session",
+    "axios"
+  ],
+  "frameworkExceptions": [
+    {
+      "path": "src/app/**",
+      "rule": "NAME-DEFAULT-EXPORT",
+      "justification": "Expo Router requires default exports from route and layout files.",
+      "approver": "architecture.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while Expo Router is the navigation framework."
+    },
+    {
+      "path": "src/app/**",
+      "rule": "RESP-DEFAULT-EXPORT",
+      "justification": "Expo Router requires default exports from route and layout files.",
+      "approver": "architecture.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while Expo Router is the navigation framework."
+    },
+    {
+      "path": "src/database/models/**",
+      "rule": "NAME-DEFAULT-EXPORT",
+      "justification": "WatermelonDB model classes are registered as default exports in the existing schema mapping.",
+      "approver": "naming-conventions.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while WatermelonDB model registration requires the current default-export mapping."
+    },
+    {
+      "path": "src/database/schema.ts",
+      "rule": "NAME-DEFAULT-EXPORT",
+      "justification": "WatermelonDB schema is consumed as a default export by the existing database adapter.",
+      "approver": "naming-conventions.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while the current WatermelonDB adapter imports the schema as a default export."
+    },
+    {
+      "path": "src/database/migrations.ts",
+      "rule": "NAME-DEFAULT-EXPORT",
+      "justification": "WatermelonDB migrations are consumed as a default export by the existing database adapter.",
+      "approver": "naming-conventions.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while the current WatermelonDB adapter imports migrations as a default export."
+    },
+    {
+      "path": "**/*.{ios,android,native,web}.{ts,tsx}",
+      "rule": "NAME-PLATFORM-SUFFIX",
+      "justification": "React Native and Expo resolve platform-specific module variants by filename suffix.",
+      "approver": "naming-conventions.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while platform-specific module resolution is required."
+    }
+  ],
+  "exceptions": [],
+  "approvedNameExceptions": [
+    {
+      "path": "src/database/ClinicDatabaseManager.ts",
+      "rule": "NAME-GENERIC-TOKEN",
+      "symbol": "ClinicDatabaseManager",
+      "justification": "naming-conventions.md records ClinicDatabaseManager as an established precise abstraction whose responsibility is genuine.",
+      "approver": "naming-conventions.md",
+      "expiresOn": null,
+      "removalCondition": "Revisit only if the class is split or renamed under an approved later phase."
+    }
+  ],
+  "naming": {
+    "bannedGenericFilenames": [
+      "utils",
+      "helpers",
+      "helper",
+      "common",
+      "misc",
+      "data",
+      "stuff",
+      "types",
+      "constants",
+      "temp",
+      "new"
+    ],
+    "bannedGenericTokens": [
+      "Chooser",
+      "Manager",
+      "Handler",
+      "Helper",
+      "Utils",
+      "Misc",
+      "Stuff"
+    ]
+  },
+  "responsibilities": {
+    "nclocWarning": 250,
+    "nclocHardLimit": 400,
+    "functionNclocReview": 60,
+    "complexityReview": 15
+  }
+}

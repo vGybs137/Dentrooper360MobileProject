@@ -1,0 +1,34 @@
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+const gates = [
+  { name: "typecheck", command: "npm", args: ["run", "typecheck"] },
+  { name: "lint", command: "npm", args: ["run", "lint"] },
+  { name: "check:architecture", command: "npm", args: ["run", "check:architecture"] },
+  { name: "check:naming", command: "npm", args: ["run", "check:naming"] },
+  { name: "check:responsibilities", command: "npm", args: ["run", "check:responsibilities"] },
+  { name: "test:validation", command: "npm", args: ["run", "test:validation"] },
+  { name: "test:hardening", command: "npm", args: ["run", "test:hardening"] },
+  { name: "i18n:check", command: "npm", args: ["run", "i18n:check"] },
+];
+
+let failed = false;
+for (const gate of gates) {
+  console.log(`\n== ${gate.name} ==`);
+  const result = spawnSync(gate.command, gate.args, {
+    cwd: projectRoot,
+    stdio: "inherit",
+    shell: true,
+    env: process.env,
+  });
+  const status = result.status ?? 1;
+  console.log(`${gate.name} exit ${status}`);
+  if (status !== 0) {
+    failed = true;
+  }
+}
+
+process.exit(failed ? 1 : 0);

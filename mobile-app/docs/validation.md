@@ -1,15 +1,44 @@
-# Automated validation specification (not implemented)
-Use existing npm lockfile and SDK versions. Inventory existing CI and scripts before changes. Add pinned dev dependencies only with approval; prefer TypeScript compiler API for custom checks, ESLint for syntax/style, dependency graph checker for cycles. Do not use regex alone for imports or declaration counts.
+# Automated validation
+Status: implemented in Phase 1. Uses the existing npm lockfile, TypeScript compiler API, ESLint, and Node.js 24.22.1. No new npm dependencies were added.
 
-| Proposed command | Required behavior |
+| Command | Required behavior |
 |---|---|
-| npm run typecheck | tsc --noEmit; fail on errors |
-| npm run lint | existing expo lint plus project rules |
-| npm run check:architecture | resolve TS aliases, relative imports, re-exports, literal dynamic imports, require and platform variants; enforce root/module matrix, public entry points, feature/core allowlists, route restrictions, cycles |
-| npm run check:naming | AST and path checks for casing, filename/export agreement, hooks, banned generic filenames; framework exceptions explicit |
-| npm run check:responsibilities | AST primary export count, barrel purity, line/complexity metrics; report semantic review candidates |
-| npm run test:hardening | existing hardening suite, update paths |
-| npm run i18n:check | existing translation key check, update paths |
-| npm run check | run all required gates, fail nonzero on any failure |
+| `npm run typecheck` | `tsc --noEmit`; fail on errors. Existing `tsconfig.json` strictness is unchanged. Test files remain excluded by the current compiler config. |
+| `npm run lint` | Existing `expo lint` plus the project `export *` restriction. Architecture, naming, and responsibility ratchets are not duplicated in ESLint because they require owner maps, module resolution, and the migration baseline. |
+| `npm run lint:ci` | Existing ESLint baseline comparator. |
+| `npm run check:architecture` | Resolves TypeScript aliases, relative imports, re-exports, literal dynamic imports, `require`, and platform variants. Enforces roots, layer matrix, feature allowlists, public entry points, route infrastructure restrictions, barrel purity, and cycles. |
+| `npm run check:naming` | AST and path checks for directory casing, filename/export agreement, hooks, stores, banned generic filenames, interface prefixes, default exports, and `import type`. |
+| `npm run check:responsibilities` | Primary runtime export count, barrel purity, wildcard exports, NCLOC / function length / complexity ratchets, and semantic review candidates. |
+| `npm run test:validation` | Isolated fixture tests for the validators. |
+| `npm run test:hardening` | Existing hardening suite. Paths are unchanged in Phase 1. |
+| `npm run i18n:check` | Existing translation key check. Paths are unchanged in Phase 1. |
+| `npm run check` | Runs typecheck, lint, architecture, naming, responsibilities, validator tests, hardening, and i18n. Returns nonzero if any gate fails. |
 
-Add architecture-policy.json containing allowed roots, directed feature/core edges, explicit exceptions (path, rule, rationale, approver, expiry), and migration baseline. Baseline generated from full graph and reviewed before adoption; fingerprint violation by rule + normalized path + target/symbol; no new violations or metric growth, remove resolved entries; path moves require reviewed baseline mapping. No blanket ignores. At final cutover baseline empty except approved permanent framework exceptions. Check both runtime and type-only dependency edges; nonliteral dynamic imports require review. Validate relative imports escaping module and alias bypasses. Tests for checker: allowed public import, forbidden deep import, relative bypass, re-export bypass, cycle, invalid filename, multi-export, barrel logic, platform suffix, legacy regression, expired exception. CI from mobile-app with npm ci, all gates, PR required status checks; do not claim branch protection configured until verified. Pin test runner instead of unpinned npx --yes tsx after approval. Existing scripts may hardcode old paths; update per migration. Add manual native smoke checklist for iOS/Android and web if supported. Semantic naming/cohesion and security behavior require human review; automated checks cannot prove them. Report command, exit code and failures; never suppress errors to pass.
+## Policy and baseline
+
+- `architecture-policy.json` defines approved roots, legacy migration roots, dependency allowlists, public entry points, framework exceptions, and approved name exceptions.
+- `architecture-owner-map.json` maps current Phase 0 paths to target owners while legacy roots remain.
+- `architecture-baseline.json` records individual fingerprints (`rule|normalizedPath|targetOrSymbol`) and metric ceilings from commit `239e4bac79959ff7fdc9e994d94e4faabe65211f`.
+- New violations fail. Metric growth fails. Resolved baseline entries fail until they are removed. Reintroduced resolved fingerprints fail.
+- Path mappings may be added later only through reviewed migration updates.
+- Do not regenerate or expand the baseline to accept new violations.
+- Security and data-integrity failures are not accepted through this baseline.
+
+Feature allowlists follow `docs/architecture.md`. Unapproved Phase 0 cross-feature edges are baseline violations, not policy permissions. The directed core graph from Phase 0 decision D2 is not adopted until a maintainer approves it.
+
+## CI and branch protection
+
+`.github/workflows/mobile-app.yml` runs from `mobile-app/` with `npm ci --engine-strict` and executes the Phase 1 gates. Maintainers should configure the GitHub required status check to the mobile-app workflow job. Branch protection has not been verified as enabled.
+
+## Manual review
+
+Automated checks cannot prove semantic naming quality, file cohesion, or runtime security behavior. Those remain mandatory code-review requirements.
+
+## Manual native smoke checklist
+
+Use development builds on iOS and Android before closing later migration phases that move runtime code:
+
+1. Cold start, pairing, login, biometric lock, logout, and offline entry.
+2. Clinic switch, pending removal, encrypted database open, and cross-clinic isolation.
+3. Schedule, patients, payments, recalls, settings, and RTL locales.
+4. Web rendering only if web support is separately authorized. Web export currently fails (`ISSUE-038`).
