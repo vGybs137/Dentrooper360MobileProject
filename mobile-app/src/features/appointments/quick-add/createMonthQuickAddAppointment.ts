@@ -8,12 +8,12 @@ import type Location from "@/core/database/models/Location";
 import type Patient from "@/core/database/models/Patient";
 import { selectionOutsideWorkingHours } from "../utils/dayFreeHours";
 import { applyNewAppointmentFields } from "../services/createAppointment";
-import {
-  findFirstFreeSlotMinutes,
-  parseQuickAddAppointment,
-  type QuickAddNamedCandidate,
-  type QuickAddPatientCandidate,
-} from "./parseQuickAddAppointment";
+import { findFirstFreeSlotMinutes } from "../availability/findFirstFreeSlotMinutes";
+import { parseQuickAddAppointment } from "./parseQuickAddAppointment";
+import type {
+  QuickAddNamedCandidate,
+  QuickAddPatientCandidate,
+} from "./quickAdd.types";
 import { formatPatientName } from "@/features/patients";
 import { requestSync } from "@/core/sync/requestSync";
 import type { ScheduleHourRange } from "../utils/scheduleHours";
