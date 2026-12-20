@@ -4,15 +4,16 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import { recycleTokens } from "@/helpers/auth/sessionRefresh";
+import { apiAuthBinding } from "@/core/api/apiAuthBinding";
 import { t } from "@/localization/i18n";
-import { hydrateAuthStore, useAuthStore } from "@/stores";
-import { ApiError, type ApiResponse, type ApiResponseError } from "@/types/api";
+import { ApiError, type ApiResponse, type ApiResponseError } from "@/core/api/types";
 
 declare module "axios" {
   interface AxiosRequestConfig {
     skipAuth?: boolean;
     _retry?: boolean;
+    /** Dev logs show row counts instead of the body for bulk sync payloads. */
+    summarizeLogBody?: boolean;
   }
 }
 
@@ -40,8 +41,7 @@ export async function attachAccessToken(
     return config;
   }
 
-  await hydrateAuthStore();
-  const accessToken = useAuthStore.getState().accessToken;
+  const accessToken = await apiAuthBinding.require().getAccessToken();
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
@@ -109,9 +109,9 @@ export async function retryUnauthorizedRequest(
   config._retry = true;
 
   try {
-    await recycleTokens();
+    await apiAuthBinding.require().refreshTokens();
   } catch (refreshError) {
-    // recycleTokens clears the session only when the server returns 401.
+    // The bound refresh clears the session only when the server returns 401.
     // A timeout or a 5xx rejects here and leaves the refresh token stored.
     return toRejectedError(refreshError);
   }

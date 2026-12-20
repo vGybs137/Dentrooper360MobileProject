@@ -3,13 +3,12 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import { API_BASE_URL, API_TIMEOUT_MS } from "@/constants/api";
-import { SYNC_MOBILE_PULL_PATH, SYNC_MOBILE_PUSH_PATH } from "@/constants/sync";
+import { API_BASE_URL, API_TIMEOUT_MS } from "@/core/api/constants/api";
 import {
   attachAccessToken,
   retryUnauthorizedRequest,
   unwrapEnvelope,
-} from "@/helpers/api/httpClientInterceptors";
+} from "@/core/api/httpClientInterceptors";
 
 const REDACTED_KEYS = new Set([
   "authorization",
@@ -66,7 +65,7 @@ function logRequest(config: InternalAxiosRequestConfig): void {
     url,
     skipAuth: Boolean(config.skipAuth),
     hasAuth: hasAuthorizationHeader(config),
-    data: logBody(url, config.data),
+    data: logBody(config, config.data),
   });
 }
 
@@ -80,7 +79,7 @@ function logResponse(response: AxiosResponse): void {
     method: (response.config.method ?? "get").toUpperCase(),
     url,
     status: response.status,
-    data: logBody(url, response.data),
+    data: logBody(response.config, response.data),
   });
 }
 
@@ -100,9 +99,7 @@ function logError(error: unknown): void {
     code: error.code,
     status: error.response?.status ?? 0,
     message: error.message,
-    data: error.config
-      ? logBody(getRequestUrl(error.config), error.response?.data)
-      : redact(error.response?.data),
+    data: logBody(error.config, error.response?.data),
   });
 }
 
@@ -119,12 +116,6 @@ function getRequestUrl(
 function hasAuthorizationHeader(config: InternalAxiosRequestConfig): boolean {
   const header = config.headers.Authorization ?? config.headers.authorization;
   return typeof header === "string" && header.length > 0;
-}
-
-function isSyncRequestUrl(url: string): boolean {
-  return (
-    url.includes(SYNC_MOBILE_PULL_PATH) || url.includes(SYNC_MOBILE_PUSH_PATH)
-  );
 }
 
 function countRows(value: unknown): number {
@@ -179,8 +170,11 @@ function summarizeSyncPayload(data: unknown): unknown {
   };
 }
 
-function logBody(url: string, data: unknown): unknown {
-  if (isSyncRequestUrl(url)) {
+function logBody(
+  config: Pick<InternalAxiosRequestConfig, "summarizeLogBody"> | undefined,
+  data: unknown,
+): unknown {
+  if (config?.summarizeLogBody) {
     return summarizeSyncPayload(data);
   }
 
