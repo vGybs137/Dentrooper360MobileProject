@@ -15,7 +15,7 @@ import {
 import { EventRail } from "@/components/ui";
 import { formatMoneyAmount } from "@/helpers/payments/currency";
 import { formatDisplayDate } from "@/localization";
-import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
+import { formatPatientPhone } from "@/features/patients/utils/patientDisplay";
 import type { ProviderPaymentItem } from "@/hooks/payments/useProviderPayments";
 import { useResolvedLocale } from "@/stores";
 

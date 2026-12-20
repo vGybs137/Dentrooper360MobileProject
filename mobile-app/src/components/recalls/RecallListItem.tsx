@@ -18,7 +18,7 @@ import {
 } from "@/design-system";
 import { EventRail } from "@/components/ui";
 import { withOpacity } from "@/shared";
-import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
+import { formatPatientPhone } from "@/features/patients/utils/patientDisplay";
 import { daysFromToday } from "@/helpers/recalls/recallDisplay";
 import {
   classifyRecallDueDate,
@@ -28,7 +28,7 @@ import {
 } from "@/helpers/recalls/recallKpis";
 import type { ProviderRecallItem } from "@/hooks/recalls/useProviderRecalls";
 import { t as translate } from "@/localization";
-import { useWeekStartsOn } from "@/stores/schedulePreferencesStore";
+import { useWeekStartsOn } from "@/features/appointments/state/schedulePreferencesStore";
 
 export type RecallListItemProps = {
   item: ProviderRecallItem;

@@ -6,11 +6,11 @@ import { pickLocalizedServiceName, t } from "@/localization";
 import {
   formatPatientName,
   type PatientCardData,
-} from "@/helpers/patients/patientDisplay";
+} from "@/features/patients/utils/patientDisplay";
 import {
   snapshotPatient,
   type PatientDetailsData,
-} from "@/hooks/patients/usePatientDetails";
+} from "@/features/patients/hooks/usePatientDetails";
 import { useObservedRecord } from "@/core/database/query/useObservedQuery";
 
 import { getResolvedLocale, useResolvedLocale } from "@/stores";

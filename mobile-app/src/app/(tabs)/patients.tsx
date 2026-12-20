@@ -1,6 +1,6 @@
 import { useSegments } from "expo-router";
 
-import { PatientsListScreen } from "@/components/patients/PatientsListScreen";
+import { PatientsListScreen } from "@/features/patients";
 import { ThemedView } from "@/design-system";
 import { getWebTabBarInset } from "@/constants/navigation";
 import { useStableSafeAreaInsets } from "@/shared";

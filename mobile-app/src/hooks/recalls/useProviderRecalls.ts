@@ -11,7 +11,7 @@ import { pickLocalizedServiceName, t } from "@/localization";
 import {
   formatPatientName,
   patientMatchesSearch,
-} from "@/helpers/patients/patientDisplay";
+} from "@/features/patients/utils/patientDisplay";
 import {
   compareRecallsByUrgency,
   computeRecallListKpis,
@@ -28,7 +28,7 @@ import {
   useAuthUser,
   useResolvedLocale,
 } from "@/stores";
-import { useWeekStartsOn } from "@/stores/schedulePreferencesStore";
+import { useWeekStartsOn } from "@/features/appointments/state/schedulePreferencesStore";
 
 const RECALL_COLUMNS = [
   "patient_id",

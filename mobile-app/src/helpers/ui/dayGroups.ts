@@ -2,7 +2,7 @@ import {
   parseDayKey,
   toLocalDate,
   type DayKey,
-} from "@/helpers/schedule/calendar";
+} from "@/features/appointments/utils/calendar";
 
 export type DayKeyedGroup = {
   dayKey: DayKey;

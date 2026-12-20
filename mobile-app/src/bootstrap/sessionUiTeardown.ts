@@ -1,5 +1,5 @@
 import type { SessionUiPort } from "@/core/session";
-import { clearScheduleAppointmentsPrefetch } from "@/helpers/schedule/prefetchScheduleAppointments";
+import { clearScheduleAppointmentsPrefetch } from "@/features/appointments";
 import { getQueryClient } from "./providers/QueryProvider";
 import {
   useAddAppointmentStore,

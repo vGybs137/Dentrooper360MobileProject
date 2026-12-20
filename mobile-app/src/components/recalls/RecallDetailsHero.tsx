@@ -14,9 +14,9 @@ import {
   semantic,
 } from "@/design-system";
 import { DetailsHeroAvatar, DetailsHeroCta } from "@/components/ui";
-import { patientPhoneDigits } from "@/helpers/patients/patientContact";
-import { formatPatientName } from "@/helpers/patients/patientDisplay";
-import type { PatientDetailsData } from "@/hooks/patients/usePatientDetails";
+import { patientPhoneDigits } from "@/features/patients/utils/patientContact";
+import { formatPatientName } from "@/features/patients/utils/patientDisplay";
+import type { PatientDetailsData } from "@/features/patients/hooks/usePatientDetails";
 
 type RecallDetailsHeroProps = {
   patient: PatientDetailsData;

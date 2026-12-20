@@ -1,4 +1,4 @@
-import { ScheduleCalendarViews } from "@/components/schedule/ScheduleCalendarViews";
+import { ScheduleCalendarViews } from "@/features/appointments";
 
 export default function ScheduleScreen() {
   return <ScheduleCalendarViews />;

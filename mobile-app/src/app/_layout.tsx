@@ -4,8 +4,8 @@ import "../../global.css";
 
 import { Stack } from "expo-router";
 
-import { AddAppointmentSheet } from "@/components/schedule/addAppointment";
-import { AddPatientSheet } from "@/components/patients/addPatient";
+import { AddAppointmentSheet } from "@/features/appointments";
+import { AddPatientSheet } from "@/features/patients";
 import {
   AppProviders,
   initializeApplication,

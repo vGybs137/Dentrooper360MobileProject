@@ -7,8 +7,8 @@ import {
   locationIcon,
   weekStartIcon,
 } from "@/design-system";
-import type { WeekdayIndex } from "@/helpers/schedule/calendar";
-import { useAppointmentFormOptions } from "@/hooks/schedule/useAppointmentFormOptions";
+import type { WeekdayIndex } from "@/features/appointments/utils/calendar";
+import { useAppointmentFormOptions } from "@/features/appointments/hooks/useAppointmentFormOptions";
 import {
   applyScheduleViewPreference,
   DEFAULT_APPOINTMENT_DURATION_OPTIONS,

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { phoneIcon } from "@/design-system";
-import { PATIENT_COUNTRY_CODE_OPTIONS } from "@/constants/patientForm";
+import { PATIENT_COUNTRY_CODE_OPTIONS } from "@/features/patients/constants/patientForm";
 import { usePatientPreferencesStore } from "@/stores";
 
 import { SettingsSection } from "./SettingsSection";

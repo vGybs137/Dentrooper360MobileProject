@@ -4,7 +4,7 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
-import { type PatientOverviewField, PatientOverviewTab } from "@/components/patients/patientDetails/PatientOverviewTab";
+import { type PatientOverviewField, PatientOverviewTab } from "@/features/patients/components/patient-details/PatientOverviewTab";
 
 import { RecallDetailsActionBar } from "@/components/recalls/RecallDetailsActionBar";
 import { RecallDetailsHero } from "@/components/recalls/RecallDetailsHero";
@@ -12,11 +12,11 @@ import { EmptyState, ThemedView, clockIcon, AUTH_SLIDE_EASING, getAuthSlideDurat
 
 
 import { displayOrEmpty, formatDisplayDate, t as translate } from "@/localization";
-import { openPatientWhatsApp } from "@/helpers/patients/patientContact";
-import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
+import { openPatientWhatsApp } from "@/features/patients/utils/patientContact";
+import { formatPatientPhone } from "@/features/patients/utils/patientDisplay";
 import { recallStatusLabel } from "@/helpers/recalls/recallDisplay";
 import { hasRecallAppointment } from "@/helpers/recalls/recallKpis";
-import type { PatientDetailsData } from "@/hooks/patients/usePatientDetails";
+import type { PatientDetailsData } from "@/features/patients/hooks/usePatientDetails";
 import {
   toAppointmentPatientDraft,
   useRecallDetails,

@@ -13,7 +13,7 @@ import {
 import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
 import { flushPendingClinicSqliteDeletes } from "@/core/database/clinicSqliteFiles";
 import { sameCustomerId } from "@/helpers/auth/customerId";
-import { clearScheduleAppointmentsPrefetch } from "@/helpers/schedule/prefetchScheduleAppointments";
+import { clearScheduleAppointmentsPrefetch } from "@/features/appointments/services/prefetchScheduleAppointments";
 import { selectClinicSessionDatabase } from "./clinicSessionDatabase";
 import {
   hydrateActiveClinicSyncStatus,

@@ -17,13 +17,13 @@ export {
   selectCalendarDay,
   useCalendarSelectionStore,
   useIsCalendarDaySelected,
-} from "./calendarSelectionStore";
+} from "@/features/appointments/state/calendarSelectionStore";
 export {
   applyScheduleViewPreference,
   setScheduleViewMode,
   useScheduleViewModeStore,
-} from "./scheduleViewModeStore";
-export type { ScheduleViewMode } from "./scheduleViewModeStore";
+} from "@/features/appointments/state/scheduleViewModeStore";
+export type { ScheduleViewMode } from "@/features/appointments/state/scheduleViewModeStore";
 export {
   DEFAULT_APPOINTMENT_DURATION_OPTIONS,
   getDefaultAppointmentDurationMinutes,
@@ -37,12 +37,12 @@ export {
   useSchedulePreferencesHasHydrated,
   useSchedulePreferencesStore,
   useWeekStartsOn,
-} from "./schedulePreferencesStore";
+} from "@/features/appointments/state/schedulePreferencesStore";
 export type {
   DefaultAppointmentDurationMinutes,
   DefaultCalendarView,
   HourFormat,
-} from "./schedulePreferencesStore";
+} from "@/features/appointments/state/schedulePreferencesStore";
 export {
   applyThemeColorScheme,
   useIsSwitchingTheme,
@@ -74,18 +74,18 @@ export {
   useAddAppointmentSlot,
   useAddAppointmentStep,
   useAddAppointmentStore,
-} from "./addAppointmentStore";
+} from "@/features/appointments/state/addAppointmentStore";
 export type {
   AddAppointmentStep,
   AppointmentSlot,
   EditAppointmentDraft,
-} from "./addAppointmentStore";
+} from "@/features/appointments/state/addAppointmentStore";
 export {
   getDefaultPatientCountryCode,
   useDefaultPatientCountryCode,
   usePatientPreferencesHasHydrated,
   usePatientPreferencesStore,
-} from "./patientPreferencesStore";
+} from "@/features/patients/state/patientPreferencesStore";
 export {
   useHideInAppSwitcher,
   usePrivacyPreferencesHasHydrated,
@@ -97,8 +97,8 @@ export {
   useAddPatientPresentKey,
   useAddPatientStep,
   useAddPatientStore,
-} from "./addPatientStore";
-export type { AddPatientStep } from "./addPatientStore";
+} from "@/features/patients/state/addPatientStore";
+export type { AddPatientStep } from "@/features/patients/state/addPatientStore";
 export {
   canEnterOffline,
   clearSyncStatus,

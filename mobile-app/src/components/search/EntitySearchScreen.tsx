@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { entityListPerformanceProps } from "../../design-system/components/entityListPerformance";
 import { SearchBar } from "../../design-system/components/SearchBar";
-import { AppointmentSearchBackButton } from "@/components/schedule/appointmentSearch/AppointmentSearchBackButton";
+import { AppointmentSearchBackButton } from "@/features/appointments/components/appointment-search/AppointmentSearchBackButton";
 import { ThemedText, ThemedView } from "../../design-system/components";
 import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
 import { t } from "@/localization/i18n";

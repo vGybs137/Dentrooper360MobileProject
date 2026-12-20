@@ -1,5 +1,5 @@
 import { clearDeviceId } from "@/core/security/pairing/deviceId";
-import { toDayKey, todayCalendarDate } from "@/helpers/schedule/calendar";
+import { toDayKey, todayCalendarDate } from "@/features/appointments";
 import {
   clearClinicRegistry,
   loadClinicRegistry,
@@ -10,7 +10,7 @@ import { cancelRequestSync } from "@/core/sync/requestSync";
 import { applyRtlForLocale, changeAppLanguage, DEFAULT_LOCALE } from "@/localization";
 
 
-import { DEFAULT_PATIENT_COUNTRY_CODE } from "@/constants/patientForm";
+import { DEFAULT_PATIENT_COUNTRY_CODE } from "@/features/patients";
 import { DEFAULT_APP_LOCK_TIMEOUT_MS } from "@/core/security/biometric/shouldLockSession";
 import { clearClinicRefreshToken } from "@/core/security/vault/clinicRefreshTokenVault";
 import {

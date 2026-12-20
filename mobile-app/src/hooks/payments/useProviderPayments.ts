@@ -7,7 +7,7 @@ import type Payment from "@/core/database/models/Payment";
 import {
   formatPatientName,
   patientMatchesSearch,
-} from "@/helpers/patients/patientDisplay";
+} from "@/features/patients/utils/patientDisplay";
 import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
 import { rawColumnId } from "@/core/database/query/idLookup";
 import { useObservedQuery } from "@/core/database/query/useObservedQuery";

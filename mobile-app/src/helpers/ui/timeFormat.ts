@@ -1,5 +1,5 @@
-import type { HourFormat } from "@/stores/schedulePreferencesStore";
-import { useSchedulePreferencesStore } from "@/stores/schedulePreferencesStore";
+import type { HourFormat } from "@/features/appointments/state/schedulePreferencesStore";
+import { useSchedulePreferencesStore } from "@/features/appointments/state/schedulePreferencesStore";
 import { getResolvedLocale } from "@/stores/localePreferencesStore";
 
 function resolveHourFormat(hourFormat?: HourFormat): HourFormat {

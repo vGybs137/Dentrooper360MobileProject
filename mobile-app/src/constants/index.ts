@@ -13,13 +13,13 @@ export {
   appointmentSearchTimeWindowLabel,
   DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW,
   resolveAppointmentSearchTimeRange,
-} from "./appointmentSearch";
+} from "@/features/appointments/constants/appointmentSearch";
 export type {
   AppointmentSearchCustomRange,
   AppointmentSearchTimeRange,
   AppointmentSearchTimeWindow,
   AppointmentSearchTimeWindowOption,
-} from "./appointmentSearch";
+} from "@/features/appointments/constants/appointmentSearch";
 export {
   AUTH_LOGIN_PATH,
   AUTH_LOGOUT_PATH,
@@ -33,8 +33,8 @@ export {
   PATIENT_FORM_VALIDATION_KEYS,
   PATIENT_GENDER_OPTIONS,
   PATIENT_GENDER_VALUES,
-} from "./patientForm";
-export type { PatientGenderValue } from "./patientForm";
+} from "@/features/patients/constants/patientForm";
+export type { PatientGenderValue } from "@/features/patients/constants/patientForm";
 export {
   MONTH_VIEW_CELL_GAP,
   MONTH_VIEW_CHIP_FADE_END,
@@ -52,7 +52,7 @@ export {
   MONTH_VIEW_SHEET_SNAP_INSTANT,
   MONTH_VIEW_SHEET_SWAP_PROGRESS,
   MONTH_VIEW_UNTYPED_OPACITY,
-} from "./schedule";
+} from "@/features/appointments/constants/schedule";
 export {
   APP_LOCK_STORE_KEY,
   AUTH_STORE_KEY,

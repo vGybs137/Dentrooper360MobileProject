@@ -10,7 +10,7 @@ import {
   useNativeColors,
   semantic,
 } from "@/design-system";
-import { ActivePatientsProvider } from "@/hooks/patients/ActivePatientsProvider";
+import { ActivePatientsProvider } from "@/features/patients/state/ActivePatientsProvider";
 import { useClinicSession } from "./ClinicSessionProvider";
 import { useIsSwitchingClinic } from "@/stores";
 

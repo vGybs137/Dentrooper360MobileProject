@@ -6,7 +6,7 @@ import {
   toDayKey,
   todayCalendarDate,
   type DayKey,
-} from "@/helpers/schedule/calendar";
+} from "@/features/appointments/utils/calendar";
 
 type DayKeyedItem = {
   dayKey: DayKey;
