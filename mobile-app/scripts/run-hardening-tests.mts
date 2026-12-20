@@ -15,6 +15,8 @@ const tests = [
   "src/features/onboarding/utils/parseValidatedQrPayload.test.ts",
   "src/features/onboarding/api/pairPayload.test.ts",
   "src/core/session/sessionUser.test.ts",
+  "src/core/session/rememberActiveClinicSession.test.ts",
+  "src/localization/currency.test.ts",
   "src/core/security/session/sessionLock.test.ts",
   "src/core/session/refresh/refreshFailure.test.ts",
   "src/features/clinics/utils/mergeClinicSwitcher.test.ts",
