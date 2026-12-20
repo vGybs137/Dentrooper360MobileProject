@@ -21,20 +21,20 @@ import {
   type ClinicRegistryEntry,
 } from "@/core/database/ClinicRegistry";
 import { sameCustomerId } from "@/helpers/auth/customerId";
-import { mergeClinicSwitcherRows } from "@/helpers/auth/mergeClinicSwitcher";
 import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
-import { useClinicsList } from "@/hooks/auth/useClinicsList";
 import {
+  mergeClinicSwitcherRows,
   removeClinicErrorMessage,
-  useRemoveClinicMutation,
-} from "@/hooks/auth/useRemoveClinicMutation";
-import {
   switchClinicErrorMessage,
+  useClinicsList,
+  useRemoveClinicMutation,
   useSwitchClinicMutation,
-} from "@/hooks/auth/useSwitchClinicMutation";
+} from "@/features/clinics";
+
+
 
 import { persistClinicRefreshToken } from "@/core/security/vault/clinicRefreshTokenVault";
 import {

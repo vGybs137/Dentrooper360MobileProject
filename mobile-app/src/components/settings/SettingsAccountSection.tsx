@@ -12,11 +12,12 @@ import {
   logoutIcon,
 } from "@/design-system";
 import { sameCustomerId } from "@/helpers/auth/customerId";
-import { useClinicsList } from "@/hooks/auth/useClinicsList";
 import {
   removeClinicErrorMessage,
+  useClinicsList,
   useRemoveClinicMutation,
-} from "@/hooks/auth/useRemoveClinicMutation";
+} from "@/features/clinics";
+
 import { useSyncStatus } from "@/core/sync/hooks/useSyncStatus";
 import { RemoveClinicError } from "@/core/session/removeClinic";
 import { useCustomerId } from "@/stores";
