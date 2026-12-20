@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { type LayoutChangeEvent } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 import {
   makeMutable,
   type SharedValue,
