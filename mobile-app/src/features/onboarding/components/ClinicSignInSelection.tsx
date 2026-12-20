@@ -10,26 +10,27 @@ import {
   semantic,
 } from "@/design-system";
 
-export type AddClinicAccountOption = {
+export type ClinicSignInOption = {
   customerId: string;
   label: string;
   isCurrent?: boolean;
   isNew?: boolean;
 };
 
-type AddClinicAccountChooserProps = {
-  options: AddClinicAccountOption[];
+type ClinicSignInSelectionProps = {
+  options: ClinicSignInOption[];
   onSelect: (customerId: string) => void;
   onCancel?: () => void;
   contentStyle?: ComponentProps<typeof Animated.View>["style"];
 };
 
-export function AddClinicAccountChooser({
+/** Lets the user pick which clinic account to sign in to after pairing an additional clinic. */
+export function ClinicSignInSelection({
   options,
   onSelect,
   onCancel,
   contentStyle,
-}: AddClinicAccountChooserProps) {
+}: ClinicSignInSelectionProps) {
   const { t } = useTranslation(["auth", "common"]);
 
   return (

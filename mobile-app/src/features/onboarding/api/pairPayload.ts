@@ -1,7 +1,7 @@
 import type { AuthSession } from "@/core/security/types/authSession";
-import type { PairRequest } from "@/types/auth/pairRequest";
-import type { PairResponse } from "@/types/auth/pairResponse";
-import { canonicalCustomerId } from "./customerId";
+import type { PairRequest } from "../types/pairRequest";
+import type { PairResponse } from "../types/pairResponse";
+import { canonicalCustomerId } from "@/helpers/auth/customerId";
 
 export type WirePairResponse = {
   device_id: string;

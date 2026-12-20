@@ -14,7 +14,7 @@ import {
   useAuthSlideTiming,
   useSlideFromRightStyle,
   useSlideFromRightToLeftStyle,
-} from "@/hooks/auth/useAuthMotion";
+} from "@/features/authentication";
 import { semantic } from "@/design-system";
 
 export type QrScanStatus = "ready" | "paired";

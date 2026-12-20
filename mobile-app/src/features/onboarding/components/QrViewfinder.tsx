@@ -10,7 +10,7 @@ import {
   qrCodeIcon,
   semantic,
 } from "@/design-system";
-import type { QrScanStatus } from "@/hooks/auth/useQrScannerMotion";
+import type { QrScanStatus } from "../hooks/useQrScannerMotion";
 
 type CornerPlacement = "tl" | "tr" | "bl" | "br";
 

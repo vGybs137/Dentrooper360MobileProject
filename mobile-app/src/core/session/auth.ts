@@ -37,8 +37,8 @@ export type WireAuthSession = {
   user?: WireAuthUser | null;
 };
 
-export type { WirePairResponse } from "@/helpers/auth/pairPayload";
-export { mapPairResponse, mapPairSession, toPairPayload } from "@/helpers/auth/pairPayload";
+export type { WirePairResponse } from "@/features/onboarding/api/pairPayload";
+export { mapPairResponse, mapPairSession, toPairPayload } from "@/features/onboarding/api/pairPayload";
 
 export type WireClinicMembership = {
   customer_id: string;
