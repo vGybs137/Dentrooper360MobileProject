@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { RecallDetailsScreen } from "@/components/recalls/RecallDetailsScreen";
+import { RecallDetailsScreen } from "@/features/recalls";
 
 export default function RecallDetailsRoute() {
   const { id } = useLocalSearchParams<{ id: string | string[] }>();

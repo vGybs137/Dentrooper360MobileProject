@@ -1,6 +1,6 @@
 import { useSegments } from "expo-router";
 
-import { PaymentsListScreen } from "@/components/payments/PaymentsListScreen";
+import { PaymentsListScreen } from "@/features/payments";
 import { ThemedView } from "@/design-system";
 import { getWebTabBarInset } from "@/constants/navigation";
 import { useStableSafeAreaInsets } from "@/shared";

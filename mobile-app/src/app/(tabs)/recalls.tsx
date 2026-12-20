@@ -1,6 +1,6 @@
 import { useSegments } from "expo-router";
 
-import { RecallsListScreen } from "@/components/recalls/RecallsListScreen";
+import { RecallsListScreen } from "@/features/recalls";
 import { ThemedView } from "@/design-system";
 import { getWebTabBarInset } from "@/constants/navigation";
 import { useStableSafeAreaInsets } from "@/shared";

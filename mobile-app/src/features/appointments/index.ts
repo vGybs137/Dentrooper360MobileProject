@@ -1,6 +1,7 @@
 /**
  * Public appointments feature surface: schedule and appointment screens, the
- * add-appointment sheet, schedule cache warm-up, and the appointment
+ * add-appointment sheet, schedule cache warm-up, schedule preferences and
+ * calendar dates used by recalls and settings, and the appointment
  * capabilities bootstrap binds into the patients feature ports.
  */
 
@@ -21,10 +22,29 @@ export {
 } from "./services/prefetchScheduleAppointments";
 export { useAddAppointmentStore } from "./state/addAppointmentStore";
 export {
+  DEFAULT_APPOINTMENT_DURATION_OPTIONS,
   getDefaultAppointmentDurationMinutes,
   getDefaultLocationId,
   resolveDefaultLocationId,
+  useDefaultLocationId,
+  useSchedulePreferencesStore,
+  useWeekStartsOn,
+  type DefaultAppointmentDurationMinutes,
+  type DefaultCalendarView,
+  type HourFormat,
 } from "./state/schedulePreferencesStore";
+export {
+  applyScheduleViewPreference,
+  setScheduleViewMode,
+} from "./state/scheduleViewModeStore";
 export { combineDateAndTime } from "./utils/appointmentDate";
 export { buildAppointmentSubjectFromPatient } from "./utils/appointmentSubject";
-export { toDayKey, todayCalendarDate } from "./utils/calendar";
+export {
+  addDays,
+  parseDayKey,
+  toDayKey,
+  todayCalendarDate,
+  toLocalDate,
+  weekStartDayKey,
+  type WeekdayIndex,
+} from "./utils/calendar";
