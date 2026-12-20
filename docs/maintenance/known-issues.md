@@ -2,7 +2,7 @@
 
 This register tracks findings discovered during structural cleanup. Recording an issue does not authorize remediation. Avoid including credentials, patient information or sensitive exploit details; report sensitive findings through an appropriate restricted channel.
 
-ISSUE-001 through ISSUE-050 are the register. Five are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, and ISSUE-045. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
+ISSUE-001 through ISSUE-050 are the register. Six are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, ISSUE-045, and ISSUE-049. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
 
 Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
@@ -1004,6 +1004,8 @@ The tracked lint baseline is the CI lint gate. Current diagnostics do not match 
 
 `node scripts/check-lint-baseline.mjs` exited 1 with `eslint: 134 errors, 72 warnings, 6 suppressed`. Added groups: `src/components/ui/ThemedText.tsx` `react-hooks/rules-of-hooks`; `src/providers/ClinicSessionProvider.tsx` `react-hooks/exhaustive-deps` unnecessary `managerVersion`.
 
+Phase 4 update: at commit `d1877d3` the check exits 1 with `eslint: 134 errors, 70 warnings, 6 suppressed` and 21 added groups, with no removed groups. They are in `src/design-system/` (`ActionMenu`, `DeleteConfirmationDialog`, `InlineSelect`, `SearchBar`, `ThemedText`, `useBottomSheetMotion`, `useInlineCollapse`), `src/localization/` (`i18n/index.ts`, `pickLocalizedName.ts`), `src/shared/utils/safeAreaInsets.ts`, and `ClinicSessionProvider` (now `src/bootstrap/providers/`). The baseline has no entries for these diagnostics. After Phase 4 the check reports `eslint: 133 errors, 68 warnings, 6 suppressed` and the same 21 groups. The maintainer kept the baseline unchanged.
+
 ### Potential impact
 
 Cleanup verification must treat the lint baseline as currently red rather than assuming a match.
@@ -1553,7 +1555,7 @@ ISSUE-017, ISSUE-018, ISSUE-047, SS-021, SS-030, SS-031
 - Category: Architecture
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Mobile Phase 3 core infrastructure migration
 
 ### Description
@@ -1572,9 +1574,13 @@ The maintainer chose to keep the legacy patterns during Phase 3. The two route e
 
 Switch the patterns to `@/core/...` when Phase 4 thins `src/app/index.tsx` and moves startup recovery to bootstrap.
 
+### Resolution
+
+Phase 4 moved every route import of core modules into `src/bootstrap/` and the features. The patterns are now `@/core/api`, `@/core/database`, `@/core/security`, `@/core/session`, and `axios`. `npm run check:architecture` reports no new findings with the updated patterns.
+
 ### Related references
 
-`mobile-app/docs/phase-3-migration-results.md`
+`mobile-app/docs/phase-3-migration-results.md`, `mobile-app/docs/phase-4-migration-results.md`
 
 ## ISSUE-050 — Core modules call localization directly
 

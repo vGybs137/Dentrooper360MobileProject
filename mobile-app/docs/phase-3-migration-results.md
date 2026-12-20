@@ -1,6 +1,6 @@
 # Phase 3 migration results
 
-Status: core infrastructure relocated. Uncommitted. Phase 4 has not started.
+Status: core infrastructure relocated. Phase 4 results are in [phase-4-migration-results.md](phase-4-migration-results.md).
 
 Starting commit: `4019644` (`docs(mobile): record phase 2 migration results`).
 
