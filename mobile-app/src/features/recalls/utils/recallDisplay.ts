@@ -2,7 +2,7 @@ import { t } from "@/localization";
 
 import dayjs from "dayjs";
 
-import { hasRecallAppointment } from "@/helpers/recalls/recallKpis";
+import { hasRecallAppointment } from "./recallKpis";
 
 /** Whole-day difference from today (negative = past). */
 export function daysFromToday(date: Date | null | undefined): number | null {

@@ -4,26 +4,30 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
-import { type PatientOverviewField, PatientOverviewTab } from "@/features/patients/components/patient-details/PatientOverviewTab";
+import { useAddAppointmentStore } from "@/features/appointments";
+import {
+  formatPatientPhone,
+  openPatientWhatsApp,
+  PatientOverviewTab,
+  type PatientDetailsData,
+  type PatientOverviewField,
+} from "@/features/patients";
 
-import { RecallDetailsActionBar } from "@/components/recalls/RecallDetailsActionBar";
-import { RecallDetailsHero } from "@/components/recalls/RecallDetailsHero";
+import { RecallDetailsActionBar } from "../components/RecallDetailsActionBar";
+import { RecallDetailsHero } from "../components/RecallDetailsHero";
 import { EmptyState, ThemedView, clockIcon, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic } from "@/design-system";
 
 
 import { displayOrEmpty, formatDisplayDate, t as translate } from "@/localization";
-import { openPatientWhatsApp } from "@/features/patients/utils/patientContact";
-import { formatPatientPhone } from "@/features/patients/utils/patientDisplay";
-import { recallStatusLabel } from "@/helpers/recalls/recallDisplay";
-import { hasRecallAppointment } from "@/helpers/recalls/recallKpis";
-import type { PatientDetailsData } from "@/features/patients/hooks/usePatientDetails";
+import { recallStatusLabel } from "../utils/recallDisplay";
+import { hasRecallAppointment } from "../utils/recallKpis";
 import {
   toAppointmentPatientDraft,
   useRecallDetails,
   type RecallDetailsData,
-} from "@/hooks/recalls/useRecallDetails";
+} from "../hooks/useRecallDetails";
 
-import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
+import { useResolvedLocale } from "@/stores";
 
 
 

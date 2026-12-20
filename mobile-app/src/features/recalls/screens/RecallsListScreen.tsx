@@ -3,12 +3,12 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EntityListScreen, clockIcon } from "@/design-system";
-import { RecallListItem } from "@/components/recalls/RecallListItem";
-import { RecallsListKpis } from "@/components/recalls/RecallsListKpis";
+import { RecallListItem } from "../components/RecallListItem";
+import { RecallsListKpis } from "../components/RecallsListKpis";
 import {
   useProviderRecalls,
   type ProviderRecallItem,
-} from "@/hooks/recalls/useProviderRecalls";
+} from "../hooks/useProviderRecalls";
 
 export function RecallsListScreen() {
   const { t } = useTranslation(["recalls", "a11y"]);

@@ -18,17 +18,17 @@ import {
 } from "@/design-system";
 import { EventRail } from "@/components/ui";
 import { withOpacity } from "@/shared";
-import { formatPatientPhone } from "@/features/patients/utils/patientDisplay";
-import { daysFromToday } from "@/helpers/recalls/recallDisplay";
+import { formatPatientPhone } from "@/features/patients";
+import { daysFromToday } from "../utils/recallDisplay";
 import {
   classifyRecallDueDate,
   getRecallDueBounds,
   hasRecallAppointment,
   type RecallDueBucket,
-} from "@/helpers/recalls/recallKpis";
-import type { ProviderRecallItem } from "@/hooks/recalls/useProviderRecalls";
+} from "../utils/recallKpis";
+import type { ProviderRecallItem } from "../hooks/useProviderRecalls";
 import { t as translate } from "@/localization";
-import { useWeekStartsOn } from "@/features/appointments/state/schedulePreferencesStore";
+import { useWeekStartsOn } from "@/features/appointments";
 
 export type RecallListItemProps = {
   item: ProviderRecallItem;

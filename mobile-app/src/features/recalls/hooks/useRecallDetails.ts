@@ -5,12 +5,10 @@ import type Recall from "@/core/database/models/Recall";
 import { pickLocalizedServiceName, t } from "@/localization";
 import {
   formatPatientName,
-  type PatientCardData,
-} from "@/features/patients/utils/patientDisplay";
-import {
   snapshotPatient,
+  type PatientCardData,
   type PatientDetailsData,
-} from "@/features/patients/hooks/usePatientDetails";
+} from "@/features/patients";
 import { useObservedRecord } from "@/core/database/query/useObservedQuery";
 
 import { getResolvedLocale, useResolvedLocale } from "@/stores";

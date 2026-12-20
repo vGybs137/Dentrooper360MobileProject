@@ -13,7 +13,7 @@ import {
   warningIcon,
   weekStartIcon,
 } from "@/design-system";
-import type { RecallListKpis } from "@/helpers/recalls/recallKpis";
+import type { RecallListKpis } from "../utils/recallKpis";
 import { useResolvedLocale } from "@/stores";
 
 type RecallsListKpisProps = {

@@ -7,7 +7,7 @@ import {
   toLocalDate,
   weekStartDayKey,
   type WeekdayIndex,
-} from "@/features/appointments/utils/calendar";
+} from "@/features/appointments";
 
 export type RecallDueBucket = "overdue" | "dueToday" | "dueThisWeek" | "later";
 

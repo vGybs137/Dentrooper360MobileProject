@@ -11,24 +11,21 @@ import { pickLocalizedServiceName, t } from "@/localization";
 import {
   formatPatientName,
   patientMatchesSearch,
-} from "@/features/patients/utils/patientDisplay";
+} from "@/features/patients";
 import {
   compareRecallsByUrgency,
   computeRecallListKpis,
   EMPTY_RECALL_LIST_KPIS,
   getRecallDueBounds,
   type RecallListKpis,
-} from "@/helpers/recalls/recallKpis";
+} from "../utils/recallKpis";
 import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
 import { rawColumnId } from "@/core/database/query/idLookup";
 import { useObservedQuery } from "@/core/database/query/useObservedQuery";
 
-import {
-  getResolvedLocale,
-  useAuthUser,
-  useResolvedLocale,
-} from "@/stores";
-import { useWeekStartsOn } from "@/features/appointments/state/schedulePreferencesStore";
+import { useAuthUser } from "@/core/security";
+import { getResolvedLocale, useResolvedLocale } from "@/stores";
+import { useWeekStartsOn } from "@/features/appointments";
 
 const RECALL_COLUMNS = [
   "patient_id",
