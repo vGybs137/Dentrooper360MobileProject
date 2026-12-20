@@ -4,10 +4,10 @@ import { Text, View } from "react-native";
 
 import { Button, useNativeColors, primitives } from "@/design-system";
 
-import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "@/constants/schedule";
+import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "../../constants/schedule";
 import { formatTimeRange } from "@/helpers/ui/timeFormat";
-import { useHourFormat } from "@/stores/schedulePreferencesStore";
-import type { MonthDayEventPreview } from "@/types/schedule";
+import { useHourFormat } from "../../state/schedulePreferencesStore";
+import type { MonthDayEventPreview } from "../../types";
 
 export type AppointmentSearchResultItemProps = {
   event: MonthDayEventPreview;

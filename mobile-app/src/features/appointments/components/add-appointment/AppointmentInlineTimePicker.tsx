@@ -2,10 +2,10 @@ import { View } from "react-native";
 import DatePicker from "react-native-date-picker";
 import Animated from "react-native-reanimated";
 
-import { combineDateAndTime } from "@/helpers/schedule/appointmentDate";
+import { combineDateAndTime } from "../../utils/appointmentDate";
 import { hourFormatLocale } from "@/helpers/ui/timeFormat";
 import { useInlineCollapse, useNativeColors, useResolvedTheme } from "@/design-system";
-import { useHourFormat } from "@/stores/schedulePreferencesStore";
+import { useHourFormat } from "../../state/schedulePreferencesStore";
 
 const TIME_PICKER_HEIGHT = 216;
 

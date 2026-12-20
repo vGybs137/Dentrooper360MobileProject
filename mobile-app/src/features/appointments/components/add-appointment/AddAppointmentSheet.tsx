@@ -29,7 +29,7 @@ import { FormProvider } from "react-hook-form";
 
 import { Button, ThemedIcon, ThemedText, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic } from "@/design-system";
 
-import { useAddAppointmentForm } from "@/hooks/schedule/useAddAppointmentForm";
+import { useAddAppointmentForm } from "../../hooks/useAddAppointmentForm";
 import { ClinicSheetDatabaseProvider } from "@/bootstrap/providers/ClinicDatabaseBoundary";
 import {
   useAddAppointmentIsPresented,

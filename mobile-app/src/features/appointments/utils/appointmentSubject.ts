@@ -1,6 +1,6 @@
 /** Shared appointment subject (persisted) and list display title helpers. */
 
-import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
+import { formatPatientPhone } from "@/features/patients";
 import { t } from "@/localization";
 
 export type AppointmentSubjectPatient = {

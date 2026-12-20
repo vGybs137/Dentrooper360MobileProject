@@ -10,7 +10,7 @@ import {
   toLocalDate,
   todayCalendarDate,
   type DayKey,
-} from "@/helpers/schedule/calendar";
+} from "../../utils/calendar";
 
 export type AppointmentSearchDayGroupProps<T extends { id: string }> = {
   dayKey: DayKey;

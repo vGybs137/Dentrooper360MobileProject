@@ -10,7 +10,7 @@ import {
   clockIcon,
 } from "@/design-system";
 import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
-import { useHourFormat } from "@/stores/schedulePreferencesStore";
+import { useHourFormat } from "../../state/schedulePreferencesStore";
 import { cn } from "@/shared";
 
 import { AppointmentDayFreeHoursInfo } from "./AppointmentDayFreeHoursInfo";

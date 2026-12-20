@@ -14,25 +14,25 @@ import {
   EntitySearchEmptyContent,
   EntitySearchTitleHeader,
 } from "@/components/search";
-import { AppointmentSearchBackButton } from "@/components/schedule/appointmentSearch/AppointmentSearchBackButton";
-import { AppointmentSearchDayGroup } from "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup";
-import { AppointmentSearchFiltersCard } from "@/components/schedule/appointmentSearch/AppointmentSearchFiltersCard";
-import { AppointmentSearchResultItem } from "@/components/schedule/appointmentSearch/AppointmentSearchResultItem";
+import { AppointmentSearchBackButton } from "../components/appointment-search/AppointmentSearchBackButton";
+import { AppointmentSearchDayGroup } from "../components/appointment-search/AppointmentSearchDayGroup";
+import { AppointmentSearchFiltersCard } from "../components/appointment-search/AppointmentSearchFiltersCard";
+import { AppointmentSearchResultItem } from "../components/appointment-search/AppointmentSearchResultItem";
 import {
   appointmentSearchTimeWindowLabel,
   DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW,
   type AppointmentSearchCustomRange,
   type AppointmentSearchTimeWindow,
-} from "@/constants/appointmentSearch";
+} from "../constants/appointmentSearch";
 import { findClosestDayGroupIndex } from "@/helpers/ui/dayGroups";
-import { useAppointmentSearch } from "@/hooks/schedule/useAppointmentSearch";
+import { useAppointmentSearch } from "../hooks/useAppointmentSearch";
 import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
-import type { MonthDayEventPreview } from "@/types/schedule";
+import type { MonthDayEventPreview } from "../types";
 import {
   toDayKey,
   todayCalendarDate,
   type DayKey,
-} from "@/helpers/schedule/calendar";
+} from "../utils/calendar";
 
 type SearchDayGroup = {
   dayKey: DayKey;

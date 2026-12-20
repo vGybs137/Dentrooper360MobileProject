@@ -1,9 +1,9 @@
 import dayjs from "dayjs";
 import { create } from "zustand";
 
-import { defaultAppointmentStart } from "@/helpers/schedule/createAppointment";
-import type { PatientCardData } from "@/helpers/patients/patientDisplay";
-import { getDefaultAppointmentDurationMinutes } from "@/stores/schedulePreferencesStore";
+import { defaultAppointmentStart } from "../services/createAppointment";
+import type { PatientCardData } from "@/features/patients/utils/patientDisplay";
+import { getDefaultAppointmentDurationMinutes } from "./schedulePreferencesStore";
 
 export type AppointmentSlot = {
   start: Date;

@@ -7,7 +7,7 @@ import {
   toLocalDate,
   type CalendarDate,
   type DayKey,
-} from "@/helpers/schedule/calendar";
+} from "../utils/calendar";
 import { t } from "@/localization";
 
 export type AppointmentSearchTimeWindow =

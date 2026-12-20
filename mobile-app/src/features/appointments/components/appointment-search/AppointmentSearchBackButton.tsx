@@ -15,7 +15,7 @@ import {
   ThemedText,
   semantic,
 } from "@/design-system";
-import type { AppointmentSearchTypeOption } from "@/hooks/schedule/useAppointmentSearch";
+import type { AppointmentSearchTypeOption } from "../../hooks/useAppointmentSearch";
 
 const CHEVRON_LEFT_ICON = {
   ios: "chevron.left",

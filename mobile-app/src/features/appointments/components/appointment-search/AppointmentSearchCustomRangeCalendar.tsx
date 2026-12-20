@@ -7,10 +7,10 @@ import Animated from "react-native-reanimated";
 import {
   applyCustomRangeDayPress,
   type AppointmentSearchCustomRange,
-} from "@/constants/appointmentSearch";
+} from "../../constants/appointmentSearch";
 import { useInlineCollapse, useNativeColors } from "@/design-system";
 import { useWeekStartsOn } from "@/stores";
-import type { DayKey } from "@/helpers/schedule/calendar";
+import type { DayKey } from "../../utils/calendar";
 
 const FALLBACK_CALENDAR_HEIGHT = 300;
 

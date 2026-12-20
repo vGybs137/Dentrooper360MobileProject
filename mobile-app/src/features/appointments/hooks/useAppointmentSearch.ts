@@ -7,14 +7,14 @@ import {
   resolveAppointmentSearchTimeRange,
   type AppointmentSearchCustomRange,
   type AppointmentSearchTimeWindow,
-} from "@/constants/appointmentSearch";
+} from "../constants/appointmentSearch";
 import type Appointment from "@/core/database/models/Appointment";
 import type AppointmentType from "@/core/database/models/AppointmentType";
 import { pickLocalizedName, t } from "@/localization";
 
 import { useAuthUser } from "@/core/security/state/authStore";
 import { useResolvedLocale } from "@/stores";
-import type { MonthDayEventPreview } from "@/types/schedule";
+import type { MonthDayEventPreview } from "../types";
 
 function matchesSubjectSearch(subject: string, query: string): boolean {
   const normalizedQuery = query.trim().toLowerCase();

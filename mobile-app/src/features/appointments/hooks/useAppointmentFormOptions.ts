@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import type AppointmentType from "@/core/database/models/AppointmentType";
 import type Location from "@/core/database/models/Location";
 import { pickLocalizedName } from "@/localization";
-import type { PatientCardData } from "@/helpers/patients/patientDisplay";
-import { useActivePatients } from "@/hooks/patients/useActivePatients";
+import type { PatientCardData } from "@/features/patients";
+import { useActivePatients } from "@/features/patients";
 import { useResolvedLocale } from "@/stores";
 
 export type AppointmentPatientOption = PatientCardData;

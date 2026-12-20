@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { ActionMenu, ThemedIcon, infoIcon } from "@/design-system";
-import { useDayFreeHours } from "@/hooks/schedule/useDayFreeHours";
+import { useDayFreeHours } from "../../hooks/useDayFreeHours";
 import { useAddAppointmentStore } from "@/stores";
 
 type AppointmentDayFreeHoursInfoProps = {

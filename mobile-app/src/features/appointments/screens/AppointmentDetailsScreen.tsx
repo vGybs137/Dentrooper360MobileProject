@@ -40,16 +40,16 @@ import { pickLocalizedName } from "@/localization";
 import {
   formatPatientName,
   mapPatientToCardData,
-} from "@/helpers/patients/patientDisplay";
+} from "@/features/patients";
 import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
 import { requestSync } from "@/core/sync/requestSync";
 import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
-import { useAppointmentDetails } from "@/hooks/schedule/useAppointmentDetails";
+import { useAppointmentDetails } from "../hooks/useAppointmentDetails";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
-import { useHourFormat } from "@/stores/schedulePreferencesStore";
+import { useHourFormat } from "../state/schedulePreferencesStore";
 
 const AVATAR_SIZE = 80;
 

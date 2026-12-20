@@ -13,10 +13,10 @@ import {
   APPOINTMENT_SEARCH_TIME_WINDOWS,
   type AppointmentSearchCustomRange,
   type AppointmentSearchTimeWindow,
-} from "@/constants/appointmentSearch";
-import type { AppointmentSearchTypeOption } from "@/hooks/schedule/useAppointmentSearch";
+} from "../../constants/appointmentSearch";
+import type { AppointmentSearchTypeOption } from "../../hooks/useAppointmentSearch";
 import { cn } from "@/shared";
-import type { DayKey } from "@/helpers/schedule/calendar";
+import type { DayKey } from "../../utils/calendar";
 
 import { AppointmentSearchCustomRangeCalendar } from "./AppointmentSearchCustomRangeCalendar";
 

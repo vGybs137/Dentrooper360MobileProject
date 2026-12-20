@@ -7,12 +7,12 @@ import Animated from "react-native-reanimated";
 import {
   parseCalendarDateString,
   toCalendarDateString,
-} from "@/helpers/schedule/appointmentDate";
-import { closedWeekdayIndexes } from "@/helpers/schedule/scheduleHours";
-import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
+} from "../../utils/appointmentDate";
+import { closedWeekdayIndexes } from "../../utils/scheduleHours";
+import { useUserScheduleHours } from "../../hooks/useUserScheduleHours";
 import { useInlineCollapse, useNativeColors } from "@/design-system";
 import { useWeekStartsOn } from "@/stores";
-import type { WeekdayIndex } from "@/helpers/schedule/calendar";
+import type { WeekdayIndex } from "../../utils/calendar";
 
 const FALLBACK_CALENDAR_HEIGHT = 300;
 

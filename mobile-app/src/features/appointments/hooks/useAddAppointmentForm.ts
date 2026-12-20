@@ -11,11 +11,11 @@ import { Alert } from "react-native";
 import { useForm, useWatch } from "react-hook-form";
 
 import type Appointment from "@/core/database/models/Appointment";
-import { combineDateAndTime } from "@/helpers/schedule/appointmentDate";
-import { buildAppointmentSubjectFromPatient } from "@/helpers/schedule/appointmentSubject";
-import { applyNewAppointmentFields } from "@/helpers/schedule/createAppointment";
+import { combineDateAndTime } from "../utils/appointmentDate";
+import { buildAppointmentSubjectFromPatient } from "../utils/appointmentSubject";
+import { applyNewAppointmentFields } from "../services/createAppointment";
 import { requestSync } from "@/core/sync/requestSync";
-import { useDayFreeHours } from "@/hooks/schedule/useDayFreeHours";
+import { useDayFreeHours } from "./useDayFreeHours";
 import { t } from "@/localization";
 import {
   getDefaultAppointmentDurationMinutes,
