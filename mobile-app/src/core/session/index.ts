@@ -41,4 +41,5 @@ export { isTerminalRefreshFailure } from "./refresh/refreshFailure";
 export { resumePendingDeviceLogout } from "./deviceLogout";
 export { resumePendingClinicRemovals } from "./removeClinic";
 export { reconcilePairedClinicBinding } from "./reconcilePairedClinicBinding";
+export { rememberActiveClinicSession } from "./rememberActiveClinicSession";
 export { useTokenRefresh } from "./hooks/useTokenRefresh";

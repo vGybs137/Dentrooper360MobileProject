@@ -57,6 +57,7 @@ export {
   shouldLockSession,
 } from "./biometric/shouldLockSession";
 export { getItem, setItem } from "./vault/secureStorage";
+export { persistClinicRefreshToken } from "./vault/clinicRefreshTokenVault";
 export { AUTH_REFRESH_TOKEN_KEY } from "./vault/refreshTokenVault";
 export {
   ACCESS_TOKEN_LIFETIME_MS,
