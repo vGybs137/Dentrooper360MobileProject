@@ -1,5 +1,5 @@
-import { SYNC_TABLE_NAMES } from "@/constants/sync";
-import schema from "@/database/schema";
+import { SYNC_TABLE_NAMES } from "@/core/sync/constants/sync";
+import schema from "@/core/database/schema";
 import type {
   MobilePullMigration,
   MobilePullRequest,
@@ -7,7 +7,7 @@ import type {
   MobilePushRequest,
   SyncTableChanges,
   SyncTableName,
-} from "@/types/sync";
+} from "@/core/sync/types";
 
 export type WireSyncTableChanges = {
   created?: Record<string, unknown>[];

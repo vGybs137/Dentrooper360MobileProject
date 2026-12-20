@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 
-import { startPeriodicSync, stopPeriodicSync } from "@/services/periodicSync";
+import {
+  startConnectivitySync,
+  stopConnectivitySync,
+} from "@/core/sync/services/connectivitySync";
 import {
   useCustomerId,
   useHasHydrated,
@@ -8,7 +11,7 @@ import {
   useIsSwitchingClinic,
 } from "@/stores";
 
-export function usePeriodicSync() {
+export function useConnectivitySync() {
   const hasHydrated = useHasHydrated();
   const customerId = useCustomerId();
   const isAuthenticated = useIsAuthenticated();
@@ -21,14 +24,14 @@ export function usePeriodicSync() {
       !isAuthenticated ||
       isSwitchingClinic
     ) {
-      stopPeriodicSync();
+      stopConnectivitySync();
       return;
     }
 
-    startPeriodicSync(customerId);
+    startConnectivitySync(customerId);
 
     return () => {
-      stopPeriodicSync();
+      stopConnectivitySync();
     };
   }, [customerId, hasHydrated, isAuthenticated, isSwitchingClinic]);
 }

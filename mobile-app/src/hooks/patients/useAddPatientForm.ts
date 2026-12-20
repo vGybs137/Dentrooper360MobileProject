@@ -9,8 +9,8 @@ import {
 import { Alert } from "react-native";
 import { useForm, useWatch } from "react-hook-form";
 
-import type Appointment from "@/database/models/Appointment";
-import type Patient from "@/database/models/Patient";
+import type Appointment from "@/core/database/models/Appointment";
+import type Patient from "@/core/database/models/Patient";
 import { combineDateAndTime } from "@/helpers/schedule/appointmentDate";
 import { buildAppointmentSubjectFromPatient } from "@/helpers/schedule/appointmentSubject";
 import {
@@ -26,7 +26,7 @@ import {
 import { formatPatientName } from "@/helpers/patients/patientDisplay";
 import { findDuplicatePatient } from "@/helpers/patients/patientDuplicate";
 import { t } from "@/localization";
-import { requestSync } from "@/helpers/sync/requestSync";
+import { requestSync } from "@/core/sync/requestSync";
 import {
   useAddPatientEditingId,
   useAddPatientIsPresented,

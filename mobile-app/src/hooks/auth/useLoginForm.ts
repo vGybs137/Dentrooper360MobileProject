@@ -5,20 +5,20 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { queryKeys } from "@/constants/queryKeys";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
-import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
+import { isTerminalRefreshFailure } from "@/core/session/refresh/refreshFailure";
 import { prepareScheduleAppointments } from "@/helpers/schedule/prefetchScheduleAppointments";
-import { useIsOnline } from "@/hooks/sync/useIsOnline";
+import { useIsOnline } from "@/core/sync/hooks/useIsOnline";
 import { useLoginMutation } from "@/hooks/auth/useLoginMutation";
-import { useStartupSync } from "@/hooks/auth/useStartupSync";
+import { useStartupSync } from "@/core/sync/hooks/useStartupSync";
 import { t } from "@/localization";
-import { loginWithBiometrics, offerBiometricLogin } from "@/security";
+import { loginWithBiometrics, offerBiometricLogin } from "@/core/session";
 import {
   markAppUnlocked,
   useAppLockStore,
   useAuthStore,
   useCustomerId,
 } from "@/stores";
-import { ApiError } from "@/types/api";
+import { ApiError } from "@/core/api/types";
 
 type LoginFields = {
   username: string;
@@ -93,7 +93,7 @@ export function useLoginForm(options?: { customerId?: string | null }) {
       }
 
       const { reconcilePairedClinicBinding } = await import(
-        "@/helpers/auth/reconcilePairedClinicBinding"
+        "@/core/session/reconcilePairedClinicBinding"
       );
       await reconcilePairedClinicBinding();
     })();

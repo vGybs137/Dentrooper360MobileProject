@@ -6,6 +6,7 @@ type CalendarSelectionState = {
   selectedDayKey: DayKey;
   selectDay: (dayKey: DayKey) => void;
   setSelectedDayKey: (dayKey: DayKey) => void;
+  resetToToday: () => void;
 };
 
 export const useCalendarSelectionStore = create<CalendarSelectionState>(
@@ -19,6 +20,7 @@ export const useCalendarSelectionStore = create<CalendarSelectionState>(
       if (get().selectedDayKey === dayKey) return;
       set({ selectedDayKey: dayKey });
     },
+    resetToToday: () => get().setSelectedDayKey(toDayKey(todayCalendarDate())),
   }),
 );
 

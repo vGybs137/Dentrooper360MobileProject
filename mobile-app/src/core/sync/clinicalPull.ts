@@ -1,10 +1,10 @@
-import { CLINICAL_PULL_PAGE_SIZE, SYNC_TABLE_NAMES } from "@/constants/sync";
+import { CLINICAL_PULL_PAGE_SIZE, SYNC_TABLE_NAMES } from "@/core/sync/constants/sync";
 import type {
   MobilePullRequest,
   MobilePullResponse,
   SyncTableChanges,
-} from "@/types/sync";
-import { ApiError } from "@/types/api";
+} from "@/core/sync/types";
+import { ApiError } from "@/core/api/types";
 
 const MAX_CLINICAL_PAGES = 10_000;
 

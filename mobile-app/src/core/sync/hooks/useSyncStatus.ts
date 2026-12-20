@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { SYNC_TABLE_NAMES } from "@/constants/sync";
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import { hasUnsyncedChanges } from "@/database/synchronize";
+import { SYNC_TABLE_NAMES } from "@/core/sync/constants/sync";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import { hasUnsyncedChanges } from "@/core/sync/synchronize";
 import {
   useCustomerId,
   useIsOfflineMode,

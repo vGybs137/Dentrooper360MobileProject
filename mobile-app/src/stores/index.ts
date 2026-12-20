@@ -12,7 +12,7 @@ export {
   useIsAuthenticated,
   useOfflineAccessGranted,
   useRefreshToken,
-} from "./authStore";
+} from "@/core/security/state/authStore";
 export {
   getAuthFlowSplashIntro,
   useAuthFlowSplashIntro,
@@ -66,7 +66,7 @@ export {
   markAppUnlocked,
   useAppLockHasHydrated,
   useAppLockStore,
-} from "./appLockStore";
+} from "@/core/security/state/appLockStore";
 export {
   getDeviceLocale,
   getResolvedLocale,
@@ -121,9 +121,9 @@ export {
   useSyncStatusHasHydrated,
   useSyncStatusStore,
   useSyncWifiOnly,
-} from "./syncStatusStore";
+} from "@/core/sync/state/syncStatusStore";
 export {
   useClinicSwitchError,
   useClinicSwitchStore,
   useIsSwitchingClinic,
-} from "./clinicSwitchStore";
+} from "@/core/session/state/clinicSwitchStore";

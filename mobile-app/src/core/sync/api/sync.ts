@@ -2,16 +2,16 @@ import type {
   MobilePullRequest,
   MobilePullResponse,
   MobilePushRequest,
-} from "@/types/sync";
+} from "@/core/sync/types";
 
 import {
   mapPullChanges,
   toPullPayload,
   toPushPayload,
   type WireMobilePullResponse,
-} from "@/helpers/sync/sync";
-import { httpClient } from "../httpClient";
-import { SYNC_MOBILE_PULL_PATH, SYNC_MOBILE_PUSH_PATH } from "@/constants/sync";
+} from "@/core/sync/sync";
+import { httpClient } from "@/core/api/httpClient";
+import { SYNC_MOBILE_PULL_PATH, SYNC_MOBILE_PUSH_PATH } from "@/core/sync/constants/sync";
 
 export async function pullChanges(
   request: MobilePullRequest,
@@ -19,6 +19,7 @@ export async function pullChanges(
   const response = await httpClient.post<WireMobilePullResponse>(
     SYNC_MOBILE_PULL_PATH,
     toPullPayload(request),
+    { summarizeLogBody: true },
   );
 
   return {
@@ -32,5 +33,7 @@ export async function pullChanges(
 }
 
 export async function pushChanges(request: MobilePushRequest): Promise<void> {
-  await httpClient.post(SYNC_MOBILE_PUSH_PATH, toPushPayload(request));
+  await httpClient.post(SYNC_MOBILE_PUSH_PATH, toPushPayload(request), {
+    summarizeLogBody: true,
+  });
 }

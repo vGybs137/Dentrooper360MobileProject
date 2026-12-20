@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
 
-import { isCellularConnection } from "@/helpers/sync/connectivity";
+import { isCellularConnection } from "@/core/sync/connectivity";
 
 export function useIsOnCellular(): boolean {
   const [onCellular, setOnCellular] = useState(false);

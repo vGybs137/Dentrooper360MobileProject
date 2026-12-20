@@ -3,10 +3,12 @@ import {
   sameCustomerId,
 } from "@/helpers/auth/customerId";
 import { useAuthStore } from "@/stores";
-import { ApiError } from "@/types/api";
+import { ApiError } from "@/core/api/types";
 
-import { getOrCreateClinicRegistryEntry } from "./ClinicRegistry";
-import { readAccessTokenCustomerId } from "./readAccessTokenCustomerId";
+import {
+  getOrCreateClinicRegistryEntry,
+  readAccessTokenCustomerId,
+} from "@/core/database";
 
 export type SynchronizeOptions = {
   /**
@@ -16,8 +18,6 @@ export type SynchronizeOptions = {
    */
   allowBackgroundClinic?: boolean;
 };
-
-export { readAccessTokenCustomerId } from "./readAccessTokenCustomerId";
 
 /**
  * Ensures sync target, auth session, JWT claim, and registry row all agree.

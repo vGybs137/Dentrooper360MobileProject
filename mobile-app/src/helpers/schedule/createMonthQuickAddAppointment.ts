@@ -1,11 +1,11 @@
 import { Q } from "@nozbe/watermelondb";
 import dayjs from "dayjs";
 
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import type Appointment from "@/database/models/Appointment";
-import type AppointmentType from "@/database/models/AppointmentType";
-import type Location from "@/database/models/Location";
-import type Patient from "@/database/models/Patient";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import type Appointment from "@/core/database/models/Appointment";
+import type AppointmentType from "@/core/database/models/AppointmentType";
+import type Location from "@/core/database/models/Location";
+import type Patient from "@/core/database/models/Patient";
 import { selectionOutsideWorkingHours } from "@/helpers/schedule/dayFreeHours";
 import { applyNewAppointmentFields } from "@/helpers/schedule/createAppointment";
 import {
@@ -15,7 +15,7 @@ import {
   type QuickAddPatientCandidate,
 } from "@/helpers/schedule/parseQuickAddAppointment";
 import { formatPatientName } from "@/helpers/patients/patientDisplay";
-import { requestSync } from "@/helpers/sync/requestSync";
+import { requestSync } from "@/core/sync/requestSync";
 import type { ScheduleHourRange } from "@/helpers/schedule/scheduleHours";
 import { t } from "@/localization";
 import { getDefaultAppointmentDurationMinutes } from "@/stores/schedulePreferencesStore";

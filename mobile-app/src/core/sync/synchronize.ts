@@ -4,37 +4,36 @@ import {
   type SyncDatabaseChangeSet,
 } from "@nozbe/watermelondb/sync";
 
-import { pullChanges, pushChanges } from "@/api/functions/sync";
-import { MIGRATIONS_ENABLED_AT_VERSION } from "@/constants/sync";
+import { pullChanges, pushChanges } from "@/core/sync/api/sync";
+import { MIGRATIONS_ENABLED_AT_VERSION } from "@/core/sync/constants/sync";
 import {
   isSyncScopeProviderPanelEnabled,
 } from "@/constants/multiClinicFlags";
-import { pullClinicalChanges } from "@/helpers/sync/clinicalPull";
-import { canSyncOnCurrentNetwork } from "@/helpers/sync/connectivity";
-import { backfillPhotosWithoutFailingSync } from "@/helpers/sync/patientPhotoPages";
-import { syncPatientPhotos } from "@/helpers/sync/patientPhotoSync";
-import { isTransientSyncError } from "@/helpers/sync/syncRetry";
-import { toPullMigration } from "@/helpers/sync/sync";
+import { pullClinicalChanges } from "@/core/sync/clinicalPull";
+import { canSyncOnCurrentNetwork } from "@/core/sync/connectivity";
+import { backfillPhotosWithoutFailingSync } from "@/core/sync/patientPhotoPages";
+import { syncPatientPhotos } from "@/core/sync/patientPhotoSync";
+import { isTransientSyncError } from "@/core/sync/syncRetry";
+import { toPullMigration } from "@/core/sync/sync";
 import {
   hydrateSyncStatusStore,
   markSyncSucceeded,
   useSyncStatusStore,
 } from "@/stores";
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { ApiError } from "@/types/api";
-import type { MobilePushRequest } from "@/types/sync";
+import { ApiError } from "@/core/api/types";
+import type { MobilePushRequest } from "@/core/sync/types";
 
 import {
   assertClinicSyncBinding,
   type SynchronizeOptions,
 } from "./assertClinicSyncBinding";
-import { clinicDatabaseManager } from "./ClinicDatabaseManager";
-import { markClinicSynced } from "./ClinicRegistry";
+import { clinicDatabaseManager, markClinicSynced } from "@/core/database";
 import {
   clearClinicSyncInFlight,
   getClinicSyncInFlight,
   setClinicSyncInFlight,
-} from "./clinicSyncLock";
+} from "@/core/database/clinicSyncLock";
 
 export const SYNC_WIFI_ONLY_MESSAGE =
   "Sync is limited to Wi-Fi. Connect to Wi-Fi or allow mobile data in Settings.";
@@ -201,4 +200,4 @@ export {
   isClinicSyncInFlight,
   waitForAllClinicSyncsIdle,
   waitForClinicSyncIdle,
-} from "./clinicSyncLock";
+} from "@/core/database/clinicSyncLock";

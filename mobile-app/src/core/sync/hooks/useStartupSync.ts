@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { queryKeys } from "@/constants/queryKeys";
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { synchronize } from "@/database/synchronize";
+import { synchronize } from "@/core/sync/synchronize";
 import {
   useCustomerId,
   useHasHydrated,

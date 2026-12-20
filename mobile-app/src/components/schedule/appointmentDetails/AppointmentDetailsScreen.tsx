@@ -45,7 +45,7 @@ import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
-import { requestSync } from "@/helpers/sync/requestSync";
+import { requestSync } from "@/core/sync/requestSync";
 import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
 import { useAppointmentDetails } from "@/hooks/schedule/useAppointmentDetails";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";

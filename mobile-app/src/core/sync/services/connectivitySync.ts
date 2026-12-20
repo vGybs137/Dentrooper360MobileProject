@@ -1,10 +1,10 @@
 import NetInfo, { type NetInfoSubscription } from "@react-native-community/netinfo";
 
-import { synchronize } from "@/database/synchronize";
+import { synchronize } from "@/core/sync/synchronize";
 import {
   canSyncOnCurrentNetwork,
   isNetInfoOnline,
-} from "@/helpers/sync/connectivity";
+} from "@/core/sync/connectivity";
 import { setOfflineMode, useSyncStatusStore } from "@/stores";
 
 let subscription: NetInfoSubscription | null = null;

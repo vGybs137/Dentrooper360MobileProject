@@ -1,4 +1,4 @@
-import { PHOTO_SYNC_BUDGET_MS } from "@/constants/sync";
+import { PHOTO_SYNC_BUDGET_MS } from "@/core/sync/constants/sync";
 
 export type PatientPhotoRecord = {
   id: string;

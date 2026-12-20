@@ -6,7 +6,7 @@ import {
   Snackbar,
   type ConnectivitySnackbarVariant,
 } from "@/components/ui/Snackbar";
-import { isNetInfoOnline } from "@/helpers/sync/connectivity";
+import { isNetInfoOnline } from "@/core/sync/connectivity";
 
 /** Longer than a typical toast so connectivity status can be read. */
 const SNACKBAR_VISIBLE_MS = 7000;

@@ -1,11 +1,11 @@
 import type { Database } from "@nozbe/watermelondb";
 
-import { httpClient } from "@/api/httpClient";
+import { httpClient } from "@/core/api/httpClient";
 import {
   PATIENT_PHOTO_PAGE_SIZE,
   SYNC_MOBILE_PATIENT_PHOTOS_PATH,
-} from "@/constants/sync";
-import type Patient from "@/database/models/Patient";
+} from "@/core/sync/constants/sync";
+import type Patient from "@/core/database/models/Patient";
 
 import {
   syncPatientPhotoPages,

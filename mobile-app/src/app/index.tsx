@@ -9,15 +9,15 @@ import { hideNativeSplash } from "@/helpers/auth/nativeSplash";
 import {
   grantOfflineAccess,
   prepareOfflineScheduleEntry,
-} from "@/helpers/auth/offlineEntry";
-import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
-import { restoreSavedSession } from "@/helpers/auth/sessionRefresh";
-import { isDeviceOnline } from "@/helpers/sync/connectivity";
-import { loginWithBiometrics, unlockForOfflineEntry } from "@/security";
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
+} from "@/core/session/offlineEntry";
+import { isTerminalRefreshFailure } from "@/core/session/refresh/refreshFailure";
+import { restoreSavedSession } from "@/core/session/refresh/sessionRefresh";
+import { isDeviceOnline } from "@/core/sync/connectivity";
+import { loginWithBiometrics, unlockForOfflineEntry } from "@/core/session";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
 import { prepareScheduleAppointments } from "@/helpers/schedule/prefetchScheduleAppointments";
 import { useStartupSessionCheck } from "@/hooks/auth/useStartupSessionCheck";
-import { useStartupSync } from "@/hooks/auth/useStartupSync";
+import { useStartupSync } from "@/core/sync/hooks/useStartupSync";
 import {
   lockApp,
   markAppUnlocked,
@@ -131,7 +131,7 @@ export default function Index() {
     setPairingReconciled(false);
     void (async () => {
       const { flushPendingClinicSqliteDeletes } = await import(
-        "@/database/clinicSqliteFiles"
+        "@/core/database/clinicSqliteFiles"
       );
       await flushPendingClinicSqliteDeletes();
 
@@ -151,7 +151,7 @@ export default function Index() {
       }
 
       const { resumePendingDeviceLogout } = await import(
-        "@/session/deviceLogout"
+        "@/core/session/deviceLogout"
       );
       try {
         await resumePendingDeviceLogout();
@@ -160,10 +160,10 @@ export default function Index() {
       }
 
       const { resumePendingClinicRemovals } = await import(
-        "@/session/removeClinic"
+        "@/core/session/removeClinic"
       );
       const { reconcilePairedClinicBinding } = await import(
-        "@/helpers/auth/reconcilePairedClinicBinding"
+        "@/core/session/reconcilePairedClinicBinding"
       );
       await resumePendingClinicRemovals({ queryClient });
       await reconcilePairedClinicBinding();
@@ -335,7 +335,7 @@ export default function Index() {
     if (isSessionInvalid) {
       if (isTerminalRefreshFailure(sessionError)) {
         void (async () => {
-          const { clearSession } = await import("@/security/session/sessionVault");
+          const { clearSession } = await import("@/core/security/session/sessionVault");
           await clearSession();
           if (!cancelled) {
             router.replace("/(auth)/login?intro=1" as Href);

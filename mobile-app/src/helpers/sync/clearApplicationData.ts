@@ -1,18 +1,18 @@
-import { clearDeviceId } from "@/helpers/auth/deviceId";
+import { clearDeviceId } from "@/core/security/pairing/deviceId";
 import { toDayKey, todayCalendarDate } from "@/helpers/schedule/calendar";
 import {
   clearClinicRegistry,
   loadClinicRegistry,
-} from "@/database/ClinicRegistry";
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import { waitForAllClinicSyncsIdle } from "@/database/synchronize";
-import { cancelRequestSync } from "@/helpers/sync/requestSync";
+} from "@/core/database/ClinicRegistry";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import { waitForAllClinicSyncsIdle } from "@/core/sync/synchronize";
+import { cancelRequestSync } from "@/core/sync/requestSync";
 import { applyRtlForLocale, changeAppLanguage, DEFAULT_LOCALE } from "@/localization";
 
 
 import { DEFAULT_PATIENT_COUNTRY_CODE } from "@/constants/patientForm";
-import { DEFAULT_APP_LOCK_TIMEOUT_MS } from "@/security/biometric/shouldLockSession";
-import { clearClinicRefreshToken } from "@/security/vault/clinicRefreshTokenVault";
+import { DEFAULT_APP_LOCK_TIMEOUT_MS } from "@/core/security/biometric/shouldLockSession";
+import { clearClinicRefreshToken } from "@/core/security/vault/clinicRefreshTokenVault";
 import {
   applyThemeColorScheme,
   useAddAppointmentStore,
@@ -69,7 +69,7 @@ export async function clearApplicationData(): Promise<void> {
     await clearClinicRegistry();
 
     const { clearAllSecurityState } = await import(
-      "@/security/session/sessionVault"
+      "@/core/security/session/sessionVault"
     );
     await clearAllSecurityState();
     await useAuthStore.persist.clearStorage();

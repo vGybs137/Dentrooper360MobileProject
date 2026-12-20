@@ -25,7 +25,7 @@ import {
   formatPatientPhone,
   type PatientCardData,
 } from "@/helpers/patients/patientDisplay";
-import { requestSync } from "@/helpers/sync/requestSync";
+import { requestSync } from "@/core/sync/requestSync";
 import {
   findNextPatientVisit,
   usePatientAppointments,

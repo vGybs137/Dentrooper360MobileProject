@@ -18,9 +18,9 @@ import { PrivacyShield } from "@/components/app/PrivacyShield";
 import { RouteErrorBoundary } from "@/components/app/RouteErrorBoundary";
 import { keepNativeSplashVisible } from "@/helpers/auth/nativeSplash";
 import { useAppLockOnResume } from "@/hooks/auth/useAppLockOnResume";
-import { useConnectivitySync } from "@/hooks/sync/useConnectivitySync";
-import { usePeriodicSync } from "@/hooks/sync/usePeriodicSync";
-import { useTokenRefresh } from "@/hooks/auth/useTokenRefresh";
+import { useConnectivitySync } from "@/core/sync/hooks/useConnectivitySync";
+import { usePeriodicSync } from "@/core/sync/hooks/usePeriodicSync";
+import { useTokenRefresh } from "@/core/session/hooks/useTokenRefresh";
 import {
   ClinicDatabaseBoundary,
   useIsOnClinicAppRoute,
@@ -32,7 +32,9 @@ import {
   useClinicSession,
 } from "@/providers/ClinicSessionProvider";
 import { ThemeEffects, ThemeSwitchOverlay } from "@/design-system";
+import { bindCoreServices } from "@/bootstrap";
 
+bindCoreServices();
 keepNativeSplashVisible();
 
 function RootLayout() {

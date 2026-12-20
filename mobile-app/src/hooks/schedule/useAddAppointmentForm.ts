@@ -10,11 +10,11 @@ import {
 import { Alert } from "react-native";
 import { useForm, useWatch } from "react-hook-form";
 
-import type Appointment from "@/database/models/Appointment";
+import type Appointment from "@/core/database/models/Appointment";
 import { combineDateAndTime } from "@/helpers/schedule/appointmentDate";
 import { buildAppointmentSubjectFromPatient } from "@/helpers/schedule/appointmentSubject";
 import { applyNewAppointmentFields } from "@/helpers/schedule/createAppointment";
-import { requestSync } from "@/helpers/sync/requestSync";
+import { requestSync } from "@/core/sync/requestSync";
 import { useDayFreeHours } from "@/hooks/schedule/useDayFreeHours";
 import { t } from "@/localization";
 import {

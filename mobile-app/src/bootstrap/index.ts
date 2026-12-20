@@ -1,0 +1,1 @@
+export { bindCoreServices } from "./bindCoreServices";

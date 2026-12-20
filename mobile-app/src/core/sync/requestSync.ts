@@ -1,6 +1,6 @@
-import { SYNC_AFTER_WRITE_DEBOUNCE_MS } from "@/constants/sync";
-import { synchronize } from "@/database/synchronize";
-import { canSyncOnCurrentNetwork } from "@/helpers/sync/connectivity";
+import { SYNC_AFTER_WRITE_DEBOUNCE_MS } from "@/core/sync/constants/sync";
+import { synchronize } from "@/core/sync/synchronize";
+import { canSyncOnCurrentNetwork } from "@/core/sync/connectivity";
 import { useAuthStore, useSyncStatusStore } from "@/stores";
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;

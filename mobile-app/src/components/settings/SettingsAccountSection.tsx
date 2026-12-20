@@ -3,7 +3,7 @@ import { type Href, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { logout } from "@/api";
+import { logout } from "@/core/session";
 import {
   Button,
   DeleteConfirmationDialog,
@@ -17,10 +17,10 @@ import {
   removeClinicErrorMessage,
   useRemoveClinicMutation,
 } from "@/hooks/auth/useRemoveClinicMutation";
-import { useSyncStatus } from "@/hooks/sync/useSyncStatus";
-import { RemoveClinicError } from "@/session/removeClinic";
+import { useSyncStatus } from "@/core/sync/hooks/useSyncStatus";
+import { RemoveClinicError } from "@/core/session/removeClinic";
 import { useCustomerId } from "@/stores";
-import { ApiError } from "@/types/api";
+import { ApiError } from "@/core/api/types";
 
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 

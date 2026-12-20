@@ -15,7 +15,7 @@ import { FeedbackOverlay, ActionMenu, DeleteConfirmationDialog, ThemedIcon, addA
 
 import type { PatientCardData } from "@/helpers/patients/patientDisplay";
 import { deletePatientAndRelated } from "@/helpers/patients/deletePatient";
-import { requestSync } from "@/helpers/sync/requestSync";
+import { requestSync } from "@/core/sync/requestSync";
 import { useAddAppointmentStore, useAddPatientStore } from "@/stores";
 
 type PatientCardActionMenuProps = {

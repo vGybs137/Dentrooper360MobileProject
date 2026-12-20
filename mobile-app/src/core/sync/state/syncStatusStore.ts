@@ -6,8 +6,8 @@ import {
 } from "zustand/middleware";
 
 import { SYNC_STATUS_STORE_KEY } from "@/constants/storage";
-import { getClinicLastSuccessfulSyncAt } from "@/database/ClinicRegistry";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+import { getClinicLastSuccessfulSyncAt } from "@/core/database/ClinicRegistry";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 
 type PersistedSyncStatusState = {
   lastSuccessfulSyncAt: number | null;

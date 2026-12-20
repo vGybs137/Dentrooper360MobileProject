@@ -6,7 +6,7 @@ export {
   setMultiClinicFlagsForTests,
   type MultiClinicFlags,
 } from "./multiClinicFlags";
-export { API_BASE_URL, API_TIMEOUT_MS, PRODUCTION_API_URL } from "./api";
+export { API_BASE_URL, API_TIMEOUT_MS, PRODUCTION_API_URL } from "@/core/api/constants/api";
 export {
   APPOINTMENT_SEARCH_TIME_WINDOWS,
   applyCustomRangeDayPress,
@@ -26,7 +26,7 @@ export {
   AUTH_ME_PATH,
   AUTH_PAIR_PATH,
   AUTH_REFRESH_PATH,
-} from "./auth";
+} from "@/core/security/constants/auth";
 export {
   DEFAULT_PATIENT_COUNTRY_CODE,
   PATIENT_COUNTRY_CODE_OPTIONS,
@@ -68,4 +68,4 @@ export {
   SYNC_MOBILE_PULL_PATH,
   SYNC_MOBILE_PUSH_PATH,
   SYNC_TABLE_NAMES,
-} from "./sync";
+} from "@/core/sync/constants/sync";

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import NetInfo from "@react-native-community/netinfo";
 
-import { isNetInfoOnline } from "@/helpers/sync/connectivity";
+import { isNetInfoOnline } from "@/core/sync/connectivity";
 
 /** Live device connectivity for gating online-only actions (e.g. login). */
 export function useIsOnline(): boolean {
