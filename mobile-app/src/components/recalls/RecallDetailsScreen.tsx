@@ -24,7 +24,7 @@ import {
 } from "@/hooks/recalls/useRecallDetails";
 import { t as translate } from "@/i18n";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 export type RecallDetailsScreenProps = {

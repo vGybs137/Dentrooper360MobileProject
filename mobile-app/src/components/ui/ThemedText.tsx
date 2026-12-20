@@ -18,7 +18,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "../../design-system/theme";
 import type { ThemePalette } from "../../design-system/tokens";
 import { cn } from "@/helpers/ui/cn";
 

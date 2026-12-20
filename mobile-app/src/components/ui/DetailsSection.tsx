@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "./ThemedText";
 import { cn } from "@/helpers/ui/cn";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "../../design-system/theme";
 
 export type DetailsField = {
   label: string;

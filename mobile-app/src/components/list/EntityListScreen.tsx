@@ -27,7 +27,7 @@ import {
   type ThemedIconProps,
 } from "@/components/ui";
 import { SCROLL_TO_TOP_THRESHOLD } from "@/constants";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "../../design-system/theme";
 import { semantic } from "../../design-system/tokens";
 
 function EntityListEmpty({

@@ -15,7 +15,7 @@ import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
-import { useResolvedTheme } from "@/theme";
+import { useResolvedTheme } from "../../design-system/theme";
 
 export type DetailsHeroAvatarProps = {
   displayName: string;

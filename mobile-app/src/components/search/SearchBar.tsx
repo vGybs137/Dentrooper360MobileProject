@@ -16,7 +16,7 @@ import {
   SEARCH_BAR_COLLAPSED_HEIGHT,
   SEARCH_BAR_EXPANDED_HEIGHT,
 } from "@/helpers/ui/searchBarLayout";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "../../design-system/theme";
 import { semantic } from "../../design-system/tokens";
 
 const FOCUS_ANIMATION = {

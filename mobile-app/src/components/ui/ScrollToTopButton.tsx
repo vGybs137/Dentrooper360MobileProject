@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
 import { ThemedIcon } from "./ThemedIcon";
 import { chevronUpIcon } from "@/constants/icons";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "../../design-system/theme";
 import { semantic } from "../../design-system/tokens";
 
 export type ScrollToTopButtonProps = {

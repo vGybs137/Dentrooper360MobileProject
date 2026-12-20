@@ -14,7 +14,7 @@ import { groupByDayKey } from "@/helpers/ui/dayGroups";
 import type { PatientServiceItem } from "@/hooks/patients/usePatientServices";
 import { useScrollToClosestDay } from "@/hooks/ui/useScrollToClosestDay";
 import { useAuthUser } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 import { toDayKey, type DayKey } from "@/helpers/schedule/calendar";
 

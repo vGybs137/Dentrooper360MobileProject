@@ -46,6 +46,22 @@
     {
       "from": "src/tokens/semantic.js",
       "to": "src/design-system/tokens/semantic.js"
+    },
+    {
+      "from": "src/theme/ThemeEffects.tsx",
+      "to": "src/design-system/theme/ThemeEffects.tsx"
+    },
+    {
+      "from": "src/theme/ThemeSwitchOverlay.tsx",
+      "to": "src/design-system/theme/ThemeSwitchOverlay.tsx"
+    },
+    {
+      "from": "src/theme/index.ts",
+      "to": "src/design-system/theme/index.ts"
+    },
+    {
+      "from": "src/theme/themeHooks.ts",
+      "to": "src/design-system/theme/themeHooks.ts"
     }
   ],
   "violations": [
@@ -4964,13 +4980,6 @@
       "symbol": "@/providers/QueryProvider"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/_layout.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/login.tsx|src/components/app/BrandLogo.tsx",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/app/(auth)/login.tsx",
@@ -5083,13 +5092,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/qr-scanner.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(auth)/qr-scanner.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/_layout.tsx|src/components/app/AppTabs.tsx",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/app/(tabs)/_layout.tsx",
@@ -5179,13 +5181,6 @@
       "file": "src/app/(tabs)/recalls.tsx",
       "target": "src/helpers/ui/safeAreaInsets.ts",
       "symbol": "@/helpers/ui/safeAreaInsets"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/schedule/_layout.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/app/(tabs)/schedule/_layout.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/appointments/_layout.tsx|src/components/app/AuthGate.tsx",
@@ -5307,25 +5302,11 @@
       "symbol": "@/constants"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppLockOverlay.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/app/AppLockOverlay.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppTabs.tsx|src/constants/navigation.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/app/AppTabs.tsx",
       "target": "src/constants/navigation.ts",
       "symbol": "@/constants/navigation"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppTabs.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/app/AppTabs.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppTabs.web.tsx|src/components/ui/index.ts",
@@ -5342,13 +5323,6 @@
       "symbol": "@/constants/navigation"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppTabs.web.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/app/AppTabs.web.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AuthBottomSheet.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/app/AuthBottomSheet.tsx",
@@ -5361,13 +5335,6 @@
       "file": "src/components/app/AuthBottomSheet.tsx",
       "target": "src/helpers/ui/cn.ts",
       "symbol": "@/helpers/ui/cn"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/ClinicSwitchOverlay.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/app/ClinicSwitchOverlay.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/ConnectivitySnackbar.tsx|src/components/ui/Snackbar.tsx",
@@ -5419,25 +5386,11 @@
       "symbol": "@/constants"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/LoginForm.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/app/LoginForm.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/PrivacyShield.tsx|src/stores/themePreferencesStore.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/app/PrivacyShield.tsx",
       "target": "src/stores/themePreferencesStore.ts",
       "symbol": "@/stores/themePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/PrivacyShield.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/app/PrivacyShield.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/QrViewfinder.tsx|src/components/ui/index.ts",
@@ -5517,13 +5470,6 @@
       "symbol": "@/constants"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
@@ -5566,13 +5512,6 @@
       "symbol": "@/constants"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientSheet.tsx|src/components/patients/addPatient/PatientFormFocusContext.tsx",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
@@ -5606,13 +5545,6 @@
       "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
       "target": "src/providers/ClinicDatabaseBoundary.tsx",
       "symbol": "@/providers/ClinicDatabaseBoundary"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientSheet.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/index.ts|src/components/patients/addPatient/PatientFormFieldSection.tsx",
@@ -5678,13 +5610,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientCard.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/PatientCard.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientCardActionMenu.tsx|src/components/app/FeedbackOverlay.tsx",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/PatientCardActionMenu.tsx",
@@ -5732,13 +5657,6 @@
       "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
       "target": "src/hooks/ui/useScrollToClosestDay.ts",
       "symbol": "@/hooks/ui/useScrollToClosestDay"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsActionBar.tsx|src/components/ui/index.ts",
@@ -5832,13 +5750,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsTabs.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientDetailsTabs.tsx",
@@ -5858,13 +5769,6 @@
       "file": "src/components/patients/patientDetails/PatientDetailsTabs.tsx",
       "target": "src/helpers/auth/motion.ts",
       "symbol": "@/helpers/auth/motion"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsTabs.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientDetailsTabs.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientOverviewTab.tsx|src/components/ui/index.ts",
@@ -5895,13 +5799,6 @@
       "symbol": "@/helpers/payments/currency"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentResultItem.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientPaymentResultItem.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
@@ -5930,13 +5827,6 @@
       "symbol": "@/hooks/ui/useScrollToClosestDay"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServiceResultItem.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
@@ -5963,13 +5853,6 @@
       "file": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
       "target": "src/helpers/payments/currency.ts",
       "symbol": "@/helpers/payments/currency"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServiceResultItem.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/components/ui/index.ts",
@@ -6005,13 +5888,6 @@
       "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientSearchScreen.tsx|src/components/search/index.ts",
@@ -6105,13 +5981,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/payments/PaymentListItem.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsListScreen.tsx|src/components/list/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/payments/PaymentsListScreen.tsx",
@@ -6159,13 +6028,6 @@
       "file": "src/components/payments/PaymentsTrendChart.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsTrendChart.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/payments/PaymentsTrendChart.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsActionBar.tsx|src/components/ui/index.ts",
@@ -6238,13 +6100,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallListItem.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/recalls/RecallListItem.tsx",
@@ -6271,13 +6126,6 @@
       "file": "src/components/recalls/RecallListItem.tsx",
       "target": "src/i18n/index.ts",
       "symbol": "@/i18n"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallListItem.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/recalls/RecallListItem.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallsListKpis.tsx|src/components/ui/index.ts",
@@ -6364,13 +6212,6 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentSheet.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
@@ -6397,13 +6238,6 @@
       "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentSheet.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AppointmentDateTimeField.tsx|src/components/ui/index.ts",
@@ -6469,13 +6303,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AppointmentInlineTimePicker.tsx|src/helpers/ui/timeFormat.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/addAppointment/AppointmentInlineTimePicker.tsx",
@@ -6488,13 +6315,6 @@
       "file": "src/components/schedule/addAppointment/AppointmentInlineTimePicker.tsx",
       "target": "src/hooks/ui/useInlineCollapse.ts",
       "symbol": "@/hooks/ui/useInlineCollapse"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AppointmentInlineTimePicker.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/addAppointment/AppointmentInlineTimePicker.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/components/app/FeedbackOverlay.tsx",
@@ -6560,13 +6380,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchBackButton.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/appointmentSearch/AppointmentSearchBackButton.tsx",
@@ -6586,13 +6399,6 @@
       "file": "src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx|src/components/ui/index.ts",
@@ -6628,13 +6434,6 @@
       "file": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
       "target": "src/helpers/ui/timeFormat.ts",
       "symbol": "@/helpers/ui/timeFormat"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx|src/components/search/index.ts",
@@ -6679,13 +6478,6 @@
       "symbol": "@/helpers/ui/timeFormat"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayEventsSheet/DayEventListItem.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/dayEventsSheet/DayEventListItem.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayEventsSheet/DayEventsSheet.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/dayEventsSheet/DayEventsSheet.tsx",
@@ -6707,13 +6499,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayEventsSheet/DayEventsSheet.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/dayEventsSheet/DayEventsSheet.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/DayHeaderLabel.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/DayHeaderLabel.tsx",
@@ -6728,13 +6513,6 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayView/DayTimeGrid.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayCell.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/monthView/DayCell.tsx",
@@ -6742,46 +6520,11 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayCell.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/DayCell.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayEventChip.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/DayEventChip.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayEventDots.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/monthView/DayEventDots.tsx",
       "target": "src/components/ui/index.ts",
       "symbol": "@/components/ui"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayEventDots.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/DayEventDots.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthCalendar.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthGrid.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/MonthGrid.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthQuickAddField.tsx|src/components/app/FeedbackOverlay.tsx",
@@ -6805,13 +6548,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthQuickAddField.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx",
@@ -6824,27 +6560,6 @@
       "file": "src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx",
       "target": "src/helpers/patients/patientInitials.ts",
       "symbol": "@/helpers/patients/patientInitials"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthWeekPager.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/MonthWeekPager.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthWeekStrip.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/monthView/MonthWeekStrip.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/WeekdayHeader.tsx|src/components/ui/index.ts",
@@ -6880,13 +6595,6 @@
       "file": "src/components/schedule/ScheduleDrawerContent.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/ScheduleDrawerContent.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/ScheduleDrawerContent.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/ScheduleDrawerToggle.tsx|src/components/ui/index.ts",
@@ -6931,25 +6639,11 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridOverflowChip.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/timedGrid/TimedGridOverflowChip.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx",
       "target": "src/components/ui/index.ts",
       "symbol": "@/components/ui"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridSlotLayer.tsx|src/components/ui/index.ts",
@@ -6966,13 +6660,6 @@
       "symbol": "@/helpers/ui/color"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridSlotLayer.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/timedGrid/TimedGridSlotLayer.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/TimeGutter.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/weekView/TimeGutter.tsx",
@@ -6987,13 +6674,6 @@
       "symbol": "@/helpers/ui/timeFormat"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekCalendarPager.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/weekView/WeekCalendarPager.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekDayHeaderRow.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
@@ -7006,13 +6686,6 @@
       "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekDayHeaderRow.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekEventBlock.tsx|src/components/ui/index.ts",
@@ -7036,25 +6709,11 @@
       "symbol": "@/helpers/ui/timeFormat"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekEventBlock.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/weekView/WeekEventBlock.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekTimeGrid.tsx|src/helpers/ui/color.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
       "target": "src/helpers/ui/color.ts",
       "symbol": "@/helpers/ui/color"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekTimeGrid.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/search/EntitySearchScreen.tsx|src/i18n/index.ts",
@@ -7155,13 +6814,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsPrivacySection.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsPrivacySection.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsProfileCard.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/settings/SettingsProfileCard.tsx",
@@ -7216,13 +6868,6 @@
       "file": "src/components/settings/SettingsProfileCard.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsProfileCard.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsScheduleSection.tsx|src/constants/index.ts",
@@ -7281,13 +6926,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSecuritySection.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsSecuritySection.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSelectRow.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/settings/SettingsSelectRow.tsx",
@@ -7342,13 +6980,6 @@
       "file": "src/components/settings/SettingsSyncSection.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSyncSection.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsSyncSection.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/ui/ActionMenu.tsx|src/helpers/ui/cn.ts",
@@ -8212,13 +7843,6 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/providers/ClinicDatabaseBoundary.tsx|src/theme/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/providers/ClinicDatabaseBoundary.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/providers/clinicSessionDatabase.ts|src/helpers/auth/customerId.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/providers/clinicSessionDatabase.ts",
@@ -8933,13 +8557,6 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/app/FeedbackOverlay.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/app/FeedbackOverlay.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-SELF-BARREL|src/components/list/EntityListHeader.tsx|src/components/ui/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/components/list/EntityListHeader.tsx",
@@ -8952,13 +8569,6 @@
       "file": "src/components/list/EntityListScreen.tsx",
       "target": "src/components/ui/index.ts",
       "symbol": "@/components/ui"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/list/EntityListScreen.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/list/EntityListScreen.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/components/patients/addPatient/PatientFormField.tsx|src/components/ui/index.ts",
@@ -9451,74 +9061,11 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/search/EntitySearchScreen.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/search/EntitySearchScreen.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
       "fingerprint": "ARCH-SELF-BARREL|src/components/search/SearchBar.tsx|src/components/ui/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/components/search/SearchBar.tsx",
       "target": "src/components/ui/index.ts",
       "symbol": "@/components/ui"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/search/SearchBar.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/search/SearchBar.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ActionMenu.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/ui/ActionMenu.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/DetailsHero.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/ui/DetailsHero.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/DetailsSection.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/ui/DetailsSection.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ScrollToTopButton.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/ui/ScrollToTopButton.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/Snackbar.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/ui/Snackbar.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ThemedIcon.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/ui/ThemedIcon.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ThemedText.tsx|src/theme/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/ui/ThemedText.tsx",
-      "target": "src/theme/index.ts",
-      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/constants/appointmentSearch.ts|src/helpers/schedule/calendar/index.ts",
@@ -14915,11 +14462,32 @@
   ],
   "resolved": [
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/_layout.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/_layout.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/qr-scanner.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(auth)/qr-scanner.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(auth)/qr-scanner.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/app/(auth)/qr-scanner.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/schedule/_layout.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/app/(tabs)/schedule/_layout.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/app/(tabs)/schedule/_layout.tsx|src/tokens/index.ts",
@@ -14936,11 +14504,32 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppLockOverlay.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/app/AppLockOverlay.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppLockOverlay.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/app/AppLockOverlay.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppTabs.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/app/AppTabs.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppTabs.web.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/app/AppTabs.web.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/AppTabs.web.tsx|src/tokens/index.ts",
@@ -14957,6 +14546,13 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/ClinicSwitchOverlay.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/app/ClinicSwitchOverlay.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/ClinicSwitchOverlay.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/app/ClinicSwitchOverlay.tsx",
@@ -14964,11 +14560,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/LoginForm.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/app/LoginForm.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/LoginForm.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/app/LoginForm.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/PrivacyShield.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/app/PrivacyShield.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/PrivacyShield.tsx|src/tokens/index.ts",
@@ -14985,11 +14595,46 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientSheet.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientSheet.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientCard.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/PatientCard.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/tokens/index.ts",
@@ -15006,11 +14651,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsTabs.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientDetailsTabs.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsTabs.tsx|src/tokens/index.ts",
@@ -15020,11 +14679,32 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentResultItem.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientPaymentResultItem.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServiceResultItem.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServiceResultItem.tsx|src/tokens/index.ts",
@@ -15034,11 +14714,32 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/payments/PaymentListItem.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsTrendChart.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/payments/PaymentsTrendChart.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsTrendChart.tsx|src/tokens/index.ts",
@@ -15055,6 +14756,13 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/recalls/RecallDetailsScreen.tsx",
@@ -15062,11 +14770,53 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallListItem.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/recalls/RecallListItem.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentSheet.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentSheet.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AppointmentInlineTimePicker.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/addAppointment/AppointmentInlineTimePicker.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/tokens/index.ts",
@@ -15083,11 +14833,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchFiltersCard.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/appointmentSearch/AppointmentSearchFiltersCard.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx|src/tokens/index.ts",
@@ -15104,11 +14868,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayEventsSheet/DayEventListItem.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/dayEventsSheet/DayEventListItem.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayEventsSheet/DayEventListItem.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/dayEventsSheet/DayEventListItem.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayEventsSheet/DayEventsSheet.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/dayEventsSheet/DayEventsSheet.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayEventsSheet/DayEventsSheet.tsx|src/tokens/index.ts",
@@ -15139,11 +14917,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayView/DayTimeGrid.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/dayView/DayTimeGrid.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayCell.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/DayCell.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayCell.tsx|src/tokens/index.ts",
@@ -15153,6 +14945,13 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayEventChip.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/DayEventChip.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayEventChip.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/monthView/DayEventChip.tsx",
@@ -15160,11 +14959,32 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayEventDots.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/DayEventDots.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/DayEventDots.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/monthView/DayEventDots.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthCalendar.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthGrid.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/MonthGrid.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthGrid.tsx|src/tokens/index.ts",
@@ -15181,11 +15001,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthQuickAddField.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthQuickAddField.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx|src/tokens/index.ts",
@@ -15195,11 +15029,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthWeekPager.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/MonthWeekPager.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthWeekPager.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/monthView/MonthWeekPager.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthWeekStrip.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/monthView/MonthWeekStrip.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/monthView/MonthWeekStrip.tsx|src/tokens/index.ts",
@@ -15223,6 +15071,13 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/ScheduleDrawerContent.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/ScheduleDrawerContent.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/ScheduleDrawerContent.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/ScheduleDrawerContent.tsx",
@@ -15237,11 +15092,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridOverflowChip.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/timedGrid/TimedGridOverflowChip.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridOverflowChip.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/timedGrid/TimedGridOverflowChip.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx|src/tokens/index.ts",
@@ -15251,11 +15120,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/timedGrid/TimedGridSlotLayer.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/timedGrid/TimedGridSlotLayer.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/TimeGutter.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/weekView/TimeGutter.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekCalendarPager.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/weekView/WeekCalendarPager.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekCalendarPager.tsx|src/tokens/index.ts",
@@ -15265,11 +15148,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekDayHeaderRow.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekDayHeaderRow.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekEventBlock.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/weekView/WeekEventBlock.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekEventBlock.tsx|src/tokens/index.ts",
@@ -15279,11 +15176,32 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekTimeGrid.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/weekView/WeekTimeGrid.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsPrivacySection.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsPrivacySection.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsProfileCard.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsProfileCard.tsx|src/tokens/index.ts",
@@ -15307,11 +15225,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSecuritySection.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsSecuritySection.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSelectRow.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/settings/SettingsSelectRow.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSyncSection.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsSyncSection.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/constants/schedule.ts|src/tokens/index.ts",
@@ -15342,6 +15274,13 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/providers/ClinicDatabaseBoundary.tsx|src/theme/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/providers/ClinicDatabaseBoundary.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/providers/ClinicDatabaseBoundary.tsx|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/providers/ClinicDatabaseBoundary.tsx",
@@ -15354,6 +15293,13 @@
       "file": "src/components/app/BrandLogo.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/app/FeedbackOverlay.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/app/FeedbackOverlay.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/components/app/FeedbackOverlay.tsx|src/tokens/index.ts",
@@ -15370,11 +15316,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/list/EntityListScreen.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/list/EntityListScreen.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-SELF-BARREL|src/components/list/EntityListScreen.tsx|src/tokens/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/components/list/EntityListScreen.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/search/EntitySearchScreen.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/search/EntitySearchScreen.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/components/search/EntitySearchScreen.tsx|src/tokens/index.ts",
@@ -15384,11 +15344,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/search/SearchBar.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/search/SearchBar.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-SELF-BARREL|src/components/search/SearchBar.tsx|src/tokens/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/components/search/SearchBar.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ActionMenu.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/ui/ActionMenu.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ActionMenu.tsx|src/tokens/index.ts",
@@ -15412,6 +15386,20 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/DetailsHero.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/ui/DetailsHero.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/DetailsSection.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/ui/DetailsSection.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-SELF-BARREL|src/components/ui/EventRail.tsx|src/tokens/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/components/ui/EventRail.tsx",
@@ -15433,6 +15421,13 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ScrollToTopButton.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/ui/ScrollToTopButton.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ScrollToTopButton.tsx|src/tokens/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/components/ui/ScrollToTopButton.tsx",
@@ -15447,6 +15442,13 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/Snackbar.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/ui/Snackbar.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-SELF-BARREL|src/components/ui/Snackbar.tsx|src/tokens/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/components/ui/Snackbar.tsx",
@@ -15454,11 +15456,25 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ThemedIcon.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/ui/ThemedIcon.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
+    },
+    {
       "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ThemedIcon.tsx|src/tokens/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/components/ui/ThemedIcon.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ThemedText.tsx|src/theme/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/ui/ThemedText.tsx",
+      "target": "src/theme/index.ts",
+      "symbol": "@/theme"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/components/ui/ThemedText.tsx|src/tokens/index.ts",

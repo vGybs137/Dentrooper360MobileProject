@@ -30,7 +30,7 @@ import {
 import type { ProviderRecallItem } from "@/hooks/recalls/useProviderRecalls";
 import { t as translate } from "@/i18n";
 import { useWeekStartsOn } from "@/stores/schedulePreferencesStore";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 export type RecallListItemProps = {
   item: ProviderRecallItem;

@@ -26,7 +26,7 @@ import { AppointmentSearchBackButton } from "@/components/schedule/appointmentSe
 import { ThemedText, ThemedView } from "@/components/ui";
 import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
 import { t } from "@/i18n";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "../../design-system/theme";
 import { semantic } from "../../design-system/tokens";
 
 export type EntitySearchEmptyCopy = {

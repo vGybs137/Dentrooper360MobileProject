@@ -35,7 +35,7 @@ import {
   useAddAppointmentIsPresented,
   useAddAppointmentStore,
 } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 import { AddAppointmentDetailsStep } from "./AddAppointmentDetailsStep";

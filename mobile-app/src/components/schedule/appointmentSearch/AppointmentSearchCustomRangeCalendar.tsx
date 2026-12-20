@@ -10,7 +10,7 @@ import {
 } from "@/constants/appointmentSearch";
 import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
 import { useWeekStartsOn } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import type { DayKey } from "@/helpers/schedule/calendar";
 
 const FALLBACK_CALENDAR_HEIGHT = 300;

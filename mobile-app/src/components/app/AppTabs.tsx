@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { APP_TABS } from "@/constants/navigation";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 export default function AppTabs() {
   const native = useNativeColors();

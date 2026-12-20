@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, type ViewStyle } from "react-native";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { primitives, semantic } from "@/design-system";
 
 import { Button } from "@/components/ui";

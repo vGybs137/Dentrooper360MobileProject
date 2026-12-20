@@ -41,7 +41,7 @@ import {
   useAddPatientPresentKey,
   useAddPatientStore,
 } from "@/stores/addPatientStore";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 const SHEET_HEIGHT_RATIO = 0.75;

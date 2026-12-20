@@ -11,7 +11,7 @@ import {
   useAppLockStore,
 } from "@/stores/appLockStore";
 import { useAuthStore } from "@/stores/authStore";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 function hasRestorableSession(

@@ -11,7 +11,7 @@ import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
-import { useNativeColors, useResolvedTheme } from "@/theme";
+import { useNativeColors, useResolvedTheme } from "@/design-system";
 import { semantic } from "@/design-system";
 
 const AVATAR_SIZE = 36;

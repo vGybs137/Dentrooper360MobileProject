@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 
 import { Button, ThemedText } from "@/components/ui";
 import { APP_TABS } from "@/constants/navigation";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 export default function AppTabs() {

@@ -21,7 +21,7 @@ import {
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
 import { useAuthStore } from "@/stores";
-import { useNativeColors, useResolvedTheme } from "@/theme";
+import { useNativeColors, useResolvedTheme } from "@/design-system";
 import { cn } from "@/helpers/ui/cn";
 
 const AVATAR_SIZE = 30;

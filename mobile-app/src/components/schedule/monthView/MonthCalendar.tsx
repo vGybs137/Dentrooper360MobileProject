@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 import { DayEventsSheet } from "@/components/schedule/dayEventsSheet";
 import { SheetOpenProgressContext } from "@/contexts/SheetOpenProgressContext";

@@ -31,7 +31,7 @@ import {
   ClinicSessionProvider,
   useClinicSession,
 } from "@/providers/ClinicSessionProvider";
-import { ThemeEffects, ThemeSwitchOverlay } from "@/theme";
+import { ThemeEffects, ThemeSwitchOverlay } from "@/design-system";
 
 keepNativeSplashVisible();
 

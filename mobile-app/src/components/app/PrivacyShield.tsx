@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { useHideInAppSwitcher } from "@/stores/privacyPreferencesStore";
 import { useResolvedTheme } from "@/stores/themePreferencesStore";
 import { semantic } from "@/design-system";

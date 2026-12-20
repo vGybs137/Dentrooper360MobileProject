@@ -24,3 +24,15 @@ export {
   type SurfaceTone,
 } from "./tokens";
 export { getNativeColors, type NativeColorScheme } from "./tokens";
+export { ThemeEffects } from "./theme";
+export { ThemeSwitchOverlay } from "./theme";
+export { useNativeColors } from "./theme";
+export {
+  applyThemeColorScheme,
+  useIsSwitchingTheme,
+  useResolvedTheme,
+  useThemeMode,
+  useThemePreferencesStore,
+  type ResolvedTheme,
+  type ThemeMode,
+} from "./theme";

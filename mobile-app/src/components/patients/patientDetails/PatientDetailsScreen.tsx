@@ -40,7 +40,7 @@ import {
   useAddPatientStore,
   useAuthUser,
 } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 import { PatientAppointmentsTab } from "./PatientAppointmentsTab";

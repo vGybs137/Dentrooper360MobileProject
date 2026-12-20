@@ -13,7 +13,7 @@ import Animated, {
 
 import { Button, ThemedIcon, ThemedText, ThemedView } from "@/components/ui";
 import { cn } from "@/helpers/ui/cn";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "../../design-system/theme";
 import { semantic } from "../../design-system/tokens";
 
 const markLogo = require("../../assets/no-text-logo.svg");

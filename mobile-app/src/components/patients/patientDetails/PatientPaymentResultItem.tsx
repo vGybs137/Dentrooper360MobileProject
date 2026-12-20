@@ -6,7 +6,7 @@ import { EventRail, MetricColumn, ThemedText } from "@/components/ui";
 import { balanceIcon, notesIcon } from "@/constants";
 import { formatMoneyAmount } from "@/helpers/payments/currency";
 import type { PatientPaymentItem } from "@/hooks/patients/usePatientPayments";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 export type PatientPaymentResultItemProps = {
   item: PatientPaymentItem;

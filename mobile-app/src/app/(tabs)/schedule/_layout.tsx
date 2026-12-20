@@ -1,7 +1,7 @@
 import { Drawer } from "expo-router/drawer";
 
 import { ScheduleDrawerContent } from "@/components/schedule/ScheduleDrawerContent";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 export default function ScheduleDrawerLayout() {

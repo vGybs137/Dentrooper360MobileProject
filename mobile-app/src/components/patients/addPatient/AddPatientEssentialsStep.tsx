@@ -25,7 +25,7 @@ import {
   PATIENT_GENDER_OPTIONS,
 } from "@/constants/patientForm";
 import type { AddPatientFormState } from "@/hooks/patients/useAddPatientForm";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 type ExpandedField = "gender" | null;
 

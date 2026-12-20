@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { FlatList, Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue } from "react-native-reanimated";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { primitives, semantic } from "@/design-system";
 
 import { DayHeaderLabel } from "@/components/schedule/DayHeaderLabel";

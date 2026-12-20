@@ -3,7 +3,7 @@ import { Switch } from "react-native";
 
 import { privacyShieldIcon } from "@/constants";
 import { usePrivacyPreferencesStore } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 

@@ -15,7 +15,7 @@ import { useIsOnCellular } from "@/hooks/sync/useIsOnCellular";
 import { useSyncStatus } from "@/hooks/sync/useSyncStatus";
 import { t as translate } from "@/i18n";
 import { useCustomerId, useSyncStatusStore, useSyncWifiOnly } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { ApiError } from "@/types/api";
 
 import { SettingsRow, SettingsSection } from "./SettingsSection";

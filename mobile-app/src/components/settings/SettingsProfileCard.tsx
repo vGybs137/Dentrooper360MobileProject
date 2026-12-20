@@ -45,7 +45,7 @@ import {
   useCustomerId,
   useIsSwitchingClinic,
 } from "@/stores";
-import { useResolvedTheme } from "@/theme";
+import { useResolvedTheme } from "@/design-system";
 import { semantic } from "@/design-system";
 import type { ClinicMembership } from "@/types/auth";
 

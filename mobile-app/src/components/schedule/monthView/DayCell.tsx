@@ -6,7 +6,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { primitives, semantic } from "@/design-system";
 
 import { Button, ThemedText } from "@/components/ui";

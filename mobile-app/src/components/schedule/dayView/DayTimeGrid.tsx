@@ -32,7 +32,7 @@ import {
 } from "@/constants/schedule";
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
 import type { MonthDayEventPreview } from "@/types/schedule";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 import {
   gridHeightForHourRange,

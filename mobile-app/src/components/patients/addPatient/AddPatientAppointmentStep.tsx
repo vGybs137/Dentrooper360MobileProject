@@ -8,7 +8,7 @@ import { ThemedText, ThemedView } from "@/components/ui";
 import { calendarIcon } from "@/constants";
 import type { AddAppointmentFormState } from "@/hooks/schedule/useAddAppointmentForm";
 import type { AddPatientFormState } from "@/hooks/patients/useAddPatientForm";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 import { PatientFormDivider } from "./PatientFormFieldSection";
 import { PatientFormFieldRow } from "./PatientFormField";

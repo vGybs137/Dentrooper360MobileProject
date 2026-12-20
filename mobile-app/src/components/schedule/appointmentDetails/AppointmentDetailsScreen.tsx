@@ -51,7 +51,7 @@ import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
 import { useAppointmentDetails } from "@/hooks/schedule/useAppointmentDetails";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
-import { useNativeColors, useResolvedTheme } from "@/theme";
+import { useNativeColors, useResolvedTheme } from "@/design-system";
 import { semantic } from "@/design-system";
 
 const AVATAR_SIZE = 80;

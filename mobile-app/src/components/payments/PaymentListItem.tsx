@@ -15,7 +15,7 @@ import { formatDisplayDate } from "@/helpers/ui/display";
 import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
 import type { ProviderPaymentItem } from "@/hooks/payments/useProviderPayments";
 import { useResolvedLocale } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 export type PaymentListItemProps = {
   item: ProviderPaymentItem;

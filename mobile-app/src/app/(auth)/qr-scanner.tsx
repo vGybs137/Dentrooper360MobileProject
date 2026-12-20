@@ -28,7 +28,7 @@ import { usePairMutation } from "@/hooks/auth/usePairMutation";
 import { useQrScannerMotion } from "@/hooks/auth/useQrScannerMotion";
 import { useClinicsList } from "@/hooks/auth/useClinicsList";
 import { useCustomerId, useRestoreOnboarding } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 const VIEWFINDER_MAX = 280;

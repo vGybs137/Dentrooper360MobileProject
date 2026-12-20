@@ -7,7 +7,7 @@ import { Button } from "@/components/ui";
 import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "@/constants/schedule";
 import { formatTimeRange } from "@/helpers/ui/timeFormat";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { primitives } from "@/design-system";
 import type { MonthDayEventPreview } from "@/types/schedule";
 

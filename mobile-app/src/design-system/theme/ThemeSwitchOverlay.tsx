@@ -9,12 +9,12 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { useNativeColors } from "@/theme/themeHooks";
+import { useNativeColors } from "./themeHooks";
 import {
   useIsSwitchingTheme,
   useResolvedTheme,
 } from "@/stores/themePreferencesStore";
-import { semantic } from "../design-system/tokens";
+import { semantic } from "../tokens";
 
 export function ThemeSwitchOverlay({
   blurTargetRef,

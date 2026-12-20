@@ -15,7 +15,7 @@ import {
   personIcon,
 } from "@/constants";
 import { AUTH_SLIDE_EASING } from "@/helpers/auth/motion";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 export type PatientDetailsTab =

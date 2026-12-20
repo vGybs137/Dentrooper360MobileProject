@@ -7,7 +7,7 @@ import { PatientCard } from "@/components/patients/PatientCard";
 import { ThemedText, ThemedView } from "@/components/ui";
 import type { AddAppointmentFormState } from "@/hooks/schedule/useAddAppointmentForm";
 import type { AppointmentPatientOption } from "@/hooks/schedule/useAppointmentFormOptions";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 type AddAppointmentPatientStepProps = {
   formState: AddAppointmentFormState;

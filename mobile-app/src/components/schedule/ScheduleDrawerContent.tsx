@@ -15,7 +15,7 @@ import {
   useAddAppointmentStore,
   useScheduleViewModeStore,
 } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 function ScheduleDrawerContentComponent(props: DrawerContentComponentProps) {

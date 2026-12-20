@@ -9,7 +9,7 @@ import {
   useAddAppointmentSlot,
   useAddAppointmentStore,
 } from "@/stores/addAppointmentStore";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import {
   minutesToYInWorkingWindow,
   MINUTES_PER_HOUR,

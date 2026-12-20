@@ -10,7 +10,7 @@ import {
   APP_LOCK_TIMEOUT_IMMEDIATE_MS,
 } from "@/security/biometric/shouldLockSession";
 import { markAppUnlocked, useAppLockStore } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 
 import { SettingsSection, SettingsRow } from "./SettingsSection";
 import { SettingsSelectRow } from "./SettingsSelectRow";

@@ -7,7 +7,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { useIsSwitchingClinic } from "@/stores";
-import { useNativeColors } from "@/theme";
+import { useNativeColors } from "@/design-system";
 import { semantic } from "@/design-system";
 
 /** Survives ClinicSessionProvider remounts during switchClinic. */
