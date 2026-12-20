@@ -61,8 +61,8 @@
     "clinics": [],
     "appointments": ["patients"],
     "patients": [],
-    "payments": [],
-    "recalls": [],
+    "payments": ["patients"],
+    "recalls": ["patients", "appointments"],
     "settings": ["clinics", "authentication", "appointments", "patients"]
   },
   "coreAllowlist": {

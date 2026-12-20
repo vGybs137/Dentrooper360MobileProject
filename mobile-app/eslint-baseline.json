@@ -174,7 +174,7 @@
       "count": 1
     },
     {
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "file": "src/features/recalls/screens/RecallDetailsScreen.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'locale'. Either exclude it or remove the dependency array.",
@@ -184,7 +184,7 @@
       "count": 1
     },
     {
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "file": "src/features/recalls/screens/RecallDetailsScreen.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'locale'. Either exclude it or remove the dependency array.",

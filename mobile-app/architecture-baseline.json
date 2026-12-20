@@ -1802,6 +1802,130 @@
     {
       "from": "src/types/schedule/sheetOpenProgressValue.ts",
       "to": "src/features/appointments/types/sheetOpenProgressValue.ts"
+    },
+    {
+      "from": "src/components/payments/PaymentListItem.tsx",
+      "to": "src/features/payments/components/PaymentListItem.tsx"
+    },
+    {
+      "from": "src/components/payments/PaymentsListScreen.tsx",
+      "to": "src/features/payments/screens/PaymentsListScreen.tsx"
+    },
+    {
+      "from": "src/components/payments/PaymentsSearchScreen.tsx",
+      "to": "src/features/payments/screens/PaymentsSearchScreen.tsx"
+    },
+    {
+      "from": "src/components/payments/PaymentsTrendChart.tsx",
+      "to": "src/features/payments/components/PaymentsTrendChart.tsx"
+    },
+    {
+      "from": "src/components/recalls/RecallDetailsActionBar.tsx",
+      "to": "src/features/recalls/components/RecallDetailsActionBar.tsx"
+    },
+    {
+      "from": "src/components/recalls/RecallDetailsHero.tsx",
+      "to": "src/features/recalls/components/RecallDetailsHero.tsx"
+    },
+    {
+      "from": "src/components/recalls/RecallDetailsScreen.tsx",
+      "to": "src/features/recalls/screens/RecallDetailsScreen.tsx"
+    },
+    {
+      "from": "src/components/recalls/RecallListItem.tsx",
+      "to": "src/features/recalls/components/RecallListItem.tsx"
+    },
+    {
+      "from": "src/components/recalls/RecallsListKpis.tsx",
+      "to": "src/features/recalls/components/RecallsListKpis.tsx"
+    },
+    {
+      "from": "src/components/recalls/RecallsListScreen.tsx",
+      "to": "src/features/recalls/screens/RecallsListScreen.tsx"
+    },
+    {
+      "from": "src/components/recalls/RecallsSearchScreen.tsx",
+      "to": "src/features/recalls/screens/RecallsSearchScreen.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsAboutSection.tsx",
+      "to": "src/features/settings/components/SettingsAboutSection.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsAccountSection.tsx",
+      "to": "src/features/settings/components/SettingsAccountSection.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsAppearanceSection.tsx",
+      "to": "src/features/settings/components/SettingsAppearanceSection.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsPatientsSection.tsx",
+      "to": "src/features/settings/components/SettingsPatientsSection.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsPrivacySection.tsx",
+      "to": "src/features/settings/components/SettingsPrivacySection.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsProfileCard.tsx",
+      "to": "src/features/settings/components/SettingsProfileCard.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsScheduleSection.tsx",
+      "to": "src/features/settings/components/SettingsScheduleSection.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsScreen.tsx",
+      "to": "src/features/settings/screens/SettingsScreen.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsSection.tsx",
+      "to": "src/features/settings/components/SettingsSection.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsSecuritySection.tsx",
+      "to": "src/features/settings/components/SettingsSecuritySection.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsSelectRow.tsx",
+      "to": "src/features/settings/components/SettingsSelectRow.tsx"
+    },
+    {
+      "from": "src/components/settings/SettingsSyncSection.tsx",
+      "to": "src/features/settings/components/SettingsSyncSection.tsx"
+    },
+    {
+      "from": "src/helpers/payments/currency.ts",
+      "to": "src/localization/currency.ts"
+    },
+    {
+      "from": "src/helpers/payments/paymentDailyTotals.ts",
+      "to": "src/features/payments/utils/paymentDailyTotals.ts"
+    },
+    {
+      "from": "src/helpers/recalls/recallDisplay.ts",
+      "to": "src/features/recalls/utils/recallDisplay.ts"
+    },
+    {
+      "from": "src/helpers/recalls/recallKpis.ts",
+      "to": "src/features/recalls/utils/recallKpis.ts"
+    },
+    {
+      "from": "src/hooks/payments/useProviderPayments.ts",
+      "to": "src/features/payments/hooks/useProviderPayments.ts"
+    },
+    {
+      "from": "src/hooks/recalls/useProviderRecalls.ts",
+      "to": "src/features/recalls/hooks/useProviderRecalls.ts"
+    },
+    {
+      "from": "src/hooks/recalls/useRecallDetails.ts",
+      "to": "src/features/recalls/hooks/useRecallDetails.ts"
+    },
+    {
+      "from": "<anonymous@367>",
+      "to": "<anonymous@352>"
     }
   ],
   "violations": [
@@ -1974,53 +2098,11 @@
       "symbol": "@/hooks/sync/useSyncStatus"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsAccountSection.tsx|src/session/removeClinic.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsAccountSection.tsx",
-      "target": "src/session/removeClinic.ts",
-      "symbol": "@/session/removeClinic"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsAccountSection.tsx|src/types/api/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsAccountSection.tsx",
-      "target": "src/types/api/index.ts",
-      "symbol": "@/types/api"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsProfileCard.tsx|src/database/ClinicRegistry.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/database/ClinicRegistry.ts",
-      "symbol": "@/database/ClinicRegistry"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsProfileCard.tsx|src/security/vault/clinicRefreshTokenVault.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/security/vault/clinicRefreshTokenVault.ts",
-      "symbol": "@/security/vault/clinicRefreshTokenVault"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsProfileCard.tsx|src/types/auth/index.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/components/settings/SettingsProfileCard.tsx",
       "target": "src/types/auth/index.ts",
       "symbol": "@/types/auth"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSecuritySection.tsx|src/security/biometric/shouldLockSession.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsSecuritySection.tsx",
-      "target": "src/security/biometric/shouldLockSession.ts",
-      "symbol": "@/security/biometric/shouldLockSession"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSyncSection.tsx|src/database/synchronize.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsSyncSection.tsx",
-      "target": "src/database/synchronize.ts",
-      "symbol": "@/database/synchronize"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSyncSection.tsx|src/hooks/sync/useIsOnCellular.ts",
@@ -2035,13 +2117,6 @@
       "file": "src/components/settings/SettingsSyncSection.tsx",
       "target": "src/hooks/sync/useSyncStatus.ts",
       "symbol": "@/hooks/sync/useSyncStatus"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSyncSection.tsx|src/types/api/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsSyncSection.tsx",
-      "target": "src/types/api/index.ts",
-      "symbol": "@/types/api"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/constants/index.ts|src/constants/api.ts",
@@ -2807,13 +2882,6 @@
       "symbol": "@/hooks/data/useObservedQuery"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/payments/useProviderPayments.ts|src/stores/authStore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/payments/useProviderPayments.ts",
-      "target": "src/stores/authStore.ts",
-      "symbol": "@/stores/authStore"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/recalls/useProviderRecalls.ts|src/database/models/Appointment.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/hooks/recalls/useProviderRecalls.ts",
@@ -3367,48 +3435,6 @@
       "symbol": "@/security/vault/secureStorage"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/payments.tsx|src/components/payments/PaymentsListScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(tabs)/payments.tsx",
-      "target": "src/components/payments/PaymentsListScreen.tsx",
-      "symbol": "@/components/payments/PaymentsListScreen"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/recalls.tsx|src/components/recalls/RecallsListScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(tabs)/recalls.tsx",
-      "target": "src/components/recalls/RecallsListScreen.tsx",
-      "symbol": "@/components/recalls/RecallsListScreen"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/settings.tsx|src/components/settings/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(tabs)/settings.tsx",
-      "target": "src/components/settings/index.ts",
-      "symbol": "@/components/settings"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/payments/search.tsx|src/components/payments/PaymentsSearchScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/payments/search.tsx",
-      "target": "src/components/payments/PaymentsSearchScreen.tsx",
-      "symbol": "@/components/payments/PaymentsSearchScreen"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/recalls/[id].tsx|src/components/recalls/RecallDetailsScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/recalls/[id].tsx",
-      "target": "src/components/recalls/RecallDetailsScreen.tsx",
-      "symbol": "@/components/recalls/RecallDetailsScreen"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/recalls/search.tsx|src/components/recalls/RecallsSearchScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/recalls/search.tsx",
-      "target": "src/components/recalls/RecallsSearchScreen.tsx",
-      "symbol": "@/components/recalls/RecallsSearchScreen"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/components/app/PrivacyShield.tsx|src/stores/privacyPreferencesStore.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/components/app/PrivacyShield.tsx",
@@ -3416,109 +3442,11 @@
       "symbol": "@/stores/privacyPreferencesStore"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/payments/PaymentListItem.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/payments/PaymentListItem.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsHero.tsx|src/helpers/patients/patientContact.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallDetailsHero.tsx",
-      "target": "src/helpers/patients/patientContact.ts",
-      "symbol": "@/helpers/patients/patientContact"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsHero.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallDetailsHero.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsHero.tsx|src/hooks/patients/usePatientDetails.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallDetailsHero.tsx",
-      "target": "src/hooks/patients/usePatientDetails.ts",
-      "symbol": "@/hooks/patients/usePatientDetails"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/components/patients/patientDetails/PatientOverviewTab.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
-      "symbol": "@/components/patients/patientDetails/PatientOverviewTab"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/components/patients/patientDetails/PatientOverviewTab.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
-      "symbol": "@/components/patients/patientDetails/PatientOverviewTab"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/patients/patientContact.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/helpers/patients/patientContact.ts",
-      "symbol": "@/helpers/patients/patientContact"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/hooks/patients/usePatientDetails.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/hooks/patients/usePatientDetails.ts",
-      "symbol": "@/hooks/patients/usePatientDetails"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallListItem.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallListItem.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallListItem.tsx|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/recalls/RecallListItem.tsx",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/components/search/EntitySearchScreen.tsx|src/components/schedule/appointmentSearch/AppointmentSearchBackButton.tsx",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/components/search/EntitySearchScreen.tsx",
       "target": "src/components/schedule/appointmentSearch/AppointmentSearchBackButton.tsx",
       "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchBackButton"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsPatientsSection.tsx|src/constants/patientForm.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsPatientsSection.tsx",
-      "target": "src/constants/patientForm.ts",
-      "symbol": "@/constants/patientForm"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsScheduleSection.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsScheduleSection.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsScheduleSection.tsx|src/hooks/schedule/useAppointmentFormOptions.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/settings/SettingsScheduleSection.tsx",
-      "target": "src/hooks/schedule/useAppointmentFormOptions.ts",
-      "symbol": "@/hooks/schedule/useAppointmentFormOptions"
     },
     {
       "fingerprint": "ARCH-DEEP-FEATURE|src/components/ui/EventRail.tsx|src/constants/schedule.ts",
@@ -3577,13 +3505,6 @@
       "symbol": "./pairPayload"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/recalls/recallKpis.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/helpers/recalls/recallKpis.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/ui/dayGroups.ts|src/helpers/schedule/calendar/index.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/helpers/ui/dayGroups.ts",
@@ -3603,41 +3524,6 @@
       "file": "src/helpers/ui/timeFormat.ts",
       "target": "src/stores/schedulePreferencesStore.ts",
       "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/payments/useProviderPayments.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/payments/useProviderPayments.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/recalls/useProviderRecalls.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/recalls/useProviderRecalls.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/recalls/useProviderRecalls.ts|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/recalls/useProviderRecalls.ts",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/recalls/useRecallDetails.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/recalls/useRecallDetails.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/recalls/useRecallDetails.ts|src/hooks/patients/usePatientDetails.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/recalls/useRecallDetails.ts",
-      "target": "src/hooks/patients/usePatientDetails.ts",
-      "symbol": "@/hooks/patients/usePatientDetails"
     },
     {
       "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/ui/useScrollToClosestDay.ts|src/helpers/schedule/calendar/index.ts",
@@ -3773,125 +3659,6 @@
       "symbol": "./pairResponse"
     },
     {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/payments/PaymentListItem.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/payments/PaymentListItem.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsHero.tsx|src/helpers/patients/patientContact.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallDetailsHero.tsx",
-      "target": "src/helpers/patients/patientContact.ts",
-      "symbol": "@/helpers/patients/patientContact"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsHero.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallDetailsHero.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsHero.tsx|src/hooks/patients/usePatientDetails.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallDetailsHero.tsx",
-      "target": "src/hooks/patients/usePatientDetails.ts",
-      "symbol": "@/hooks/patients/usePatientDetails"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/components/patients/patientDetails/PatientOverviewTab.tsx",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
-      "symbol": "@/components/patients/patientDetails/PatientOverviewTab"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/components/patients/patientDetails/PatientOverviewTab.tsx",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
-      "symbol": "@/components/patients/patientDetails/PatientOverviewTab"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/patients/patientContact.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/helpers/patients/patientContact.ts",
-      "symbol": "@/helpers/patients/patientContact"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/hooks/patients/usePatientDetails.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/hooks/patients/usePatientDetails.ts",
-      "symbol": "@/hooks/patients/usePatientDetails"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallListItem.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallListItem.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallListItem.tsx|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/recalls/RecallListItem.tsx",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/helpers/recalls/recallKpis.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/helpers/recalls/recallKpis.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/payments/useProviderPayments.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/payments/useProviderPayments.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/recalls/useProviderRecalls.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/recalls/useProviderRecalls.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/recalls/useProviderRecalls.ts|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/recalls/useProviderRecalls.ts",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/recalls/useRecallDetails.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/recalls/useRecallDetails.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/recalls/useRecallDetails.ts|src/hooks/patients/usePatientDetails.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/recalls/useRecallDetails.ts",
-      "target": "src/hooks/patients/usePatientDetails.ts",
-      "symbol": "@/hooks/patients/usePatientDetails"
-    },
-    {
       "fingerprint": "ARCH-LAYER|src/api/functions/auth.ts|src/stores/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/api/functions/auth.ts",
@@ -3944,13 +3711,6 @@
       "fingerprint": "ARCH-LAYER|src/components/payments/PaymentListItem.tsx|src/stores/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/components/payments/PaymentListItem.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/components/payments/PaymentsListScreen.tsx|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/components/payments/PaymentsListScreen.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -4067,23 +3827,9 @@
       "symbol": "@/i18n"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/components/settings/SettingsAccountSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/components/settings/SettingsAccountSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LAYER|src/components/settings/SettingsAppearanceSection.tsx|src/stores/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/components/settings/SettingsAppearanceSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/components/settings/SettingsPatientsSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/components/settings/SettingsPatientsSection.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -4098,20 +3844,6 @@
       "fingerprint": "ARCH-LAYER|src/components/settings/SettingsProfileCard.tsx|src/stores/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/components/settings/SettingsScheduleSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/components/settings/SettingsScheduleSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/components/settings/SettingsSecuritySection.tsx|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/components/settings/SettingsSecuritySection.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -4634,13 +4366,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/components/payments/PaymentsListScreen.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/components/payments/PaymentsListScreen.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LEGACY-BARREL|src/components/payments/PaymentsTrendChart.tsx|src/stores/index.ts",
       "rule": "ARCH-LEGACY-BARREL",
       "file": "src/components/payments/PaymentsTrendChart.tsx",
@@ -4732,23 +4457,9 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsAccountSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/components/settings/SettingsAccountSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsAppearanceSection.tsx|src/stores/index.ts",
       "rule": "ARCH-LEGACY-BARREL",
       "file": "src/components/settings/SettingsAppearanceSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsPatientsSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/components/settings/SettingsPatientsSection.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -4763,20 +4474,6 @@
       "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsProfileCard.tsx|src/stores/index.ts",
       "rule": "ARCH-LEGACY-BARREL",
       "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsScheduleSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/components/settings/SettingsScheduleSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsSecuritySection.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/components/settings/SettingsSecuritySection.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -5278,13 +4975,6 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentResultItem.tsx|src/helpers/payments/currency.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientPaymentResultItem.tsx",
-      "target": "src/helpers/payments/currency.ts",
-      "symbol": "@/helpers/payments/currency"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/helpers/ui/dayGroups.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
@@ -5304,13 +4994,6 @@
       "file": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
       "target": "src/components/ui/index.ts",
       "symbol": "@/components/ui"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServiceResultItem.tsx|src/helpers/payments/currency.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
-      "target": "src/helpers/payments/currency.ts",
-      "symbol": "@/helpers/payments/currency"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/helpers/ui/dayGroups.ts",
@@ -5341,13 +5024,6 @@
       "symbol": "@/components/search"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientsListKpis.tsx|src/helpers/payments/currency.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/PatientsListKpis.tsx",
-      "target": "src/helpers/payments/currency.ts",
-      "symbol": "@/helpers/payments/currency"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientsListKpis.tsx|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/PatientsListKpis.tsx",
@@ -5369,23 +5045,9 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/helpers/payments/currency.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/payments/PaymentListItem.tsx",
-      "target": "src/helpers/payments/currency.ts",
-      "symbol": "@/helpers/payments/currency"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/payments/PaymentListItem.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsListScreen.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/payments/PaymentsListScreen.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -5395,13 +5057,6 @@
       "file": "src/components/payments/PaymentsSearchScreen.tsx",
       "target": "src/components/search/index.ts",
       "symbol": "@/components/search"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsTrendChart.tsx|src/helpers/payments/currency.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/payments/PaymentsTrendChart.tsx",
-      "target": "src/helpers/payments/currency.ts",
-      "symbol": "@/helpers/payments/currency"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsTrendChart.tsx|src/stores/index.ts",
@@ -5656,23 +5311,9 @@
       "symbol": "@/helpers/auth/customerId"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsAccountSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsAccountSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsAppearanceSection.tsx|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/settings/SettingsAppearanceSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsPatientsSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsPatientsSection.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -5719,25 +5360,11 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsScheduleSection.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsScheduleSection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsScreen.tsx|src/constants/navigation.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/settings/SettingsScreen.tsx",
       "target": "src/constants/navigation.ts",
       "symbol": "@/constants/navigation"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSecuritySection.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsSecuritySection.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSyncSection.tsx|src/stores/index.ts",
@@ -10100,7 +9727,7 @@
       "rule": "RESP-COMPLEXITY",
       "file": "src/components/settings/SettingsProfileCard.tsx",
       "symbol": "SettingsProfileCard:complexity",
-      "ceiling": 40
+      "ceiling": 39
     },
     {
       "fingerprint": "RESP-COMPLEXITY|src/components/settings/SettingsSyncSection.tsx|SettingsSyncSection",
@@ -10828,7 +10455,7 @@
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/components/settings/SettingsProfileCard.tsx",
       "symbol": "SettingsProfileCard",
-      "ceiling": 454
+      "ceiling": 444
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/settings/SettingsScheduleSection.tsx|SettingsScheduleSection",
@@ -11262,7 +10889,7 @@
       "rule": "RESP-NCLOC-HARD",
       "file": "src/components/settings/SettingsProfileCard.tsx",
       "symbol": "ncloc",
-      "ceiling": 544
+      "ceiling": 517
     },
     {
       "fingerprint": "RESP-NCLOC-HARD|src/helpers/schedule/parseQuickAddAppointment.ts|ncloc",
@@ -11318,14 +10945,14 @@
       "rule": "RESP-NCLOC-WARN",
       "file": "src/components/recalls/RecallDetailsScreen.tsx",
       "symbol": "ncloc",
-      "ceiling": 268
+      "ceiling": 266
     },
     {
       "fingerprint": "RESP-NCLOC-WARN|src/components/recalls/RecallListItem.tsx|ncloc",
       "rule": "RESP-NCLOC-WARN",
       "file": "src/components/recalls/RecallListItem.tsx",
       "symbol": "ncloc",
-      "ceiling": 254
+      "ceiling": 252
     },
     {
       "fingerprint": "RESP-NCLOC-WARN|src/components/schedule/addAppointment/AddAppointmentSheet.tsx|ncloc",
@@ -17257,6 +16884,503 @@
       "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
       "target": "PatientAppointmentsTab",
       "symbol": "PatientAppointmentsTab"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsAccountSection.tsx|src/session/removeClinic.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsAccountSection.tsx",
+      "target": "src/session/removeClinic.ts",
+      "symbol": "@/session/removeClinic"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsAccountSection.tsx|src/types/api/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsAccountSection.tsx",
+      "target": "src/types/api/index.ts",
+      "symbol": "@/types/api"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsProfileCard.tsx|src/database/ClinicRegistry.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "src/database/ClinicRegistry.ts",
+      "symbol": "@/database/ClinicRegistry"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsProfileCard.tsx|src/security/vault/clinicRefreshTokenVault.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "src/security/vault/clinicRefreshTokenVault.ts",
+      "symbol": "@/security/vault/clinicRefreshTokenVault"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSecuritySection.tsx|src/security/biometric/shouldLockSession.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsSecuritySection.tsx",
+      "target": "src/security/biometric/shouldLockSession.ts",
+      "symbol": "@/security/biometric/shouldLockSession"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSyncSection.tsx|src/database/synchronize.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsSyncSection.tsx",
+      "target": "src/database/synchronize.ts",
+      "symbol": "@/database/synchronize"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSyncSection.tsx|src/types/api/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsSyncSection.tsx",
+      "target": "src/types/api/index.ts",
+      "symbol": "@/types/api"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/payments/useProviderPayments.ts|src/stores/authStore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/payments/useProviderPayments.ts",
+      "target": "src/stores/authStore.ts",
+      "symbol": "@/stores/authStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/payments.tsx|src/components/payments/PaymentsListScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(tabs)/payments.tsx",
+      "target": "src/components/payments/PaymentsListScreen.tsx",
+      "symbol": "@/components/payments/PaymentsListScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/recalls.tsx|src/components/recalls/RecallsListScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(tabs)/recalls.tsx",
+      "target": "src/components/recalls/RecallsListScreen.tsx",
+      "symbol": "@/components/recalls/RecallsListScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/settings.tsx|src/components/settings/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(tabs)/settings.tsx",
+      "target": "src/components/settings/index.ts",
+      "symbol": "@/components/settings"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/payments/search.tsx|src/components/payments/PaymentsSearchScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/payments/search.tsx",
+      "target": "src/components/payments/PaymentsSearchScreen.tsx",
+      "symbol": "@/components/payments/PaymentsSearchScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/recalls/[id].tsx|src/components/recalls/RecallDetailsScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/recalls/[id].tsx",
+      "target": "src/components/recalls/RecallDetailsScreen.tsx",
+      "symbol": "@/components/recalls/RecallDetailsScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/recalls/search.tsx|src/components/recalls/RecallsSearchScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/recalls/search.tsx",
+      "target": "src/components/recalls/RecallsSearchScreen.tsx",
+      "symbol": "@/components/recalls/RecallsSearchScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/payments/PaymentListItem.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/payments/PaymentListItem.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsHero.tsx|src/helpers/patients/patientContact.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallDetailsHero.tsx",
+      "target": "src/helpers/patients/patientContact.ts",
+      "symbol": "@/helpers/patients/patientContact"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsHero.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallDetailsHero.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsHero.tsx|src/hooks/patients/usePatientDetails.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallDetailsHero.tsx",
+      "target": "src/hooks/patients/usePatientDetails.ts",
+      "symbol": "@/hooks/patients/usePatientDetails"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "symbol": "@/components/patients/patientDetails/PatientOverviewTab"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "symbol": "@/components/patients/patientDetails/PatientOverviewTab"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/patients/patientContact.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/helpers/patients/patientContact.ts",
+      "symbol": "@/helpers/patients/patientContact"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallDetailsScreen.tsx|src/hooks/patients/usePatientDetails.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/hooks/patients/usePatientDetails.ts",
+      "symbol": "@/hooks/patients/usePatientDetails"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallListItem.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallListItem.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/recalls/RecallListItem.tsx|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/recalls/RecallListItem.tsx",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "@/stores/schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsPatientsSection.tsx|src/constants/patientForm.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsPatientsSection.tsx",
+      "target": "src/constants/patientForm.ts",
+      "symbol": "@/constants/patientForm"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsScheduleSection.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsScheduleSection.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/settings/SettingsScheduleSection.tsx|src/hooks/schedule/useAppointmentFormOptions.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/settings/SettingsScheduleSection.tsx",
+      "target": "src/hooks/schedule/useAppointmentFormOptions.ts",
+      "symbol": "@/hooks/schedule/useAppointmentFormOptions"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/recalls/recallKpis.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/helpers/recalls/recallKpis.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/payments/useProviderPayments.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/payments/useProviderPayments.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/recalls/useProviderRecalls.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/recalls/useProviderRecalls.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/recalls/useProviderRecalls.ts|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/recalls/useProviderRecalls.ts",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "@/stores/schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/recalls/useRecallDetails.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/recalls/useRecallDetails.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/recalls/useRecallDetails.ts|src/hooks/patients/usePatientDetails.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/recalls/useRecallDetails.ts",
+      "target": "src/hooks/patients/usePatientDetails.ts",
+      "symbol": "@/hooks/patients/usePatientDetails"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/payments/PaymentListItem.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/payments/PaymentListItem.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsHero.tsx|src/helpers/patients/patientContact.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallDetailsHero.tsx",
+      "target": "src/helpers/patients/patientContact.ts",
+      "symbol": "@/helpers/patients/patientContact"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsHero.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallDetailsHero.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsHero.tsx|src/hooks/patients/usePatientDetails.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallDetailsHero.tsx",
+      "target": "src/hooks/patients/usePatientDetails.ts",
+      "symbol": "@/hooks/patients/usePatientDetails"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "symbol": "@/components/patients/patientDetails/PatientOverviewTab"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "symbol": "@/components/patients/patientDetails/PatientOverviewTab"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/patients/patientContact.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/helpers/patients/patientContact.ts",
+      "symbol": "@/helpers/patients/patientContact"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallDetailsScreen.tsx|src/hooks/patients/usePatientDetails.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/hooks/patients/usePatientDetails.ts",
+      "symbol": "@/hooks/patients/usePatientDetails"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallListItem.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallListItem.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/recalls/RecallListItem.tsx|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/recalls/RecallListItem.tsx",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "@/stores/schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/helpers/recalls/recallKpis.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/helpers/recalls/recallKpis.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/payments/useProviderPayments.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/payments/useProviderPayments.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/recalls/useProviderRecalls.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/recalls/useProviderRecalls.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/recalls/useProviderRecalls.ts|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/recalls/useProviderRecalls.ts",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "@/stores/schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/recalls/useRecallDetails.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/recalls/useRecallDetails.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/recalls/useRecallDetails.ts|src/hooks/patients/usePatientDetails.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/recalls/useRecallDetails.ts",
+      "target": "src/hooks/patients/usePatientDetails.ts",
+      "symbol": "@/hooks/patients/usePatientDetails"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/components/payments/PaymentsListScreen.tsx|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/components/payments/PaymentsListScreen.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/components/settings/SettingsAccountSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/components/settings/SettingsAccountSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/components/settings/SettingsPatientsSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/components/settings/SettingsPatientsSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/components/settings/SettingsScheduleSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/components/settings/SettingsScheduleSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/components/settings/SettingsSecuritySection.tsx|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/components/settings/SettingsSecuritySection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/components/payments/PaymentsListScreen.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/components/payments/PaymentsListScreen.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsAccountSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/components/settings/SettingsAccountSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsPatientsSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/components/settings/SettingsPatientsSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsScheduleSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/components/settings/SettingsScheduleSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/components/settings/SettingsSecuritySection.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/components/settings/SettingsSecuritySection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientPaymentResultItem.tsx|src/helpers/payments/currency.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientPaymentResultItem.tsx",
+      "target": "src/helpers/payments/currency.ts",
+      "symbol": "@/helpers/payments/currency"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientServiceResultItem.tsx|src/helpers/payments/currency.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
+      "target": "src/helpers/payments/currency.ts",
+      "symbol": "@/helpers/payments/currency"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientsListKpis.tsx|src/helpers/payments/currency.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/PatientsListKpis.tsx",
+      "target": "src/helpers/payments/currency.ts",
+      "symbol": "@/helpers/payments/currency"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/helpers/payments/currency.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/payments/PaymentListItem.tsx",
+      "target": "src/helpers/payments/currency.ts",
+      "symbol": "@/helpers/payments/currency"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsListScreen.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/payments/PaymentsListScreen.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentsTrendChart.tsx|src/helpers/payments/currency.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/payments/PaymentsTrendChart.tsx",
+      "target": "src/helpers/payments/currency.ts",
+      "symbol": "@/helpers/payments/currency"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsAccountSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsAccountSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsPatientsSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsPatientsSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsScheduleSection.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsScheduleSection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSecuritySection.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsSecuritySection.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
     }
   ]
 }
