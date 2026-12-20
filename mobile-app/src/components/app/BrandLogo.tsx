@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 
 import { ThemedText, ThemedView } from "@/components/ui";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 const markLogo = require("../../assets/no-text-logo.svg");
 const wordmarkLogo = require("../../assets/text-logo.svg");

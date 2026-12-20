@@ -25,7 +25,7 @@ import {
 import { t as translate } from "@/i18n";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 export type RecallDetailsScreenProps = {
   recallId: string | undefined;

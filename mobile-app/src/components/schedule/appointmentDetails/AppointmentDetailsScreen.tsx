@@ -52,7 +52,7 @@ import { useAppointmentDetails } from "@/hooks/schedule/useAppointmentDetails";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
 import { useNativeColors, useResolvedTheme } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 const AVATAR_SIZE = 80;
 

@@ -13,7 +13,7 @@ import { buildPaymentMonthDailyTotals } from "@/helpers/payments/paymentDailyTot
 import type { ProviderPaymentItem } from "@/hooks/payments/useProviderPayments";
 import { useResolvedLocale } from "@/stores";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 const CHART_HEIGHT = 140;
 const Y_AXIS_LABEL_WIDTH = 48;

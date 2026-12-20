@@ -9,7 +9,7 @@ import {
   ThemedText,
   type ThemedIconProps,
 } from "@/components/ui";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 export type EntityListHeaderProps = {
   title: string;

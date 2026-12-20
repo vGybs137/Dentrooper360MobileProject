@@ -15,7 +15,7 @@ import { ThemedText } from "./ThemedText";
 import { BOTTOM_TAB_INSET } from "@/constants/navigation";
 import { closeIcon, wifiIcon, wifiOffIcon } from "@/constants/icons";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 export type ConnectivitySnackbarVariant = "offline" | "online";
 

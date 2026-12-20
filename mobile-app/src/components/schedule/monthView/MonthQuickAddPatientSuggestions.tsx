@@ -12,7 +12,7 @@ import {
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
 import { useNativeColors, useResolvedTheme } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 const AVATAR_SIZE = 36;
 const ROW_MIN_HEIGHT = 64;

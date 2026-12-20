@@ -11,7 +11,7 @@ import {
   useBottomSheetMotion,
   type BottomSheetMotion,
 } from "@/hooks/ui/useBottomSheetMotion";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 import { cn } from "@/helpers/ui/cn";
 
 import { ThemedView, type ThemedViewProps } from "./ThemedView";

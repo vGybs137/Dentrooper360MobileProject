@@ -3,7 +3,7 @@ import { memo, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View, type ViewStyle } from "react-native";
 import { useNativeColors } from "@/theme";
-import { primitives, semantic } from "@/tokens";
+import { primitives, semantic } from "@/design-system";
 
 import { Button } from "@/components/ui";
 

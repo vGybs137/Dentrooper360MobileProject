@@ -10,7 +10,7 @@ import Animated, {
 
 import { Button, ColorSwatch, ThemedIcon, ThemedText } from "@/components/ui";
 import type { AppointmentSearchTypeOption } from "@/hooks/schedule/useAppointmentSearch";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 const CHEVRON_LEFT_ICON = {
   ios: "chevron.left",

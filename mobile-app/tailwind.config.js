@@ -1,7 +1,7 @@
 const plugin = require("tailwindcss/plugin");
 const flattenColorPalette =
   require("tailwindcss/lib/util/flattenColorPalette").default;
-const { nativewindTheme } = require("./src/tokens/nativewindTheme");
+const { nativewindTheme } = require("./src/design-system/tokens/nativewindTheme");
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {

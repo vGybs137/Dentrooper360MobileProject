@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Modal, View } from "react-native";
 
 import { t as translate } from "@/i18n";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";

@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { View } from "react-native";
 import { useNativeColors } from "@/theme";
-import { primitives } from "@/tokens";
+import { primitives } from "@/design-system";
 
 import { ThemedText } from "@/components/ui";
 

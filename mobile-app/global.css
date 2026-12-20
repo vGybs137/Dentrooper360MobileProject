@@ -1,4 +1,4 @@
-@import "./src/tokens/generated-colors.css";
+@import "./src/design-system/tokens/generated-colors.css";
 
 @tailwind base;
 @tailwind components;

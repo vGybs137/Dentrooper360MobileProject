@@ -15,7 +15,7 @@ import {
   useSlideFromRightStyle,
   useSlideFromRightToLeftStyle,
 } from "@/hooks/auth/useAuthMotion";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 export type QrScanStatus = "ready" | "paired";
 

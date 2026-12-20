@@ -5,7 +5,7 @@ import Animated from "react-native-reanimated";
 import { Button, ThemedIcon, ThemedText } from "@/components/ui";
 import { chevronDownIcon } from "@/constants";
 import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import { cn } from "@/helpers/ui/cn";
 
 import {

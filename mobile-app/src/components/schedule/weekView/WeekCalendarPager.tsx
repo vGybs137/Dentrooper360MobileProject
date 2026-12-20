@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import PagerView from "react-native-pager-view";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import { WEEK_VIEW_PAGER_RENDER_RADIUS } from "@/constants/schedule";
 import type { WeekEventsByDay } from "@/hooks/schedule/useWeekAppointmentsCache";

@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { View } from "react-native";
 
 import { ThemedIcon, ThemedText, ThemedView } from "@/components/ui";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import { cn } from "@/helpers/ui/cn";
 
 export type SettingsSymbolName = NonNullable<

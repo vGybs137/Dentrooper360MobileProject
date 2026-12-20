@@ -2,7 +2,7 @@ import { memo, useMemo } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import { Button, ThemedText } from "@/components/ui";
 import { MONTH_VIEW_DAY_NUMBER_SIZE } from "@/constants/schedule";

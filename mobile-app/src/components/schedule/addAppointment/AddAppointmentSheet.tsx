@@ -36,7 +36,7 @@ import {
   useAddAppointmentStore,
 } from "@/stores";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import { AddAppointmentDetailsStep } from "./AddAppointmentDetailsStep";
 import { AddAppointmentPatientStep } from "./AddAppointmentPatientStep";

@@ -9,7 +9,7 @@ import { ActivePatientsProvider } from "@/hooks/patients/ActivePatientsProvider"
 import { useClinicSession } from "@/providers/ClinicSessionProvider";
 import { useIsSwitchingClinic } from "@/stores";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 const CLINIC_APP_SEGMENTS = new Set([
   "(tabs)",

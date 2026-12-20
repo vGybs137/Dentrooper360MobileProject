@@ -15,7 +15,7 @@ import {
   type Edge,
 } from "react-native-safe-area-context";
 
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 import { cn } from "@/helpers/ui/cn";
 
 import { ThemedText } from "./ThemedText";

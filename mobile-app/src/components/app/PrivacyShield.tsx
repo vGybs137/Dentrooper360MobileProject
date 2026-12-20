@@ -12,7 +12,7 @@ import {
 import { useNativeColors } from "@/theme";
 import { useHideInAppSwitcher } from "@/stores/privacyPreferencesStore";
 import { useResolvedTheme } from "@/stores/themePreferencesStore";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 const ANDROID_CAPTURE_KEY = "privacy-shield";
 

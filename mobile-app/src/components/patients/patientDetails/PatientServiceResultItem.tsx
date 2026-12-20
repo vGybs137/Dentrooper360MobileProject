@@ -20,7 +20,7 @@ import { AUTH_SLIDE_EASING } from "@/helpers/auth/motion";
 import { formatMoneyAmount } from "@/helpers/payments/currency";
 import type { PatientServiceItem } from "@/hooks/patients/usePatientServices";
 import { useNativeColors } from "@/theme";
-import { primitives } from "@/tokens";
+import { primitives } from "@/design-system";
 
 const NOTE_EXPAND_DURATION_MS = 280;
 const NOTE_SLIDE_DISTANCE = 14;

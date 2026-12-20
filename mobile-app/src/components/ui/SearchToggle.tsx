@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
 import { ThemedIcon } from "./ThemedIcon";
 import { searchIcon } from "@/constants";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 export type SearchToggleProps = {
   openSearch: () => void;

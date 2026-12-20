@@ -14,7 +14,7 @@ import {
   useIsSwitchingTheme,
   useResolvedTheme,
 } from "@/stores/themePreferencesStore";
-import { semantic } from "@/tokens";
+import { semantic } from "../design-system/tokens";
 
 export function ThemeSwitchOverlay({
   blurTargetRef,

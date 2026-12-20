@@ -28,7 +28,7 @@ import {
 } from "@/components/ui";
 import { SCROLL_TO_TOP_THRESHOLD } from "@/constants";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 function EntityListEmpty({
   emptyAction,

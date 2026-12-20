@@ -28,7 +28,7 @@ import {
 import { findClosestDayGroupIndex } from "@/helpers/ui/dayGroups";
 import { useAppointmentSearch } from "@/hooks/schedule/useAppointmentSearch";
 import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import type { MonthDayEventPreview } from "@/types/schedule";
 import {
   toDayKey,

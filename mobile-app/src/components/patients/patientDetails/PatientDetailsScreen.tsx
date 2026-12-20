@@ -41,7 +41,7 @@ import {
   useAuthUser,
 } from "@/stores";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import { PatientAppointmentsTab } from "./PatientAppointmentsTab";
 import { PatientDetailsActionBar } from "./PatientDetailsActionBar";

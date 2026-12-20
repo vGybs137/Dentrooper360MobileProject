@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Button, ThemedText } from "@/components/ui";
 import { APP_TABS } from "@/constants/navigation";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 export default function AppTabs() {
   const { t } = useTranslation("navigation");

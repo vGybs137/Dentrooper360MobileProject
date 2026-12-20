@@ -25,7 +25,7 @@ import { withOpacity } from "@/helpers/ui/color";
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
 import type { WeekEventsByDay } from "@/hooks/schedule/useWeekAppointmentsCache";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import {
   addDays,
   gridHeightForHourRange,

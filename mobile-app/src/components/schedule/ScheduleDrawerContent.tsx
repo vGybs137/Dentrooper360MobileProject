@@ -16,7 +16,7 @@ import {
   useScheduleViewModeStore,
 } from "@/stores";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 function ScheduleDrawerContentComponent(props: DrawerContentComponentProps) {
   const { navigation } = props;

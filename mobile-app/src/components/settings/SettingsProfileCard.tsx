@@ -46,7 +46,7 @@ import {
   useIsSwitchingClinic,
 } from "@/stores";
 import { useResolvedTheme } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import type { ClinicMembership } from "@/types/auth";
 
 const PROFILE_OPTION_HEIGHT = 72;

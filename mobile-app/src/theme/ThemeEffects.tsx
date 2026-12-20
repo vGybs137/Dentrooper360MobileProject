@@ -7,7 +7,7 @@ import {
   useResolvedTheme,
   useThemePreferencesStore,
 } from "@/stores/themePreferencesStore";
-import { getNativeColors, semantic } from "@/tokens";
+import { getNativeColors, semantic } from "../design-system/tokens";
 
 export function ThemeEffects() {
   const isSwitching = useIsSwitchingTheme();

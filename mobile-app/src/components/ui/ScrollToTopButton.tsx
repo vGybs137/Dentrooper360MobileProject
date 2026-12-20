@@ -5,7 +5,7 @@ import { Button } from "./Button";
 import { ThemedIcon } from "./ThemedIcon";
 import { chevronUpIcon } from "@/constants/icons";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 export type ScrollToTopButtonProps = {
   onPress: () => void;

@@ -3,7 +3,7 @@ import { useNavigation } from "expo-router";
 import { useTranslation } from "react-i18next";
 
 import { Button, ThemedIcon } from "@/components/ui";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 const menuIcon = {
   ios: "line.3.horizontal",

@@ -1,7 +1,7 @@
 import { View, type StyleProp, type ViewStyle } from "react-native";
 
 import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "@/constants/schedule";
-import { primitives } from "@/tokens";
+import { primitives } from "../../design-system/tokens";
 
 export type EventRailProps = {
   color: string;

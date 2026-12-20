@@ -154,26 +154,6 @@
       "count": 1
     },
     {
-      "file": "src/components/patients/addPatient/PatientFormField.tsx",
-      "severity": "warning",
-      "ruleId": "import/no-duplicates",
-      "message": "'./src/components/ui/index.ts' imported multiple times.",
-      "source": "} from \"@/components/ui\";",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/patients/addPatient/PatientFormField.tsx",
-      "severity": "warning",
-      "ruleId": "import/no-duplicates",
-      "message": "'./src/components/ui/index.ts' imported multiple times.",
-      "source": "import type { ThemedIconProps } from \"@/components/ui\";",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
       "file": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
       "severity": "warning",
       "ruleId": "@typescript-eslint/no-unused-vars",
@@ -894,86 +874,6 @@
       "count": 1
     },
     {
-      "file": "src/components/search/SearchBar.tsx",
-      "severity": "error",
-      "ruleId": "react-hooks/refs",
-      "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
-      "source": "bottomPadRef.current = bottomPad;",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/search/SearchBar.tsx",
-      "severity": "error",
-      "ruleId": "react-hooks/refs",
-      "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
-      "source": "keyboardGapRef.current = keyboardGap;",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/ui/ActionMenu.tsx",
-      "severity": "error",
-      "ruleId": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
-      "source": "setMenuPlacement(null);",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/ui/ActionMenu.tsx",
-      "severity": "warning",
-      "ruleId": "react-hooks/exhaustive-deps",
-      "message": "React Hook useEffect has a missing dependency: 'measureAndPlace'. Either include it or remove the dependency array.",
-      "source": "}, [align, open, windowWidth]);",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/ui/DeleteConfirmationDialog.tsx",
-      "severity": "error",
-      "ruleId": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
-      "source": "setMounted(true);",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/ui/InlineSelect.tsx",
-      "severity": "error",
-      "ruleId": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
-      "source": "setSearchQuery(\"\");",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/ui/ThemedText.tsx",
-      "severity": "error",
-      "ruleId": "react-hooks/refs",
-      "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
-      "source": "ref={field.ref}",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/components/ui/ThemedText.tsx",
-      "severity": "error",
-      "ruleId": "react-hooks/refs",
-      "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
-      "source": "value={value ?? field.value}",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
       "file": "src/constants/multiClinicFlags.ts",
       "severity": "error",
       "ruleId": "expo/no-dynamic-env-var",
@@ -1094,16 +994,6 @@
       "count": 1
     },
     {
-      "file": "src/helpers/i18n/pickLocalizedName.ts",
-      "severity": "warning",
-      "ruleId": "@typescript-eslint/array-type",
-      "message": "Array type using 'Array<T>' is forbidden. Use 'T[]' instead.",
-      "source": "...values: Array<string | null | undefined>",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
       "file": "src/helpers/schedule/calendar/timedEventLayout/assignColumns.ts",
       "severity": "warning",
       "ruleId": "@typescript-eslint/array-type",
@@ -1169,16 +1059,6 @@
       "ruleId": "@typescript-eslint/array-type",
       "message": "Array type using 'Array<T>' is forbidden. Use 'T[]' instead.",
       "source": "const requests: Array<string | null | undefined> = [];",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/helpers/ui/safeAreaInsets.ts",
-      "severity": "warning",
-      "ruleId": "react-hooks/exhaustive-deps",
-      "message": "React Hook useMemo has a missing dependency: 'insets'. Either include it or remove the dependency array.",
-      "source": "[insets.bottom, insets.left, insets.right, insets.top],",
       "fatal": false,
       "suppressed": false,
       "count": 1
@@ -1864,66 +1744,6 @@
       "count": 1
     },
     {
-      "file": "src/hooks/ui/useBottomSheetMotion.ts",
-      "severity": "error",
-      "ruleId": "react-hooks/immutability",
-      "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
-      "source": "internalExitProgress.value = withTiming(",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/hooks/ui/useBottomSheetMotion.ts",
-      "severity": "error",
-      "ruleId": "react-hooks/immutability",
-      "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
-      "source": "internalExitProgress.value = withTiming(0, {",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/hooks/ui/useBottomSheetMotion.ts",
-      "severity": "error",
-      "ruleId": "react-hooks/immutability",
-      "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
-      "source": "internalProgress.value = withDelay(",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/hooks/ui/useBottomSheetMotion.ts",
-      "severity": "error",
-      "ruleId": "react-hooks/immutability",
-      "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
-      "source": "sheetHeight.value = height;",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/hooks/ui/useBottomSheetMotion.ts",
-      "severity": "error",
-      "ruleId": "react-hooks/immutability",
-      "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
-      "source": "started.value = true;",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/hooks/ui/useInlineCollapse.ts",
-      "severity": "error",
-      "ruleId": "react-hooks/set-state-in-effect",
-      "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
-      "source": "setMounted(true);",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
       "file": "src/hooks/ui/useScrollToClosestDay.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
@@ -1931,36 +1751,6 @@
       "source": "}, [dayGroupKeys, isLoading, listRef]);",
       "fatal": false,
       "suppressed": true,
-      "count": 1
-    },
-    {
-      "file": "src/i18n/index.ts",
-      "severity": "warning",
-      "ruleId": "import/no-named-as-default-member",
-      "message": "Caution: `i18n` also has a named export `changeLanguage`. Check if you meant to write `import {changeLanguage} from 'i18next'` instead.",
-      "source": "await i18n.changeLanguage(locale);",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/i18n/index.ts",
-      "severity": "warning",
-      "ruleId": "import/no-named-as-default-member",
-      "message": "Caution: `i18n` also has a named export `t`. Check if you meant to write `import {t} from 'i18next'` instead.",
-      "source": "return i18n.t(key, options);",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/i18n/index.ts",
-      "severity": "warning",
-      "ruleId": "import/no-named-as-default-member",
-      "message": "Caution: `i18n` also has a named export `use`. Check if you meant to write `import {use} from 'i18next'` instead.",
-      "source": "void i18n.use(initReactI18next).init({",
-      "fatal": false,
-      "suppressed": false,
       "count": 1
     },
     {

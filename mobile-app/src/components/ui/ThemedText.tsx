@@ -19,7 +19,7 @@ import {
 } from "react-native";
 
 import { useNativeColors } from "@/theme";
-import type { ThemePalette } from "@/tokens";
+import type { ThemePalette } from "../../design-system/tokens";
 import { cn } from "@/helpers/ui/cn";
 
 const themedTextVariants = cva("shrink", {

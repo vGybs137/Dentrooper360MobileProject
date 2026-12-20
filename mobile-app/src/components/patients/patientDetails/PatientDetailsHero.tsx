@@ -21,7 +21,7 @@ import {
 } from "@/helpers/patients/patientContact";
 import type { PatientDetailsData } from "@/hooks/patients/usePatientDetails";
 import { useAddAppointmentStore } from "@/stores";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 type PatientDetailsHeroProps = {
   patient: PatientDetailsData;

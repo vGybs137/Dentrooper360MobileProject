@@ -7,7 +7,7 @@ import {
 import { ThemedText } from "./ThemedText";
 import { chevronDownIcon, chevronUpIcon } from "@/constants/icons";
 import { withOpacity } from "@/helpers/ui/color";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 export type KpiTrend = {
   label: string;

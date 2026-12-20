@@ -27,7 +27,7 @@ import { ThemedText, ThemedView } from "@/components/ui";
 import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
 import { t } from "@/i18n";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 export type EntitySearchEmptyCopy = {
   error: string;

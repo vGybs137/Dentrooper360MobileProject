@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 import { View } from "react-native";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import { DayHeaderLabel } from "@/components/schedule/DayHeaderLabel";
 import type { DayKey } from "@/helpers/schedule/calendar";

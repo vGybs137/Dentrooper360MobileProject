@@ -16,7 +16,7 @@ import {
 } from "@/constants";
 import { AUTH_SLIDE_EASING } from "@/helpers/auth/motion";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 export type PatientDetailsTab =
   | "overview"

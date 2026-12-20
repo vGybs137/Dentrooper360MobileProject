@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
 import { View } from "react-native";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import { ScheduleDrawerToggle } from "@/components/schedule/ScheduleDrawerToggle";
 import { ScheduleSearchToggle } from "@/components/schedule/ScheduleSearchToggle";

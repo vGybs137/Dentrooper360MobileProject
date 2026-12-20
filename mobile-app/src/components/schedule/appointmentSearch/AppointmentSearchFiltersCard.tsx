@@ -9,7 +9,7 @@ import {
   type AppointmentSearchTimeWindow,
 } from "@/constants/appointmentSearch";
 import type { AppointmentSearchTypeOption } from "@/hooks/schedule/useAppointmentSearch";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import { cn } from "@/helpers/ui/cn";
 import type { DayKey } from "@/helpers/schedule/calendar";
 

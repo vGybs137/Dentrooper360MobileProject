@@ -14,7 +14,7 @@ import { calendarIcon } from "@/constants";
 import type { PatientAppointmentItem } from "@/hooks/patients/usePatientAppointments";
 import { useScrollToClosestDay } from "@/hooks/ui/useScrollToClosestDay";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import type { MonthDayEventPreview } from "@/types/schedule";
 import { toDayKey, type DayKey } from "@/helpers/schedule/calendar";
 

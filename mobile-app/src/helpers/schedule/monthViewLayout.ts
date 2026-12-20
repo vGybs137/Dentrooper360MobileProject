@@ -5,7 +5,7 @@ import {
   MONTH_VIEW_DAY_NUMBER_SIZE,
   MONTH_VIEW_MAX_VISIBLE_EVENTS,
 } from "@/constants/schedule";
-import { primitives, semantic } from "@/tokens";
+import { primitives, semantic } from "@/design-system";
 import {
   MONTH_GRID_ROWS,
 } from "@/helpers/schedule/calendar";

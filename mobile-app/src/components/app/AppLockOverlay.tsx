@@ -12,7 +12,7 @@ import {
 } from "@/stores/appLockStore";
 import { useAuthStore } from "@/stores/authStore";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 function hasRestorableSession(
   accessToken: string | null,

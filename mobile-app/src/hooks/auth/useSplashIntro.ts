@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BRAND_WORDMARK_HEIGHT } from "@/components/app/BrandLogo";
 import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "@/helpers/auth/motion";
 import { getEstimatedLoginLogoRestTranslateY, getLoginLogoRestTranslateY } from "@/hooks/auth/useAuthLogoRestOffset";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 export function useSplashIntro(enabled: boolean) {
   const insets = useSafeAreaInsets();

@@ -1,5 +1,5 @@
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import {
   memo,
   useCallback,

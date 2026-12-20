@@ -1,4 +1,4 @@
-import { primitives, semantic } from "@/tokens";
+import { primitives, semantic } from "@/design-system";
 
 /** Neighbor pages kept mounted in month/week PagerViews. */
 export const MONTH_VIEW_PAGER_RENDER_RADIUS = 1;

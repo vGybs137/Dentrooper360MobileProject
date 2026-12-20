@@ -19,7 +19,7 @@ import {
 import { patientPhoneDigits } from "@/helpers/patients/patientContact";
 import { formatPatientName } from "@/helpers/patients/patientDisplay";
 import type { PatientDetailsData } from "@/hooks/patients/usePatientDetails";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 type RecallDetailsHeroProps = {
   patient: PatientDetailsData;

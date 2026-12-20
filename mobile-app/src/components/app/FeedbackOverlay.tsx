@@ -14,7 +14,7 @@ import Animated, {
 import { Button, ThemedIcon, ThemedText, ThemedView } from "@/components/ui";
 import { cn } from "@/helpers/ui/cn";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 const markLogo = require("../../assets/no-text-logo.svg");
 const wordmarkLogo = require("../../assets/text-logo.svg");

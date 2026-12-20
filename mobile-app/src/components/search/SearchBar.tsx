@@ -17,7 +17,7 @@ import {
   SEARCH_BAR_EXPANDED_HEIGHT,
 } from "@/helpers/ui/searchBarLayout";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "../../design-system/tokens";
 
 const FOCUS_ANIMATION = {
   duration: 280,

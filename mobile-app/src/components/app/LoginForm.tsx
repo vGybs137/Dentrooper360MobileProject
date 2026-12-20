@@ -15,7 +15,7 @@ import { Button, ThemedIcon, ThemedText, ThemedView } from "@/components/ui";
 import { fingerprintIcon, lockIcon, personIcon, visibilityIcon } from "@/constants";
 import { useLoginForm, type LoginFormState } from "@/hooks/auth/useLoginForm";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import {
   FeedbackOverlay,

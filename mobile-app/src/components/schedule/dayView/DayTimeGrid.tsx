@@ -33,7 +33,7 @@ import {
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
 import type { MonthDayEventPreview } from "@/types/schedule";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 import {
   gridHeightForHourRange,
   hourHeightToFillViewport,

@@ -42,7 +42,7 @@ import {
   useAddPatientStore,
 } from "@/stores/addPatientStore";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 const SHEET_HEIGHT_RATIO = 0.75;
 const SHEET_MAX_HEIGHT = 620;

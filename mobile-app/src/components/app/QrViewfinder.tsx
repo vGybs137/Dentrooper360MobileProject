@@ -6,7 +6,7 @@ import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import { Button, ThemedIcon, ThemedView } from "@/components/ui";
 import { qrCodeIcon } from "@/constants";
 import type { QrScanStatus } from "@/hooks/auth/useQrScannerMotion";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 type CornerPlacement = "tl" | "tr" | "bl" | "br";
 

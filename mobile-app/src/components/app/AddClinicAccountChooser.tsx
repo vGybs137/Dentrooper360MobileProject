@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import Animated from "react-native-reanimated";
 
 import { Button, ThemedText, ThemedView } from "@/components/ui";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 export type AddClinicAccountOption = {
   customerId: string;

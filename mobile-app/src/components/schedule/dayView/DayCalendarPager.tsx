@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo } from "react";
 import { View } from "react-native";
 import PagerView from "react-native-pager-view";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import { DAY_VIEW_PAGER_RENDER_RADIUS } from "@/constants/schedule";
 import { useWeekViewAxisLock } from "@/hooks/schedule/useWeekViewAxisLock";

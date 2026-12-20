@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { View } from "react-native";
 import { useNativeColors } from "@/theme";
-import { semantic } from "@/tokens";
+import { semantic } from "@/design-system";
 
 import { MONTH_VIEW_CELL_GAP } from "@/constants/schedule";
 import {

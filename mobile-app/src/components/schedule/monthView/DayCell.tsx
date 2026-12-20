@@ -7,7 +7,7 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import { useNativeColors } from "@/theme";
-import { primitives, semantic } from "@/tokens";
+import { primitives, semantic } from "@/design-system";
 
 import { Button, ThemedText } from "@/components/ui";
 import {
