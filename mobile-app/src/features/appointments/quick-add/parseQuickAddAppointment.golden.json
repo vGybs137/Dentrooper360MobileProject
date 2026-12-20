@@ -1,0 +1,2102 @@
+{
+  "parsed": [
+    {
+      "text": "Gabriel Al Chabab Endo appointment at 3PM, Beirut",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": "t-endo",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 900,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 35,
+            "end": 41
+          },
+          {
+            "kind": "location",
+            "start": 43,
+            "end": 49
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 17
+          },
+          {
+            "kind": "type",
+            "start": 18,
+            "end": 22
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Sara Haddad cleaning at 9am in Dbayeh",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": "t-cleaning",
+        "locationId": "l-dbayeh",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 540,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 21,
+            "end": 27
+          },
+          {
+            "kind": "location",
+            "start": 31,
+            "end": 37
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 11
+          },
+          {
+            "kind": "type",
+            "start": 12,
+            "end": 20
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "John Smith consultation at 14:30 Achrafieh",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": "t-consult",
+        "locationId": "l-achrafieh",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 870,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 24,
+            "end": 33
+          },
+          {
+            "kind": "location",
+            "start": 33,
+            "end": 42
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 10
+          },
+          {
+            "kind": "type",
+            "start": 11,
+            "end": 23
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Gabriel Al Chabab at 3, Beirut",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": null,
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 900,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 18,
+            "end": 22
+          },
+          {
+            "kind": "location",
+            "start": 24,
+            "end": 30
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 17
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0.8,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Follow up at 10:00 AM",
+      "result": {
+        "subject": "Follow up",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 600,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 10,
+            "end": 21
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Marie Claire",
+      "result": {
+        "subject": "Marie Claire 03999888",
+        "patientId": "p-marie",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 12
+          }
+        ],
+        "confidence": {
+          "patient": 1,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Ortho appointment in Beirut",
+      "result": {
+        "subject": "appointment",
+        "patientId": null,
+        "typeId": "t-ortho",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "location",
+            "start": 21,
+            "end": 27
+          },
+          {
+            "kind": "type",
+            "start": 0,
+            "end": 5
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0.8,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Sara Haddad at 4 PM",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 960,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 12,
+            "end": 19
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 11
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "see Gabriel Al Chabab for Endo, tomorrow-ish at 11am, Beirut clinic",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": "t-endo",
+        "locationId": "l-beirut",
+        "preferredDayKey": "2026-08-20",
+        "preferredStartMinutes": 660,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 32,
+            "end": 40
+          },
+          {
+            "kind": "time",
+            "start": 45,
+            "end": 52
+          },
+          {
+            "kind": "location",
+            "start": 54,
+            "end": 60
+          },
+          {
+            "kind": "patient",
+            "start": 4,
+            "end": 21
+          },
+          {
+            "kind": "type",
+            "start": 26,
+            "end": 30
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 1
+        }
+      }
+    },
+    {
+      "text": "Random Person cleaning at 2pm in Dbayeh",
+      "result": {
+        "subject": "Random Person",
+        "patientId": null,
+        "typeId": "t-cleaning",
+        "locationId": "l-dbayeh",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 840,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 23,
+            "end": 29
+          },
+          {
+            "kind": "location",
+            "start": 33,
+            "end": 39
+          },
+          {
+            "kind": "type",
+            "start": 14,
+            "end": 22
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Gabriel cleaning at 9am",
+      "result": {
+        "subject": "Gabriel",
+        "patientId": null,
+        "typeId": "t-cleaning",
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 540,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 17,
+            "end": 23
+          },
+          {
+            "kind": "type",
+            "start": 8,
+            "end": 16
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Gabriel Chabab Endo at 3pm Beirut",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": "t-endo",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 900,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 20,
+            "end": 26
+          },
+          {
+            "kind": "location",
+            "start": 27,
+            "end": 33
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 14
+          },
+          {
+            "kind": "type",
+            "start": 15,
+            "end": 19
+          }
+        ],
+        "confidence": {
+          "patient": 0.7,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Sara Haddad Endodontics at 10am Beirut",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": "t-endo",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 600,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 24,
+            "end": 31
+          },
+          {
+            "kind": "location",
+            "start": 32,
+            "end": 38
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 11
+          },
+          {
+            "kind": "type",
+            "start": 12,
+            "end": 23
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Endo with Gabriel Al Chabab at 2pm in Achrafieh",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": "t-endo",
+        "locationId": "l-achrafieh",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 840,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 28,
+            "end": 34
+          },
+          {
+            "kind": "location",
+            "start": 38,
+            "end": 47
+          },
+          {
+            "kind": "patient",
+            "start": 10,
+            "end": 27
+          },
+          {
+            "kind": "type",
+            "start": 0,
+            "end": 4
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "John Smith at noon Beirut",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": null,
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 720,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 11,
+            "end": 18
+          },
+          {
+            "kind": "location",
+            "start": 19,
+            "end": 25
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 10
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0.8,
+          "time": 0.95,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "John Smith at midnight Beirut",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": null,
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 0,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 11,
+            "end": 22
+          },
+          {
+            "kind": "location",
+            "start": 23,
+            "end": 29
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 10
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0.8,
+          "time": 0.95,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Gabriel Al Chabab tomorrow at 3pm Beirut",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": null,
+        "locationId": "l-beirut",
+        "preferredDayKey": "2026-08-20",
+        "preferredStartMinutes": 900,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 18,
+            "end": 26
+          },
+          {
+            "kind": "time",
+            "start": 27,
+            "end": 33
+          },
+          {
+            "kind": "location",
+            "start": 34,
+            "end": 40
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 17
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 1
+        }
+      }
+    },
+    {
+      "text": "Beirut",
+      "result": {
+        "subject": "Beirut",
+        "patientId": null,
+        "typeId": null,
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "location",
+            "start": 0,
+            "end": 6
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 1,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Sara Haddad cleaning at3pm Dbayeh",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": "t-cleaning",
+        "locationId": "l-dbayeh",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 900,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 21,
+            "end": 26
+          },
+          {
+            "kind": "location",
+            "start": 27,
+            "end": 33
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 11
+          },
+          {
+            "kind": "type",
+            "start": 12,
+            "end": 20
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Marie Claire at 3:45pm in Beirut",
+      "result": {
+        "subject": "Marie Claire 03999888",
+        "patientId": "p-marie",
+        "typeId": null,
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 945,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 13,
+            "end": 22
+          },
+          {
+            "kind": "location",
+            "start": 26,
+            "end": 32
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 12
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0.8,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "John Smith consult at 8am",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": "t-consult",
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 480,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 19,
+            "end": 25
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 10
+          },
+          {
+            "kind": "type",
+            "start": 11,
+            "end": 18
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Beirut: Gabriel Al Chabab Endo at 5pm",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": "t-endo",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 1020,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 31,
+            "end": 37
+          },
+          {
+            "kind": "location",
+            "start": 0,
+            "end": 6
+          },
+          {
+            "kind": "patient",
+            "start": 8,
+            "end": 25
+          },
+          {
+            "kind": "type",
+            "start": 26,
+            "end": 30
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.6,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "quick checkup",
+      "result": {
+        "subject": "quick checkup",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Sara Haddad at 9:15 a.m. Dbayeh",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": null,
+        "locationId": "l-dbayeh",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 555,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 12,
+            "end": 23
+          },
+          {
+            "kind": "location",
+            "start": 25,
+            "end": 31
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 11
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0.8,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "John Smith at 8pm Beirut",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": null,
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 1200,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 11,
+            "end": 17
+          },
+          {
+            "kind": "location",
+            "start": 18,
+            "end": 24
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 10
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "GABRIEL AL CHABAB endo AT 3Pm , beirut",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": "t-endo",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 900,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 23,
+            "end": 29
+          },
+          {
+            "kind": "location",
+            "start": 32,
+            "end": 38
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 17
+          },
+          {
+            "kind": "type",
+            "start": 18,
+            "end": 22
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "New appointment, Gabriel al chabab endo at 3pm, Beirut clinic.",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": "t-endo",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 900,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 40,
+            "end": 46
+          },
+          {
+            "kind": "location",
+            "start": 48,
+            "end": 54
+          },
+          {
+            "kind": "patient",
+            "start": 17,
+            "end": 34
+          },
+          {
+            "kind": "type",
+            "start": 35,
+            "end": 39
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "This friday, endo appointment for gabriel al chabab at 11",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": "t-endo",
+        "locationId": null,
+        "preferredDayKey": "2026-08-21",
+        "preferredStartMinutes": 660,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 0,
+            "end": 11
+          },
+          {
+            "kind": "time",
+            "start": 52,
+            "end": 57
+          },
+          {
+            "kind": "patient",
+            "start": 34,
+            "end": 51
+          },
+          {
+            "kind": "type",
+            "start": 13,
+            "end": 17
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0,
+          "time": 0.7,
+          "date": 0.95
+        }
+      }
+    },
+    {
+      "text": "John Smith cleaning next monday at 9am",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": "t-cleaning",
+        "locationId": null,
+        "preferredDayKey": "2026-08-24",
+        "preferredStartMinutes": 540,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 20,
+            "end": 31
+          },
+          {
+            "kind": "time",
+            "start": 32,
+            "end": 38
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 10
+          },
+          {
+            "kind": "type",
+            "start": 11,
+            "end": 19
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0,
+          "time": 0.9,
+          "date": 0.95
+        }
+      }
+    },
+    {
+      "text": "John Smith next wednesday",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": "2026-08-26",
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 11,
+            "end": 25
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 10
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0.95
+        }
+      }
+    },
+    {
+      "text": "John Smith this wednesday",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": "2026-08-19",
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 11,
+            "end": 25
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 10
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0.95
+        }
+      }
+    },
+    {
+      "text": "Sara Haddad on sunday at 10",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": "2026-08-23",
+        "preferredStartMinutes": 600,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 12,
+            "end": 21
+          },
+          {
+            "kind": "time",
+            "start": 22,
+            "end": 27
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 11
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0.7,
+          "date": 0.9
+        }
+      }
+    },
+    {
+      "text": "Monday, Sara Haddad cleaning",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": "t-cleaning",
+        "locationId": null,
+        "preferredDayKey": "2026-08-24",
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 0,
+            "end": 6
+          },
+          {
+            "kind": "patient",
+            "start": 8,
+            "end": 19
+          },
+          {
+            "kind": "type",
+            "start": 20,
+            "end": 28
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0,
+          "time": 0,
+          "date": 0.85
+        }
+      }
+    },
+    {
+      "text": "cleaning, friday at 9",
+      "result": {
+        "subject": "cleaning, friday at 9",
+        "patientId": null,
+        "typeId": "t-cleaning",
+        "locationId": null,
+        "preferredDayKey": "2026-08-21",
+        "preferredStartMinutes": 540,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 8,
+            "end": 16
+          },
+          {
+            "kind": "time",
+            "start": 17,
+            "end": 21
+          },
+          {
+            "kind": "type",
+            "start": 0,
+            "end": 8
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0,
+          "time": 0.7,
+          "date": 0.85
+        }
+      }
+    },
+    {
+      "text": "today at 12am John Smith",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": "2026-08-19",
+        "preferredStartMinutes": 0,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 0,
+            "end": 5
+          },
+          {
+            "kind": "time",
+            "start": 6,
+            "end": 13
+          },
+          {
+            "kind": "patient",
+            "start": 14,
+            "end": 24
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0.9,
+          "date": 1
+        }
+      }
+    },
+    {
+      "text": "today at 12pm John Smith",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": "2026-08-19",
+        "preferredStartMinutes": 720,
+        "matchedSpans": [
+          {
+            "kind": "date",
+            "start": 0,
+            "end": 5
+          },
+          {
+            "kind": "time",
+            "start": 6,
+            "end": 13
+          },
+          {
+            "kind": "patient",
+            "start": 14,
+            "end": 24
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0.9,
+          "date": 1
+        }
+      }
+    },
+    {
+      "text": "at 12:00 am",
+      "result": {
+        "subject": "at 12:00 am",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 0,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 11
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "at 12:30pm",
+      "result": {
+        "subject": "at 12:30pm",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 750,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 10
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "at 25",
+      "result": {
+        "subject": "25",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "at 13:75",
+      "result": {
+        "subject": "75",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 780,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 5
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "at 0",
+      "result": {
+        "subject": "at 0",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 0,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 4
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "at 14",
+      "result": {
+        "subject": "at 14",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 840,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 5
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "at 7",
+      "result": {
+        "subject": "at 7",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 420,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 4
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "at 19",
+      "result": {
+        "subject": "at 19",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 1140,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 5
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "at 13pm",
+      "result": {
+        "subject": "13pm",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "09:05",
+      "result": {
+        "subject": "09:05",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 545,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 5
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "23:59",
+      "result": {
+        "subject": "23:59",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 1439,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 0,
+            "end": 5
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "24:00",
+      "result": {
+        "subject": "24 00",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Jo cleaning",
+      "result": {
+        "subject": "Jo",
+        "patientId": null,
+        "typeId": "t-cleaning",
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "type",
+            "start": 3,
+            "end": 11
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "jo",
+      "result": {
+        "subject": "Jo",
+        "patientId": "p-jo",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 2
+          }
+        ],
+        "confidence": {
+          "patient": 1,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Rene Berg root canal therapy HQ",
+      "result": {
+        "subject": "Rene Berg HQ",
+        "patientId": null,
+        "typeId": "t-root",
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "type",
+            "start": 10,
+            "end": 28
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "René Van Der Berg Root at 9",
+      "result": {
+        "subject": "René Van Der Berg 01222333",
+        "patientId": "p-rene",
+        "typeId": "t-root",
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 540,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 23,
+            "end": 27
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 17
+          },
+          {
+            "kind": "type",
+            "start": 18,
+            "end": 22
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0.8,
+          "location": 0,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Visit for Sara Haddad",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": "t-checkup",
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "patient",
+            "start": 10,
+            "end": 21
+          },
+          {
+            "kind": "type",
+            "start": 0,
+            "end": 5
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "check up with Marie Claire main clinic",
+      "result": {
+        "subject": "Marie Claire 03999888",
+        "patientId": "p-marie",
+        "typeId": "t-checkup",
+        "locationId": "l-main",
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "location",
+            "start": 27,
+            "end": 38
+          },
+          {
+            "kind": "patient",
+            "start": 14,
+            "end": 26
+          },
+          {
+            "kind": "type",
+            "start": 0,
+            "end": 8
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "appointment",
+      "result": {
+        "subject": "appointment",
+        "patientId": null,
+        "typeId": "t-appointment",
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "type",
+            "start": 0,
+            "end": 11
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "  spaced   out   Sara   Haddad   ",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "patient",
+            "start": 11,
+            "end": 22
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "",
+      "result": {
+        "subject": "",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "a",
+      "result": {
+        "subject": "a",
+        "patientId": null,
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Gabriel Al Chabab, Gabriel Al Chabab at 3pm",
+      "result": {
+        "subject": "Gabriel Al Chabab 03123456",
+        "patientId": "p-gabriel",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 900,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 37,
+            "end": 43
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 17
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Endo Ortho at 4pm",
+      "result": {
+        "subject": "Endo",
+        "patientId": null,
+        "typeId": "t-ortho",
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 960,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 11,
+            "end": 17
+          },
+          {
+            "kind": "type",
+            "start": 5,
+            "end": 10
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0,
+          "time": 0.9,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Orthodontics consult in Achrafieh at 9:30",
+      "result": {
+        "subject": "Orthodontics",
+        "patientId": null,
+        "typeId": "t-consult",
+        "locationId": "l-achrafieh",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 570,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 34,
+            "end": 41
+          },
+          {
+            "kind": "location",
+            "start": 24,
+            "end": 33
+          },
+          {
+            "kind": "type",
+            "start": 13,
+            "end": 20
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 1,
+          "location": 0.8,
+          "time": 1,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Dbayeh Beirut",
+      "result": {
+        "subject": "Dbayeh",
+        "patientId": null,
+        "typeId": null,
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "location",
+            "start": 7,
+            "end": 13
+          }
+        ],
+        "confidence": {
+          "patient": 0,
+          "type": 0,
+          "location": 0.8,
+          "time": 0,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "Sara Haddad / cleaning | Beirut : at 10",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": "t-cleaning",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": 600,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 34,
+            "end": 39
+          },
+          {
+            "kind": "location",
+            "start": 25,
+            "end": 31
+          },
+          {
+            "kind": "patient",
+            "start": 0,
+            "end": 11
+          },
+          {
+            "kind": "type",
+            "start": 14,
+            "end": 22
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.6,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "“John Smith” at 10 o’clock",
+      "result": {
+        "subject": "John Smith",
+        "patientId": "p-john",
+        "typeId": null,
+        "locationId": null,
+        "preferredDayKey": null,
+        "preferredStartMinutes": 600,
+        "matchedSpans": [
+          {
+            "kind": "time",
+            "start": 13,
+            "end": 18
+          },
+          {
+            "kind": "patient",
+            "start": 1,
+            "end": 11
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 0,
+          "location": 0,
+          "time": 0.7,
+          "date": 0
+        }
+      }
+    },
+    {
+      "text": "in Beirut with Sara Haddad for cleaning",
+      "result": {
+        "subject": "Sara Haddad 70111222",
+        "patientId": "p-sara",
+        "typeId": "t-cleaning",
+        "locationId": "l-beirut",
+        "preferredDayKey": null,
+        "preferredStartMinutes": null,
+        "matchedSpans": [
+          {
+            "kind": "location",
+            "start": 3,
+            "end": 9
+          },
+          {
+            "kind": "patient",
+            "start": 15,
+            "end": 26
+          },
+          {
+            "kind": "type",
+            "start": 31,
+            "end": 39
+          }
+        ],
+        "confidence": {
+          "patient": 0.85,
+          "type": 1,
+          "location": 0.8,
+          "time": 0,
+          "date": 0
+        }
+      }
+    }
+  ],
+  "slots": [
+    {
+      "events": [],
+      "startHour": 8,
+      "endHour": 18,
+      "duration": 30,
+      "result": 480
+    },
+    {
+      "events": [
+        {
+          "startTime": 1787126400000,
+          "endTime": 1787130000000
+        }
+      ],
+      "startHour": 8,
+      "endHour": 18,
+      "duration": 30,
+      "result": 540
+    },
+    {
+      "events": [
+        {
+          "startTime": 1787126400000,
+          "endTime": 1787127600000
+        }
+      ],
+      "startHour": 8,
+      "endHour": 18,
+      "duration": 30,
+      "result": 510
+    },
+    {
+      "events": [
+        {
+          "startTime": 1787097600000,
+          "endTime": 1787184000000
+        }
+      ],
+      "startHour": 8,
+      "endHour": 18,
+      "duration": 30,
+      "result": 480
+    },
+    {
+      "events": [
+        {
+          "startTime": 1787133600000,
+          "endTime": 1787137200000
+        }
+      ],
+      "startHour": 10,
+      "endHour": 11,
+      "duration": 60,
+      "result": 660
+    },
+    {
+      "events": [],
+      "startHour": 9,
+      "endHour": 9,
+      "duration": 90,
+      "result": 540
+    }
+  ]
+}

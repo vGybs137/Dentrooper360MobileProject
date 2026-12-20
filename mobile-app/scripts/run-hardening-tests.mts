@@ -39,6 +39,8 @@ const tests = [
   "src/core/sync/clinicalPull.test.ts",
   "src/bootstrap/providers/clinicSessionDatabase.test.ts",
   "src/bootstrap/startup/resolveStartupStep.test.ts",
+  "src/core/sync/networkError.test.ts",
+  "src/features/appointments/quick-add/parseQuickAddAppointment.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");
