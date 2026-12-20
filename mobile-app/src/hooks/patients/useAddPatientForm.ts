@@ -17,7 +17,7 @@ import {
   applyNewAppointmentFields,
   defaultAppointmentStart,
 } from "@/helpers/schedule/createAppointment";
-import { generateGuid } from "@/helpers/ui/guid";
+import { generateGuid } from "@/shared";
 import {
   birthDateFromAge,
   formatAgeInput,

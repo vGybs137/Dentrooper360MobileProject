@@ -17,7 +17,7 @@ import {
   useNativeColors,
 } from "@/design-system";
 import { EventRail } from "@/components/ui";
-import { withOpacity } from "@/helpers/ui/color";
+import { withOpacity } from "@/shared";
 import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
 import { daysFromToday } from "@/helpers/recalls/recallDisplay";
 import {

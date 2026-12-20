@@ -21,7 +21,7 @@ import {
   WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT,
   WEEK_VIEW_SCROLL_PADDING_MINUTES,
 } from "@/constants/schedule";
-import { withOpacity } from "@/helpers/ui/color";
+import { withOpacity } from "@/shared";
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
 import type { WeekEventsByDay } from "@/hooks/schedule/useWeekAppointmentsCache";
 import { useNativeColors, semantic } from "@/design-system";

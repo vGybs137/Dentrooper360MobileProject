@@ -26,7 +26,7 @@ import {
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
 import { useAuthStore } from "@/stores";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 const AVATAR_SIZE = 30;
 const INDICATOR_SIZE = 22;

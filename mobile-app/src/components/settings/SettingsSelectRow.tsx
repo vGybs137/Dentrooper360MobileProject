@@ -10,7 +10,7 @@ import {
   useInlineCollapse,
   semantic,
 } from "@/design-system";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 import {
   SettingsRowLabel,

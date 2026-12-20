@@ -11,7 +11,7 @@ import { Button } from "./Button";
 import { ThemedIcon } from "./ThemedIcon";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 import { useNativeColors } from "../theme";
 import { semantic } from "../tokens";
 

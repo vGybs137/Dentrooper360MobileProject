@@ -7,7 +7,7 @@ import { semantic } from "../tokens";
 
 import { Button } from "./Button";
 import { ThemedText } from "./ThemedText";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 export type ActionMenuItem = {
   key: string;

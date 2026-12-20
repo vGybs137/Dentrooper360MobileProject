@@ -15,7 +15,7 @@ import {
   type AppointmentSearchTimeWindow,
 } from "@/constants/appointmentSearch";
 import type { AppointmentSearchTypeOption } from "@/hooks/schedule/useAppointmentSearch";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 import type { DayKey } from "@/helpers/schedule/calendar";
 
 import { AppointmentSearchCustomRangeCalendar } from "./AppointmentSearchCustomRangeCalendar";

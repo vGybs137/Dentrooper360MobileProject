@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Modal, View, type LayoutRectangle } from "react-native";
 
 import { chevronDisclosureIcon } from "../icons";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 import { Button } from "./Button";
 import { ColorSwatch } from "./ColorSwatch";

@@ -17,7 +17,7 @@ import {
   MONTH_VIEW_UNTYPED_OPACITY,
 } from "@/constants/schedule";
 import { formatAppointmentEventTitle } from "@/helpers/schedule/appointmentSubject";
-import { withOpacity } from "@/helpers/ui/color";
+import { withOpacity } from "@/shared";
 import { formatTimeRange } from "@/helpers/ui/timeFormat";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
 import type { MonthDayEventPreview } from "@/types/schedule";

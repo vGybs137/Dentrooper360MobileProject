@@ -20,7 +20,7 @@ import { InlineSelectColorLeading, InlineSelectSymbolLeading, ThemedIcon, Themed
 
 import { buildAppointmentSubjectFromPatient } from "@/helpers/schedule/appointmentSubject";
 import type { AddAppointmentFormState } from "@/hooks/schedule/useAddAppointmentForm";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 import {
   AppointmentDateTimeField,
   type AppointmentDateTimeExpanded,

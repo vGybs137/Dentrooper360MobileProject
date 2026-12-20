@@ -3,7 +3,7 @@ import { View } from "react-native";
 
 import { ThemedIcon, ThemedText, type ThemedIconProps } from "../../../design-system/components";
 
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 type PatientFormFieldSectionProps = {
   icon: NonNullable<ThemedIconProps["name"]>;

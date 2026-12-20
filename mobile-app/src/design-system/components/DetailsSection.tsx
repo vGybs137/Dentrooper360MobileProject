@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import { ThemedText } from "./ThemedText";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 import { useNativeColors } from "../theme";
 
 export type DetailsField = {

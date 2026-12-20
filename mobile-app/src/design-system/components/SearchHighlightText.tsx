@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Text } from "react-native";
 
 import { ThemedText } from "./ThemedText";
-import { splitTextBySearchQuery } from "@/helpers/ui/searchHighlight";
+import { splitTextBySearchQuery } from "@/shared";
 
 export type SearchHighlightTextProps = {
   className?: string;

@@ -7,7 +7,7 @@ import {
   ThemedView,
   semantic,
 } from "@/design-system";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 export type SettingsSymbolName = NonNullable<
   ComponentProps<typeof ThemedIcon>["name"]

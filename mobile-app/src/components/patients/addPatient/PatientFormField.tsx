@@ -7,7 +7,7 @@ import { type ThemedIconProps, ThemedIcon, ThemedText, type ThemedTextInputProps
 
 
 
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 import { usePatientFormFocusField } from "./PatientFormFocusContext";
 

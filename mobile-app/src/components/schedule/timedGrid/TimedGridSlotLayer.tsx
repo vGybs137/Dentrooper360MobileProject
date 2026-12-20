@@ -4,7 +4,7 @@ import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 
 
 import { Button, useNativeColors } from "@/design-system";
-import { withOpacity } from "@/helpers/ui/color";
+import { withOpacity } from "@/shared";
 import {
   useAddAppointmentSlot,
   useAddAppointmentStore,

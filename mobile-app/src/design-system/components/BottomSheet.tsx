@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useBottomSheetMotion, type BottomSheetMotion } from "../hooks/useBottomSheetMotion";
 import { semantic } from "../tokens";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 import { ThemedView, type ThemedViewProps } from "./ThemedView";
 

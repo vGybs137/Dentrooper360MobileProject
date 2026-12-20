@@ -6,7 +6,7 @@ import {
   estimateMonthViewLayout,
   type MonthViewLayout,
 } from "@/helpers/schedule/monthViewLayout";
-import { useStableSafeAreaInsets } from "@/helpers/ui/safeAreaInsets";
+import { useStableSafeAreaInsets } from "@/shared";
 
 /** Window-token geometry so month cells and chips can paint before onLayout. */
 export function useMonthViewLayout(): MonthViewLayout {

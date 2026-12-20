@@ -11,7 +11,7 @@ import {
 } from "@/design-system";
 import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 import { AppointmentDayFreeHoursInfo } from "./AppointmentDayFreeHoursInfo";
 import { AppointmentInlineCalendar } from "./AppointmentInlineCalendar";

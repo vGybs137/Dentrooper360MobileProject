@@ -16,7 +16,7 @@ import {
 } from "react-native-safe-area-context";
 
 import { semantic } from "../tokens";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 import { ThemedText } from "./ThemedText";
 

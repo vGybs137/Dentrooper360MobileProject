@@ -15,7 +15,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 import { ThemedText } from "./ThemedText";
 

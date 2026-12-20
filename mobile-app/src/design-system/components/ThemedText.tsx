@@ -20,7 +20,7 @@ import {
 
 import { useNativeColors } from "../theme";
 import type { ThemePalette } from "../tokens";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 const themedTextVariants = cva("shrink", {
   variants: {

@@ -6,7 +6,7 @@ import {
   type ThemedIconProps,
 } from "./ThemedIcon";
 import { ThemedText } from "./ThemedText";
-import { cn } from "@/helpers/ui/cn";
+import { cn } from "@/shared";
 
 export const EMPTY_STATE_ICON_SIZE = 72;
 const EMPTY_STATE_GLYPH_SIZE = 32;

@@ -8,10 +8,10 @@ import { ColorSwatch } from "./ColorSwatch";
 import type { DropdownOption } from "./Dropdown";
 import { ThemedIcon, type ThemedIconProps } from "./ThemedIcon";
 import { ThemedText } from "./ThemedText";
-import { splitTextBySearchQuery } from "@/helpers/ui/searchHighlight";
+import { cn, splitTextBySearchQuery } from "@/shared";
 import { useInlineCollapse } from "../hooks/useInlineCollapse";
 import { semantic } from "../tokens";
-import { cn } from "@/helpers/ui/cn";
+
 
 export type InlineSelectOption = DropdownOption;
 

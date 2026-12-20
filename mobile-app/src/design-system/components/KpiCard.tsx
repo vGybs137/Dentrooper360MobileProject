@@ -6,7 +6,7 @@ import {
 } from "./ThemedIcon";
 import { ThemedText } from "./ThemedText";
 import { chevronDownIcon, chevronUpIcon } from "../icons";
-import { withOpacity } from "@/helpers/ui/color";
+import { withOpacity } from "@/shared";
 import { semantic } from "../tokens";
 
 export type KpiTrend = {
