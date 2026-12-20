@@ -1,8 +1,8 @@
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useEffect, useState } from "react";
 
-import type AppointmentType from "@/database/models/AppointmentType";
-import type Location from "@/database/models/Location";
+import type AppointmentType from "@/core/database/models/AppointmentType";
+import type Location from "@/core/database/models/Location";
 import { pickLocalizedName } from "@/localization";
 import type { PatientCardData } from "@/helpers/patients/patientDisplay";
 import { useActivePatients } from "@/hooks/patients/useActivePatients";

@@ -1,9 +1,9 @@
 import { requireNativeModule } from "expo";
 import { Platform } from "react-native";
 
-import { clinicSqliteFileUri } from "@/database/clinicSqliteFiles";
-import { LEGACY_CLINIC_DB_NAME } from "@/database/clinicDbNames";
-import { loadClinicRegistry } from "@/database/ClinicRegistry";
+import { clinicSqliteFileUri } from "@/core/database/clinicSqliteFiles";
+import { LEGACY_CLINIC_DB_NAME } from "@/core/database/clinicDbNames";
+import { loadClinicRegistry } from "@/core/database/ClinicRegistry";
 
 type ClinicFileProtectionModule = {
   excludeFromBackup(uri: string): boolean;

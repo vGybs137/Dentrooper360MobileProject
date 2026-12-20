@@ -1,8 +1,4 @@
-export {
-  assertClinicSyncBinding,
-  readAccessTokenCustomerId,
-  type SynchronizeOptions,
-} from "./assertClinicSyncBinding";
+export { readAccessTokenCustomerId } from "./readAccessTokenCustomerId";
 export { clinicDatabaseManager } from "./ClinicDatabaseManager";
 export type { DemoteClinicResult } from "./ClinicDatabaseManager";
 export {

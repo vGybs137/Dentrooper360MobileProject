@@ -1,6 +1,6 @@
 import { CLINIC_REGISTRY_KEY } from "@/constants/storage";
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 
 import {
   clinicDbNameForCustomer,

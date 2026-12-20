@@ -1,7 +1,7 @@
 import { Q } from "@nozbe/watermelondb";
 
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import type Patient from "@/database/models/Patient";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import type Patient from "@/core/database/models/Patient";
 
 export type PatientIdentityFields = {
   firstName: string;

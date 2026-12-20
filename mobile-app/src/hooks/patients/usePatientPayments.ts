@@ -1,9 +1,9 @@
 import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type Payment from "@/database/models/Payment";
-import { useObservedQuery } from "@/hooks/data/useObservedQuery";
-import { useAuthUser } from "@/stores/authStore";
+import type Payment from "@/core/database/models/Payment";
+import { useObservedQuery } from "@/core/database/query/useObservedQuery";
+import { useAuthUser } from "@/core/security/state/authStore";
 
 const PAYMENT_COLUMNS = [
   "amount",

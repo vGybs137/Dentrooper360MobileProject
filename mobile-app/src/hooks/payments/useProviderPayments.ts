@@ -2,17 +2,17 @@ import { Q } from "@nozbe/watermelondb";
 import type { Database } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type Patient from "@/database/models/Patient";
-import type Payment from "@/database/models/Payment";
+import type Patient from "@/core/database/models/Patient";
+import type Payment from "@/core/database/models/Payment";
 import {
   formatPatientName,
   patientMatchesSearch,
 } from "@/helpers/patients/patientDisplay";
-import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
-import { rawColumnId } from "@/hooks/data/idLookup";
-import { useObservedQuery } from "@/hooks/data/useObservedQuery";
+import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
+import { rawColumnId } from "@/core/database/query/idLookup";
+import { useObservedQuery } from "@/core/database/query/useObservedQuery";
 import { t } from "@/localization";
-import { useAuthUser } from "@/stores/authStore";
+import { useAuthUser } from "@/core/security/state/authStore";
 import { useResolvedLocale } from "@/stores";
 
 const PAYMENT_COLUMNS = [

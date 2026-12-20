@@ -1,8 +1,8 @@
 import { Q } from "@nozbe/watermelondb";
 import type { Database } from "@nozbe/watermelondb";
 
-import type Appointment from "@/database/models/Appointment";
-import type Patient from "@/database/models/Patient";
+import type Appointment from "@/core/database/models/Appointment";
+import type Patient from "@/core/database/models/Patient";
 import {
   computePatientListKpis,
   EMPTY_PATIENT_LIST_KPIS,

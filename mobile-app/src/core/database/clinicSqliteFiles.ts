@@ -6,9 +6,9 @@ import {
   readDirectoryAsync,
 } from "expo-file-system/legacy";
 
-import { loadClinicRegistry } from "@/database/ClinicRegistry";
-import { LEGACY_CLINIC_DB_NAME } from "@/database/clinicDbNames";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+import { loadClinicRegistry } from "@/core/database/ClinicRegistry";
+import { LEGACY_CLINIC_DB_NAME } from "@/core/database/clinicDbNames";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 import { useAuthStore } from "@/stores";
 
 const PENDING_SQLITE_DELETES_KEY = "clinic.pendingSqliteDeletes.v1";
@@ -188,7 +188,7 @@ export async function flushPendingClinicSqliteDeletes(): Promise<void> {
   await writePendingDeletes(stillPending);
   await deleteOrphanedClinicSqliteFiles();
   const { protectKnownClinicSqliteFiles } = await import(
-    "@/database/sqlcipher/protectClinicSqliteFiles"
+    "@/core/database/sqlcipher/protectClinicSqliteFiles"
   );
   await protectKnownClinicSqliteFiles();
 }

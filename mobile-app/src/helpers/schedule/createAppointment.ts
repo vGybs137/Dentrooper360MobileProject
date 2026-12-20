@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 
-import type Appointment from "@/database/models/Appointment";
+import type Appointment from "@/core/database/models/Appointment";
 import { generateGuid } from "@/shared";
 
 export const DEFAULT_APPOINTMENT_STATUS = "New";

@@ -2,7 +2,7 @@ import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useEffect, useState } from "react";
 
-import type Patient from "@/database/models/Patient";
+import type Patient from "@/core/database/models/Patient";
 import {
   mapPatientToCardData,
   patientMatchesSearch,

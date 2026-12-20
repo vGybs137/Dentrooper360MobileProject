@@ -1,4 +1,4 @@
-import { clinicSqliteFileUri, deleteClinicSqliteFiles } from "@/database/clinicSqliteFiles";
+import { clinicSqliteFileUri, deleteClinicSqliteFiles } from "@/core/database/clinicSqliteFiles";
 
 import { getOrCreateClinicSqliteKey, readClinicSqliteKey } from "./clinicSqliteKey";
 import {

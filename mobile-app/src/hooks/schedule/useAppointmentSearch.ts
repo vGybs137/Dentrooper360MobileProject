@@ -8,11 +8,11 @@ import {
   type AppointmentSearchCustomRange,
   type AppointmentSearchTimeWindow,
 } from "@/constants/appointmentSearch";
-import type Appointment from "@/database/models/Appointment";
-import type AppointmentType from "@/database/models/AppointmentType";
+import type Appointment from "@/core/database/models/Appointment";
+import type AppointmentType from "@/core/database/models/AppointmentType";
 import { pickLocalizedName, t } from "@/localization";
 
-import { useAuthUser } from "@/stores/authStore";
+import { useAuthUser } from "@/core/security/state/authStore";
 import { useResolvedLocale } from "@/stores";
 import type { MonthDayEventPreview } from "@/types/schedule";
 

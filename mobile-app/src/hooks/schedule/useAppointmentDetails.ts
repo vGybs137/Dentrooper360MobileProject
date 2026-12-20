@@ -1,12 +1,12 @@
 import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type Appointment from "@/database/models/Appointment";
-import type AppointmentType from "@/database/models/AppointmentType";
-import type Location from "@/database/models/Location";
-import type Patient from "@/database/models/Patient";
-import { useObservedQuery } from "@/hooks/data/useObservedQuery";
-import { useAuthUser } from "@/stores/authStore";
+import type Appointment from "@/core/database/models/Appointment";
+import type AppointmentType from "@/core/database/models/AppointmentType";
+import type Location from "@/core/database/models/Location";
+import type Patient from "@/core/database/models/Patient";
+import { useObservedQuery } from "@/core/database/query/useObservedQuery";
+import { useAuthUser } from "@/core/security/state/authStore";
 
 /** Columns that should refresh appointment details when changed. */
 const APPOINTMENT_DETAIL_COLUMNS = [

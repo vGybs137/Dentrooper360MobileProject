@@ -3,8 +3,8 @@ import { useDatabase } from "@nozbe/watermelondb/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { MonthDayEventPreview } from "@/types/schedule";
-import type Appointment from "@/database/models/Appointment";
-import type AppointmentType from "@/database/models/AppointmentType";
+import type Appointment from "@/core/database/models/Appointment";
+import type AppointmentType from "@/core/database/models/AppointmentType";
 import { getScheduleAppointmentsPrefetch } from "@/helpers/schedule/prefetchScheduleAppointments";
 import {
   buildAppointmentTypesMap,
@@ -21,7 +21,7 @@ import {
   APPOINTMENT_WINDOW_OBSERVE_COLUMNS,
   APPOINTMENTS_CACHE_LOADER_DELAY_MS,
 } from "@/hooks/schedule/appointmentsWindowCacheShared";
-import { useAuthUser } from "@/stores/authStore";
+import { useAuthUser } from "@/core/security/state/authStore";
 import { useResolvedLocale } from "@/stores";
 import {
   addMonths,

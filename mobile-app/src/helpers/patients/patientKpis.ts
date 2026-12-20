@@ -1,6 +1,6 @@
 import dayjs, { type Dayjs } from "dayjs";
 
-import type Patient from "@/database/models/Patient";
+import type Patient from "@/core/database/models/Patient";
 
 export type PatientListKpis = {
   totalPatients: number;

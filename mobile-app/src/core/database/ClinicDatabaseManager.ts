@@ -52,6 +52,11 @@ class ClinicDatabaseManager {
   /** When true, refuse new opens so wipe/remove can close + unlink files. */
   private exclusiveWipe = false;
   private readonly listeners = new Set<() => void>();
+  /**
+   * Pushes the clinic outbox before demotion. Bootstrap binds core/sync here.
+   * When unbound, a clinic with unsynced rows stays warm.
+   */
+  drainBeforeDemote: ((customerId: string) => Promise<void>) | null = null;
 
   getActiveCustomerId(): string | null {
     return this.activeCustomerId;
@@ -323,10 +328,9 @@ class ClinicDatabaseManager {
       const sessionCustomerId = canonicalCustomerId(
         useAuthStore.getState().customerId,
       );
-      if (sessionCustomerId === normalized) {
+      if (sessionCustomerId === normalized && this.drainBeforeDemote) {
         try {
-          const { synchronize } = await import("./synchronize");
-          await synchronize(normalized);
+          await this.drainBeforeDemote(normalized);
         } catch {
           // fall through to re-check
         }

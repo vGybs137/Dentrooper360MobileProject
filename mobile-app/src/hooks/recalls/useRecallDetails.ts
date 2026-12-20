@@ -1,7 +1,7 @@
 import { useDatabase } from "@nozbe/watermelondb/react";
-import type Appointment from "@/database/models/Appointment";
-import type Patient from "@/database/models/Patient";
-import type Recall from "@/database/models/Recall";
+import type Appointment from "@/core/database/models/Appointment";
+import type Patient from "@/core/database/models/Patient";
+import type Recall from "@/core/database/models/Recall";
 import { pickLocalizedServiceName, t } from "@/localization";
 import {
   formatPatientName,
@@ -11,7 +11,7 @@ import {
   snapshotPatient,
   type PatientDetailsData,
 } from "@/hooks/patients/usePatientDetails";
-import { useObservedRecord } from "@/hooks/data/useObservedQuery";
+import { useObservedRecord } from "@/core/database/query/useObservedQuery";
 
 import { getResolvedLocale, useResolvedLocale } from "@/stores";
 

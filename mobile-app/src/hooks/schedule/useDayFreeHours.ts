@@ -2,7 +2,7 @@ import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useEffect, useMemo, useState } from "react";
 
-import type Appointment from "@/database/models/Appointment";
+import type Appointment from "@/core/database/models/Appointment";
 import {
   computeDayFreeIntervals,
   formatDayFreeHourLabels,

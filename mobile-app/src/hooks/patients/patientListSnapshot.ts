@@ -1,5 +1,5 @@
-import type Appointment from "@/database/models/Appointment";
-import type Patient from "@/database/models/Patient";
+import type Appointment from "@/core/database/models/Appointment";
+import type Patient from "@/core/database/models/Patient";
 import {
   formatNextVisitLabel,
   mapPatientToCardData,

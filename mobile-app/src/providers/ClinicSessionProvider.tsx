@@ -10,8 +10,8 @@ import {
   type ReactNode,
 } from "react";
 
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import { flushPendingClinicSqliteDeletes } from "@/database/clinicSqliteFiles";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import { flushPendingClinicSqliteDeletes } from "@/core/database/clinicSqliteFiles";
 import { sameCustomerId } from "@/helpers/auth/customerId";
 import { clearScheduleAppointmentsPrefetch } from "@/helpers/schedule/prefetchScheduleAppointments";
 import { selectClinicSessionDatabase } from "@/providers/clinicSessionDatabase";

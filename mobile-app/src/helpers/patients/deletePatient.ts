@@ -1,11 +1,11 @@
 import { Q } from "@nozbe/watermelondb";
 
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import type Appointment from "@/database/models/Appointment";
-import type Patient from "@/database/models/Patient";
-import type Payment from "@/database/models/Payment";
-import type Recall from "@/database/models/Recall";
-import type Service from "@/database/models/Service";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import type Appointment from "@/core/database/models/Appointment";
+import type Patient from "@/core/database/models/Patient";
+import type Payment from "@/core/database/models/Payment";
+import type Recall from "@/core/database/models/Recall";
+import type Service from "@/core/database/models/Service";
 import { t } from "@/localization";
 
 export class PatientHasOutstandingBalanceError extends Error {

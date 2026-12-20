@@ -4,9 +4,9 @@ import { useDatabase } from "@nozbe/watermelondb/react";
 import dayjs from "dayjs";
 import { useMemo } from "react";
 
-import type Appointment from "@/database/models/Appointment";
-import type Patient from "@/database/models/Patient";
-import type Recall from "@/database/models/Recall";
+import type Appointment from "@/core/database/models/Appointment";
+import type Patient from "@/core/database/models/Patient";
+import type Recall from "@/core/database/models/Recall";
 import { pickLocalizedServiceName, t } from "@/localization";
 import {
   formatPatientName,
@@ -19,9 +19,9 @@ import {
   getRecallDueBounds,
   type RecallListKpis,
 } from "@/helpers/recalls/recallKpis";
-import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
-import { rawColumnId } from "@/hooks/data/idLookup";
-import { useObservedQuery } from "@/hooks/data/useObservedQuery";
+import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
+import { rawColumnId } from "@/core/database/query/idLookup";
+import { useObservedQuery } from "@/core/database/query/useObservedQuery";
 
 import {
   getResolvedLocale,

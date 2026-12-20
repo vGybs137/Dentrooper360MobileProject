@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type ProviderWorkingHours from "@/database/models/ProviderWorkingHours";
+import type ProviderWorkingHours from "@/core/database/models/ProviderWorkingHours";
 import {
   buildHoursByWeekday,
   hoursForDayKey as resolveHoursForDayKey,
@@ -10,7 +10,7 @@ import {
   scheduleHoursEnvelope,
   type ScheduleHourRange,
 } from "@/helpers/schedule/scheduleHours";
-import { useAuthUser } from "@/stores/authStore";
+import { useAuthUser } from "@/core/security/state/authStore";
 import type { DayKey, WeekdayIndex } from "@/helpers/schedule/calendar";
 
 export type UserScheduleHours = ScheduleHourRange;

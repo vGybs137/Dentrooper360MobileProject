@@ -2,13 +2,13 @@ import { Q } from "@nozbe/watermelondb";
 import type { Database } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type Appointment from "@/database/models/Appointment";
-import type AppointmentType from "@/database/models/AppointmentType";
+import type Appointment from "@/core/database/models/Appointment";
+import type AppointmentType from "@/core/database/models/AppointmentType";
 import { pickLocalizedName, t } from "@/localization";
-import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
-import { useObservedQuery } from "@/hooks/data/useObservedQuery";
+import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
+import { useObservedQuery } from "@/core/database/query/useObservedQuery";
 
-import { useAuthUser } from "@/stores/authStore";
+import { useAuthUser } from "@/core/security/state/authStore";
 import { useResolvedLocale } from "@/stores";
 
 const APPOINTMENT_COLUMNS = [

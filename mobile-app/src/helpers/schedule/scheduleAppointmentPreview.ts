@@ -1,5 +1,5 @@
-import type Appointment from "@/database/models/Appointment";
-import type AppointmentType from "@/database/models/AppointmentType";
+import type Appointment from "@/core/database/models/Appointment";
+import type AppointmentType from "@/core/database/models/AppointmentType";
 import { pickLocalizedName, t, type AppLocale } from "@/localization";
 import {
   addDays,

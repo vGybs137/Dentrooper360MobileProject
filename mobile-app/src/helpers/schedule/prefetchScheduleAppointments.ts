@@ -1,8 +1,8 @@
 import { Q } from "@nozbe/watermelondb";
 
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import type Appointment from "@/database/models/Appointment";
-import type AppointmentType from "@/database/models/AppointmentType";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import type Appointment from "@/core/database/models/Appointment";
+import type AppointmentType from "@/core/database/models/AppointmentType";
 import {
   buildAppointmentTypesMap,
   buildMonthDayMap,
@@ -11,7 +11,7 @@ import {
   type MonthAppointmentsCache,
   type WeekAppointmentsCache,
 } from "@/helpers/schedule/scheduleAppointmentPreview";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/core/security/state/authStore";
 import { useSchedulePreferencesStore } from "@/stores/schedulePreferencesStore";
 import {
   addMonths,
