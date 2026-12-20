@@ -19,7 +19,7 @@ import {
   loadClinicRegistry,
   rememberClinicUserProfile,
   type ClinicRegistryEntry,
-} from "@/database/ClinicRegistry";
+} from "@/core/database/ClinicRegistry";
 import { sameCustomerId } from "@/helpers/auth/customerId";
 import { mergeClinicSwitcherRows } from "@/helpers/auth/mergeClinicSwitcher";
 import {
@@ -36,7 +36,7 @@ import {
   useSwitchClinicMutation,
 } from "@/hooks/auth/useSwitchClinicMutation";
 
-import { persistClinicRefreshToken } from "@/security/vault/clinicRefreshTokenVault";
+import { persistClinicRefreshToken } from "@/core/security/vault/clinicRefreshTokenVault";
 import {
   useAuthStore,
   useAuthUser,
@@ -47,7 +47,7 @@ import {
 } from "@/stores";
 
 
-import type { ClinicMembership } from "@/types/auth";
+import type { ClinicMembership } from "@/core/session/types";
 
 const PROFILE_OPTION_HEIGHT = 72;
 

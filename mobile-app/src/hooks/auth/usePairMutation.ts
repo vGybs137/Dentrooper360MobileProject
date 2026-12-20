@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { pairDevice } from "@/api";
-import type { PairRequest } from "@/types/auth";
+import { pairDevice } from "@/core/session";
+import type { PairRequest } from "@/core/session/types";
 
 export type PairMutationInput = PairRequest & {
   /** When false, register the clinic without making it the active session (add-clinic). */

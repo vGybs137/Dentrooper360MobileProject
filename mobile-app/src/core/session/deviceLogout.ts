@@ -1,27 +1,27 @@
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { withSessionWriteLock } from "@/helpers/auth/sessionLock";
-import { loadClinicRegistry } from "@/database/ClinicRegistry";
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import { synchronize } from "@/database/synchronize";
-import { cancelRequestSync } from "@/helpers/sync/requestSync";
+import {
+  resumePendingLogout,
+  wipeDeviceCredentials,
+  withSessionWriteLock,
+  type DeviceCredentialSnapshot,
+} from "@/core/security";
+import { loadClinicRegistry } from "@/core/database/ClinicRegistry";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import { synchronize } from "@/core/sync/synchronize";
+import { cancelRequestSync } from "@/core/sync/requestSync";
 import {
   clearLogoutPending,
   isLogoutPending,
   markLogoutPending,
-} from "@/security/session/logoutPending";
-import { revokeRefreshTokenBestEffort } from "@/security/session/revokeRefreshToken";
-import { clearSessionWithinLock } from "@/security/session/sessionVault";
-import { clearClinicRefreshToken, readClinicRefreshToken } from "@/security/vault/clinicRefreshTokenVault";
-import { readStoredRefreshToken } from "@/security/vault/refreshTokenVault";
-import { stopConnectivitySync } from "@/services/connectivitySync";
-import { stopPeriodicSync } from "@/services/periodicSync";
-import { stopTokenRefreshService } from "@/services/tokenRefresh";
-import { clearUserRuntimeState } from "@/session/clearUserRuntimeState";
-import {
-  resumePendingLogout,
-  wipeDeviceCredentials,
-  type DeviceCredentialSnapshot,
-} from "@/session/deviceLogoutCore";
+} from "@/core/security/session/logoutPending";
+import { revokeRefreshTokenBestEffort } from "@/core/security/session/revokeRefreshToken";
+import { clearSessionWithinLock } from "@/core/security/session/sessionVault";
+import { clearClinicRefreshToken, readClinicRefreshToken } from "@/core/security/vault/clinicRefreshTokenVault";
+import { readStoredRefreshToken } from "@/core/security/vault/refreshTokenVault";
+import { stopConnectivitySync } from "@/core/sync/services/connectivitySync";
+import { stopPeriodicSync } from "@/core/sync/services/periodicSync";
+import { stopTokenRefreshService } from "@/core/session/refresh/tokenRefresh";
+import { clearUserRuntimeState } from "@/core/session/clearUserRuntimeState";
 import { useAuthStore } from "@/stores";
 
 async function loadCredentialSnapshot(): Promise<DeviceCredentialSnapshot> {

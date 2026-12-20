@@ -1,4 +1,4 @@
-import type { AuthUser } from "@/types/auth/authUser";
+import type { AuthUser } from "@/core/security";
 
 /**
  * Device refresh and pairing responses have no provider.

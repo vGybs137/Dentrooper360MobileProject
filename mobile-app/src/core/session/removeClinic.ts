@@ -1,29 +1,29 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { issueDeviceAccessToken, unpairClinic } from "@/api/functions/auth";
+import { issueDeviceAccessToken, unpairClinic } from "@/core/session/api/auth";
 import {
   loadClinicRegistry,
   markClinicPendingRemoval,
-} from "@/database/ClinicRegistry";
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
-import { waitForClinicSyncIdle } from "@/database/clinicSyncLock";
-import { hasUnsyncedChanges, synchronize } from "@/database/synchronize";
+} from "@/core/database/ClinicRegistry";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import { waitForClinicSyncIdle } from "@/core/database/clinicSyncLock";
+import { hasUnsyncedChanges, synchronize } from "@/core/sync/synchronize";
 import { sameCustomerId } from "@/helpers/auth/customerId";
-import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
-import { revokeRefreshTokenBestEffort } from "@/security/session/revokeRefreshToken";
+import { getOrCreateDeviceId } from "@/core/security/pairing/deviceId";
+import { revokeRefreshTokenBestEffort } from "@/core/security/session/revokeRefreshToken";
 import {
   clearClinicRefreshToken,
   persistClinicRefreshToken,
   readClinicRefreshToken,
-} from "@/security/vault/clinicRefreshTokenVault";
+} from "@/core/security/vault/clinicRefreshTokenVault";
 import {
   startConnectivitySync,
   stopConnectivitySync,
-} from "@/services/connectivitySync";
-import { startPeriodicSync, stopPeriodicSync } from "@/services/periodicSync";
-import { activateClinicFromStoredRefresh } from "@/session/switchClinic";
+} from "@/core/sync/services/connectivitySync";
+import { startPeriodicSync, stopPeriodicSync } from "@/core/sync/services/periodicSync";
+import { activateClinicFromStoredRefresh } from "@/core/session/switchClinic";
 import { useAuthStore } from "@/stores";
-import { ApiError } from "@/types/api";
+import { ApiError } from "@/core/api/types";
 
 export class RemoveClinicError extends Error {
   readonly code: string;
@@ -226,7 +226,7 @@ export async function removeClinic(
   }
 
   const { clearSession, clearAllSecurityState } = await import(
-    "@/security/session/sessionVault"
+    "@/core/security/session/sessionVault"
   );
 
   // Drop the unpaired clinic's session before handoff so persistSession cannot

@@ -4,7 +4,7 @@ import { type Href, useRouter } from "expo-router";
 import {
   RemoveClinicError,
   removeClinic,
-} from "@/session/removeClinic";
+} from "@/core/session/removeClinic";
 import { useAuthStore } from "@/stores";
 
 export function removeClinicErrorMessage(error: unknown): string {

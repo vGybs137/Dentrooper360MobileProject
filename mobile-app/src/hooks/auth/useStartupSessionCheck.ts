@@ -1,16 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { refreshSession } from "@/api";
+import { refreshSession } from "@/core/session";
 import { queryKeys } from "@/constants/queryKeys";
-import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
+import { isTerminalRefreshFailure } from "@/core/session/refresh/refreshFailure";
 import {
   useAuthStore,
   useCustomerId,
   useHasHydrated,
   useIsAuthenticated,
 } from "@/stores";
-import { ApiError } from "@/types/api";
-import type { AuthUser } from "@/types/auth";
+import { ApiError } from "@/core/api/types";
+import type { AuthUser } from "@/core/session/types";
 
 function cachedUserOrThrow(error: unknown): AuthUser {
   const cached = useAuthStore.getState().user;

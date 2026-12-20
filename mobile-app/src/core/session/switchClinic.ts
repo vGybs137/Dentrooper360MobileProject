@@ -1,45 +1,40 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { switchClinicSession } from "@/api/functions/auth";
-import { httpClient } from "@/api/httpClient";
-import { AUTH_REFRESH_PATH } from "@/constants/auth";
+import { switchClinicSession } from "@/core/session/api/auth";
+import { httpClient } from "@/core/api/httpClient";
+import { AUTH_REFRESH_PATH, CredentialWriteRejectedError } from "@/core/security";
 import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
 import {
   synchronize,
   waitForClinicSyncIdle,
-} from "@/database/synchronize";
+} from "@/core/sync/synchronize";
 import {
   mapAuthSession,
   persistSession,
   type WireAuthSession,
-} from "@/helpers/auth/auth";
+} from "@/core/session/auth";
 import {
   isRecyclingTokens,
   recycleTokens,
-} from "@/helpers/auth/sessionRefresh";
+} from "@/core/session/refresh/sessionRefresh";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
-import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
-import { toDayKey, todayCalendarDate } from "@/helpers/schedule/calendar";
-import { clearScheduleAppointmentsPrefetch } from "@/helpers/schedule/prefetchScheduleAppointments";
+import { getOrCreateDeviceId } from "@/core/security/pairing/deviceId";
 import { t } from "@/localization/i18n";
-import { ApiError } from "@/types/api";
+import { ApiError } from "@/core/api/types";
 import {
   persistClinicRefreshToken,
   readClinicRefreshToken,
-} from "@/security/vault/clinicRefreshTokenVault";
-import { CredentialWriteRejectedError } from "@/session/deviceLogoutCore";
-import { stopConnectivitySync } from "@/services/connectivitySync";
-import { stopPeriodicSync } from "@/services/periodicSync";
+} from "@/core/security/vault/clinicRefreshTokenVault";
+import { stopConnectivitySync } from "@/core/sync/services/connectivitySync";
+import { stopPeriodicSync } from "@/core/sync/services/periodicSync";
 import {
   hydrateActiveClinicSyncStatus,
-  useAddAppointmentStore,
-  useAddPatientStore,
   useAuthStore,
-  useCalendarSelectionStore,
   useClinicSwitchStore,
 } from "@/stores";
-import type { AuthSession } from "@/types/auth";
+import type { AuthSession } from "@/core/session/types";
+import { sessionUiBinding } from "@/core/session/sessionUiBinding";
 
 export class ClinicSwitchError extends Error {
   constructor(message: string) {
@@ -78,17 +73,7 @@ async function drainActiveClinic(activeCustomerId: string): Promise<void> {
 }
 
 function tearDownClinicUi(queryClient?: QueryClient): void {
-  useAddAppointmentStore.getState().dismissImmediately();
-  useAddPatientStore.setState({
-    isPresented: false,
-    step: "essentials",
-    editingPatientId: null,
-  });
-  useCalendarSelectionStore
-    .getState()
-    .setSelectedDayKey(toDayKey(todayCalendarDate()));
-  clearScheduleAppointmentsPrefetch();
-  queryClient?.clear();
+  sessionUiBinding.require().tearDownClinicUi(queryClient);
 }
 
 async function waitForInFlightRefresh(): Promise<void> {

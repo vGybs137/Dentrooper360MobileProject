@@ -7,9 +7,8 @@ import {
   ACCESS_TOKEN_LIFETIME_MS,
   TOKEN_REFRESH_CHECK_INTERVAL_MS,
   TOKEN_REFRESH_LEAD_MS,
-} from "@/constants/auth";
-import { isDeviceOnline, isNetInfoOnline } from "@/helpers/sync/connectivity";
-import { recycleTokens } from "@/helpers/auth/sessionRefresh";
+} from "@/core/security";
+import { isDeviceOnline, isNetInfoOnline } from "@/core/sync/connectivity";
 import { getAccessTokenExpiresAt, useAuthStore } from "@/stores";
 
 import { isAccessTokenRefreshDue } from "./tokenRefreshPolicy";
@@ -18,6 +17,7 @@ let intervalId: ReturnType<typeof setInterval> | null = null;
 let appStateSubscription: NativeEventSubscription | null = null;
 let netInfoSubscription: NetInfoSubscription | null = null;
 let isTickInFlight = false;
+let refreshTokens: (() => Promise<unknown>) | null = null;
 
 export function shouldRefreshAccessToken(now = Date.now()): boolean {
   const { refreshToken, hasRefreshCredential, accessToken } =
@@ -52,14 +52,14 @@ async function tick() {
     return;
   }
 
-  if (!shouldRefreshAccessToken()) {
+  if (!refreshTokens || !shouldRefreshAccessToken()) {
     return;
   }
 
   isTickInFlight = true;
 
   try {
-    await recycleTokens();
+    await refreshTokens();
   } catch {
     // A 401 already cleared the session. A timeout or 5xx keeps the refresh token.
   } finally {
@@ -75,11 +75,13 @@ function handleAppStateChange(nextState: AppStateStatus) {
   void tick();
 }
 
-export function startTokenRefreshService() {
+/** `refresh` is the session's token recycle; passed in so this module does not import it. */
+export function startTokenRefreshService(refresh: () => Promise<unknown>) {
   if (intervalId) {
     return;
   }
 
+  refreshTokens = refresh;
   void tick();
   intervalId = setInterval(() => {
     void tick();

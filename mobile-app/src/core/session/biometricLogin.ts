@@ -1,9 +1,12 @@
 import { t } from "@/localization/i18n";
-import { restoreSavedSession } from "@/helpers/auth/sessionRefresh";
-import { markAppUnlocked, useAppLockStore } from "@/stores/appLockStore";
-import type { AuthSession } from "@/types/auth";
-
-import { authenticateDeviceOwner, canOfferBiometricLock } from "./deviceAuth";
+import { restoreSavedSession } from "@/core/session/refresh/sessionRefresh";
+import {
+  authenticateDeviceOwner,
+  canOfferBiometricLock,
+  markAppUnlocked,
+  useAppLockStore,
+  type AuthSession,
+} from "@/core/security";
 
 export type BiometricLoginResult =
   | { status: "signed_in"; session: AuthSession }

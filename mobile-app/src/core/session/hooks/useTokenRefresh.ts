@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 
+import { recycleTokens } from "@/core/session/refresh/sessionRefresh";
 import {
   startTokenRefreshService,
   stopTokenRefreshService,
-} from "@/services/tokenRefresh";
+} from "@/core/session/refresh/tokenRefresh";
 import {
   useHasHydrated,
   useIsAuthenticated,
@@ -22,7 +23,7 @@ export function useTokenRefresh() {
       return;
     }
 
-    startTokenRefreshService();
+    startTokenRefreshService(recycleTokens);
 
     return () => {
       stopTokenRefreshService();

@@ -3,8 +3,8 @@ import { type Href, useRouter } from "expo-router";
 
 import { queryKeys } from "@/constants/queryKeys";
 import { t } from "@/localization";
-import { ClinicSwitchError, switchClinic } from "@/session/switchClinic";
-import { ApiError } from "@/types/api";
+import { ClinicSwitchError, switchClinic } from "@/core/session/switchClinic";
+import { ApiError } from "@/core/api/types";
 
 export function useSwitchClinicMutation() {
   const queryClient = useQueryClient();

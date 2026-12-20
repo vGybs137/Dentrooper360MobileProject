@@ -1,13 +1,13 @@
-import { refreshSession } from "@/api/functions/auth";
-import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
-import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
-import { clearSession } from "@/security/session/sessionVault";
-import { readStoredRefreshToken } from "@/security/vault/refreshTokenVault";
-import { CredentialWriteRejectedError } from "@/session/deviceLogoutCore";
+import { refreshSession } from "@/core/session/api/auth";
+import { readAccessTokenCustomerId } from "@/core/database/readAccessTokenCustomerId";
+import { isTerminalRefreshFailure } from "@/core/session/refresh/refreshFailure";
+import { clearSession } from "@/core/security/session/sessionVault";
+import { readStoredRefreshToken } from "@/core/security/vault/refreshTokenVault";
+import { CredentialWriteRejectedError } from "@/core/security";
 import { t } from "@/localization/i18n";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
-import { ApiError } from "@/types/api";
-import type { AuthSession } from "@/types/auth";
+import { ApiError } from "@/core/api/types";
+import type { AuthSession } from "@/core/session/types";
 
 let recyclePromise: Promise<AuthSession> | null = null;
 let unlockPromise: Promise<AuthSession | null> | null = null;
@@ -70,7 +70,7 @@ export async function restoreSavedSession(): Promise<AuthSession | null> {
     await hydrateAuthStore();
 
     const { resumePendingDeviceLogout } = await import(
-      "@/session/deviceLogout"
+      "@/core/session/deviceLogout"
     );
     try {
       if (await resumePendingDeviceLogout()) {

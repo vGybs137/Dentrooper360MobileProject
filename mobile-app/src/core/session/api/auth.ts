@@ -1,5 +1,5 @@
 import { hydrateAuthStore, useAuthStore } from "@/stores";
-import { ApiError } from "@/types/api";
+import { ApiError } from "@/core/api/types";
 import type {
   AuthSession,
   AuthUser,
@@ -9,14 +9,14 @@ import type {
   PairResponse,
   SwitchClinicRequest,
   UnpairClinicRequest,
-} from "@/types/auth";
-import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
+} from "@/core/session/types";
+import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
 import {
   clearClinicPendingRemoval,
   getOrCreateClinicRegistryEntry,
-} from "@/database/ClinicRegistry";
-import { readAccessTokenCustomerId } from "@/database/readAccessTokenCustomerId";
-import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
+} from "@/core/database/ClinicRegistry";
+import { readAccessTokenCustomerId } from "@/core/database/readAccessTokenCustomerId";
+import { getOrCreateDeviceId } from "@/core/security/pairing/deviceId";
 
 import {
   mapAuthSession,
@@ -33,9 +33,8 @@ import {
   type WireAuthUser,
   type WireClinicsResponse,
   type WirePairResponse,
-} from "@/helpers/auth/auth";
-import { httpClient } from "../httpClient";
-import { CredentialWriteRejectedError } from "@/session/deviceLogoutCore";
+} from "@/core/session/auth";
+import { httpClient } from "@/core/api/httpClient";
 import {
   AUTH_CLINICS_PATH,
   AUTH_LOGIN_PATH,
@@ -44,21 +43,11 @@ import {
   AUTH_REFRESH_PATH,
   AUTH_SWITCH_CLINIC_PATH,
   AUTH_UNPAIR_CLINIC_PATH,
-} from "@/constants/auth";
+  CredentialWriteRejectedError,
+} from "@/core/security";
 
+/** Callers restore the saved session first; the login endpoint requires an access token. */
 export async function login(request: LoginRequest): Promise<AuthUser> {
-  await hydrateAuthStore();
-  if (!useAuthStore.getState().accessToken) {
-    const { restoreSavedSession } = await import(
-      "@/helpers/auth/sessionRefresh"
-    );
-    try {
-      await restoreSavedSession();
-    } catch {
-      // Timeout or server error. The stored refresh token stays put.
-    }
-  }
-
   const response = await httpClient.post<WireAuthUser>(
     AUTH_LOGIN_PATH,
     toLoginPayload(request),
@@ -73,7 +62,7 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
   const customerId = user.customerId ?? request.customerId;
   if (customerId) {
     const { rememberClinicUserProfile } = await import(
-      "@/database/ClinicRegistry"
+      "@/core/database/ClinicRegistry"
     );
     await rememberClinicUserProfile(customerId, {
       fullName: user.fullName,
@@ -152,11 +141,11 @@ export async function logout(): Promise<void> {
   useAuthStore.getState().beginLogout();
   try {
     await hydrateAuthStore();
-    const { completeDeviceLogout } = await import("@/session/deviceLogout");
+    const { completeDeviceLogout } = await import("@/core/session/deviceLogout");
     await completeDeviceLogout();
   } finally {
     const { isLogoutPending } = await import(
-      "@/security/session/logoutPending"
+      "@/core/security/session/logoutPending"
     );
     if (!(await isLogoutPending())) {
       useAuthStore.getState().endLogout();
@@ -192,7 +181,7 @@ export async function pairDevice(
     // Add-clinic: keep the active device session and vault this clinic's refresh token.
     await getOrCreateClinicRegistryEntry(pairResponse.customerId);
     const { persistClinicRefreshToken } = await import(
-      "@/security/vault/clinicRefreshTokenVault"
+      "@/core/security/vault/clinicRefreshTokenVault"
     );
     const saved = await persistClinicRefreshToken(
       pairResponse.customerId,
@@ -201,7 +190,7 @@ export async function pairDevice(
     );
     if (!saved) {
       const { revokeRefreshTokenBestEffort } = await import(
-        "@/security/session/revokeRefreshToken"
+        "@/core/security/session/revokeRefreshToken"
       );
       await revokeRefreshTokenBestEffort(deviceSession.refreshToken);
       throw new CredentialWriteRejectedError(deviceSession.refreshToken || null);

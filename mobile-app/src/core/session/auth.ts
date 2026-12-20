@@ -1,14 +1,12 @@
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
 import {
-  shouldDiscardStaleRefresh,
-  withSessionWriteLock,
-} from "@/helpers/auth/sessionLock";
-import { userForDeviceSession } from "@/helpers/auth/sessionUser";
-import { revokeRefreshTokenBestEffort } from "@/security/session/revokeRefreshToken";
-import {
   commitCredentialWrite,
   CredentialWriteRejectedError,
-} from "@/session/deviceLogoutCore";
+  shouldDiscardStaleRefresh,
+  withSessionWriteLock,
+} from "@/core/security";
+import { userForDeviceSession } from "@/core/session/sessionUser";
+import { revokeRefreshTokenBestEffort } from "@/core/security/session/revokeRefreshToken";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
 import type {
   AuthSession,
@@ -18,7 +16,7 @@ import type {
   LoginRequest,
   SwitchClinicRequest,
   UnpairClinicRequest,
-} from "@/types/auth";
+} from "@/core/session/types";
 
 export type WireAuthUser = {
   id: string;
@@ -39,8 +37,8 @@ export type WireAuthSession = {
   user?: WireAuthUser | null;
 };
 
-export type { WirePairResponse } from "./pairPayload";
-export { mapPairResponse, mapPairSession, toPairPayload } from "./pairPayload";
+export type { WirePairResponse } from "@/helpers/auth/pairPayload";
+export { mapPairResponse, mapPairSession, toPairPayload } from "@/helpers/auth/pairPayload";
 
 export type WireClinicMembership = {
   customer_id: string;
@@ -197,7 +195,7 @@ async function writeSession(
 
   if (customerChanged && previousCustomerId && previousRefresh) {
     const { persistClinicRefreshToken } = await import(
-      "@/security/vault/clinicRefreshTokenVault"
+      "@/core/security/vault/clinicRefreshTokenVault"
     );
     const savedPrevious = await persistClinicRefreshToken(
       previousCustomerId,
@@ -219,7 +217,7 @@ async function writeSession(
 
   if (resolvedCustomerId && merged.user) {
     const { rememberClinicUserProfile } = await import(
-      "@/database/ClinicRegistry"
+      "@/core/database/ClinicRegistry"
     );
     await rememberClinicUserProfile(resolvedCustomerId, {
       fullName: merged.user.fullName,
@@ -228,7 +226,7 @@ async function writeSession(
   }
 
   const { persistRefreshTokenSecurely } = await import(
-    "@/security/vault/refreshTokenVault"
+    "@/core/security/vault/refreshTokenVault"
   );
   const savedActive = await persistRefreshTokenSecurely(
     merged.refreshToken,
@@ -240,7 +238,7 @@ async function writeSession(
 
   if (resolvedCustomerId) {
     const { persistClinicRefreshToken } = await import(
-      "@/security/vault/clinicRefreshTokenVault"
+      "@/core/security/vault/clinicRefreshTokenVault"
     );
     const savedClinic = await persistClinicRefreshToken(
       resolvedCustomerId,

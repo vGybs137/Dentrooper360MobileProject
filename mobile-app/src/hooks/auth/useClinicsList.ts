@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { listClinics } from "@/api";
+import { listClinics } from "@/core/session";
 import { queryKeys } from "@/constants/queryKeys";
 import { useAccessToken, useCustomerId } from "@/stores";
 

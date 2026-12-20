@@ -1,8 +1,8 @@
-import { clinicHasSuccessfulSync } from "@/database/ClinicRegistry";
+import { clinicHasSuccessfulSync } from "@/core/database/ClinicRegistry";
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { clearSession } from "@/security/session/sessionVault";
-import { readStoredRefreshToken } from "@/security/vault/refreshTokenVault";
-import { hydrateAuthStore, useAuthStore } from "@/stores/authStore";
+import { clearSession } from "@/core/security/session/sessionVault";
+import { readStoredRefreshToken } from "@/core/security/vault/refreshTokenVault";
+import { hydrateAuthStore, useAuthStore } from "@/core/security";
 
 /**
  * Confirm this clinic can be opened from local data.
