@@ -4,9 +4,9 @@ export type {
   ClinicsList,
   SwitchClinicRequest,
   UnpairClinicRequest,
-} from "@/types/auth/clinics";
-export type { LoginRequest } from "@/types/auth/loginRequest";
+} from "@/features/clinics/types/clinics";
+export type { LoginRequest } from "@/features/authentication/types/loginRequest";
 export type { LogoutRequest } from "./logoutRequest";
-export type { PairRequest } from "@/types/auth/pairRequest";
-export type { PairResponse } from "@/types/auth/pairResponse";
+export type { PairRequest } from "@/features/onboarding/types/pairRequest";
+export type { PairResponse } from "@/features/onboarding/types/pairResponse";
 export type { RefreshRequest } from "./refreshRequest";

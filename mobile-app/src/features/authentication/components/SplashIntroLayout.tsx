@@ -3,7 +3,7 @@ import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { SplashFooter, ThemedView } from "@/design-system";
-import { type useSplashIntro } from "@/hooks/auth/useSplashIntro";
+import type { useSplashIntro } from "../hooks/useSplashIntro";
 
 type SplashIntroLayoutProps = {
   intro: ReturnType<typeof useSplashIntro>;

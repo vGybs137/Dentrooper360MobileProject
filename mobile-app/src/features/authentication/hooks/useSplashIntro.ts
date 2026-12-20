@@ -16,7 +16,7 @@ import {
   getAuthSlideDuration,
   semantic,
 } from "@/design-system";
-import { getEstimatedLoginLogoRestTranslateY, getLoginLogoRestTranslateY } from "@/hooks/auth/useAuthLogoRestOffset";
+import { getEstimatedLoginLogoRestTranslateY, getLoginLogoRestTranslateY } from "./useAuthLogoRestOffset";
 
 export function useSplashIntro(enabled: boolean) {
   const insets = useSafeAreaInsets();

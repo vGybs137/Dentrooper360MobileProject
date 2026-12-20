@@ -6,9 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/constants/queryKeys";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
 import { isTerminalRefreshFailure } from "@/core/session/refresh/refreshFailure";
-import { prepareScheduleAppointments } from "@/helpers/schedule/prefetchScheduleAppointments";
 import { useIsOnline } from "@/core/sync/hooks/useIsOnline";
-import { useLoginMutation } from "@/hooks/auth/useLoginMutation";
+import { useLoginMutation } from "./useLoginMutation";
+import { loginWorkflowBinding } from "../services/loginWorkflowBinding";
 import { useStartupSync } from "@/core/sync/hooks/useStartupSync";
 import { t } from "@/localization";
 import { loginWithBiometrics, offerBiometricLogin } from "@/core/session";
@@ -17,7 +17,7 @@ import {
   useAppLockStore,
   useAuthStore,
   useCustomerId,
-} from "@/stores";
+} from "@/core/security";
 import { ApiError } from "@/core/api/types";
 
 type LoginFields = {
@@ -80,14 +80,8 @@ export function useLoginForm(options?: { customerId?: string | null }) {
       return;
     }
     void (async () => {
-      const {
-        FORCE_CLEAR_APPLICATION_DATA_ON_LAUNCH,
-        clearApplicationData,
-      } = await import("@/helpers/sync/clearApplicationData");
-
-      if (FORCE_CLEAR_APPLICATION_DATA_ON_LAUNCH) {
-        console.warn("[wipe] Clearing all local application data…");
-        await clearApplicationData();
+      const workflow = loginWorkflowBinding.require();
+      if (await workflow.clearForcedApplicationData()) {
         router.replace("/(auth)/onboarding" as Href);
         return;
       }
@@ -101,7 +95,7 @@ export function useLoginForm(options?: { customerId?: string | null }) {
 
   useEffect(() => {
     if (!isAppReady) return;
-    void prepareScheduleAppointments();
+    void loginWorkflowBinding.require().prepareScheduleEntry();
   }, [isAppReady]);
 
   return {
@@ -218,7 +212,7 @@ export function useLoginForm(options?: { customerId?: string | null }) {
         await queryClient.invalidateQueries({
           queryKey: queryKeys.auth.clinicRegistry,
         });
-        await prepareScheduleAppointments();
+        await loginWorkflowBinding.require().prepareScheduleEntry();
         router.replace("/(tabs)/schedule" as Href);
       })();
     },

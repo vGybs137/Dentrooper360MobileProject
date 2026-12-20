@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
-import { useSplashIntro } from "@/hooks/auth/useSplashIntro";
-import { useAuthFlowStore } from "@/stores/authFlowStore";
+import { useSplashIntro } from "../hooks/useSplashIntro";
+import { useAuthFlowStore } from "../state/authFlowStore";
 
 export function AuthFlowSplashBridge() {
   const splashIntro = useSplashIntro(true);
