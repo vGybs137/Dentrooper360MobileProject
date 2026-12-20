@@ -10,7 +10,7 @@ import {
   PATIENT_COUNTRY_CODE_OPTIONS,
 } from "@/constants/patientForm";
 import { PATIENT_PREFERENCES_STORE_KEY } from "@/constants/storage";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 
 type PersistedPatientPreferences = {
   defaultCountryCode: string;

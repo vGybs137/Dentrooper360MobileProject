@@ -1,12 +1,12 @@
 import * as SecureStore from "expo-secure-store";
 
-import { canCommitCredentialWrite } from "@/session/deviceLogoutCore";
-import { useAuthStore } from "@/stores/authStore";
+import { canCommitCredentialWrite } from "@/core/security/session/deviceLogoutCore";
+import { useAuthStore } from "@/core/security/state/authStore";
 import {
   getItem,
   setItem,
   type SecureStorageOptions,
-} from "@/security/vault/secureStorage";
+} from "@/core/security/vault/secureStorage";
 
 export const AUTH_REFRESH_TOKEN_KEY = "auth.refreshToken.v1";
 

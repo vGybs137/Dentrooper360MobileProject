@@ -11,12 +11,12 @@ import {
   useNativeColors,
   semantic,
 } from "@/design-system";
-import { authenticateDeviceOwner } from "@/security/biometric/deviceAuth";
+import { authenticateDeviceOwner } from "@/core/security/biometric/deviceAuth";
 import {
   useAppLockHasHydrated,
   useAppLockStore,
-} from "@/stores/appLockStore";
-import { useAuthStore } from "@/stores/authStore";
+} from "@/core/security/state/appLockStore";
+import { useAuthStore } from "@/core/security/state/authStore";
 
 function hasRestorableSession(
   accessToken: string | null,

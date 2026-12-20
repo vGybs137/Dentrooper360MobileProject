@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
-import { shouldLockSession } from "@/security/biometric/shouldLockSession";
-import { useAppLockHasHydrated, useAppLockStore } from "@/stores/appLockStore";
-import { useAuthStore } from "@/stores/authStore";
+import { shouldLockSession } from "@/core/security/biometric/shouldLockSession";
+import { useAppLockHasHydrated, useAppLockStore } from "@/core/security/state/appLockStore";
+import { useAuthStore } from "@/core/security/state/authStore";
 
 function hasRestorableSession(): boolean {
   const { accessToken, user, customerId, hasRefreshCredential } =

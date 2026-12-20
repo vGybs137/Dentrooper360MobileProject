@@ -1,7 +1,7 @@
 import {
   shouldDiscardStaleRefresh,
   withSessionWriteLock,
-} from "@/helpers/auth/sessionLock";
+} from "@/core/security/session/sessionLock";
 import {
   hydrateAuthStore,
   useAccessToken,
@@ -12,17 +12,18 @@ import {
   useHasRefreshCredential,
   useIsAuthenticated,
   useRefreshToken,
-} from "@/stores/authStore";
-import { revokeRefreshTokenBestEffort } from "@/security/session/revokeRefreshToken";
+} from "@/core/security/state/authStore";
+import { revokeRefreshTokenBestEffort } from "@/core/security/session/revokeRefreshToken";
 import {
   clearRefreshTokenSecurely,
   persistRefreshTokenSecurely,
-} from "@/security/vault/refreshTokenVault";
+} from "@/core/security/vault/refreshTokenVault";
 import {
   commitCredentialWrite,
   CredentialWriteRejectedError,
-} from "@/session/deviceLogoutCore";
-import type { AuthSession, AuthUser } from "@/types/auth";
+} from "@/core/security/session/deviceLogoutCore";
+import type { AuthSession } from "@/core/security/types/authSession";
+import type { AuthUser } from "@/core/security/types/authUser";
 
 /**
  * Session vault facade.

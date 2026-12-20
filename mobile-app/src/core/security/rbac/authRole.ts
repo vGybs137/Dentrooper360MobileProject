@@ -2,10 +2,10 @@
  * UI-facing RBAC helpers. Server JWT / membership remain the source of truth;
  * these only read the session user profile for presentation and light UX gates.
  */
-import { useAuthStore } from "@/stores/authStore";
-import { matchUiRole } from "@/security/rbac/matchUiRole";
+import { useAuthStore } from "@/core/security/state/authStore";
+import { matchUiRole } from "@/core/security/rbac/matchUiRole";
 
-export { matchUiRole } from "@/security/rbac/matchUiRole";
+export { matchUiRole } from "@/core/security/rbac/matchUiRole";
 
 export function useAuthRole(): string | null {
   return useAuthStore((state) => state.user?.roleName ?? null);

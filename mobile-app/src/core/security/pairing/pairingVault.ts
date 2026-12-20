@@ -1,10 +1,10 @@
-import { getSessionSnapshot, setPairedCustomerId } from "@/security/session/sessionVault";
+import { getSessionSnapshot, setPairedCustomerId } from "@/core/security/session/sessionVault";
 
 export {
   clearDeviceId,
   getDeviceInfo,
   getOrCreateDeviceId,
-} from "@/helpers/auth/deviceId";
+} from "@/core/security/pairing/deviceId";
 
 export { setPairedCustomerId };
 

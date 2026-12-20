@@ -6,7 +6,7 @@ import {
 } from "zustand/middleware";
 
 import { SCHEDULE_PREFERENCES_STORE_KEY } from "@/constants/storage";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 import type { WeekdayIndex } from "@/helpers/schedule/calendar";
 import {
   readScopedDefaultLocationId,
@@ -14,7 +14,7 @@ import {
   type LocationByCustomer,
 } from "@/helpers/schedule/scopeDefaultLocation";
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/core/security/state/authStore";
 
 export type ScheduleViewMode = "month" | "week" | "day";
 

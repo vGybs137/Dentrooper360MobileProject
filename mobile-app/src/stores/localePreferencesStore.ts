@@ -8,7 +8,7 @@ import {
 
 import { LOCALE_PREFERENCES_STORE_KEY } from "@/constants/storage";
 import { applyRtlForLocale } from "../localization/applyRtl";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 import { changeAppLanguage } from "../localization/i18n";
 import {
   DEFAULT_LOCALE,

@@ -4,7 +4,7 @@ import { type ReactNode, useEffect } from "react";
 import {
   resolveAuthGateState,
   type AuthGateState,
-} from "@/security/gates/authGate";
+} from "@/core/security/gates/authGate";
 import { useAuthStore, useHasHydrated } from "@/stores";
 
 type AuthGateProps = {

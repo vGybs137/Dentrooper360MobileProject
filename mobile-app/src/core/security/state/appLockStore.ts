@@ -10,8 +10,8 @@ import {
   DEFAULT_APP_LOCK_TIMEOUT_MS,
   isAppLockTimeoutMs,
   type AppLockTimeoutMs,
-} from "@/security/biometric/shouldLockSession";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+} from "@/core/security/biometric/shouldLockSession";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 
 type PersistedAppLock = {
   enabled: boolean;

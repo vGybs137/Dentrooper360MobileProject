@@ -1,5 +1,5 @@
 import { LOGOUT_PENDING_KEY } from "@/constants/storage";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 
 const LOGOUT_PENDING_VALUE = "1";
 

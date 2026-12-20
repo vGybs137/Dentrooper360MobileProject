@@ -7,8 +7,8 @@ import {
 
 import { AUTH_STORE_KEY } from "@/constants/storage";
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { getItem, setItem } from "@/security/vault/secureStorage";
-import type { AuthSession, AuthUser } from "@/types/auth";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
+import type { AuthSession, AuthUser } from "../types";
 
 type PersistedAuthState = {
   user: AuthUser | null;

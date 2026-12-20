@@ -1,13 +1,13 @@
 import * as SecureStore from "expo-secure-store";
 
 import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { canCommitCredentialWrite } from "@/session/deviceLogoutCore";
+import { canCommitCredentialWrite } from "@/core/security/session/deviceLogoutCore";
 import {
   getItem,
   setItem,
   type SecureStorageOptions,
-} from "@/security/vault/secureStorage";
-import { useAuthStore } from "@/stores/authStore";
+} from "@/core/security/vault/secureStorage";
+import { useAuthStore } from "@/core/security/state/authStore";
 
 const CLINIC_REFRESH_PREFIX = "auth.refreshToken.clinic.v1.";
 

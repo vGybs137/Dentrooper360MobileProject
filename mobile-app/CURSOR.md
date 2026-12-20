@@ -15,4 +15,4 @@ Canonical mobile policies:
 - [Automated validation](docs/validation.md)
 - [Incremental migration](docs/refactoring-plan.md)
 
-Consult [src/security/MODULE.md](src/security/MODULE.md) for the detailed client security surface.
+Consult [src/core/security/MODULE.md](src/core/security/MODULE.md) for the detailed client security surface.

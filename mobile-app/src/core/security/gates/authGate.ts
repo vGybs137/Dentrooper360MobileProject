@@ -1,4 +1,4 @@
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/core/security/state/authStore";
 
 /**
  * Route/auth gate predicates for tabs and detail layouts.

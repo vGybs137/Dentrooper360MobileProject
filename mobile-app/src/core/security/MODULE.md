@@ -4,22 +4,25 @@ Canonical client security surface for Dentrooper360 (iOS/Android).
 
 ## Layout
 
-Paths are under `src/`. Runtime modules stay in these locations.
+Paths are under `src/core/`. Runtime modules stay in these locations.
 
 | Path | Responsibility |
 |------|----------------|
-| `helpers/auth/deviceId.ts` | Device id implementation. |
+| `security/pairing/deviceId.ts` | Device id implementation. |
 | `security/pairing/pairingVault.ts` | Re-exports the device id helpers. Exposes paired `customerId` access: `getPairedCustomerId` reads the session snapshot, and `setPairedCustomerId` is re-exported from `security/session/sessionVault.ts`. |
-| `helpers/auth/sessionRefresh.ts` | Refresh and restore implementation (`recycleTokens`, `restoreSavedSession`, `isRecyclingTokens`). |
-| `security/session/tokenRecycle.ts` | Re-exports refresh and restore from `helpers/auth/sessionRefresh.ts`. |
 | `security/session/sessionVault.ts` | Session vault facade. |
+| `security/session/` | Also the session write lock, the credential-wipe core, the logout-pending marker, and best-effort refresh-token revocation. |
+| `security/state/` | Persisted auth and app-lock stores. The persisted auth blob never holds access or refresh tokens. |
 | `security/vault/` | SecureStore wrappers and the device-only refresh token vault. |
 | `security/gates/` | Auth gate predicates for route protection. |
-| `security/biometric/` | Opt-in app lock and fingerprint sign-in. Not a token vault. |
+| `security/biometric/` | Device-owner authentication and app-lock timing. Not a token vault. |
+| `session/refresh/sessionRefresh.ts` | Refresh and restore implementation (`recycleTokens`, `restoreSavedSession`, `isRecyclingTokens`). |
+| `session/refresh/tokenRecycle.ts` | Re-exports refresh and restore from `session/refresh/sessionRefresh.ts`. |
+| `session/biometricLogin.ts` | Fingerprint sign-in and offline unlock. |
 | `session/switchClinic.ts` | Clinic switch orchestration. |
 | `session/removeClinic.ts` | Clinic removal orchestration. |
 
-Auth HTTP stays in `api/functions/auth.ts`. Session mappers and persist helpers stay in `helpers/auth/auth.ts`. Vault, gates, and biometrics stay under `security/`. `@/security` re-exports gates, vault, biometrics, the device-id and token-recycle aliases, and clinic switch and removal from `session/`. Live callers of device id and of refresh/restore import the helper implementations. Live callers of clinic switch and removal import `session/`.
+Auth HTTP stays in `session/api/auth.ts`. Session mappers and persist helpers stay in `session/auth.ts`. `@/core/security` exports gates, vault, device-owner authentication, app-lock policy, auth state, credential-write guards, and auth constants. `@/core/session` exports the auth API, token recycle and restore, fingerprint sign-in, and clinic switch and removal. Core security never imports core/session; the approved core graph (decision D2) is recorded in `architecture-policy.json`.
 
 ## Transport
 

@@ -6,7 +6,7 @@ import {
 } from "zustand/middleware";
 
 import { PRIVACY_PREFERENCES_STORE_KEY } from "@/constants/storage";
-import { getItem, setItem } from "@/security/vault/secureStorage";
+import { getItem, setItem } from "@/core/security/vault/secureStorage";
 
 type PersistedPrivacyPreferences = {
   /** When true, obscure clinic content in the app switcher / while backgrounded. */

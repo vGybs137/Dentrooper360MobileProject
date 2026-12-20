@@ -20,7 +20,7 @@ import { QrViewfinder } from "@/components/app/QrViewfinder";
 
 import { queryKeys } from "@/constants/queryKeys";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
-import { getDeviceInfo, getOrCreateDeviceId } from "@/helpers/auth/deviceId";
+import { getDeviceInfo, getOrCreateDeviceId } from "@/core/security/pairing/deviceId";
 import { parseValidatedQrPayload } from "@/helpers/auth/parseValidatedQrPayload";
 import { isFromOnboarding } from "@/helpers/ui/routeParams";
 import { useLoginLogoRestLayout } from "@/hooks/auth/useAuthLogoRestOffset";

@@ -13,7 +13,7 @@ Read this file and the canonical policies before editing:
 - [validation.md](docs/validation.md)
 - [refactoring-plan.md](docs/refactoring-plan.md)
 - [architecture-policy.json](architecture-policy.json)
-- [src/security/MODULE.md](src/security/MODULE.md)
+- [src/core/security/MODULE.md](src/core/security/MODULE.md)
 
 Consult exact Expo SDK 57 documentation (https://docs.expo.dev/versions/v57.0.0/) for Expo changes; verify installed versions before implementation.
 
