@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
-import type { MonthDayEventPreview } from "@/types/schedule";
-import type { DayKey, MonthKey } from "@/helpers/schedule/calendar";
+import type { MonthDayEventPreview } from "../types";
+import type { DayKey, MonthKey } from "./calendar";
 
 import {
   EMPTY_DAY_EVENTS,

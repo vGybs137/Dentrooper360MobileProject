@@ -1,5 +1,5 @@
-import { parseQuickAddAppointment } from "../src/helpers/schedule/parseQuickAddAppointment";
-import { addDays, toDayKey, type DayKey } from "../src/helpers/schedule/calendar";
+import { parseQuickAddAppointment } from "../src/features/appointments/quick-add/parseQuickAddAppointment";
+import { addDays, toDayKey, type DayKey } from "../src/features/appointments/utils/calendar";
 
 const patients = [
   {
