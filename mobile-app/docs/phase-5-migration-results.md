@@ -1,6 +1,6 @@
 # Phase 5 migration results
 
-Status: patients and appointments relocated. Uncommitted. Phase 6 has not started.
+Status: patients and appointments relocated and committed through `b19151f`. Phase 6 results: `phase-6-migration-results.md`.
 
 Starting commit: `bf08d05` (last Phase 4 commit).
 
