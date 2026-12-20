@@ -1674,6 +1674,66 @@ In a test-infrastructure task, add a React Native-capable runner or narrow the G
 
 ISSUE-037; `mobile-app/docs/phase-5-migration-results.md`
 
+## ISSUE-053 — Settings, payments and recalls still read legacy preference stores and core internals
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/settings/components/SettingsAppearanceSection.tsx`, `SettingsPrivacySection.tsx`, `SettingsSyncSection.tsx`, `SettingsAccountSection.tsx`; `mobile-app/src/features/payments/**` and `mobile-app/src/features/recalls/**` (`useResolvedLocale`); `mobile-app/src/stores/{themePreferencesStore,localePreferencesStore,privacyPreferencesStore}.ts`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 6 payments, recalls and settings migration
+
+### Description
+
+The theme, locale and privacy preference stores still live in the legacy `src/stores/` root. They persist through core secure storage, so neither `design-system` nor `localization` can own them without an injected storage port. Settings and the payments and recalls hooks therefore still import them through `@/stores` (baselined `ARCH-LAYER`, `ARCH-LEGACY-BARREL` and `ARCH-PUBLIC-ENTRY` entries). `SettingsAccountSection` and `SettingsSyncSection` also still deep-import `core/sync` hooks (`useSyncStatus`, `useIsOnCellular`) and `helpers/sync/formatLastSyncedAt`, which `core/sync` does not export.
+
+### Evidence (sanitized)
+
+`architecture-baseline.json` retains the relocated entries for these files. Phase 6 added none.
+
+### Potential impact
+
+No runtime impact. Ownership of the preference stores remains unresolved until a storage-port design is approved.
+
+### Suggested follow-up or investigation
+
+In Phase 8 (or a separately authorized task), decide the owner of the three preference stores, export the sync status hooks from `@/core/sync`, and move `formatLastSyncedAt` to its owner. Persisted storage keys and defaults must not change.
+
+### Related references
+
+`mobile-app/docs/phase-6-migration-results.md`
+
+## ISSUE-054 — Payment totals and recall due-date logic have no automated tests
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/payments/utils/paymentDailyTotals.ts`; `mobile-app/src/features/recalls/utils/recallKpis.ts`; `mobile-app/src/features/recalls/utils/recallDisplay.ts`
+- Category: Test gap
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 6 payments, recalls and settings migration
+
+### Description
+
+The daily payment totals and the recall KPI, due-date bucket and urgency ordering functions are pure, but have no unit tests. `recallKpis.ts` imports `@/features/appointments`, whose entry loads React Native, so a plain `tsx` test cannot load it (ISSUE-037, ISSUE-052). Phase 6 moved these files with no code change, and pinned only the currency helpers.
+
+### Evidence (sanitized)
+
+The moved files differ from `bf08d05` only in import specifiers. `src/localization/currency.test.ts` covers the currency helpers.
+
+### Potential impact
+
+A future change to payment totals or recall bucketing relies on review and manual device checks.
+
+### Suggested follow-up or investigation
+
+In a test-infrastructure task, narrow the `recallKpis.ts` calendar import or add a React Native-capable runner, then add golden tests for `buildPaymentMonthDailyTotals`, `classifyRecallDueDate`, `computeRecallListKpis` and `compareRecallsByUrgency`.
+
+### Related references
+
+ISSUE-037; ISSUE-052; `mobile-app/docs/phase-6-migration-results.md`
+
 ## Entry template
 
 Copy this template for each distinct finding. Use a stable unique identifier and link related entries rather than duplicating them.
