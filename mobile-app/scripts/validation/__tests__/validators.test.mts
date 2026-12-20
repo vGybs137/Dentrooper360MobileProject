@@ -281,6 +281,87 @@ test("multiple independent runtime exports are rejected", () => {
   assert.ok(diagnostics.some((item) => item.rule === "RESP-MULTI-EXPORT"));
 });
 
+test("store files may export their selector hooks and actions", () => {
+  const root = createWorkspace({
+    "src/shared/state/counterStore.ts":
+      "export const useCounterStore = () => 1;\nexport const useCounterValue = () => 1;\nexport const useCounterIsReady = () => true;\nexport function resetCounter() {}\n",
+  });
+  const naming = analyzeNaming(loadPolicy(root));
+  const responsibilities = analyzeResponsibilities(loadPolicy(root));
+  assert.equal(naming.some((item) => item.rule === "NAME-HOOK-FILE"), false);
+  assert.deepEqual(rulesOf(responsibilities), []);
+});
+
+test("store exemption requires the useDomainStore export matching the filename", () => {
+  const root = createWorkspace({
+    "src/shared/state/counterStore.ts": "export const useOtherStore = () => 1;\nexport const useCounterValue = () => 1;\nexport const useCounterIsReady = () => true;\n",
+  });
+  const naming = analyzeNaming(loadPolicy(root));
+  const responsibilities = analyzeResponsibilities(loadPolicy(root));
+  assert.ok(naming.some((item) => item.rule === "NAME-HOOK-FILE"));
+  assert.ok(responsibilities.some((item) => item.rule === "RESP-MULTI-HOOK"));
+});
+
+test("UPPER_SNAKE constants are not counted as components", () => {
+  const root = createWorkspace({
+    "src/shared/EmptyPanel.tsx": "export const EMPTY_PANEL_SIZE = 4;\nexport function EmptyPanel() { return null; }\n",
+  });
+  const responsibilities = analyzeResponsibilities(loadPolicy(root));
+  assert.equal(responsibilities.some((item) => item.rule === "RESP-MULTI-COMPONENT"), false);
+  assert.ok(responsibilities.some((item) => item.rule === "RESP-MULTI-EXPORT"));
+});
+
+test("context files may export the context and its accessor hook", () => {
+  const root = createWorkspace({
+    "src/shared/state/ThemeModeContext.tsx":
+      "export const ThemeModeContext = { value: 1 };\nexport function useThemeMode() { return 1; }\n",
+  });
+  const naming = analyzeNaming(loadPolicy(root));
+  const responsibilities = analyzeResponsibilities(loadPolicy(root));
+  assert.equal(naming.some((item) => item.rule === "NAME-HOOK-FILE"), false);
+  assert.deepEqual(rulesOf(responsibilities), []);
+});
+
+test("context exemption does not cover additional exports", () => {
+  const root = createWorkspace({
+    "src/shared/state/ThemeModeProvider.tsx":
+      "export function ThemeModeProvider() { return null; }\nexport function useThemeMode() { return 1; }\nexport function isDarkMode() { return true; }\n",
+  });
+  const naming = analyzeNaming(loadPolicy(root));
+  const responsibilities = analyzeResponsibilities(loadPolicy(root));
+  assert.ok(naming.some((item) => item.rule === "NAME-HOOK-FILE"));
+  assert.ok(responsibilities.some((item) => item.rule === "RESP-MULTI-EXPORT"));
+});
+
+test("name.constants.ts collections of UPPER_SNAKE constants are accepted", () => {
+  const root = createWorkspace({
+    "src/shared/brandLogo.constants.ts": "export const BRAND_MARK_SIZE = 1;\nexport const BRAND_WORDMARK_WIDTH = 2;\n",
+  });
+  assert.deepEqual(rulesOf(analyzeNaming(loadPolicy(root))), []);
+  assert.deepEqual(rulesOf(analyzeResponsibilities(loadPolicy(root))), []);
+});
+
+test("name.constants.ts files may not export functions", () => {
+  const root = createWorkspace({
+    "src/shared/brandLogo.constants.ts": "export const BRAND_MARK_SIZE = 1;\nexport function brandWidth() { return 2; }\n",
+  });
+  assert.ok(analyzeResponsibilities(loadPolicy(root)).some((item) => item.rule === "RESP-MULTI-EXPORT"));
+});
+
+test("name.types.ts contract files are accepted and generic stems are still rejected", () => {
+  const accepted = createWorkspace({
+    "src/shared/timedEventLayout.types.ts": "export type TimedEvent = { id: string };\n",
+  });
+  assert.deepEqual(rulesOf(analyzeNaming(loadPolicy(accepted))), []);
+  const rejected = createWorkspace({
+    "src/shared/utils.types.ts": "export type Value = number;\n",
+    "src/shared/Bad-Name.constants.ts": "export const VALUE = 1;\n",
+  });
+  const naming = analyzeNaming(loadPolicy(rejected));
+  assert.ok(naming.some((item) => item.rule === "NAME-GENERIC-FILE"));
+  assert.ok(naming.some((item) => item.rule === "NAME-FILE-CASING"));
+});
+
 test("impure barrel files are rejected", () => {
   const root = createWorkspace({
     "src/features/patients/index.ts": "export function PatientCard() { return null; }\n",

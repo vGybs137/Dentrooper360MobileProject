@@ -2,7 +2,7 @@ import path from "node:path";
 import ts from "typescript";
 import type { Diagnostic } from "../lib/diagnostics.mts";
 import { collectFunctionMetrics, countNcloc } from "../lib/metrics.mts";
-import { isTestFile } from "../lib/paths.mts";
+import { fileStem, isTestFile } from "../lib/paths.mts";
 import { findException, type LoadedPolicy } from "../lib/policy.mts";
 import { getSourceFile, loadProject, lineOf } from "../lib/typescript-project.mts";
 
@@ -27,16 +27,50 @@ type RuntimeExport = {
 };
 
 function classifyExport(name: string): RuntimeExport["kind"] {
+  if (/^use[A-Z][A-Za-z0-9]*Store$/.test(name)) {
+    return "store";
+  }
   if (name.startsWith("use") && name.length > 3 && name[3] === name[3]?.toUpperCase()) {
     return "hook";
   }
   if (name.endsWith("Store")) {
     return "store";
   }
+  if (/^[A-Z][A-Z0-9_]*$/.test(name)) {
+    return "value";
+  }
   if (/^[A-Z]/.test(name)) {
     return "component";
   }
   return "function";
+}
+
+function capitalize(value: string): string {
+  return value.length === 0 ? value : `${value[0].toUpperCase()}${value.slice(1)}`;
+}
+
+// file-responsibilities.md: a store file may export its tightly coupled selector hooks and actions.
+function isStoreModule(stem: string, runtimeExports: RuntimeExport[]): boolean {
+  return stem.endsWith("Store") && runtimeExports.some((item) => item.kind === "store" && item.name === `use${capitalize(stem)}`);
+}
+
+// file-responsibilities.md: shared policy constants live in a descriptive name.constants.ts collection.
+function isConstantsModule(stem: string, runtimeExports: RuntimeExport[]): boolean {
+  return (
+    stem.endsWith(".constants") &&
+    runtimeExports.length > 0 &&
+    runtimeExports.every((item) => /^[A-Z][A-Z0-9_]*$/.test(item.name))
+  );
+}
+
+// A context or provider file may export the context/provider component and its single accessor hook.
+function isContextModule(stem: string, runtimeExports: RuntimeExport[]): boolean {
+  if (!/(?:Context|Provider)$/.test(stem) || runtimeExports.length !== 2) {
+    return false;
+  }
+  const component = runtimeExports.find((item) => item.kind === "component");
+  const hook = runtimeExports.find((item) => item.kind === "hook");
+  return component?.name === stem && hook !== undefined;
 }
 
 function collectRuntimeExports(sourceFile: ts.SourceFile): RuntimeExport[] {
@@ -134,9 +168,11 @@ export function analyzeResponsibilities(loaded: LoadedPolicy): Diagnostic[] {
     const hooks = runtimeExports.filter((item) => item.kind === "hook");
     const stores = runtimeExports.filter((item) => item.kind === "store");
     const classes = runtimeExports.filter((item) => item.kind === "class");
+    const stem = fileStem(file);
+    const isStoreFile = isStoreModule(stem, runtimeExports);
 
     const primaryCount =
-      stores.length > 0
+      stores.length > 0 || isContextModule(stem, runtimeExports) || isConstantsModule(stem, runtimeExports)
         ? 1
         : classes.length === 1 && runtimeExports.every((item) => item.kind === "class" || item.name === classes[0].name)
           ? 1
@@ -166,7 +202,7 @@ export function analyzeResponsibilities(loaded: LoadedPolicy): Diagnostic[] {
       });
     }
 
-    if (hooks.length > 1) {
+    if (hooks.length > 1 && !isStoreFile) {
       diagnostics.push({
         rule: "RESP-MULTI-HOOK",
         severity: "error",

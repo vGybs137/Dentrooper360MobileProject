@@ -10,6 +10,7 @@ const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const PASCAL = /^[A-Z][A-Za-z0-9]*$/;
 const CAMEL = /^[a-z][A-Za-z0-9]*$/;
 const HOOK = /^use[A-Z][A-Za-z0-9]*$/;
+const CONTRACT_SUFFIX = /^([A-Za-z][A-Za-z0-9]*)\.(?:constants|types)$/;
 const FRAMEWORK_DIRS = new Set(["app"]);
 
 function isFrameworkDirectory(name: string): boolean {
@@ -60,6 +61,18 @@ function exportedRuntimeNames(sourceFile: ts.SourceFile): string[] {
   return names;
 }
 
+// naming-conventions.md: store files are domainStore.ts exporting useDomainStore; a context or provider
+// file exports the component named after the file plus its single accessor hook.
+function isStoreOrContextModule(stem: string, runtimeNames: string[]): boolean {
+  if (stem.endsWith("Store")) {
+    return runtimeNames.includes(`use${stem[0].toUpperCase()}${stem.slice(1)}`);
+  }
+  if (/(?:Context|Provider)$/.test(stem) && runtimeNames.length === 2 && runtimeNames.includes(stem)) {
+    return runtimeNames.filter((name) => HOOK.test(name)).length === 1;
+  }
+  return false;
+}
+
 function hasDefaultExport(sourceFile: ts.SourceFile): boolean {
   return sourceFile.statements.some(
     (statement) =>
@@ -97,8 +110,15 @@ export function analyzeNaming(loaded: LoadedPolicy): Diagnostic[] {
     }
     const stem = fileStem(file);
     const base = path.posix.basename(file);
+    // file-responsibilities.md: reusable contracts use name.types.ts and policy constants use name.constants.ts.
+    const contractStem = CONTRACT_SUFFIX.exec(stem)?.[1] ?? null;
+    const casingStem = contractStem ?? stem;
 
-    if (policy.naming.bannedGenericFilenames.includes(stem.toLowerCase()) && !isTestFile(file)) {
+    if (
+      (policy.naming.bannedGenericFilenames.includes(stem.toLowerCase()) ||
+        policy.naming.bannedGenericFilenames.includes(casingStem.toLowerCase())) &&
+      !isTestFile(file)
+    ) {
       diagnostics.push({
         rule: "NAME-GENERIC-FILE",
         severity: "error",
@@ -136,7 +156,7 @@ export function analyzeNaming(loaded: LoadedPolicy): Diagnostic[] {
         symbol: stem,
         reason: "Implementation filenames must be PascalCase for components/classes or camelCase for hooks and functions.",
       });
-    } else if (!isRoute && !isTestFile(file) && !PASCAL.test(stem) && !CAMEL.test(stem) && stem !== "index") {
+    } else if (!isRoute && !isTestFile(file) && !PASCAL.test(casingStem) && !CAMEL.test(casingStem) && stem !== "index") {
       diagnostics.push({
         rule: "NAME-FILE-CASING",
         severity: "error",
@@ -150,7 +170,7 @@ export function analyzeNaming(loaded: LoadedPolicy): Diagnostic[] {
 
     if (HOOK.test(stem) === false && exportedRuntimeNames(sourceFile).some((name) => HOOK.test(name)) && !isTestFile(file) && stem !== "index") {
       const hookName = exportedRuntimeNames(sourceFile).find((name) => HOOK.test(name));
-      if (hookName && stem !== hookName) {
+      if (hookName && stem !== hookName && !isStoreOrContextModule(stem, exportedRuntimeNames(sourceFile))) {
         diagnostics.push({
           rule: "NAME-HOOK-FILE",
           severity: "error",

@@ -61,7 +61,7 @@
     },
     {
       "from": "src/theme/themeHooks.ts",
-      "to": "src/design-system/theme/themeHooks.ts"
+      "to": "src/design-system/theme/useNativeColors.ts"
     },
     {
       "from": "src/components/ui/ActionMenu.tsx",
@@ -369,7 +369,7 @@
     },
     {
       "from": "src/helpers/ui/safeAreaInsets.ts",
-      "to": "src/shared/utils/safeAreaInsets.ts"
+      "to": "src/shared/hooks/useStableSafeAreaInsets.ts"
     },
     {
       "from": "src/helpers/ui/searchHighlight.ts",
@@ -417,7 +417,7 @@
     },
     {
       "from": "src/database/ClinicRegistry.ts",
-      "to": "src/core/database/ClinicRegistry.ts"
+      "to": "src/core/database/clinicRegistry.ts"
     },
     {
       "from": "src/database/assertClinicSyncBinding.ts",
@@ -657,7 +657,7 @@
     },
     {
       "from": "src/helpers/sync/offlineHelpers.test.ts",
-      "to": "src/core/sync/offlineHelpers.test.ts"
+      "to": "src/core/sync/networkError.test.ts"
     },
     {
       "from": "src/helpers/sync/patientPhotoPages.ts",
@@ -1365,7 +1365,7 @@
     },
     {
       "from": "src/components/schedule/ScheduleScreen.tsx",
-      "to": "src/features/appointments/components/ScheduleScreen.tsx"
+      "to": "src/features/appointments/components/ScheduleScreenLayout.tsx"
     },
     {
       "from": "src/components/schedule/ScheduleSearchToggle.tsx",
@@ -1409,7 +1409,7 @@
     },
     {
       "from": "src/components/schedule/timedGrid/timedGridSlotUtils.ts",
-      "to": "src/features/appointments/components/timed-grid/timedGridSlotUtils.ts"
+      "to": "src/features/appointments/components/timed-grid/timedGridSlotMinutes.ts"
     },
     {
       "from": "src/components/schedule/weekView/index.ts",
@@ -1573,7 +1573,7 @@
     },
     {
       "from": "src/helpers/schedule/calendar/timedEventLayout/types.ts",
-      "to": "src/features/appointments/utils/calendar/timed-event-layout/types.ts"
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/timedEventLayout.types.ts"
     },
     {
       "from": "src/helpers/schedule/calendar/timeGrid.ts",
@@ -1581,7 +1581,7 @@
     },
     {
       "from": "src/helpers/schedule/calendar/types.ts",
-      "to": "src/features/appointments/utils/calendar/types.ts"
+      "to": "src/features/appointments/utils/calendar/calendar.types.ts"
     },
     {
       "from": "src/helpers/schedule/createAppointment.ts",
@@ -1733,7 +1733,7 @@
     },
     {
       "from": "src/hooks/schedule/usePagerScrollHandler.ts",
-      "to": "src/features/appointments/hooks/usePagerScrollHandler.ts"
+      "to": "src/features/appointments/hooks/useAnimatedPagerScroll.ts"
     },
     {
       "from": "src/hooks/schedule/useUserScheduleHours.ts",
@@ -1785,7 +1785,7 @@
     },
     {
       "from": "src/types/schedule/dayPressHandler.ts",
-      "to": "src/features/appointments/types/dayPressHandler.ts"
+      "to": "src/features/appointments/types/dayPressCallback.ts"
     },
     {
       "from": "src/types/schedule/index.ts",
@@ -1926,6 +1926,30 @@
     {
       "from": "<anonymous@367>",
       "to": "<anonymous@352>"
+    },
+    {
+      "from": "src/components/patients/addPatient/PatientFormField.tsx",
+      "to": "src/design-system/components/FormInput.tsx"
+    },
+    {
+      "from": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "to": "src/design-system/components/FormFieldSection.tsx"
+    },
+    {
+      "from": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
+      "to": "src/design-system/components/FormFocusProvider.tsx"
+    },
+    {
+      "from": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
+      "to": "src/design-system/components/FormInlineSelect.tsx"
+    },
+    {
+      "from": "src/components/patients/addPatient/PatientFormSection.tsx",
+      "to": "src/design-system/components/FormSection.tsx"
+    },
+    {
+      "from": "src/components/patients/addPatient/PatientFormSectionErrorTrigger.tsx",
+      "to": "src/design-system/components/FormSectionErrorTrigger.tsx"
     }
   ],
   "violations": [
@@ -2073,20 +2097,6 @@
       "fingerprint": "ARCH-DEEP-CORE|src/components/patients/PatientCardActionMenu.tsx|src/helpers/sync/requestSync.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/components/patients/PatientCardActionMenu.tsx",
-      "target": "src/helpers/sync/requestSync.ts",
-      "symbol": "@/helpers/sync/requestSync"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/helpers/sync/requestSync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
-      "target": "src/helpers/sync/requestSync.ts",
-      "symbol": "@/helpers/sync/requestSync"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/helpers/sync/requestSync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
       "target": "src/helpers/sync/requestSync.ts",
       "symbol": "@/helpers/sync/requestSync"
     },
@@ -2733,20 +2743,6 @@
       "file": "src/hooks/patients/patientListSnapshot.ts",
       "target": "src/database/models/Patient.ts",
       "symbol": "@/database/models/Patient"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/patients/useAddPatientForm.ts|src/database/models/Patient.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/database/models/Patient.ts",
-      "symbol": "@/database/models/Patient"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/patients/useAddPatientForm.ts|src/helpers/sync/requestSync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/helpers/sync/requestSync.ts",
-      "symbol": "@/helpers/sync/requestSync"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/patients/usePatientAppointments.ts|src/database/models/Appointment.ts",
@@ -4086,13 +4082,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/hooks/patients/useAddPatientForm.ts|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LAYER|src/hooks/patients/usePatientAppointments.ts|src/stores/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/hooks/patients/usePatientAppointments.ts",
@@ -4597,13 +4586,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/hooks/patients/useAddPatientForm.ts|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LEGACY-BARREL|src/hooks/patients/usePatientAppointments.ts|src/stores/index.ts",
       "rule": "ARCH-LEGACY-BARREL",
       "file": "src/hooks/patients/usePatientAppointments.ts",
@@ -4856,67 +4838,11 @@
       "symbol": "@/components/ui/Snackbar"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/LoginForm.tsx|src/components/patients/addPatient/PatientFormField.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/app/LoginForm.tsx",
-      "target": "src/components/patients/addPatient/PatientFormField.tsx",
-      "symbol": "@/components/patients/addPatient/PatientFormField"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/PrivacyShield.tsx|src/stores/themePreferencesStore.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/app/PrivacyShield.tsx",
       "target": "src/stores/themePreferencesStore.ts",
       "symbol": "@/stores/themePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormField.tsx",
-      "symbol": "./PatientFormField"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "symbol": "./PatientFormFieldSection"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormField.tsx",
-      "symbol": "@/components/patients/addPatient/PatientFormField"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "symbol": "./PatientFormFieldSection"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormInlineSelect.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
-      "symbol": "@/components/patients/addPatient/PatientFormInlineSelect"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormSection.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormSection.tsx",
-      "symbol": "@/components/patients/addPatient/PatientFormSection"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientSheet.tsx|src/components/patients/addPatient/PatientFormFocusContext.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
-      "target": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
-      "symbol": "@/components/patients/addPatient/PatientFormFocusContext"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientSheet.tsx|src/providers/ClinicDatabaseBoundary.tsx",
@@ -5106,20 +5032,6 @@
       "file": "src/components/recalls/RecallsSearchScreen.tsx",
       "target": "src/components/search/index.ts",
       "symbol": "@/components/search"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx|src/components/patients/addPatient/PatientFormInlineSelect.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
-      "symbol": "@/components/patients/addPatient/PatientFormInlineSelect"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx|src/components/patients/addPatient/PatientFormSection.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormSection.tsx",
-      "symbol": "@/components/patients/addPatient/PatientFormSection"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentSheet.tsx|src/providers/ClinicDatabaseBoundary.tsx",
@@ -5703,13 +5615,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/useAddPatientForm.ts|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientAppointments.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/patients/usePatientAppointments.ts",
@@ -6186,53 +6091,11 @@
       "symbol": "@/types/auth"
     },
     {
-      "fingerprint": "NAME-DEFAULT-EXPORT|src/components/app/AppTabs.tsx|default",
-      "rule": "NAME-DEFAULT-EXPORT",
-      "file": "src/components/app/AppTabs.tsx",
-      "target": "default",
-      "symbol": "default"
-    },
-    {
-      "fingerprint": "NAME-DEFAULT-EXPORT|src/components/app/AppTabs.web.tsx|default",
-      "rule": "NAME-DEFAULT-EXPORT",
-      "file": "src/components/app/AppTabs.web.tsx",
-      "target": "default",
-      "symbol": "default"
-    },
-    {
       "fingerprint": "NAME-DEFAULT-EXPORT|src/localization/i18n/index.ts|default",
       "rule": "NAME-DEFAULT-EXPORT",
       "file": "src/localization/i18n/index.ts",
       "target": "default",
       "symbol": "default"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/patients/addPatient|addPatient",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/patients/addPatient",
-      "target": "addPatient",
-      "symbol": "addPatient"
-    },
-    {
-      "fingerprint": "NAME-EXPORT-AGREEMENT|src/components/patients/addPatient/PatientFormField.tsx|PATIENT_FORM_INPUT_CLASS",
-      "rule": "NAME-EXPORT-AGREEMENT",
-      "file": "src/components/patients/addPatient/PatientFormField.tsx",
-      "target": "PATIENT_FORM_INPUT_CLASS",
-      "symbol": "PatientFormField"
-    },
-    {
-      "fingerprint": "NAME-EXPORT-AGREEMENT|src/components/patients/addPatient/PatientFormFocusContext.tsx|PatientFormFocusProvider",
-      "rule": "NAME-EXPORT-AGREEMENT",
-      "file": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
-      "target": "PatientFormFocusProvider",
-      "symbol": "PatientFormFocusContext"
-    },
-    {
-      "fingerprint": "NAME-EXPORT-AGREEMENT|src/components/schedule/ScheduleScreen.tsx|ScheduleScreenLayout",
-      "rule": "NAME-EXPORT-AGREEMENT",
-      "file": "src/components/schedule/ScheduleScreen.tsx",
-      "target": "ScheduleScreenLayout",
-      "symbol": "ScheduleScreen"
     },
     {
       "fingerprint": "NAME-EXPORT-AGREEMENT|src/components/ui/DetailsHero.tsx|DetailsHeroAvatar",
@@ -6249,97 +6112,6 @@
       "symbol": "ClinicDatabaseManager"
     },
     {
-      "fingerprint": "NAME-EXPORT-AGREEMENT|src/database/ClinicRegistry.ts|canonicalizeClinicRegistry",
-      "rule": "NAME-EXPORT-AGREEMENT",
-      "file": "src/database/ClinicRegistry.ts",
-      "target": "canonicalizeClinicRegistry",
-      "symbol": "ClinicRegistry"
-    },
-    {
-      "fingerprint": "NAME-GENERIC-FILE|src/helpers/schedule/calendar/timedEventLayout/types.ts|types",
-      "rule": "NAME-GENERIC-FILE",
-      "file": "src/helpers/schedule/calendar/timedEventLayout/types.ts",
-      "target": "types",
-      "symbol": "types"
-    },
-    {
-      "fingerprint": "NAME-GENERIC-FILE|src/helpers/schedule/calendar/types.ts|types",
-      "rule": "NAME-GENERIC-FILE",
-      "file": "src/helpers/schedule/calendar/types.ts",
-      "target": "types",
-      "symbol": "types"
-    },
-    {
-      "fingerprint": "NAME-GENERIC-TOKEN|src/components/schedule/timedGrid/timedGridSlotUtils.ts|Utils",
-      "rule": "NAME-GENERIC-TOKEN",
-      "file": "src/components/schedule/timedGrid/timedGridSlotUtils.ts",
-      "target": "Utils",
-      "symbol": "timedGridSlotUtils"
-    },
-    {
-      "fingerprint": "NAME-GENERIC-TOKEN|src/helpers/sync/offlineHelpers.test.ts|Helper",
-      "rule": "NAME-GENERIC-TOKEN",
-      "file": "src/helpers/sync/offlineHelpers.test.ts",
-      "target": "Helper",
-      "symbol": "offlineHelpers"
-    },
-    {
-      "fingerprint": "NAME-GENERIC-TOKEN|src/hooks/schedule/usePagerScrollHandler.ts|Handler",
-      "rule": "NAME-GENERIC-TOKEN",
-      "file": "src/hooks/schedule/usePagerScrollHandler.ts",
-      "target": "Handler",
-      "symbol": "usePagerScrollHandler"
-    },
-    {
-      "fingerprint": "NAME-GENERIC-TOKEN|src/types/schedule/dayPressHandler.ts|Handler",
-      "rule": "NAME-GENERIC-TOKEN",
-      "file": "src/types/schedule/dayPressHandler.ts",
-      "target": "Handler",
-      "symbol": "dayPressHandler"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/components/patients/addPatient/PatientFormFocusContext.tsx|usePatientFormFocusField",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
-      "target": "usePatientFormFocusField",
-      "symbol": "usePatientFormFocusField"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/components/patients/addPatient/PatientFormInlineSelect.tsx|usePatientFormFieldFocusHandlers",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
-      "target": "usePatientFormFieldFocusHandlers",
-      "symbol": "usePatientFormFieldFocusHandlers"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/contexts/SheetOpenProgressContext.tsx|useSheetOpenProgress",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/contexts/SheetOpenProgressContext.tsx",
-      "target": "useSheetOpenProgress",
-      "symbol": "useSheetOpenProgress"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/contexts/WeekHighlightDayContext.tsx|useWeekHighlightDayKey",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/contexts/WeekHighlightDayContext.tsx",
-      "target": "useWeekHighlightDayKey",
-      "symbol": "useWeekHighlightDayKey"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/design-system/components/BrandLogo.tsx|useSplashFooterOffset",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/design-system/components/BrandLogo.tsx",
-      "target": "useSplashFooterOffset",
-      "symbol": "useSplashFooterOffset"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/shared/utils/safeAreaInsets.ts|useStableSafeAreaInsets",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/shared/utils/safeAreaInsets.ts",
-      "target": "useStableSafeAreaInsets",
-      "symbol": "useStableSafeAreaInsets"
-    },
-    {
       "fingerprint": "NAME-HOOK-FILE|src/providers/ClinicDatabaseBoundary.tsx|useIsOnClinicAppRoute",
       "rule": "NAME-HOOK-FILE",
       "file": "src/providers/ClinicDatabaseBoundary.tsx",
@@ -6347,200 +6119,11 @@
       "symbol": "useIsOnClinicAppRoute"
     },
     {
-      "fingerprint": "NAME-HOOK-FILE|src/providers/ClinicSessionProvider.tsx|useClinicSession",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/providers/ClinicSessionProvider.tsx",
-      "target": "useClinicSession",
-      "symbol": "useClinicSession"
-    },
-    {
       "fingerprint": "NAME-HOOK-FILE|src/security/rbac/authRole.ts|useAuthRole",
       "rule": "NAME-HOOK-FILE",
       "file": "src/security/rbac/authRole.ts",
       "target": "useAuthRole",
       "symbol": "useAuthRole"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/addAppointmentStore.ts|useAddAppointmentStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/addAppointmentStore.ts",
-      "target": "useAddAppointmentStore",
-      "symbol": "useAddAppointmentStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/addPatientStore.ts|useAddPatientStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/addPatientStore.ts",
-      "target": "useAddPatientStore",
-      "symbol": "useAddPatientStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/appLockStore.ts|useAppLockStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/appLockStore.ts",
-      "target": "useAppLockStore",
-      "symbol": "useAppLockStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/authFlowStore.ts|useAuthFlowStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/authFlowStore.ts",
-      "target": "useAuthFlowStore",
-      "symbol": "useAuthFlowStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/authStore.ts|useAuthStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/authStore.ts",
-      "target": "useAuthStore",
-      "symbol": "useAuthStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/calendarSelectionStore.ts|useCalendarSelectionStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/calendarSelectionStore.ts",
-      "target": "useCalendarSelectionStore",
-      "symbol": "useCalendarSelectionStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/clinicSwitchStore.ts|useClinicSwitchStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/clinicSwitchStore.ts",
-      "target": "useClinicSwitchStore",
-      "symbol": "useClinicSwitchStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/localePreferencesStore.ts|useLocalePreferencesStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/localePreferencesStore.ts",
-      "target": "useLocalePreferencesStore",
-      "symbol": "useLocalePreferencesStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/patientPreferencesStore.ts|usePatientPreferencesStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/patientPreferencesStore.ts",
-      "target": "usePatientPreferencesStore",
-      "symbol": "usePatientPreferencesStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/privacyPreferencesStore.ts|usePrivacyPreferencesStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/privacyPreferencesStore.ts",
-      "target": "usePrivacyPreferencesStore",
-      "symbol": "usePrivacyPreferencesStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/schedulePreferencesStore.ts|useSchedulePreferencesStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/schedulePreferencesStore.ts",
-      "target": "useSchedulePreferencesStore",
-      "symbol": "useSchedulePreferencesStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/scheduleViewModeStore.ts|useScheduleViewModeStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/scheduleViewModeStore.ts",
-      "target": "useScheduleViewModeStore",
-      "symbol": "useScheduleViewModeStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/syncStatusStore.ts|useSyncStatusStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/syncStatusStore.ts",
-      "target": "useSyncStatusStore",
-      "symbol": "useSyncStatusStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/stores/themePreferencesStore.ts|useThemePreferencesStore",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/stores/themePreferencesStore.ts",
-      "target": "useThemePreferencesStore",
-      "symbol": "useThemePreferencesStore"
-    },
-    {
-      "fingerprint": "NAME-HOOK-FILE|src/theme/themeHooks.ts|useNativeColors",
-      "rule": "NAME-HOOK-FILE",
-      "file": "src/theme/themeHooks.ts",
-      "target": "useNativeColors",
-      "symbol": "useNativeColors"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/AuthBottomSheet.tsx|react",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/app/AuthBottomSheet.tsx",
-      "target": "react",
-      "symbol": "ReactNode"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/AuthBottomSheet.tsx|react-native",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/app/AuthBottomSheet.tsx",
-      "target": "react-native",
-      "symbol": "ViewProps"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/QrViewfinder.tsx|react",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/app/QrViewfinder.tsx",
-      "target": "react",
-      "symbol": "ReactNode"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/RouteErrorBoundary.tsx|expo-router",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/app/RouteErrorBoundary.tsx",
-      "target": "expo-router",
-      "symbol": "ErrorBoundaryProps"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/SplashIntroLayout.tsx|react",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/app/SplashIntroLayout.tsx",
-      "target": "react",
-      "symbol": "ReactNode"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/patients/addPatient/PatientFormField.tsx|react",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/patients/addPatient/PatientFormField.tsx",
-      "target": "react",
-      "symbol": "ReactNode"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/patients/addPatient/PatientFormFieldSection.tsx|react",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "target": "react",
-      "symbol": "ReactNode"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/components/schedule/addAppointment/AppointmentDateTimeField.tsx|react",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/components/schedule/addAppointment/AppointmentDateTimeField.tsx",
-      "target": "react",
-      "symbol": "ReactNode"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/design-system/components/BottomSheet.tsx|react-native",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/design-system/components/BottomSheet.tsx",
-      "target": "react-native",
-      "symbol": "LayoutChangeEvent,StyleProp,ViewStyle"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/design-system/components/BrandLogo.tsx|react",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/design-system/components/BrandLogo.tsx",
-      "target": "react",
-      "symbol": "ReactNode"
-    },
-    {
-      "fingerprint": "NAME-IMPORT-TYPE|src/hooks/auth/useAuthLogoRestOffset.ts|react-native",
-      "rule": "NAME-IMPORT-TYPE",
-      "file": "src/hooks/auth/useAuthLogoRestOffset.ts",
-      "target": "react-native",
-      "symbol": "LayoutChangeEvent"
     },
     {
       "fingerprint": "RESP-BARREL-IMPLEMENTATION|src/localization/i18n/index.ts|",
@@ -6583,13 +6166,6 @@
       "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
       "target": "AddPatientSheet",
       "symbol": "AddPatientSheet:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|PatientDetailsScreen",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
-      "target": "PatientDetailsScreen",
-      "symbol": "PatientDetailsScreen:complexity"
     },
     {
       "fingerprint": "RESP-COMPLEXITY|src/components/patients/patientDetails/PatientServiceResultItem.tsx|PatientServiceResultItemComponent",
@@ -6746,27 +6322,6 @@
       "symbol": "writeSession:complexity"
     },
     {
-      "fingerprint": "RESP-COMPLEXITY|src/helpers/schedule/parseQuickAddAppointment.ts|extractPatient",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "extractPatient",
-      "symbol": "extractPatient:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/helpers/schedule/parseQuickAddAppointment.ts|extractTime",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "extractTime",
-      "symbol": "extractTime:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/helpers/schedule/parseQuickAddAppointment.ts|extractType",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "extractType",
-      "symbol": "extractType:complexity"
-    },
-    {
       "fingerprint": "RESP-COMPLEXITY|src/hooks/auth/useLoginForm.ts|useLoginForm",
       "rule": "RESP-COMPLEXITY",
       "file": "src/hooks/auth/useLoginForm.ts",
@@ -6779,41 +6334,6 @@
       "file": "src/hooks/auth/useSplashIntro.ts",
       "target": "useSplashIntro",
       "symbol": "useSplashIntro:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|<anonymous@202>",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "<anonymous@202>",
-      "symbol": "<anonymous@202>:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|<anonymous@220>",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "<anonymous@220>",
-      "symbol": "<anonymous@220>:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|<anonymous@467>",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "<anonymous@467>",
-      "symbol": "<anonymous@467>:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|<anonymous@522>",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "<anonymous@522>",
-      "symbol": "<anonymous@522>:complexity"
-    },
-    {
-      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|useAddPatientForm",
-      "rule": "RESP-COMPLEXITY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "useAddPatientForm",
-      "symbol": "useAddPatientForm:complexity"
     },
     {
       "fingerprint": "RESP-COMPLEXITY|src/hooks/schedule/useAddAppointmentForm.ts|<anonymous@297>",
@@ -7131,13 +6651,6 @@
       "symbol": "AppointmentDetailsScreen"
     },
     {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|PatientHero",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
-      "target": "PatientHero",
-      "symbol": "PatientHero"
-    },
-    {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/schedule/appointmentSearch/AppointmentSearchBackButton.tsx|AppointmentSearchBackButtonComponent",
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/components/schedule/appointmentSearch/AppointmentSearchBackButton.tsx",
@@ -7348,13 +6861,6 @@
       "symbol": "SettingsAppearanceSection"
     },
     {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/components/settings/SettingsProfileCard.tsx|<anonymous@367>",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "<anonymous@367>",
-      "symbol": "<anonymous@367>"
-    },
-    {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/settings/SettingsProfileCard.tsx|SettingsProfileCard",
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/components/settings/SettingsProfileCard.tsx",
@@ -7516,41 +7022,6 @@
       "symbol": "createMonthQuickAddAppointment"
     },
     {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|extractDate",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "extractDate",
-      "symbol": "extractDate"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|extractPatient",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "extractPatient",
-      "symbol": "extractPatient"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|extractTime",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "extractTime",
-      "symbol": "extractTime"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|extractType",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "extractType",
-      "symbol": "extractType"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|parseQuickAddAppointment",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "parseQuickAddAppointment",
-      "symbol": "parseQuickAddAppointment"
-    },
-    {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/prefetchScheduleAppointments.ts|<anonymous@169>",
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/helpers/schedule/prefetchScheduleAppointments.ts",
@@ -7612,20 +7083,6 @@
       "file": "src/hooks/patients/activePatientsStore.ts",
       "target": "startSession",
       "symbol": "startSession"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/hooks/patients/useAddPatientForm.ts|<anonymous@467>",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "<anonymous@467>",
-      "symbol": "<anonymous@467>"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/hooks/patients/useAddPatientForm.ts|useAddPatientForm",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "useAddPatientForm",
-      "symbol": "useAddPatientForm"
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/hooks/schedule/useAddAppointmentForm.ts|<anonymous@297>",
@@ -7782,27 +7239,6 @@
       "symbol": "<anonymous@107>"
     },
     {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/components/patients/addPatient/PatientFormField.tsx|PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/components/patients/addPatient/PatientFormField.tsx",
-      "target": "PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow",
-      "symbol": "PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/components/patients/addPatient/PatientFormFieldSection.tsx|PatientFormFieldSection,PatientFormDivider",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "target": "PatientFormFieldSection,PatientFormDivider",
-      "symbol": "PatientFormFieldSection,PatientFormDivider"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/components/patients/addPatient/PatientFormInlineSelect.tsx|PatientFormInlineSelect,PatientFormFieldAnchor",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
-      "target": "PatientFormInlineSelect,PatientFormFieldAnchor",
-      "symbol": "PatientFormInlineSelect,PatientFormFieldAnchor"
-    },
-    {
       "fingerprint": "RESP-MULTI-COMPONENT|src/components/search/EntitySearchScreen.tsx|EntitySearchEmptyContent,EntitySearchTitleHeader,EntitySearchScreen",
       "rule": "RESP-MULTI-COMPONENT",
       "file": "src/components/search/EntitySearchScreen.tsx",
@@ -7824,90 +7260,6 @@
       "symbol": "DetailsHeroAvatar,DetailsHeroCta"
     },
     {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/api.ts|API_BASE_URL,API_TIMEOUT_MS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/constants/api.ts",
-      "target": "API_BASE_URL,API_TIMEOUT_MS",
-      "symbol": "API_BASE_URL,API_TIMEOUT_MS"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/appointmentSearch.ts|APPOINTMENT_SEARCH_TIME_WINDOWS,DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/constants/appointmentSearch.ts",
-      "target": "APPOINTMENT_SEARCH_TIME_WINDOWS,DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW",
-      "symbol": "APPOINTMENT_SEARCH_TIME_WINDOWS,DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/auth.ts|AUTH_LOGIN_PATH,AUTH_REFRESH_PATH,AUTH_LOGOUT_PATH,AUTH_PAIR_PATH,AUTH_ME_PATH,AUTH_CLINICS_PATH,AUTH_SWITCH_CLINIC_PATH,AUTH_UNPAIR_CLINIC_PATH,ACCESS_TOKEN_LIFETIME_MS,TOKEN_REFRESH_LEAD_MS,TOKEN_REFRESH_CHECK_INTERVAL_MS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/constants/auth.ts",
-      "target": "AUTH_LOGIN_PATH,AUTH_REFRESH_PATH,AUTH_LOGOUT_PATH,AUTH_PAIR_PATH,AUTH_ME_PATH,AUTH_CLINICS_PATH,AUTH_SWITCH_CLINIC_PATH,AUTH_UNPAIR_CLINIC_PATH,ACCESS_TOKEN_LIFETIME_MS,TOKEN_REFRESH_LEAD_MS,TOKEN_REFRESH_CHECK_INTERVAL_MS",
-      "symbol": "AUTH_LOGIN_PATH,AUTH_REFRESH_PATH,AUTH_LOGOUT_PATH,AUTH_PAIR_PATH,AUTH_ME_PATH,AUTH_CLINICS_PATH,AUTH_SWITCH_CLINIC_PATH,AUTH_UNPAIR_CLINIC_PATH,ACCESS_TOKEN_LIFETIME_MS,TOKEN_REFRESH_LEAD_MS,TOKEN_REFRESH_CHECK_INTERVAL_MS"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/navigation.ts|BOTTOM_TAB_INSET,APP_TABS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/constants/navigation.ts",
-      "target": "BOTTOM_TAB_INSET,APP_TABS",
-      "symbol": "BOTTOM_TAB_INSET,APP_TABS"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/patientForm.ts|DEFAULT_PATIENT_COUNTRY_CODE,PATIENT_COUNTRY_CODE_OPTIONS,PATIENT_GENDER_VALUES,PATIENT_GENDER_OPTIONS,PATIENT_FORM_VALIDATION_KEYS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/constants/patientForm.ts",
-      "target": "DEFAULT_PATIENT_COUNTRY_CODE,PATIENT_COUNTRY_CODE_OPTIONS,PATIENT_GENDER_VALUES,PATIENT_GENDER_OPTIONS,PATIENT_FORM_VALIDATION_KEYS",
-      "symbol": "DEFAULT_PATIENT_COUNTRY_CODE,PATIENT_COUNTRY_CODE_OPTIONS,PATIENT_GENDER_VALUES,PATIENT_GENDER_OPTIONS,PATIENT_FORM_VALIDATION_KEYS"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/schedule.ts|MONTH_VIEW_PAGER_RENDER_RADIUS,MONTH_VIEW_MAX_VISIBLE_EVENTS,MONTH_VIEW_MAX_VISIBLE_DOTS,MONTH_VIEW_CELL_GAP,MONTH_VIEW_DAY_NUMBER_SIZE,MONTH_QUICK_ADD_COLLAPSED_HEIGHT,MONTH_QUICK_ADD_EXPANDED_HEIGHT,MONTH_VIEW_CHIP_LINE_HEIGHT,MONTH_VIEW_EVENT_CHIP_RAIL_WIDTH,MONTH_VIEW_EVENT_LIST_RAIL_WIDTH,MONTH_VIEW_EVENT_DOT_SIZE,MONTH_VIEW_EVENT_CARD_BRAND_ALPHA,MONTH_VIEW_UNTYPED_OPACITY,MONTH_VIEW_MUTED_DAY_OPACITY,MONTH_VIEW_SHEET_SWAP_PROGRESS,MONTH_VIEW_CHIP_FADE_END,MONTH_VIEW_DOT_FADE_START,MONTH_VIEW_DOT_FADE_END,MONTH_VIEW_SHEET_SNAP_INSTANT,WEEK_VIEW_HOUR_HEIGHT,DAY_VIEW_FILL_SCROLL_EXTRA,WEEK_VIEW_HOUR_GAP,WEEK_VIEW_GUTTER_WIDTH,WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT,WEEK_VIEW_GRID_EDGE_INSET,WEEK_VIEW_DEFAULT_START_HOUR,WEEK_VIEW_DEFAULT_END_HOUR,WEEK_VIEW_PAGER_RENDER_RADIUS,DAY_VIEW_PAGER_RENDER_RADIUS,WEEK_VIEW_PAGER_DIRECTION_LOCK_SLOP,WEEK_VIEW_SCROLL_PADDING_MINUTES,WEEK_VIEW_NOW_INDICATOR_HEIGHT,TIMED_GRID_MAX_OVERLAP,TIMED_GRID_OVERFLOW_WIDTH_FRACTION,TIMED_GRID_OVERFLOW_MIN_HEIGHT,WEEK_VIEW_NOW_INDICATOR_ARROW_WIDTH,WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/constants/schedule.ts",
-      "target": "MONTH_VIEW_PAGER_RENDER_RADIUS,MONTH_VIEW_MAX_VISIBLE_EVENTS,MONTH_VIEW_MAX_VISIBLE_DOTS,MONTH_VIEW_CELL_GAP,MONTH_VIEW_DAY_NUMBER_SIZE,MONTH_QUICK_ADD_COLLAPSED_HEIGHT,MONTH_QUICK_ADD_EXPANDED_HEIGHT,MONTH_VIEW_CHIP_LINE_HEIGHT,MONTH_VIEW_EVENT_CHIP_RAIL_WIDTH,MONTH_VIEW_EVENT_LIST_RAIL_WIDTH,MONTH_VIEW_EVENT_DOT_SIZE,MONTH_VIEW_EVENT_CARD_BRAND_ALPHA,MONTH_VIEW_UNTYPED_OPACITY,MONTH_VIEW_MUTED_DAY_OPACITY,MONTH_VIEW_SHEET_SWAP_PROGRESS,MONTH_VIEW_CHIP_FADE_END,MONTH_VIEW_DOT_FADE_START,MONTH_VIEW_DOT_FADE_END,MONTH_VIEW_SHEET_SNAP_INSTANT,WEEK_VIEW_HOUR_HEIGHT,DAY_VIEW_FILL_SCROLL_EXTRA,WEEK_VIEW_HOUR_GAP,WEEK_VIEW_GUTTER_WIDTH,WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT,WEEK_VIEW_GRID_EDGE_INSET,WEEK_VIEW_DEFAULT_START_HOUR,WEEK_VIEW_DEFAULT_END_HOUR,WEEK_VIEW_PAGER_RENDER_RADIUS,DAY_VIEW_PAGER_RENDER_RADIUS,WEEK_VIEW_PAGER_DIRECTION_LOCK_SLOP,WEEK_VIEW_SCROLL_PADDING_MINUTES,WEEK_VIEW_NOW_INDICATOR_HEIGHT,TIMED_GRID_MAX_OVERLAP,TIMED_GRID_OVERFLOW_WIDTH_FRACTION,TIMED_GRID_OVERFLOW_MIN_HEIGHT,WEEK_VIEW_NOW_INDICATOR_ARROW_WIDTH,WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT",
-      "symbol": "MONTH_VIEW_PAGER_RENDER_RADIUS,MONTH_VIEW_MAX_VISIBLE_EVENTS,MONTH_VIEW_MAX_VISIBLE_DOTS,MONTH_VIEW_CELL_GAP,MONTH_VIEW_DAY_NUMBER_SIZE,MONTH_QUICK_ADD_COLLAPSED_HEIGHT,MONTH_QUICK_ADD_EXPANDED_HEIGHT,MONTH_VIEW_CHIP_LINE_HEIGHT,MONTH_VIEW_EVENT_CHIP_RAIL_WIDTH,MONTH_VIEW_EVENT_LIST_RAIL_WIDTH,MONTH_VIEW_EVENT_DOT_SIZE,MONTH_VIEW_EVENT_CARD_BRAND_ALPHA,MONTH_VIEW_UNTYPED_OPACITY,MONTH_VIEW_MUTED_DAY_OPACITY,MONTH_VIEW_SHEET_SWAP_PROGRESS,MONTH_VIEW_CHIP_FADE_END,MONTH_VIEW_DOT_FADE_START,MONTH_VIEW_DOT_FADE_END,MONTH_VIEW_SHEET_SNAP_INSTANT,WEEK_VIEW_HOUR_HEIGHT,DAY_VIEW_FILL_SCROLL_EXTRA,WEEK_VIEW_HOUR_GAP,WEEK_VIEW_GUTTER_WIDTH,WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT,WEEK_VIEW_GRID_EDGE_INSET,WEEK_VIEW_DEFAULT_START_HOUR,WEEK_VIEW_DEFAULT_END_HOUR,WEEK_VIEW_PAGER_RENDER_RADIUS,DAY_VIEW_PAGER_RENDER_RADIUS,WEEK_VIEW_PAGER_DIRECTION_LOCK_SLOP,WEEK_VIEW_SCROLL_PADDING_MINUTES,WEEK_VIEW_NOW_INDICATOR_HEIGHT,TIMED_GRID_MAX_OVERLAP,TIMED_GRID_OVERFLOW_WIDTH_FRACTION,TIMED_GRID_OVERFLOW_MIN_HEIGHT,WEEK_VIEW_NOW_INDICATOR_ARROW_WIDTH,WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/storage.ts|AUTH_STORE_KEY,SYNC_STATUS_STORE_KEY,SCHEDULE_PREFERENCES_STORE_KEY,THEME_PREFERENCES_STORE_KEY,LOCALE_PREFERENCES_STORE_KEY,PATIENT_PREFERENCES_STORE_KEY,PRIVACY_PREFERENCES_STORE_KEY,APP_LOCK_STORE_KEY,CLINIC_REGISTRY_KEY,LOGOUT_PENDING_KEY",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/constants/storage.ts",
-      "target": "AUTH_STORE_KEY,SYNC_STATUS_STORE_KEY,SCHEDULE_PREFERENCES_STORE_KEY,THEME_PREFERENCES_STORE_KEY,LOCALE_PREFERENCES_STORE_KEY,PATIENT_PREFERENCES_STORE_KEY,PRIVACY_PREFERENCES_STORE_KEY,APP_LOCK_STORE_KEY,CLINIC_REGISTRY_KEY,LOGOUT_PENDING_KEY",
-      "symbol": "AUTH_STORE_KEY,SYNC_STATUS_STORE_KEY,SCHEDULE_PREFERENCES_STORE_KEY,THEME_PREFERENCES_STORE_KEY,LOCALE_PREFERENCES_STORE_KEY,PATIENT_PREFERENCES_STORE_KEY,PRIVACY_PREFERENCES_STORE_KEY,APP_LOCK_STORE_KEY,CLINIC_REGISTRY_KEY,LOGOUT_PENDING_KEY"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/sync.ts|SYNC_MOBILE_PULL_PATH,SYNC_MOBILE_PUSH_PATH,SYNC_MOBILE_PATIENT_PHOTOS_PATH,CLINICAL_PULL_PAGE_SIZE,PHOTO_SYNC_BUDGET_MS,PATIENT_PHOTO_PAGE_SIZE,MIGRATIONS_ENABLED_AT_VERSION,SYNC_INTERVAL_MS,SYNC_AFTER_WRITE_DEBOUNCE_MS,SYNC_TABLE_NAMES",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/constants/sync.ts",
-      "target": "SYNC_MOBILE_PULL_PATH,SYNC_MOBILE_PUSH_PATH,SYNC_MOBILE_PATIENT_PHOTOS_PATH,CLINICAL_PULL_PAGE_SIZE,PHOTO_SYNC_BUDGET_MS,PATIENT_PHOTO_PAGE_SIZE,MIGRATIONS_ENABLED_AT_VERSION,SYNC_INTERVAL_MS,SYNC_AFTER_WRITE_DEBOUNCE_MS,SYNC_TABLE_NAMES",
-      "symbol": "SYNC_MOBILE_PULL_PATH,SYNC_MOBILE_PUSH_PATH,SYNC_MOBILE_PATIENT_PHOTOS_PATH,CLINICAL_PULL_PAGE_SIZE,PHOTO_SYNC_BUDGET_MS,PATIENT_PHOTO_PAGE_SIZE,MIGRATIONS_ENABLED_AT_VERSION,SYNC_INTERVAL_MS,SYNC_AFTER_WRITE_DEBOUNCE_MS,SYNC_TABLE_NAMES"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/accents.ts|SCROLL_TO_TOP_THRESHOLD,DETAILS_ACTION_BAR_HEIGHT,DETAILS_HERO_AVATAR_SIZE,DETAILS_HERO_CTA_ICON_SIZE",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/design-system/accents.ts",
-      "target": "SCROLL_TO_TOP_THRESHOLD,DETAILS_ACTION_BAR_HEIGHT,DETAILS_HERO_AVATAR_SIZE,DETAILS_HERO_CTA_ICON_SIZE",
-      "symbol": "SCROLL_TO_TOP_THRESHOLD,DETAILS_ACTION_BAR_HEIGHT,DETAILS_HERO_AVATAR_SIZE,DETAILS_HERO_CTA_ICON_SIZE"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/components/BrandLogo.tsx|BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,SplashFooter,BrandedSplash",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/design-system/components/BrandLogo.tsx",
-      "target": "BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,SplashFooter,BrandedSplash",
-      "symbol": "BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,SplashFooter,BrandedSplash"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/components/DeleteConfirmationDialog.tsx|DELETE_CONFIRMATION_TITLE,DELETE_CONFIRMATION_MESSAGE,DeleteConfirmationDialog",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/design-system/components/DeleteConfirmationDialog.tsx",
-      "target": "DELETE_CONFIRMATION_TITLE,DELETE_CONFIRMATION_MESSAGE,DeleteConfirmationDialog",
-      "symbol": "DELETE_CONFIRMATION_TITLE,DELETE_CONFIRMATION_MESSAGE,DeleteConfirmationDialog"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/components/EmptyState.tsx|EMPTY_STATE_ICON_SIZE,EmptyState",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/design-system/components/EmptyState.tsx",
-      "target": "EMPTY_STATE_ICON_SIZE,EmptyState",
-      "symbol": "EMPTY_STATE_ICON_SIZE,EmptyState"
-    },
-    {
       "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/components/InlineSelect.tsx|InlineSelectColorLeading,InlineSelectSymbolLeading,InlineSelect",
       "rule": "RESP-MULTI-COMPONENT",
       "file": "src/design-system/components/InlineSelect.tsx",
@@ -7922,74 +7274,11 @@
       "symbol": "ThemedText,ThemedText,ThemedText"
     },
     {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/calendar/buildMonthGrid.ts|MONTH_GRID_ROWS,MONTH_GRID_COLS,MONTH_GRID_CELL_COUNT",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/helpers/schedule/calendar/buildMonthGrid.ts",
-      "target": "MONTH_GRID_ROWS,MONTH_GRID_COLS,MONTH_GRID_CELL_COUNT",
-      "symbol": "MONTH_GRID_ROWS,MONTH_GRID_COLS,MONTH_GRID_CELL_COUNT"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/calendar/buildWeek.ts|WEEK_DAYS,WEEK_PAGER_RADIUS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/helpers/schedule/calendar/buildWeek.ts",
-      "target": "WEEK_DAYS,WEEK_PAGER_RADIUS",
-      "symbol": "WEEK_DAYS,WEEK_PAGER_RADIUS"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/calendar/pagerWindow.ts|PAGER_WINDOW_RADIUS,PAGER_RECENTER_EDGE,PAGER_RECENTER_IGNORE_MS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/helpers/schedule/calendar/pagerWindow.ts",
-      "target": "PAGER_WINDOW_RADIUS,PAGER_RECENTER_EDGE,PAGER_RECENTER_IGNORE_MS",
-      "symbol": "PAGER_WINDOW_RADIUS,PAGER_RECENTER_EDGE,PAGER_RECENTER_IGNORE_MS"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/calendar/timeGrid.ts|MINUTES_PER_HOUR,MINUTES_PER_DAY,DEFAULT_START_HOUR,DEFAULT_END_HOUR",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/helpers/schedule/calendar/timeGrid.ts",
-      "target": "MINUTES_PER_HOUR,MINUTES_PER_DAY,DEFAULT_START_HOUR,DEFAULT_END_HOUR",
-      "symbol": "MINUTES_PER_HOUR,MINUTES_PER_DAY,DEFAULT_START_HOUR,DEFAULT_END_HOUR"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/scheduleEvents.ts|EMPTY_DAY_EVENTS,EMPTY_MONTH_EVENTS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/helpers/schedule/scheduleEvents.ts",
-      "target": "EMPTY_DAY_EVENTS,EMPTY_MONTH_EVENTS",
-      "symbol": "EMPTY_DAY_EVENTS,EMPTY_MONTH_EVENTS"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/ui/searchBarLayout.ts|SEARCH_BAR_COLLAPSED_HEIGHT,SEARCH_BAR_EXPANDED_HEIGHT",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/helpers/ui/searchBarLayout.ts",
-      "target": "SEARCH_BAR_COLLAPSED_HEIGHT,SEARCH_BAR_EXPANDED_HEIGHT",
-      "symbol": "SEARCH_BAR_COLLAPSED_HEIGHT,SEARCH_BAR_EXPANDED_HEIGHT"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/hooks/schedule/appointmentsWindowCacheShared.ts|APPOINTMENTS_CACHE_LOADER_DELAY_MS,APPOINTMENT_WINDOW_OBSERVE_COLUMNS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/hooks/schedule/appointmentsWindowCacheShared.ts",
-      "target": "APPOINTMENTS_CACHE_LOADER_DELAY_MS,APPOINTMENT_WINDOW_OBSERVE_COLUMNS",
-      "symbol": "APPOINTMENTS_CACHE_LOADER_DELAY_MS,APPOINTMENT_WINDOW_OBSERVE_COLUMNS"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/localization/locales.ts|APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/localization/locales.ts",
-      "target": "APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES",
-      "symbol": "APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES"
-    },
-    {
       "fingerprint": "RESP-MULTI-COMPONENT|src/providers/ClinicDatabaseBoundary.tsx|ClinicDatabaseBoundary,ClinicSheetDatabaseProvider",
       "rule": "RESP-MULTI-COMPONENT",
       "file": "src/providers/ClinicDatabaseBoundary.tsx",
       "target": "ClinicDatabaseBoundary,ClinicSheetDatabaseProvider",
       "symbol": "ClinicDatabaseBoundary,ClinicSheetDatabaseProvider"
-    },
-    {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/security/biometric/shouldLockSession.ts|APP_LOCK_TIMEOUT_IMMEDIATE_MS,APP_LOCK_TIMEOUT_5_MIN_MS,APP_LOCK_TIMEOUT_15_MIN_MS,DEFAULT_APP_LOCK_TIMEOUT_MS,APP_LOCK_TIMEOUTS",
-      "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/security/biometric/shouldLockSession.ts",
-      "target": "APP_LOCK_TIMEOUT_IMMEDIATE_MS,APP_LOCK_TIMEOUT_5_MIN_MS,APP_LOCK_TIMEOUT_15_MIN_MS,DEFAULT_APP_LOCK_TIMEOUT_MS,APP_LOCK_TIMEOUTS",
-      "symbol": "APP_LOCK_TIMEOUT_IMMEDIATE_MS,APP_LOCK_TIMEOUT_5_MIN_MS,APP_LOCK_TIMEOUT_15_MIN_MS,DEFAULT_APP_LOCK_TIMEOUT_MS,APP_LOCK_TIMEOUTS"
     },
     {
       "fingerprint": "RESP-MULTI-EXPORT|src/api/functions/auth.ts|login,refreshSession,issueDeviceAccessToken,logout,pairDevice,getCurrentUser,listClinics,switchClinicSession,unpairClinic",
@@ -8004,34 +7293,6 @@
       "file": "src/api/functions/sync.ts",
       "target": "pullChanges,pushChanges",
       "symbol": "pullChanges,pushChanges"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/components/patients/addPatient/PatientFormField.tsx|PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/components/patients/addPatient/PatientFormField.tsx",
-      "target": "PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow",
-      "symbol": "PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/components/patients/addPatient/PatientFormFieldSection.tsx|PatientFormFieldSection,PatientFormDivider",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "target": "PatientFormFieldSection,PatientFormDivider",
-      "symbol": "PatientFormFieldSection,PatientFormDivider"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/components/patients/addPatient/PatientFormFocusContext.tsx|PatientFormFocusProvider,usePatientFormFocusField",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
-      "target": "PatientFormFocusProvider,usePatientFormFocusField",
-      "symbol": "PatientFormFocusProvider,usePatientFormFocusField"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/components/patients/addPatient/PatientFormInlineSelect.tsx|PatientFormInlineSelect,PatientFormFieldAnchor,usePatientFormFieldFocusHandlers",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
-      "target": "PatientFormInlineSelect,PatientFormFieldAnchor,usePatientFormFieldFocusHandlers",
-      "symbol": "PatientFormInlineSelect,PatientFormFieldAnchor,usePatientFormFieldFocusHandlers"
     },
     {
       "fingerprint": "RESP-MULTI-EXPORT|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx|formatSearchDayLabel,AppointmentSearchDayGroup",
@@ -8146,20 +7407,6 @@
       "symbol": "SYNC_MOBILE_PULL_PATH,SYNC_MOBILE_PUSH_PATH,SYNC_MOBILE_PATIENT_PHOTOS_PATH,CLINICAL_PULL_PAGE_SIZE,PHOTO_SYNC_BUDGET_MS,PATIENT_PHOTO_PAGE_SIZE,MIGRATIONS_ENABLED_AT_VERSION,SYNC_INTERVAL_MS,SYNC_AFTER_WRITE_DEBOUNCE_MS,SYNC_TABLE_NAMES"
     },
     {
-      "fingerprint": "RESP-MULTI-EXPORT|src/contexts/SheetOpenProgressContext.tsx|SheetOpenProgressContext,useSheetOpenProgress",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/contexts/SheetOpenProgressContext.tsx",
-      "target": "SheetOpenProgressContext,useSheetOpenProgress",
-      "symbol": "SheetOpenProgressContext,useSheetOpenProgress"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/contexts/WeekHighlightDayContext.tsx|WeekHighlightDayContext,useWeekHighlightDayKey",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/contexts/WeekHighlightDayContext.tsx",
-      "target": "WeekHighlightDayContext,useWeekHighlightDayKey",
-      "symbol": "WeekHighlightDayContext,useWeekHighlightDayKey"
-    },
-    {
       "fingerprint": "RESP-MULTI-EXPORT|src/database/clinicDbNames.ts|LEGACY_CLINIC_DB_NAME,clinicDbNameForCustomer",
       "rule": "RESP-MULTI-EXPORT",
       "file": "src/database/clinicDbNames.ts",
@@ -8263,13 +7510,6 @@
       "file": "src/design-system/accents.ts",
       "target": "accentTeal,accentOrange,accentBlue,accentRed,accentYellow,accentSlate,SCROLL_TO_TOP_THRESHOLD,DETAILS_ACTION_BAR_HEIGHT,DETAILS_HERO_AVATAR_SIZE,DETAILS_HERO_CTA_ICON_SIZE",
       "symbol": "accentTeal,accentOrange,accentBlue,accentRed,accentYellow,accentSlate,SCROLL_TO_TOP_THRESHOLD,DETAILS_ACTION_BAR_HEIGHT,DETAILS_HERO_AVATAR_SIZE,DETAILS_HERO_CTA_ICON_SIZE"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/design-system/components/BrandLogo.tsx|BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,useSplashFooterOffset,SplashFooter,BrandedSplash",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/design-system/components/BrandLogo.tsx",
-      "target": "BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,useSplashFooterOffset,SplashFooter,BrandedSplash",
-      "symbol": "BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,useSplashFooterOffset,SplashFooter,BrandedSplash"
     },
     {
       "fingerprint": "RESP-MULTI-EXPORT|src/design-system/components/DeleteConfirmationDialog.tsx|DELETE_CONFIRMATION_TITLE,DELETE_CONFIRMATION_MESSAGE,DeleteConfirmationDialog",
@@ -8580,13 +7820,6 @@
       "symbol": "monthViewChipRowHeight,monthViewOverflowRowHeight,monthViewHeaderHeight,monthViewWeekdayHeight,monthViewChromeHeight,monthViewQuickAddHeight,monthViewScreenBottomPadding,monthViewCellChromeHeight,eventsAvailableHeightForCell,chipCapacityForEventsHeight,visibleChipCount,monthViewSheetSnapHeight,estimateMonthViewLayout"
     },
     {
-      "fingerprint": "RESP-MULTI-EXPORT|src/helpers/schedule/parseQuickAddAppointment.ts|parseQuickAddAppointment,findFirstFreeSlotMinutes",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "parseQuickAddAppointment,findFirstFreeSlotMinutes",
-      "symbol": "parseQuickAddAppointment,findFirstFreeSlotMinutes"
-    },
-    {
       "fingerprint": "RESP-MULTI-EXPORT|src/helpers/schedule/prefetchScheduleAppointments.ts|getScheduleAppointmentsPrefetch,clearScheduleAppointmentsPrefetch,prefetchScheduleAppointments,prepareScheduleAppointments",
       "rule": "RESP-MULTI-EXPORT",
       "file": "src/helpers/schedule/prefetchScheduleAppointments.ts",
@@ -8690,13 +7923,6 @@
       "file": "src/helpers/ui/routeParams.ts",
       "target": "parseRouteFlag,isIntroFromSplash,isFromOnboarding",
       "symbol": "parseRouteFlag,isIntroFromSplash,isFromOnboarding"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/shared/utils/safeAreaInsets.ts|stableSafeAreaInsets,useStableSafeAreaInsets",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/shared/utils/safeAreaInsets.ts",
-      "target": "stableSafeAreaInsets,useStableSafeAreaInsets",
-      "symbol": "stableSafeAreaInsets,useStableSafeAreaInsets"
     },
     {
       "fingerprint": "RESP-MULTI-EXPORT|src/helpers/ui/searchBarLayout.ts|SEARCH_BAR_COLLAPSED_HEIGHT,SEARCH_BAR_EXPANDED_HEIGHT,getSearchBarReservedHeight",
@@ -8825,13 +8051,6 @@
       "symbol": "isClinicAppSegment,useIsOnClinicAppRoute,ClinicDatabaseBoundary,ClinicSheetDatabaseProvider"
     },
     {
-      "fingerprint": "RESP-MULTI-EXPORT|src/providers/ClinicSessionProvider.tsx|useClinicSession,ClinicSessionProvider",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/providers/ClinicSessionProvider.tsx",
-      "target": "useClinicSession,ClinicSessionProvider",
-      "symbol": "useClinicSession,ClinicSessionProvider"
-    },
-    {
       "fingerprint": "RESP-MULTI-EXPORT|src/providers/QueryProvider.tsx|getQueryClient,QueryProvider",
       "rule": "RESP-MULTI-EXPORT",
       "file": "src/providers/QueryProvider.tsx",
@@ -8958,90 +8177,6 @@
       "symbol": "ClinicSwitchError,activateClinicFromStoredRefresh,switchClinic"
     },
     {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/addAppointmentStore.ts|useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/addAppointmentStore.ts",
-      "target": "useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId",
-      "symbol": "useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/addPatientStore.ts|useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/addPatientStore.ts",
-      "target": "useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId",
-      "symbol": "useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/appLockStore.ts|useAppLockStore,useAppLockHasHydrated,markAppUnlocked,lockApp",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/appLockStore.ts",
-      "target": "useAppLockStore,useAppLockHasHydrated,markAppUnlocked,lockApp",
-      "symbol": "useAppLockStore,useAppLockHasHydrated,markAppUnlocked,lockApp"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/authFlowStore.ts|getAuthFlowSplashIntro,useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/authFlowStore.ts",
-      "target": "getAuthFlowSplashIntro,useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding",
-      "symbol": "getAuthFlowSplashIntro,useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/calendarSelectionStore.ts|useCalendarSelectionStore,useIsCalendarDaySelected,selectCalendarDay",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/calendarSelectionStore.ts",
-      "target": "useCalendarSelectionStore,useIsCalendarDaySelected,selectCalendarDay",
-      "symbol": "useCalendarSelectionStore,useIsCalendarDaySelected,selectCalendarDay"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/clinicSwitchStore.ts|useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/clinicSwitchStore.ts",
-      "target": "useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError",
-      "symbol": "useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/localePreferencesStore.ts|getDeviceLocale,resolveLocaleFromMode,useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated,getResolvedLocale",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/localePreferencesStore.ts",
-      "target": "getDeviceLocale,resolveLocaleFromMode,useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated,getResolvedLocale",
-      "symbol": "getDeviceLocale,resolveLocaleFromMode,useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated,getResolvedLocale"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/patientPreferencesStore.ts|usePatientPreferencesStore,useDefaultPatientCountryCode,getDefaultPatientCountryCode,usePatientPreferencesHasHydrated",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/patientPreferencesStore.ts",
-      "target": "usePatientPreferencesStore,useDefaultPatientCountryCode,getDefaultPatientCountryCode,usePatientPreferencesHasHydrated",
-      "symbol": "usePatientPreferencesStore,useDefaultPatientCountryCode,getDefaultPatientCountryCode,usePatientPreferencesHasHydrated"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/privacyPreferencesStore.ts|usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/privacyPreferencesStore.ts",
-      "target": "usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated",
-      "symbol": "usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/schedulePreferencesStore.ts|DEFAULT_APPOINTMENT_DURATION_OPTIONS,useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,getDefaultLocationId,useDefaultLocationId,finalizeLegacyDefaultLocation,useDefaultAppointmentDurationMinutes,getDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated,resolveDefaultLocationId,resolveInitialScheduleViewMode",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/schedulePreferencesStore.ts",
-      "target": "DEFAULT_APPOINTMENT_DURATION_OPTIONS,useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,getDefaultLocationId,useDefaultLocationId,finalizeLegacyDefaultLocation,useDefaultAppointmentDurationMinutes,getDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated,resolveDefaultLocationId,resolveInitialScheduleViewMode",
-      "symbol": "DEFAULT_APPOINTMENT_DURATION_OPTIONS,useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,getDefaultLocationId,useDefaultLocationId,finalizeLegacyDefaultLocation,useDefaultAppointmentDurationMinutes,getDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated,resolveDefaultLocationId,resolveInitialScheduleViewMode"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/scheduleViewModeStore.ts|useScheduleViewModeStore,setScheduleViewMode,applyScheduleViewPreference",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/scheduleViewModeStore.ts",
-      "target": "useScheduleViewModeStore,setScheduleViewMode,applyScheduleViewPreference",
-      "symbol": "useScheduleViewModeStore,setScheduleViewMode,applyScheduleViewPreference"
-    },
-    {
-      "fingerprint": "RESP-MULTI-EXPORT|src/stores/themePreferencesStore.ts|applyThemeColorScheme,useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme",
-      "rule": "RESP-MULTI-EXPORT",
-      "file": "src/stores/themePreferencesStore.ts",
-      "target": "applyThemeColorScheme,useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme",
-      "symbol": "applyThemeColorScheme,useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme"
-    },
-    {
       "fingerprint": "RESP-MULTI-HOOK|src/hooks/auth/useAuthLogoRestOffset.ts|useLoginLogoRestLayout,useLoginLogoIntroStyle",
       "rule": "RESP-MULTI-HOOK",
       "file": "src/hooks/auth/useAuthLogoRestOffset.ts",
@@ -9068,139 +8203,6 @@
       "file": "src/security/rbac/authRole.ts",
       "target": "useAuthRole,useSyncScope,useScopeVersion",
       "symbol": "useAuthRole,useSyncScope,useScopeVersion"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/addAppointmentStore.ts|useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/addAppointmentStore.ts",
-      "target": "useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId",
-      "symbol": "useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/addPatientStore.ts|useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/addPatientStore.ts",
-      "target": "useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId",
-      "symbol": "useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/appLockStore.ts|useAppLockStore,useAppLockHasHydrated",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/appLockStore.ts",
-      "target": "useAppLockStore,useAppLockHasHydrated",
-      "symbol": "useAppLockStore,useAppLockHasHydrated"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/authFlowStore.ts|useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/authFlowStore.ts",
-      "target": "useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding",
-      "symbol": "useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/authStore.ts|useAuthStore,useAuthUser,useCustomerId,useAccessToken,useRefreshToken,useAccessTokenExpiresAt,useHasHydrated,useHasRefreshCredential,useIsAuthenticated,useOfflineAccessGranted,useCanUnlockSession",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/authStore.ts",
-      "target": "useAuthStore,useAuthUser,useCustomerId,useAccessToken,useRefreshToken,useAccessTokenExpiresAt,useHasHydrated,useHasRefreshCredential,useIsAuthenticated,useOfflineAccessGranted,useCanUnlockSession",
-      "symbol": "useAuthStore,useAuthUser,useCustomerId,useAccessToken,useRefreshToken,useAccessTokenExpiresAt,useHasHydrated,useHasRefreshCredential,useIsAuthenticated,useOfflineAccessGranted,useCanUnlockSession"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/calendarSelectionStore.ts|useCalendarSelectionStore,useIsCalendarDaySelected",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/calendarSelectionStore.ts",
-      "target": "useCalendarSelectionStore,useIsCalendarDaySelected",
-      "symbol": "useCalendarSelectionStore,useIsCalendarDaySelected"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/clinicSwitchStore.ts|useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/clinicSwitchStore.ts",
-      "target": "useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError",
-      "symbol": "useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/localePreferencesStore.ts|useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/localePreferencesStore.ts",
-      "target": "useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated",
-      "symbol": "useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/patientPreferencesStore.ts|usePatientPreferencesStore,useDefaultPatientCountryCode,usePatientPreferencesHasHydrated",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/patientPreferencesStore.ts",
-      "target": "usePatientPreferencesStore,useDefaultPatientCountryCode,usePatientPreferencesHasHydrated",
-      "symbol": "usePatientPreferencesStore,useDefaultPatientCountryCode,usePatientPreferencesHasHydrated"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/privacyPreferencesStore.ts|usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/privacyPreferencesStore.ts",
-      "target": "usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated",
-      "symbol": "usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/schedulePreferencesStore.ts|useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,useDefaultLocationId,useDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/schedulePreferencesStore.ts",
-      "target": "useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,useDefaultLocationId,useDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated",
-      "symbol": "useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,useDefaultLocationId,useDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/syncStatusStore.ts|useSyncStatusStore,useLastSuccessfulSyncAt,useIsOfflineMode,useSyncWifiOnly,useCanEnterOffline,useSyncStatusHasHydrated",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/syncStatusStore.ts",
-      "target": "useSyncStatusStore,useLastSuccessfulSyncAt,useIsOfflineMode,useSyncWifiOnly,useCanEnterOffline,useSyncStatusHasHydrated",
-      "symbol": "useSyncStatusStore,useLastSuccessfulSyncAt,useIsOfflineMode,useSyncWifiOnly,useCanEnterOffline,useSyncStatusHasHydrated"
-    },
-    {
-      "fingerprint": "RESP-MULTI-HOOK|src/stores/themePreferencesStore.ts|useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme",
-      "rule": "RESP-MULTI-HOOK",
-      "file": "src/stores/themePreferencesStore.ts",
-      "target": "useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme",
-      "symbol": "useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme"
-    },
-    {
-      "fingerprint": "RESP-NCLOC-HARD|src/components/patients/patientDetails/PatientDetailsScreen.tsx|ncloc",
-      "rule": "RESP-NCLOC-HARD",
-      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
-      "target": null,
-      "symbol": "ncloc"
-    },
-    {
-      "fingerprint": "RESP-NCLOC-HARD|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|ncloc",
-      "rule": "RESP-NCLOC-HARD",
-      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
-      "target": null,
-      "symbol": "ncloc"
-    },
-    {
-      "fingerprint": "RESP-NCLOC-HARD|src/components/schedule/monthView/MonthQuickAddField.tsx|ncloc",
-      "rule": "RESP-NCLOC-HARD",
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
-      "target": null,
-      "symbol": "ncloc"
-    },
-    {
-      "fingerprint": "RESP-NCLOC-HARD|src/components/settings/SettingsProfileCard.tsx|ncloc",
-      "rule": "RESP-NCLOC-HARD",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": null,
-      "symbol": "ncloc"
-    },
-    {
-      "fingerprint": "RESP-NCLOC-HARD|src/helpers/schedule/parseQuickAddAppointment.ts|ncloc",
-      "rule": "RESP-NCLOC-HARD",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": null,
-      "symbol": "ncloc"
-    },
-    {
-      "fingerprint": "RESP-NCLOC-HARD|src/hooks/patients/useAddPatientForm.ts|ncloc",
-      "rule": "RESP-NCLOC-HARD",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": null,
-      "symbol": "ncloc"
     },
     {
       "fingerprint": "RESP-NCLOC-WARN|src/app/(auth)/qr-scanner.tsx|ncloc",
@@ -9420,13 +8422,6 @@
       "symbol": "cohesion"
     },
     {
-      "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/patients/patientDetails/PatientDetailsScreen.tsx|PatientDetailsScreen",
-      "rule": "RESP-SEMANTIC-REVIEW",
-      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
-      "target": "PatientDetailsScreen",
-      "symbol": "cohesion"
-    },
-    {
       "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/recalls/RecallDetailsScreen.tsx|RecallDetailsScreen",
       "rule": "RESP-SEMANTIC-REVIEW",
       "file": "src/components/recalls/RecallDetailsScreen.tsx",
@@ -9445,13 +8440,6 @@
       "rule": "RESP-SEMANTIC-REVIEW",
       "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
       "target": "AddAppointmentSheet",
-      "symbol": "cohesion"
-    },
-    {
-      "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|AppointmentDetailsScreen",
-      "rule": "RESP-SEMANTIC-REVIEW",
-      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
-      "target": "AppointmentDetailsScreen",
       "symbol": "cohesion"
     },
     {
@@ -9483,24 +8471,10 @@
       "symbol": "cohesion"
     },
     {
-      "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/schedule/monthView/MonthQuickAddField.tsx|MonthQuickAddField",
-      "rule": "RESP-SEMANTIC-REVIEW",
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
-      "target": "MonthQuickAddField",
-      "symbol": "cohesion"
-    },
-    {
       "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/schedule/weekView/WeekTimeGrid.tsx|WeekTimeGrid",
       "rule": "RESP-SEMANTIC-REVIEW",
       "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
       "target": "WeekTimeGrid",
-      "symbol": "cohesion"
-    },
-    {
-      "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/settings/SettingsProfileCard.tsx|SettingsProfileCard",
-      "rule": "RESP-SEMANTIC-REVIEW",
-      "file": "src/components/settings/SettingsProfileCard.tsx",
-      "target": "SettingsProfileCard",
       "symbol": "cohesion"
     },
     {
@@ -9550,13 +8524,6 @@
       "rule": "RESP-SEMANTIC-REVIEW",
       "file": "src/design-system/components/ThemedView.tsx",
       "target": "ThemedView",
-      "symbol": "cohesion"
-    },
-    {
-      "fingerprint": "RESP-SEMANTIC-REVIEW|src/hooks/patients/useAddPatientForm.ts|useAddPatientForm",
-      "rule": "RESP-SEMANTIC-REVIEW",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "useAddPatientForm",
       "symbol": "cohesion"
     },
     {
@@ -9678,7 +8645,7 @@
       "rule": "RESP-COMPLEXITY",
       "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
       "symbol": "AppointmentDetailsScreen:complexity",
-      "ceiling": 35
+      "ceiling": 19
     },
     {
       "fingerprint": "RESP-COMPLEXITY|src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx|AppointmentSearchScreen",
@@ -9706,7 +8673,7 @@
       "rule": "RESP-COMPLEXITY",
       "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
       "symbol": "MonthQuickAddFieldComponent:complexity",
-      "ceiling": 28
+      "ceiling": 16
     },
     {
       "fingerprint": "RESP-COMPLEXITY|src/components/schedule/weekView/WeekEventBlock.tsx|WeekEventBlockComponent",
@@ -9727,7 +8694,7 @@
       "rule": "RESP-COMPLEXITY",
       "file": "src/components/settings/SettingsProfileCard.tsx",
       "symbol": "SettingsProfileCard:complexity",
-      "ceiling": 39
+      "ceiling": 25
     },
     {
       "fingerprint": "RESP-COMPLEXITY|src/components/settings/SettingsSyncSection.tsx|SettingsSyncSection",
@@ -10084,7 +9051,7 @@
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/components/patients/PatientCardActionMenu.tsx",
       "symbol": "PatientCardActionMenu",
-      "ceiling": 129
+      "ceiling": 116
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|PatientAppointmentsTab",
@@ -10105,7 +9072,7 @@
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
       "symbol": "PatientDetailsScreen",
-      "ceiling": 297
+      "ceiling": 150
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/patients/patientDetails/PatientDetailsTabs.tsx|PatientDetailsTabs",
@@ -10217,7 +9184,7 @@
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
       "symbol": "AppointmentDetailsScreen",
-      "ceiling": 258
+      "ceiling": 149
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|PatientHero",
@@ -10315,7 +9282,7 @@
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
       "symbol": "MonthQuickAddFieldComponent",
-      "ceiling": 340
+      "ceiling": 169
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx|MonthQuickAddPatientSuggestionsComponent",
@@ -10455,7 +9422,7 @@
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/components/settings/SettingsProfileCard.tsx",
       "symbol": "SettingsProfileCard",
-      "ceiling": 444
+      "ceiling": 172
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/settings/SettingsScheduleSection.tsx|SettingsScheduleSection",
@@ -10686,7 +9653,7 @@
       "rule": "RESP-FUNCTION-LENGTH",
       "file": "src/hooks/patients/useAddPatientForm.ts",
       "symbol": "useAddPatientForm",
-      "ceiling": 449
+      "ceiling": 65
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/hooks/schedule/useAddAppointmentForm.ts|<anonymous@297>",
@@ -10924,21 +9891,21 @@
       "rule": "RESP-NCLOC-WARN",
       "file": "src/components/app/LoginForm.tsx",
       "symbol": "ncloc",
-      "ceiling": 353
+      "ceiling": 344
     },
     {
       "fingerprint": "RESP-NCLOC-WARN|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|ncloc",
       "rule": "RESP-NCLOC-WARN",
       "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
       "symbol": "ncloc",
-      "ceiling": 297
+      "ceiling": 280
     },
     {
       "fingerprint": "RESP-NCLOC-WARN|src/components/patients/addPatient/AddPatientSheet.tsx|ncloc",
       "rule": "RESP-NCLOC-WARN",
       "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
       "symbol": "ncloc",
-      "ceiling": 365
+      "ceiling": 361
     },
     {
       "fingerprint": "RESP-NCLOC-WARN|src/components/recalls/RecallDetailsScreen.tsx|ncloc",
@@ -10987,7 +9954,7 @@
       "rule": "RESP-NCLOC-WARN",
       "file": "src/components/schedule/monthView/DayCell.tsx",
       "symbol": "ncloc",
-      "ceiling": 298
+      "ceiling": 295
     },
     {
       "fingerprint": "RESP-NCLOC-WARN|src/components/schedule/weekView/WeekTimeGrid.tsx|ncloc",
@@ -17381,6 +16348,1063 @@
       "file": "src/components/settings/SettingsSecuritySection.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/LoginForm.tsx|src/components/patients/addPatient/PatientFormField.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/app/LoginForm.tsx",
+      "target": "src/components/patients/addPatient/PatientFormField.tsx",
+      "symbol": "@/components/patients/addPatient/PatientFormField"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormField.tsx",
+      "symbol": "./PatientFormField"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "symbol": "./PatientFormFieldSection"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormField.tsx",
+      "symbol": "@/components/patients/addPatient/PatientFormField"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "symbol": "./PatientFormFieldSection"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormInlineSelect.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
+      "symbol": "@/components/patients/addPatient/PatientFormInlineSelect"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormSection.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormSection.tsx",
+      "symbol": "@/components/patients/addPatient/PatientFormSection"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientSheet.tsx|src/components/patients/addPatient/PatientFormFocusContext.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
+      "target": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
+      "symbol": "@/components/patients/addPatient/PatientFormFocusContext"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx|src/components/patients/addPatient/PatientFormInlineSelect.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
+      "symbol": "@/components/patients/addPatient/PatientFormInlineSelect"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx|src/components/patients/addPatient/PatientFormSection.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormSection.tsx",
+      "symbol": "@/components/patients/addPatient/PatientFormSection"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/patients/addPatient|addPatient",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/patients/addPatient",
+      "target": "addPatient",
+      "symbol": "addPatient"
+    },
+    {
+      "fingerprint": "NAME-EXPORT-AGREEMENT|src/components/patients/addPatient/PatientFormField.tsx|PATIENT_FORM_INPUT_CLASS",
+      "rule": "NAME-EXPORT-AGREEMENT",
+      "file": "src/components/patients/addPatient/PatientFormField.tsx",
+      "target": "PATIENT_FORM_INPUT_CLASS",
+      "symbol": "PatientFormField"
+    },
+    {
+      "fingerprint": "NAME-EXPORT-AGREEMENT|src/components/patients/addPatient/PatientFormFocusContext.tsx|PatientFormFocusProvider",
+      "rule": "NAME-EXPORT-AGREEMENT",
+      "file": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
+      "target": "PatientFormFocusProvider",
+      "symbol": "PatientFormFocusContext"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/components/patients/addPatient/PatientFormFocusContext.tsx|usePatientFormFocusField",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
+      "target": "usePatientFormFocusField",
+      "symbol": "usePatientFormFocusField"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/components/patients/addPatient/PatientFormInlineSelect.tsx|usePatientFormFieldFocusHandlers",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
+      "target": "usePatientFormFieldFocusHandlers",
+      "symbol": "usePatientFormFieldFocusHandlers"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/contexts/SheetOpenProgressContext.tsx|useSheetOpenProgress",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/contexts/SheetOpenProgressContext.tsx",
+      "target": "useSheetOpenProgress",
+      "symbol": "useSheetOpenProgress"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/contexts/WeekHighlightDayContext.tsx|useWeekHighlightDayKey",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/contexts/WeekHighlightDayContext.tsx",
+      "target": "useWeekHighlightDayKey",
+      "symbol": "useWeekHighlightDayKey"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/design-system/components/BrandLogo.tsx|useSplashFooterOffset",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/design-system/components/BrandLogo.tsx",
+      "target": "useSplashFooterOffset",
+      "symbol": "useSplashFooterOffset"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/providers/ClinicSessionProvider.tsx|useClinicSession",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/providers/ClinicSessionProvider.tsx",
+      "target": "useClinicSession",
+      "symbol": "useClinicSession"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/addAppointmentStore.ts|useAddAppointmentStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/addAppointmentStore.ts",
+      "target": "useAddAppointmentStore",
+      "symbol": "useAddAppointmentStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/addPatientStore.ts|useAddPatientStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/addPatientStore.ts",
+      "target": "useAddPatientStore",
+      "symbol": "useAddPatientStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/appLockStore.ts|useAppLockStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/appLockStore.ts",
+      "target": "useAppLockStore",
+      "symbol": "useAppLockStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/authFlowStore.ts|useAuthFlowStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/authFlowStore.ts",
+      "target": "useAuthFlowStore",
+      "symbol": "useAuthFlowStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/authStore.ts|useAuthStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/authStore.ts",
+      "target": "useAuthStore",
+      "symbol": "useAuthStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/calendarSelectionStore.ts|useCalendarSelectionStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/calendarSelectionStore.ts",
+      "target": "useCalendarSelectionStore",
+      "symbol": "useCalendarSelectionStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/clinicSwitchStore.ts|useClinicSwitchStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/clinicSwitchStore.ts",
+      "target": "useClinicSwitchStore",
+      "symbol": "useClinicSwitchStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/localePreferencesStore.ts|useLocalePreferencesStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/localePreferencesStore.ts",
+      "target": "useLocalePreferencesStore",
+      "symbol": "useLocalePreferencesStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/patientPreferencesStore.ts|usePatientPreferencesStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/patientPreferencesStore.ts",
+      "target": "usePatientPreferencesStore",
+      "symbol": "usePatientPreferencesStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/privacyPreferencesStore.ts|usePrivacyPreferencesStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/privacyPreferencesStore.ts",
+      "target": "usePrivacyPreferencesStore",
+      "symbol": "usePrivacyPreferencesStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/schedulePreferencesStore.ts|useSchedulePreferencesStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/schedulePreferencesStore.ts",
+      "target": "useSchedulePreferencesStore",
+      "symbol": "useSchedulePreferencesStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/scheduleViewModeStore.ts|useScheduleViewModeStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/scheduleViewModeStore.ts",
+      "target": "useScheduleViewModeStore",
+      "symbol": "useScheduleViewModeStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/syncStatusStore.ts|useSyncStatusStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/syncStatusStore.ts",
+      "target": "useSyncStatusStore",
+      "symbol": "useSyncStatusStore"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/stores/themePreferencesStore.ts|useThemePreferencesStore",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/stores/themePreferencesStore.ts",
+      "target": "useThemePreferencesStore",
+      "symbol": "useThemePreferencesStore"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/patients/addPatient/PatientFormField.tsx|react",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/patients/addPatient/PatientFormField.tsx",
+      "target": "react",
+      "symbol": "ReactNode"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/patients/addPatient/PatientFormFieldSection.tsx|react",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "target": "react",
+      "symbol": "ReactNode"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/design-system/components/BrandLogo.tsx|react",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/design-system/components/BrandLogo.tsx",
+      "target": "react",
+      "symbol": "ReactNode"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/components/patients/addPatient/PatientFormField.tsx|PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/components/patients/addPatient/PatientFormField.tsx",
+      "target": "PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow",
+      "symbol": "PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/components/patients/addPatient/PatientFormFieldSection.tsx|PatientFormFieldSection,PatientFormDivider",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "target": "PatientFormFieldSection,PatientFormDivider",
+      "symbol": "PatientFormFieldSection,PatientFormDivider"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/components/patients/addPatient/PatientFormInlineSelect.tsx|PatientFormInlineSelect,PatientFormFieldAnchor",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
+      "target": "PatientFormInlineSelect,PatientFormFieldAnchor",
+      "symbol": "PatientFormInlineSelect,PatientFormFieldAnchor"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/api.ts|API_BASE_URL,API_TIMEOUT_MS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/constants/api.ts",
+      "target": "API_BASE_URL,API_TIMEOUT_MS",
+      "symbol": "API_BASE_URL,API_TIMEOUT_MS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/appointmentSearch.ts|APPOINTMENT_SEARCH_TIME_WINDOWS,DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/constants/appointmentSearch.ts",
+      "target": "APPOINTMENT_SEARCH_TIME_WINDOWS,DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW",
+      "symbol": "APPOINTMENT_SEARCH_TIME_WINDOWS,DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/auth.ts|AUTH_LOGIN_PATH,AUTH_REFRESH_PATH,AUTH_LOGOUT_PATH,AUTH_PAIR_PATH,AUTH_ME_PATH,AUTH_CLINICS_PATH,AUTH_SWITCH_CLINIC_PATH,AUTH_UNPAIR_CLINIC_PATH,ACCESS_TOKEN_LIFETIME_MS,TOKEN_REFRESH_LEAD_MS,TOKEN_REFRESH_CHECK_INTERVAL_MS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/constants/auth.ts",
+      "target": "AUTH_LOGIN_PATH,AUTH_REFRESH_PATH,AUTH_LOGOUT_PATH,AUTH_PAIR_PATH,AUTH_ME_PATH,AUTH_CLINICS_PATH,AUTH_SWITCH_CLINIC_PATH,AUTH_UNPAIR_CLINIC_PATH,ACCESS_TOKEN_LIFETIME_MS,TOKEN_REFRESH_LEAD_MS,TOKEN_REFRESH_CHECK_INTERVAL_MS",
+      "symbol": "AUTH_LOGIN_PATH,AUTH_REFRESH_PATH,AUTH_LOGOUT_PATH,AUTH_PAIR_PATH,AUTH_ME_PATH,AUTH_CLINICS_PATH,AUTH_SWITCH_CLINIC_PATH,AUTH_UNPAIR_CLINIC_PATH,ACCESS_TOKEN_LIFETIME_MS,TOKEN_REFRESH_LEAD_MS,TOKEN_REFRESH_CHECK_INTERVAL_MS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/navigation.ts|BOTTOM_TAB_INSET,APP_TABS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/constants/navigation.ts",
+      "target": "BOTTOM_TAB_INSET,APP_TABS",
+      "symbol": "BOTTOM_TAB_INSET,APP_TABS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/patientForm.ts|DEFAULT_PATIENT_COUNTRY_CODE,PATIENT_COUNTRY_CODE_OPTIONS,PATIENT_GENDER_VALUES,PATIENT_GENDER_OPTIONS,PATIENT_FORM_VALIDATION_KEYS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/constants/patientForm.ts",
+      "target": "DEFAULT_PATIENT_COUNTRY_CODE,PATIENT_COUNTRY_CODE_OPTIONS,PATIENT_GENDER_VALUES,PATIENT_GENDER_OPTIONS,PATIENT_FORM_VALIDATION_KEYS",
+      "symbol": "DEFAULT_PATIENT_COUNTRY_CODE,PATIENT_COUNTRY_CODE_OPTIONS,PATIENT_GENDER_VALUES,PATIENT_GENDER_OPTIONS,PATIENT_FORM_VALIDATION_KEYS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/schedule.ts|MONTH_VIEW_PAGER_RENDER_RADIUS,MONTH_VIEW_MAX_VISIBLE_EVENTS,MONTH_VIEW_MAX_VISIBLE_DOTS,MONTH_VIEW_CELL_GAP,MONTH_VIEW_DAY_NUMBER_SIZE,MONTH_QUICK_ADD_COLLAPSED_HEIGHT,MONTH_QUICK_ADD_EXPANDED_HEIGHT,MONTH_VIEW_CHIP_LINE_HEIGHT,MONTH_VIEW_EVENT_CHIP_RAIL_WIDTH,MONTH_VIEW_EVENT_LIST_RAIL_WIDTH,MONTH_VIEW_EVENT_DOT_SIZE,MONTH_VIEW_EVENT_CARD_BRAND_ALPHA,MONTH_VIEW_UNTYPED_OPACITY,MONTH_VIEW_MUTED_DAY_OPACITY,MONTH_VIEW_SHEET_SWAP_PROGRESS,MONTH_VIEW_CHIP_FADE_END,MONTH_VIEW_DOT_FADE_START,MONTH_VIEW_DOT_FADE_END,MONTH_VIEW_SHEET_SNAP_INSTANT,WEEK_VIEW_HOUR_HEIGHT,DAY_VIEW_FILL_SCROLL_EXTRA,WEEK_VIEW_HOUR_GAP,WEEK_VIEW_GUTTER_WIDTH,WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT,WEEK_VIEW_GRID_EDGE_INSET,WEEK_VIEW_DEFAULT_START_HOUR,WEEK_VIEW_DEFAULT_END_HOUR,WEEK_VIEW_PAGER_RENDER_RADIUS,DAY_VIEW_PAGER_RENDER_RADIUS,WEEK_VIEW_PAGER_DIRECTION_LOCK_SLOP,WEEK_VIEW_SCROLL_PADDING_MINUTES,WEEK_VIEW_NOW_INDICATOR_HEIGHT,TIMED_GRID_MAX_OVERLAP,TIMED_GRID_OVERFLOW_WIDTH_FRACTION,TIMED_GRID_OVERFLOW_MIN_HEIGHT,WEEK_VIEW_NOW_INDICATOR_ARROW_WIDTH,WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/constants/schedule.ts",
+      "target": "MONTH_VIEW_PAGER_RENDER_RADIUS,MONTH_VIEW_MAX_VISIBLE_EVENTS,MONTH_VIEW_MAX_VISIBLE_DOTS,MONTH_VIEW_CELL_GAP,MONTH_VIEW_DAY_NUMBER_SIZE,MONTH_QUICK_ADD_COLLAPSED_HEIGHT,MONTH_QUICK_ADD_EXPANDED_HEIGHT,MONTH_VIEW_CHIP_LINE_HEIGHT,MONTH_VIEW_EVENT_CHIP_RAIL_WIDTH,MONTH_VIEW_EVENT_LIST_RAIL_WIDTH,MONTH_VIEW_EVENT_DOT_SIZE,MONTH_VIEW_EVENT_CARD_BRAND_ALPHA,MONTH_VIEW_UNTYPED_OPACITY,MONTH_VIEW_MUTED_DAY_OPACITY,MONTH_VIEW_SHEET_SWAP_PROGRESS,MONTH_VIEW_CHIP_FADE_END,MONTH_VIEW_DOT_FADE_START,MONTH_VIEW_DOT_FADE_END,MONTH_VIEW_SHEET_SNAP_INSTANT,WEEK_VIEW_HOUR_HEIGHT,DAY_VIEW_FILL_SCROLL_EXTRA,WEEK_VIEW_HOUR_GAP,WEEK_VIEW_GUTTER_WIDTH,WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT,WEEK_VIEW_GRID_EDGE_INSET,WEEK_VIEW_DEFAULT_START_HOUR,WEEK_VIEW_DEFAULT_END_HOUR,WEEK_VIEW_PAGER_RENDER_RADIUS,DAY_VIEW_PAGER_RENDER_RADIUS,WEEK_VIEW_PAGER_DIRECTION_LOCK_SLOP,WEEK_VIEW_SCROLL_PADDING_MINUTES,WEEK_VIEW_NOW_INDICATOR_HEIGHT,TIMED_GRID_MAX_OVERLAP,TIMED_GRID_OVERFLOW_WIDTH_FRACTION,TIMED_GRID_OVERFLOW_MIN_HEIGHT,WEEK_VIEW_NOW_INDICATOR_ARROW_WIDTH,WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT",
+      "symbol": "MONTH_VIEW_PAGER_RENDER_RADIUS,MONTH_VIEW_MAX_VISIBLE_EVENTS,MONTH_VIEW_MAX_VISIBLE_DOTS,MONTH_VIEW_CELL_GAP,MONTH_VIEW_DAY_NUMBER_SIZE,MONTH_QUICK_ADD_COLLAPSED_HEIGHT,MONTH_QUICK_ADD_EXPANDED_HEIGHT,MONTH_VIEW_CHIP_LINE_HEIGHT,MONTH_VIEW_EVENT_CHIP_RAIL_WIDTH,MONTH_VIEW_EVENT_LIST_RAIL_WIDTH,MONTH_VIEW_EVENT_DOT_SIZE,MONTH_VIEW_EVENT_CARD_BRAND_ALPHA,MONTH_VIEW_UNTYPED_OPACITY,MONTH_VIEW_MUTED_DAY_OPACITY,MONTH_VIEW_SHEET_SWAP_PROGRESS,MONTH_VIEW_CHIP_FADE_END,MONTH_VIEW_DOT_FADE_START,MONTH_VIEW_DOT_FADE_END,MONTH_VIEW_SHEET_SNAP_INSTANT,WEEK_VIEW_HOUR_HEIGHT,DAY_VIEW_FILL_SCROLL_EXTRA,WEEK_VIEW_HOUR_GAP,WEEK_VIEW_GUTTER_WIDTH,WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT,WEEK_VIEW_GRID_EDGE_INSET,WEEK_VIEW_DEFAULT_START_HOUR,WEEK_VIEW_DEFAULT_END_HOUR,WEEK_VIEW_PAGER_RENDER_RADIUS,DAY_VIEW_PAGER_RENDER_RADIUS,WEEK_VIEW_PAGER_DIRECTION_LOCK_SLOP,WEEK_VIEW_SCROLL_PADDING_MINUTES,WEEK_VIEW_NOW_INDICATOR_HEIGHT,TIMED_GRID_MAX_OVERLAP,TIMED_GRID_OVERFLOW_WIDTH_FRACTION,TIMED_GRID_OVERFLOW_MIN_HEIGHT,WEEK_VIEW_NOW_INDICATOR_ARROW_WIDTH,WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/storage.ts|AUTH_STORE_KEY,SYNC_STATUS_STORE_KEY,SCHEDULE_PREFERENCES_STORE_KEY,THEME_PREFERENCES_STORE_KEY,LOCALE_PREFERENCES_STORE_KEY,PATIENT_PREFERENCES_STORE_KEY,PRIVACY_PREFERENCES_STORE_KEY,APP_LOCK_STORE_KEY,CLINIC_REGISTRY_KEY,LOGOUT_PENDING_KEY",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/constants/storage.ts",
+      "target": "AUTH_STORE_KEY,SYNC_STATUS_STORE_KEY,SCHEDULE_PREFERENCES_STORE_KEY,THEME_PREFERENCES_STORE_KEY,LOCALE_PREFERENCES_STORE_KEY,PATIENT_PREFERENCES_STORE_KEY,PRIVACY_PREFERENCES_STORE_KEY,APP_LOCK_STORE_KEY,CLINIC_REGISTRY_KEY,LOGOUT_PENDING_KEY",
+      "symbol": "AUTH_STORE_KEY,SYNC_STATUS_STORE_KEY,SCHEDULE_PREFERENCES_STORE_KEY,THEME_PREFERENCES_STORE_KEY,LOCALE_PREFERENCES_STORE_KEY,PATIENT_PREFERENCES_STORE_KEY,PRIVACY_PREFERENCES_STORE_KEY,APP_LOCK_STORE_KEY,CLINIC_REGISTRY_KEY,LOGOUT_PENDING_KEY"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/constants/sync.ts|SYNC_MOBILE_PULL_PATH,SYNC_MOBILE_PUSH_PATH,SYNC_MOBILE_PATIENT_PHOTOS_PATH,CLINICAL_PULL_PAGE_SIZE,PHOTO_SYNC_BUDGET_MS,PATIENT_PHOTO_PAGE_SIZE,MIGRATIONS_ENABLED_AT_VERSION,SYNC_INTERVAL_MS,SYNC_AFTER_WRITE_DEBOUNCE_MS,SYNC_TABLE_NAMES",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/constants/sync.ts",
+      "target": "SYNC_MOBILE_PULL_PATH,SYNC_MOBILE_PUSH_PATH,SYNC_MOBILE_PATIENT_PHOTOS_PATH,CLINICAL_PULL_PAGE_SIZE,PHOTO_SYNC_BUDGET_MS,PATIENT_PHOTO_PAGE_SIZE,MIGRATIONS_ENABLED_AT_VERSION,SYNC_INTERVAL_MS,SYNC_AFTER_WRITE_DEBOUNCE_MS,SYNC_TABLE_NAMES",
+      "symbol": "SYNC_MOBILE_PULL_PATH,SYNC_MOBILE_PUSH_PATH,SYNC_MOBILE_PATIENT_PHOTOS_PATH,CLINICAL_PULL_PAGE_SIZE,PHOTO_SYNC_BUDGET_MS,PATIENT_PHOTO_PAGE_SIZE,MIGRATIONS_ENABLED_AT_VERSION,SYNC_INTERVAL_MS,SYNC_AFTER_WRITE_DEBOUNCE_MS,SYNC_TABLE_NAMES"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/accents.ts|SCROLL_TO_TOP_THRESHOLD,DETAILS_ACTION_BAR_HEIGHT,DETAILS_HERO_AVATAR_SIZE,DETAILS_HERO_CTA_ICON_SIZE",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/design-system/accents.ts",
+      "target": "SCROLL_TO_TOP_THRESHOLD,DETAILS_ACTION_BAR_HEIGHT,DETAILS_HERO_AVATAR_SIZE,DETAILS_HERO_CTA_ICON_SIZE",
+      "symbol": "SCROLL_TO_TOP_THRESHOLD,DETAILS_ACTION_BAR_HEIGHT,DETAILS_HERO_AVATAR_SIZE,DETAILS_HERO_CTA_ICON_SIZE"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/components/BrandLogo.tsx|BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,SplashFooter,BrandedSplash",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/design-system/components/BrandLogo.tsx",
+      "target": "BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,SplashFooter,BrandedSplash",
+      "symbol": "BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,SplashFooter,BrandedSplash"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/components/DeleteConfirmationDialog.tsx|DELETE_CONFIRMATION_TITLE,DELETE_CONFIRMATION_MESSAGE,DeleteConfirmationDialog",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/design-system/components/DeleteConfirmationDialog.tsx",
+      "target": "DELETE_CONFIRMATION_TITLE,DELETE_CONFIRMATION_MESSAGE,DeleteConfirmationDialog",
+      "symbol": "DELETE_CONFIRMATION_TITLE,DELETE_CONFIRMATION_MESSAGE,DeleteConfirmationDialog"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/design-system/components/EmptyState.tsx|EMPTY_STATE_ICON_SIZE,EmptyState",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/design-system/components/EmptyState.tsx",
+      "target": "EMPTY_STATE_ICON_SIZE,EmptyState",
+      "symbol": "EMPTY_STATE_ICON_SIZE,EmptyState"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/calendar/buildMonthGrid.ts|MONTH_GRID_ROWS,MONTH_GRID_COLS,MONTH_GRID_CELL_COUNT",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/helpers/schedule/calendar/buildMonthGrid.ts",
+      "target": "MONTH_GRID_ROWS,MONTH_GRID_COLS,MONTH_GRID_CELL_COUNT",
+      "symbol": "MONTH_GRID_ROWS,MONTH_GRID_COLS,MONTH_GRID_CELL_COUNT"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/calendar/buildWeek.ts|WEEK_DAYS,WEEK_PAGER_RADIUS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/helpers/schedule/calendar/buildWeek.ts",
+      "target": "WEEK_DAYS,WEEK_PAGER_RADIUS",
+      "symbol": "WEEK_DAYS,WEEK_PAGER_RADIUS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/calendar/pagerWindow.ts|PAGER_WINDOW_RADIUS,PAGER_RECENTER_EDGE,PAGER_RECENTER_IGNORE_MS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/helpers/schedule/calendar/pagerWindow.ts",
+      "target": "PAGER_WINDOW_RADIUS,PAGER_RECENTER_EDGE,PAGER_RECENTER_IGNORE_MS",
+      "symbol": "PAGER_WINDOW_RADIUS,PAGER_RECENTER_EDGE,PAGER_RECENTER_IGNORE_MS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/calendar/timeGrid.ts|MINUTES_PER_HOUR,MINUTES_PER_DAY,DEFAULT_START_HOUR,DEFAULT_END_HOUR",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/helpers/schedule/calendar/timeGrid.ts",
+      "target": "MINUTES_PER_HOUR,MINUTES_PER_DAY,DEFAULT_START_HOUR,DEFAULT_END_HOUR",
+      "symbol": "MINUTES_PER_HOUR,MINUTES_PER_DAY,DEFAULT_START_HOUR,DEFAULT_END_HOUR"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/schedule/scheduleEvents.ts|EMPTY_DAY_EVENTS,EMPTY_MONTH_EVENTS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/helpers/schedule/scheduleEvents.ts",
+      "target": "EMPTY_DAY_EVENTS,EMPTY_MONTH_EVENTS",
+      "symbol": "EMPTY_DAY_EVENTS,EMPTY_MONTH_EVENTS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/helpers/ui/searchBarLayout.ts|SEARCH_BAR_COLLAPSED_HEIGHT,SEARCH_BAR_EXPANDED_HEIGHT",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/helpers/ui/searchBarLayout.ts",
+      "target": "SEARCH_BAR_COLLAPSED_HEIGHT,SEARCH_BAR_EXPANDED_HEIGHT",
+      "symbol": "SEARCH_BAR_COLLAPSED_HEIGHT,SEARCH_BAR_EXPANDED_HEIGHT"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/hooks/schedule/appointmentsWindowCacheShared.ts|APPOINTMENTS_CACHE_LOADER_DELAY_MS,APPOINTMENT_WINDOW_OBSERVE_COLUMNS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/hooks/schedule/appointmentsWindowCacheShared.ts",
+      "target": "APPOINTMENTS_CACHE_LOADER_DELAY_MS,APPOINTMENT_WINDOW_OBSERVE_COLUMNS",
+      "symbol": "APPOINTMENTS_CACHE_LOADER_DELAY_MS,APPOINTMENT_WINDOW_OBSERVE_COLUMNS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/localization/locales.ts|APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/localization/locales.ts",
+      "target": "APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES",
+      "symbol": "APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES"
+    },
+    {
+      "fingerprint": "RESP-MULTI-COMPONENT|src/security/biometric/shouldLockSession.ts|APP_LOCK_TIMEOUT_IMMEDIATE_MS,APP_LOCK_TIMEOUT_5_MIN_MS,APP_LOCK_TIMEOUT_15_MIN_MS,DEFAULT_APP_LOCK_TIMEOUT_MS,APP_LOCK_TIMEOUTS",
+      "rule": "RESP-MULTI-COMPONENT",
+      "file": "src/security/biometric/shouldLockSession.ts",
+      "target": "APP_LOCK_TIMEOUT_IMMEDIATE_MS,APP_LOCK_TIMEOUT_5_MIN_MS,APP_LOCK_TIMEOUT_15_MIN_MS,DEFAULT_APP_LOCK_TIMEOUT_MS,APP_LOCK_TIMEOUTS",
+      "symbol": "APP_LOCK_TIMEOUT_IMMEDIATE_MS,APP_LOCK_TIMEOUT_5_MIN_MS,APP_LOCK_TIMEOUT_15_MIN_MS,DEFAULT_APP_LOCK_TIMEOUT_MS,APP_LOCK_TIMEOUTS"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/components/patients/addPatient/PatientFormField.tsx|PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/components/patients/addPatient/PatientFormField.tsx",
+      "target": "PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow",
+      "symbol": "PATIENT_FORM_INPUT_CLASS,PATIENT_FORM_MULTILINE_INPUT_CLASS,PatientFormInput,PatientFormFieldRow"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/components/patients/addPatient/PatientFormFieldSection.tsx|PatientFormFieldSection,PatientFormDivider",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "target": "PatientFormFieldSection,PatientFormDivider",
+      "symbol": "PatientFormFieldSection,PatientFormDivider"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/components/patients/addPatient/PatientFormFocusContext.tsx|PatientFormFocusProvider,usePatientFormFocusField",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/components/patients/addPatient/PatientFormFocusContext.tsx",
+      "target": "PatientFormFocusProvider,usePatientFormFocusField",
+      "symbol": "PatientFormFocusProvider,usePatientFormFocusField"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/components/patients/addPatient/PatientFormInlineSelect.tsx|PatientFormInlineSelect,PatientFormFieldAnchor,usePatientFormFieldFocusHandlers",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/components/patients/addPatient/PatientFormInlineSelect.tsx",
+      "target": "PatientFormInlineSelect,PatientFormFieldAnchor,usePatientFormFieldFocusHandlers",
+      "symbol": "PatientFormInlineSelect,PatientFormFieldAnchor,usePatientFormFieldFocusHandlers"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/contexts/SheetOpenProgressContext.tsx|SheetOpenProgressContext,useSheetOpenProgress",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/contexts/SheetOpenProgressContext.tsx",
+      "target": "SheetOpenProgressContext,useSheetOpenProgress",
+      "symbol": "SheetOpenProgressContext,useSheetOpenProgress"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/contexts/WeekHighlightDayContext.tsx|WeekHighlightDayContext,useWeekHighlightDayKey",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/contexts/WeekHighlightDayContext.tsx",
+      "target": "WeekHighlightDayContext,useWeekHighlightDayKey",
+      "symbol": "WeekHighlightDayContext,useWeekHighlightDayKey"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/design-system/components/BrandLogo.tsx|BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,useSplashFooterOffset,SplashFooter,BrandedSplash",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/design-system/components/BrandLogo.tsx",
+      "target": "BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,useSplashFooterOffset,SplashFooter,BrandedSplash",
+      "symbol": "BRAND_MARK_SIZE,BRAND_WORDMARK_WIDTH,BRAND_WORDMARK_HEIGHT,BrandLogo,SplashAttribution,useSplashFooterOffset,SplashFooter,BrandedSplash"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/providers/ClinicSessionProvider.tsx|useClinicSession,ClinicSessionProvider",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/providers/ClinicSessionProvider.tsx",
+      "target": "useClinicSession,ClinicSessionProvider",
+      "symbol": "useClinicSession,ClinicSessionProvider"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/addAppointmentStore.ts|useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/addAppointmentStore.ts",
+      "target": "useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId",
+      "symbol": "useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/addPatientStore.ts|useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/addPatientStore.ts",
+      "target": "useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId",
+      "symbol": "useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/appLockStore.ts|useAppLockStore,useAppLockHasHydrated,markAppUnlocked,lockApp",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/appLockStore.ts",
+      "target": "useAppLockStore,useAppLockHasHydrated,markAppUnlocked,lockApp",
+      "symbol": "useAppLockStore,useAppLockHasHydrated,markAppUnlocked,lockApp"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/authFlowStore.ts|getAuthFlowSplashIntro,useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/authFlowStore.ts",
+      "target": "getAuthFlowSplashIntro,useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding",
+      "symbol": "getAuthFlowSplashIntro,useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/calendarSelectionStore.ts|useCalendarSelectionStore,useIsCalendarDaySelected,selectCalendarDay",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/calendarSelectionStore.ts",
+      "target": "useCalendarSelectionStore,useIsCalendarDaySelected,selectCalendarDay",
+      "symbol": "useCalendarSelectionStore,useIsCalendarDaySelected,selectCalendarDay"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/clinicSwitchStore.ts|useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/clinicSwitchStore.ts",
+      "target": "useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError",
+      "symbol": "useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/localePreferencesStore.ts|getDeviceLocale,resolveLocaleFromMode,useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated,getResolvedLocale",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/localePreferencesStore.ts",
+      "target": "getDeviceLocale,resolveLocaleFromMode,useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated,getResolvedLocale",
+      "symbol": "getDeviceLocale,resolveLocaleFromMode,useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated,getResolvedLocale"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/patientPreferencesStore.ts|usePatientPreferencesStore,useDefaultPatientCountryCode,getDefaultPatientCountryCode,usePatientPreferencesHasHydrated",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/patientPreferencesStore.ts",
+      "target": "usePatientPreferencesStore,useDefaultPatientCountryCode,getDefaultPatientCountryCode,usePatientPreferencesHasHydrated",
+      "symbol": "usePatientPreferencesStore,useDefaultPatientCountryCode,getDefaultPatientCountryCode,usePatientPreferencesHasHydrated"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/privacyPreferencesStore.ts|usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/privacyPreferencesStore.ts",
+      "target": "usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated",
+      "symbol": "usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/schedulePreferencesStore.ts|DEFAULT_APPOINTMENT_DURATION_OPTIONS,useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,getDefaultLocationId,useDefaultLocationId,finalizeLegacyDefaultLocation,useDefaultAppointmentDurationMinutes,getDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated,resolveDefaultLocationId,resolveInitialScheduleViewMode",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/schedulePreferencesStore.ts",
+      "target": "DEFAULT_APPOINTMENT_DURATION_OPTIONS,useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,getDefaultLocationId,useDefaultLocationId,finalizeLegacyDefaultLocation,useDefaultAppointmentDurationMinutes,getDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated,resolveDefaultLocationId,resolveInitialScheduleViewMode",
+      "symbol": "DEFAULT_APPOINTMENT_DURATION_OPTIONS,useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,getDefaultLocationId,useDefaultLocationId,finalizeLegacyDefaultLocation,useDefaultAppointmentDurationMinutes,getDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated,resolveDefaultLocationId,resolveInitialScheduleViewMode"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/scheduleViewModeStore.ts|useScheduleViewModeStore,setScheduleViewMode,applyScheduleViewPreference",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/scheduleViewModeStore.ts",
+      "target": "useScheduleViewModeStore,setScheduleViewMode,applyScheduleViewPreference",
+      "symbol": "useScheduleViewModeStore,setScheduleViewMode,applyScheduleViewPreference"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/stores/themePreferencesStore.ts|applyThemeColorScheme,useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/stores/themePreferencesStore.ts",
+      "target": "applyThemeColorScheme,useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme",
+      "symbol": "applyThemeColorScheme,useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/addAppointmentStore.ts|useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/addAppointmentStore.ts",
+      "target": "useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId",
+      "symbol": "useAddAppointmentStore,useAddAppointmentSlot,useAddAppointmentIsPresented,useAddAppointmentStep,useAddAppointmentEditingId"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/addPatientStore.ts|useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/addPatientStore.ts",
+      "target": "useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId",
+      "symbol": "useAddPatientStore,useAddPatientIsPresented,useAddPatientStep,useAddPatientPresentKey,useAddPatientEditingId"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/appLockStore.ts|useAppLockStore,useAppLockHasHydrated",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/appLockStore.ts",
+      "target": "useAppLockStore,useAppLockHasHydrated",
+      "symbol": "useAppLockStore,useAppLockHasHydrated"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/authFlowStore.ts|useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/authFlowStore.ts",
+      "target": "useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding",
+      "symbol": "useAuthFlowStore,useAuthFlowSplashIntro,useAuthFlowIsLeaving,useBeginOnboardingExit,useRestoreOnboarding"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/authStore.ts|useAuthStore,useAuthUser,useCustomerId,useAccessToken,useRefreshToken,useAccessTokenExpiresAt,useHasHydrated,useHasRefreshCredential,useIsAuthenticated,useOfflineAccessGranted,useCanUnlockSession",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/authStore.ts",
+      "target": "useAuthStore,useAuthUser,useCustomerId,useAccessToken,useRefreshToken,useAccessTokenExpiresAt,useHasHydrated,useHasRefreshCredential,useIsAuthenticated,useOfflineAccessGranted,useCanUnlockSession",
+      "symbol": "useAuthStore,useAuthUser,useCustomerId,useAccessToken,useRefreshToken,useAccessTokenExpiresAt,useHasHydrated,useHasRefreshCredential,useIsAuthenticated,useOfflineAccessGranted,useCanUnlockSession"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/calendarSelectionStore.ts|useCalendarSelectionStore,useIsCalendarDaySelected",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/calendarSelectionStore.ts",
+      "target": "useCalendarSelectionStore,useIsCalendarDaySelected",
+      "symbol": "useCalendarSelectionStore,useIsCalendarDaySelected"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/clinicSwitchStore.ts|useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/clinicSwitchStore.ts",
+      "target": "useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError",
+      "symbol": "useClinicSwitchStore,useIsSwitchingClinic,useClinicSwitchError"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/localePreferencesStore.ts|useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/localePreferencesStore.ts",
+      "target": "useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated",
+      "symbol": "useLocalePreferencesStore,useLocaleMode,useResolvedLocale,useLocalePreferencesHasHydrated"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/patientPreferencesStore.ts|usePatientPreferencesStore,useDefaultPatientCountryCode,usePatientPreferencesHasHydrated",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/patientPreferencesStore.ts",
+      "target": "usePatientPreferencesStore,useDefaultPatientCountryCode,usePatientPreferencesHasHydrated",
+      "symbol": "usePatientPreferencesStore,useDefaultPatientCountryCode,usePatientPreferencesHasHydrated"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/privacyPreferencesStore.ts|usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/privacyPreferencesStore.ts",
+      "target": "usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated",
+      "symbol": "usePrivacyPreferencesStore,useHideInAppSwitcher,usePrivacyPreferencesHasHydrated"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/schedulePreferencesStore.ts|useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,useDefaultLocationId,useDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/schedulePreferencesStore.ts",
+      "target": "useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,useDefaultLocationId,useDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated",
+      "symbol": "useSchedulePreferencesStore,useDefaultCalendarView,useHourFormat,useWeekStartsOn,useDefaultLocationId,useDefaultAppointmentDurationMinutes,useSchedulePreferencesHasHydrated"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/syncStatusStore.ts|useSyncStatusStore,useLastSuccessfulSyncAt,useIsOfflineMode,useSyncWifiOnly,useCanEnterOffline,useSyncStatusHasHydrated",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/syncStatusStore.ts",
+      "target": "useSyncStatusStore,useLastSuccessfulSyncAt,useIsOfflineMode,useSyncWifiOnly,useCanEnterOffline,useSyncStatusHasHydrated",
+      "symbol": "useSyncStatusStore,useLastSuccessfulSyncAt,useIsOfflineMode,useSyncWifiOnly,useCanEnterOffline,useSyncStatusHasHydrated"
+    },
+    {
+      "fingerprint": "RESP-MULTI-HOOK|src/stores/themePreferencesStore.ts|useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme",
+      "rule": "RESP-MULTI-HOOK",
+      "file": "src/stores/themePreferencesStore.ts",
+      "target": "useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme",
+      "symbol": "useThemePreferencesStore,useThemeMode,useThemePreferencesHasHydrated,useIsSwitchingTheme,useResolvedTheme"
+    },
+    {
+      "fingerprint": "NAME-EXPORT-AGREEMENT|src/components/schedule/ScheduleScreen.tsx|ScheduleScreenLayout",
+      "rule": "NAME-EXPORT-AGREEMENT",
+      "file": "src/components/schedule/ScheduleScreen.tsx",
+      "target": "ScheduleScreenLayout",
+      "symbol": "ScheduleScreen"
+    },
+    {
+      "fingerprint": "NAME-EXPORT-AGREEMENT|src/database/ClinicRegistry.ts|canonicalizeClinicRegistry",
+      "rule": "NAME-EXPORT-AGREEMENT",
+      "file": "src/database/ClinicRegistry.ts",
+      "target": "canonicalizeClinicRegistry",
+      "symbol": "ClinicRegistry"
+    },
+    {
+      "fingerprint": "NAME-GENERIC-FILE|src/helpers/schedule/calendar/timedEventLayout/types.ts|types",
+      "rule": "NAME-GENERIC-FILE",
+      "file": "src/helpers/schedule/calendar/timedEventLayout/types.ts",
+      "target": "types",
+      "symbol": "types"
+    },
+    {
+      "fingerprint": "NAME-GENERIC-FILE|src/helpers/schedule/calendar/types.ts|types",
+      "rule": "NAME-GENERIC-FILE",
+      "file": "src/helpers/schedule/calendar/types.ts",
+      "target": "types",
+      "symbol": "types"
+    },
+    {
+      "fingerprint": "NAME-GENERIC-TOKEN|src/components/schedule/timedGrid/timedGridSlotUtils.ts|Utils",
+      "rule": "NAME-GENERIC-TOKEN",
+      "file": "src/components/schedule/timedGrid/timedGridSlotUtils.ts",
+      "target": "Utils",
+      "symbol": "timedGridSlotUtils"
+    },
+    {
+      "fingerprint": "NAME-GENERIC-TOKEN|src/helpers/sync/offlineHelpers.test.ts|Helper",
+      "rule": "NAME-GENERIC-TOKEN",
+      "file": "src/helpers/sync/offlineHelpers.test.ts",
+      "target": "Helper",
+      "symbol": "offlineHelpers"
+    },
+    {
+      "fingerprint": "NAME-GENERIC-TOKEN|src/hooks/schedule/usePagerScrollHandler.ts|Handler",
+      "rule": "NAME-GENERIC-TOKEN",
+      "file": "src/hooks/schedule/usePagerScrollHandler.ts",
+      "target": "Handler",
+      "symbol": "usePagerScrollHandler"
+    },
+    {
+      "fingerprint": "NAME-GENERIC-TOKEN|src/types/schedule/dayPressHandler.ts|Handler",
+      "rule": "NAME-GENERIC-TOKEN",
+      "file": "src/types/schedule/dayPressHandler.ts",
+      "target": "Handler",
+      "symbol": "dayPressHandler"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/AuthBottomSheet.tsx|react",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/app/AuthBottomSheet.tsx",
+      "target": "react",
+      "symbol": "ReactNode"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/AuthBottomSheet.tsx|react-native",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/app/AuthBottomSheet.tsx",
+      "target": "react-native",
+      "symbol": "ViewProps"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/QrViewfinder.tsx|react",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/app/QrViewfinder.tsx",
+      "target": "react",
+      "symbol": "ReactNode"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/RouteErrorBoundary.tsx|expo-router",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/app/RouteErrorBoundary.tsx",
+      "target": "expo-router",
+      "symbol": "ErrorBoundaryProps"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/app/SplashIntroLayout.tsx|react",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/app/SplashIntroLayout.tsx",
+      "target": "react",
+      "symbol": "ReactNode"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/components/schedule/addAppointment/AppointmentDateTimeField.tsx|react",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/components/schedule/addAppointment/AppointmentDateTimeField.tsx",
+      "target": "react",
+      "symbol": "ReactNode"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/design-system/components/BottomSheet.tsx|react-native",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/design-system/components/BottomSheet.tsx",
+      "target": "react-native",
+      "symbol": "LayoutChangeEvent,StyleProp,ViewStyle"
+    },
+    {
+      "fingerprint": "NAME-IMPORT-TYPE|src/hooks/auth/useAuthLogoRestOffset.ts|react-native",
+      "rule": "NAME-IMPORT-TYPE",
+      "file": "src/hooks/auth/useAuthLogoRestOffset.ts",
+      "target": "react-native",
+      "symbol": "LayoutChangeEvent"
+    },
+    {
+      "fingerprint": "NAME-DEFAULT-EXPORT|src/components/app/AppTabs.tsx|default",
+      "rule": "NAME-DEFAULT-EXPORT",
+      "file": "src/components/app/AppTabs.tsx",
+      "target": "default",
+      "symbol": "default"
+    },
+    {
+      "fingerprint": "NAME-DEFAULT-EXPORT|src/components/app/AppTabs.web.tsx|default",
+      "rule": "NAME-DEFAULT-EXPORT",
+      "file": "src/components/app/AppTabs.web.tsx",
+      "target": "default",
+      "symbol": "default"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/shared/utils/safeAreaInsets.ts|useStableSafeAreaInsets",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/shared/utils/safeAreaInsets.ts",
+      "target": "useStableSafeAreaInsets",
+      "symbol": "useStableSafeAreaInsets"
+    },
+    {
+      "fingerprint": "NAME-HOOK-FILE|src/theme/themeHooks.ts|useNativeColors",
+      "rule": "NAME-HOOK-FILE",
+      "file": "src/theme/themeHooks.ts",
+      "target": "useNativeColors",
+      "symbol": "useNativeColors"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/shared/utils/safeAreaInsets.ts|stableSafeAreaInsets,useStableSafeAreaInsets",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/shared/utils/safeAreaInsets.ts",
+      "target": "stableSafeAreaInsets,useStableSafeAreaInsets",
+      "symbol": "stableSafeAreaInsets,useStableSafeAreaInsets"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/helpers/schedule/parseQuickAddAppointment.ts|extractPatient",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "extractPatient",
+      "symbol": "extractPatient:complexity"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/helpers/schedule/parseQuickAddAppointment.ts|extractTime",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "extractTime",
+      "symbol": "extractTime:complexity"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/helpers/schedule/parseQuickAddAppointment.ts|extractType",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "extractType",
+      "symbol": "extractType:complexity"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|extractDate",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "extractDate",
+      "symbol": "extractDate"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|extractPatient",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "extractPatient",
+      "symbol": "extractPatient"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|extractTime",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "extractTime",
+      "symbol": "extractTime"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|extractType",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "extractType",
+      "symbol": "extractType"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/helpers/schedule/parseQuickAddAppointment.ts|parseQuickAddAppointment",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "parseQuickAddAppointment",
+      "symbol": "parseQuickAddAppointment"
+    },
+    {
+      "fingerprint": "RESP-MULTI-EXPORT|src/helpers/schedule/parseQuickAddAppointment.ts|parseQuickAddAppointment,findFirstFreeSlotMinutes",
+      "rule": "RESP-MULTI-EXPORT",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "parseQuickAddAppointment,findFirstFreeSlotMinutes",
+      "symbol": "parseQuickAddAppointment,findFirstFreeSlotMinutes"
+    },
+    {
+      "fingerprint": "RESP-NCLOC-HARD|src/helpers/schedule/parseQuickAddAppointment.ts|ncloc",
+      "rule": "RESP-NCLOC-HARD",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": null,
+      "symbol": "ncloc"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/patients/useAddPatientForm.ts|src/database/models/Patient.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/database/models/Patient.ts",
+      "symbol": "@/database/models/Patient"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/patients/useAddPatientForm.ts|src/helpers/sync/requestSync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/helpers/sync/requestSync.ts",
+      "symbol": "@/helpers/sync/requestSync"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/hooks/patients/useAddPatientForm.ts|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/hooks/patients/useAddPatientForm.ts|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/useAddPatientForm.ts|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|<anonymous@202>",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "<anonymous@202>",
+      "symbol": "<anonymous@202>:complexity"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|<anonymous@220>",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "<anonymous@220>",
+      "symbol": "<anonymous@220>:complexity"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|<anonymous@467>",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "<anonymous@467>",
+      "symbol": "<anonymous@467>:complexity"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|<anonymous@522>",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "<anonymous@522>",
+      "symbol": "<anonymous@522>:complexity"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/hooks/patients/useAddPatientForm.ts|useAddPatientForm",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "useAddPatientForm",
+      "symbol": "useAddPatientForm:complexity"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/hooks/patients/useAddPatientForm.ts|<anonymous@467>",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "<anonymous@467>",
+      "symbol": "<anonymous@467>"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/hooks/patients/useAddPatientForm.ts|useAddPatientForm",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "useAddPatientForm",
+      "symbol": "useAddPatientForm"
+    },
+    {
+      "fingerprint": "RESP-NCLOC-HARD|src/hooks/patients/useAddPatientForm.ts|ncloc",
+      "rule": "RESP-NCLOC-HARD",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": null,
+      "symbol": "ncloc"
+    },
+    {
+      "fingerprint": "RESP-SEMANTIC-REVIEW|src/hooks/patients/useAddPatientForm.ts|useAddPatientForm",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "useAddPatientForm",
+      "symbol": "cohesion"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/components/settings/SettingsProfileCard.tsx|<anonymous@367>",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "<anonymous@367>",
+      "symbol": "<anonymous@367>"
+    },
+    {
+      "fingerprint": "RESP-NCLOC-HARD|src/components/settings/SettingsProfileCard.tsx|ncloc",
+      "rule": "RESP-NCLOC-HARD",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": null,
+      "symbol": "ncloc"
+    },
+    {
+      "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/settings/SettingsProfileCard.tsx|SettingsProfileCard",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "file": "src/components/settings/SettingsProfileCard.tsx",
+      "target": "SettingsProfileCard",
+      "symbol": "cohesion"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/helpers/sync/requestSync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "target": "src/helpers/sync/requestSync.ts",
+      "symbol": "@/helpers/sync/requestSync"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/helpers/sync/requestSync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "target": "src/helpers/sync/requestSync.ts",
+      "symbol": "@/helpers/sync/requestSync"
+    },
+    {
+      "fingerprint": "RESP-COMPLEXITY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|PatientDetailsScreen",
+      "rule": "RESP-COMPLEXITY",
+      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "target": "PatientDetailsScreen",
+      "symbol": "PatientDetailsScreen:complexity"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|PatientHero",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "target": "PatientHero",
+      "symbol": "PatientHero"
+    },
+    {
+      "fingerprint": "RESP-NCLOC-HARD|src/components/patients/patientDetails/PatientDetailsScreen.tsx|ncloc",
+      "rule": "RESP-NCLOC-HARD",
+      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "target": null,
+      "symbol": "ncloc"
+    },
+    {
+      "fingerprint": "RESP-NCLOC-HARD|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|ncloc",
+      "rule": "RESP-NCLOC-HARD",
+      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "target": null,
+      "symbol": "ncloc"
+    },
+    {
+      "fingerprint": "RESP-NCLOC-HARD|src/components/schedule/monthView/MonthQuickAddField.tsx|ncloc",
+      "rule": "RESP-NCLOC-HARD",
+      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "target": null,
+      "symbol": "ncloc"
+    },
+    {
+      "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/patients/patientDetails/PatientDetailsScreen.tsx|PatientDetailsScreen",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "target": "PatientDetailsScreen",
+      "symbol": "cohesion"
+    },
+    {
+      "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|AppointmentDetailsScreen",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "target": "AppointmentDetailsScreen",
+      "symbol": "cohesion"
+    },
+    {
+      "fingerprint": "RESP-SEMANTIC-REVIEW|src/components/schedule/monthView/MonthQuickAddField.tsx|MonthQuickAddField",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "target": "MonthQuickAddField",
+      "symbol": "cohesion"
     }
   ]
 }
