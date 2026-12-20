@@ -12,12 +12,12 @@ const tests = [
   "src/core/database/warmClinicPolicy.test.ts",
   "src/core/database/readAccessTokenCustomerId.test.ts",
   "src/helpers/auth/customerId.test.ts",
-  "src/helpers/auth/parseValidatedQrPayload.test.ts",
-  "src/helpers/auth/pairPayload.test.ts",
+  "src/features/onboarding/utils/parseValidatedQrPayload.test.ts",
+  "src/features/onboarding/api/pairPayload.test.ts",
   "src/core/session/sessionUser.test.ts",
   "src/core/security/session/sessionLock.test.ts",
   "src/core/session/refresh/refreshFailure.test.ts",
-  "src/helpers/auth/mergeClinicSwitcher.test.ts",
+  "src/features/clinics/utils/mergeClinicSwitcher.test.ts",
   "src/core/database/clinicRegistryMerge.test.ts",
   "src/helpers/schedule/scopeDefaultLocation.test.ts",
   "src/core/database/sortClinicsByLru.test.ts",
@@ -34,7 +34,8 @@ const tests = [
   "src/helpers/schedule/calendar/pagerWindow.test.ts",
   "src/core/sync/syncRetry.test.ts",
   "src/core/sync/clinicalPull.test.ts",
-  "src/providers/clinicSessionDatabase.test.ts",
+  "src/bootstrap/providers/clinicSessionDatabase.test.ts",
+  "src/bootstrap/startup/resolveStartupStep.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");
