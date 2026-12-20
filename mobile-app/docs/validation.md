@@ -25,6 +25,17 @@ Status: implemented in Phase 1. Phase 2 relocated shared foundations and recorde
 - Do not regenerate or expand the baseline to accept new violations.
 - Security and data-integrity failures are not accepted through this baseline.
 
+### Validator alignment (Phase 7)
+
+The maintainer approved these interpretations of the existing [file responsibility](file-responsibilities.md) and [naming](naming-conventions.md) rules. `test:validation` covers each one.
+
+- A `fooStore.ts` file that exports `useFooStore` may also export its selector hooks and actions. It counts as one primary export, and its selector hooks do not raise `RESP-MULTI-HOOK` or `NAME-HOOK-FILE`.
+- A file named `*Context` or `*Provider` may export the component named after the file plus exactly one accessor hook.
+- UPPER_SNAKE_CASE exports are values, not components.
+- A `name.constants.ts` file that exports only UPPER_SNAKE_CASE values counts as one primary export. In `name.constants.ts` and `name.types.ts`, naming checks apply to `name`.
+
+`RESP-NCLOC-HARD` (over 400 lines) and `RESP-NCLOC-WARN` (251–400 lines) have different fingerprints. A file under the hard limit that shrinks into the warning band is reported as a new finding, so size reductions only pass when the file reaches 250 lines or fewer (`ISSUE-057`).
+
 Feature allowlists follow `docs/architecture.md`. Unapproved Phase 0 cross-feature edges are baseline violations, not policy permissions. The directed core graph from Phase 0 decision D2 is not adopted until a maintainer approves it.
 
 ## CI and branch protection

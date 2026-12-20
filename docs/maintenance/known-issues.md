@@ -1734,6 +1734,156 @@ In a test-infrastructure task, narrow the `recallKpis.ts` calendar import or add
 
 ISSUE-037; ISSUE-052; `mobile-app/docs/phase-6-migration-results.md`
 
+## ISSUE-055 — Add-patient sheet reset effect omits the database dependency
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/patients/hooks/useAddPatientForm.ts` (`useAddPatientSheetStatus` reset/load effect); `mobile-app/src/bootstrap/providers/ClinicDatabaseBoundary.tsx` (`ClinicSheetDatabaseProvider`)
+- Category: Bug
+- Severity: Low
+- Confidence: Suspected
+- Status: Deferred
+- Discovered during: Mobile Phase 7 `useAddPatientForm` decomposition
+
+### Description
+
+The effect that resets the sheet and loads the patient being edited depends on `[editingPatientId, form, isPresented]` but reads `database`. `ClinicSheetDatabaseProvider` is not keyed per clinic, so after a clinic switch with the sheet open the effect could keep the previous database until one of the listed values changes. Adding `database` to the dependency array would change when the effect runs, so Phase 7 kept the existing dependencies and the baselined `react-hooks/exhaustive-deps` warning.
+
+### Evidence (sanitized)
+
+`eslint-baseline.json` keeps the `useAddPatientForm.ts` warning "React Hook useEffect has a missing dependency: 'database'" with source `}, [editingPatientId, form, isPresented]);`.
+
+### Potential impact
+
+An edit started immediately after a clinic switch may read the patient from the previous clinic's database. Not reproduced.
+
+### Suggested follow-up or investigation
+
+Decide whether sheet providers should remount on clinic change (key by customer ID) or the effect should depend on `database`, then verify on a device with two synthetic clinics.
+
+### Related references
+
+ISSUE-051; `mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-056 — Legacy helpers and stores without public entries block further decomposition
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/helpers/auth/customerId.ts` (`sameCustomerId`); `mobile-app/src/constants/queryKeys.ts`; `mobile-app/src/constants/multiClinicFlags.ts`; `mobile-app/src/helpers/patients/patientInitials.ts`; `mobile-app/src/helpers/i18n/navBackChevron.ts`; `mobile-app/src/helpers/ui/timeFormat.ts`; `mobile-app/src/stores/index.ts` (auth store snapshot, clinic switch store, `hydrateActiveClinicSyncStatus`); deep `@/core/database/models/*` type imports
+- Category: Architecture
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 7 responsibility refactoring
+
+### Description
+
+These modules are reachable only through legacy paths. Any new file that imports them adds a new architecture finding, so Phase 7 kept the code that needs them inside the already-baselined files. `SettingsProfileCard` still owns the switchable-clinic derivation and switch workflow, `ClinicSessionProvider` still owns its open/release effect, and the appointment details screen computes avatar initials and the forward chevron. About 40 files still import WatermelonDB model types through `@/core/database/models/*`; Phase 7 added only `export type { Patient }` to `@/core/database`.
+
+### Evidence (sanitized)
+
+`architecture-baseline.json` entries `ARCH-PUBLIC-ENTRY`, `ARCH-LEGACY-BARREL` and `ARCH-DEEP-CORE` for these targets; `npm run check:architecture` reports 592 accepted findings.
+
+### Potential impact
+
+The remaining large components and the session provider cannot be split further without either new public entries or new accepted findings.
+
+### Suggested follow-up or investigation
+
+In Phase 8, give each module an owner and public entry (for example `sameCustomerId` and the auth snapshot in `@/core/security` or `@/core/session`, query keys with their features), export model types from `@/core/database`, then move the switcher derivation to `features/clinics` and extract `ClinicSessionProvider`'s open/release workflow.
+
+### Related references
+
+ISSUE-053; `mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-057 — Responsibility file-size rule cannot record incremental reductions
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/scripts/validation/responsibilities/analyze-responsibilities.mts` (ncloc rule)
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 7 responsibility refactoring
+
+### Description
+
+Files above 400 non-comment lines report `RESP-NCLOC-HARD`; files between 251 and 400 report `RESP-NCLOC-WARN`. The two rules have different fingerprints, so shrinking a hard-limit file into the warning band is reported as a new finding. Reductions are only accepted when a file goes straight to 250 lines or fewer.
+
+### Evidence (sanitized)
+
+During the `SettingsProfileCard` split, 349 and 290 ncloc both failed `check:responsibilities` with "1 new or reintroduced findings" (`RESP-NCLOC-WARN`).
+
+### Potential impact
+
+Partial, low-risk size reductions of large files are discouraged.
+
+### Suggested follow-up or investigation
+
+With maintainer approval, give both size rules one fingerprint (for example `RESP-NCLOC|file|ncloc`) with a ceiling, so lowering the ceiling records progress.
+
+### Related references
+
+`mobile-app/docs/validation.md`; `mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-058 — Unused design-system form exports
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/design-system/components/FormFieldAnchor.tsx`; `mobile-app/src/design-system/components/FormFieldSection.tsx`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 7 form primitive move
+
+### Description
+
+The two components moved with the patient form primitives and are exported from `@/design-system`, but no screen imports them. Removing a public export is outside a behavior-preserving refactor.
+
+### Evidence (sanitized)
+
+No import of `FormFieldAnchor` or `FormFieldSection` outside `src/design-system/`.
+
+### Potential impact
+
+Dead public surface.
+
+### Suggested follow-up or investigation
+
+Remove them in Phase 8 legacy cleanup if they stay unused.
+
+### Related references
+
+`mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-059 — Delete-with-feedback workflow is duplicated
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/patients/hooks/useDeletePatient.ts`; `mobile-app/src/features/patients/components/PatientCardActionMenu.tsx`; `mobile-app/src/features/appointments/hooks/useDeleteAppointment.ts`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 7 details screen decomposition
+
+### Description
+
+The three flows share one state machine: confirmation visibility, an `isDeleting` guard, and loading, success and error feedback. Each uses its own translations and delete operation. Phase 7 consolidated only the identical modal host (`FeedbackOverlayModal`) and kept each workflow inside its feature, because a shared hook would be a new cross-feature abstraction.
+
+### Evidence (sanitized)
+
+`useDeletePatient` and `useDeleteAppointment` differ only in the delete call, the translation keys and the sync request placement.
+
+### Potential impact
+
+A behavior fix to one flow can miss the others.
+
+### Suggested follow-up or investigation
+
+If a third consumer appears or the flows must change together, propose a shared hook for maintainer approval.
+
+### Related references
+
+`mobile-app/docs/phase-7-migration-results.md`
+
 ## Entry template
 
 Copy this template for each distinct finding. Use a stable unique identifier and link related entries rather than duplicating them.
