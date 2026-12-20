@@ -1,9 +1,12 @@
 name: Mobile app
 
-# Typecheck, hardening tests, i18n validation, the tracked ESLint baseline, and
-# npm audit. Lint diagnostics are printed. eslint-baseline.json records the
-# current debt and fails the job when a diagnostic is added or removed.
+# Typecheck, architecture/naming/responsibility gates, validator fixture tests,
+# hardening tests, i18n validation, the tracked ESLint baseline, and npm audit.
+# Lint diagnostics are printed. eslint-baseline.json records the current debt
+# and fails the job when a diagnostic is added or removed.
 # Native Android and iOS builds are outside this workflow.
+# Required pull-request status checks and branch protection are repository
+# settings; this workflow does not enable them.
 
 on:
   push:
@@ -95,6 +98,38 @@ jobs:
           set -euo pipefail
           npm run i18n:check 2>&1 | tee artifacts/i18n.log
 
+      - name: Check architecture boundaries
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run check:architecture 2>&1 | tee artifacts/check-architecture.log
+
+      - name: Check naming conventions
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run check:naming 2>&1 | tee artifacts/check-naming.log
+
+      - name: Check file responsibilities
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run check:responsibilities 2>&1 | tee artifacts/check-responsibilities.log
+
+      - name: Test validation checkers
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run test:validation 2>&1 | tee artifacts/test-validation.log
+
       - name: Lint against tracked baseline
         if: always() && steps.install.outcome == 'success'
         shell: bash
@@ -123,5 +158,6 @@ jobs:
             mobile-app/artifacts/eslint-report.json
             mobile-app/artifacts/npm-audit.json
             mobile-app/artifacts/*.log
+            mobile-app/architecture-baseline.json
           if-no-files-found: warn
           retention-days: 30
