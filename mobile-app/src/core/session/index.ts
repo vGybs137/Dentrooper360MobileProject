@@ -36,3 +36,9 @@ export {
   unlockForOfflineEntry,
 } from "./biometricLogin";
 export { sessionUiBinding, type SessionUiPort } from "./sessionUiBinding";
+export { grantOfflineAccess, prepareOfflineScheduleEntry } from "./offlineEntry";
+export { isTerminalRefreshFailure } from "./refresh/refreshFailure";
+export { resumePendingDeviceLogout } from "./deviceLogout";
+export { resumePendingClinicRemovals } from "./removeClinic";
+export { reconcilePairedClinicBinding } from "./reconcilePairedClinicBinding";
+export { useTokenRefresh } from "./hooks/useTokenRefresh";

@@ -79,6 +79,12 @@ export {
   type DeviceCredentialSnapshot,
 } from "./session/deviceLogoutCore";
 export { shouldDiscardStaleRefresh, withSessionWriteLock } from "./session/sessionLock";
-export { markAppUnlocked, useAppLockStore } from "./state/appLockStore";
+export {
+  lockApp,
+  markAppUnlocked,
+  useAppLockHasHydrated,
+  useAppLockStore,
+} from "./state/appLockStore";
+export { useHasHydrated, useOfflineAccessGranted } from "./state/authStore";
 export type { AuthSession } from "./types/authSession";
 export type { AuthUser } from "./types/authUser";

@@ -6,6 +6,7 @@ export {
   LEGACY_CLINIC_DB_NAME,
 } from "./clinicDbNames";
 export { sortClinicsByLru } from "./clinicLru";
+export { flushPendingClinicSqliteDeletes } from "./clinicSqliteFiles";
 export {
   clearClinicRegistry,
   clinicHasSuccessfulSync,

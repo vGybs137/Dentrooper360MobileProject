@@ -11,7 +11,7 @@ import {
   semantic,
 } from "@/design-system";
 import { ActivePatientsProvider } from "@/hooks/patients/ActivePatientsProvider";
-import { useClinicSession } from "@/providers/ClinicSessionProvider";
+import { useClinicSession } from "./ClinicSessionProvider";
 import { useIsSwitchingClinic } from "@/stores";
 
 const CLINIC_APP_SEGMENTS = new Set([

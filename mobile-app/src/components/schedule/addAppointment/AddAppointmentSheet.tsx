@@ -30,7 +30,7 @@ import { FormProvider } from "react-hook-form";
 import { Button, ThemedIcon, ThemedText, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic } from "@/design-system";
 
 import { useAddAppointmentForm } from "@/hooks/schedule/useAddAppointmentForm";
-import { ClinicSheetDatabaseProvider } from "@/providers/ClinicDatabaseBoundary";
+import { ClinicSheetDatabaseProvider } from "@/bootstrap/providers/ClinicDatabaseBoundary";
 import {
   useAddAppointmentIsPresented,
   useAddAppointmentStore,

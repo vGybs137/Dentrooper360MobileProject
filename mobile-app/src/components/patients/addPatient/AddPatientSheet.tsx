@@ -35,7 +35,7 @@ import { Button, ThemedIcon, ThemedText, AUTH_SLIDE_EASING, getAuthSlideDuration
 
 import { useAddPatientForm } from "@/hooks/patients/useAddPatientForm";
 
-import { ClinicSheetDatabaseProvider } from "@/providers/ClinicDatabaseBoundary";
+import { ClinicSheetDatabaseProvider } from "@/bootstrap/providers/ClinicDatabaseBoundary";
 import {
   useAddPatientIsPresented,
   useAddPatientPresentKey,
