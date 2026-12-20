@@ -7,7 +7,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 
-import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "@/helpers/auth/motion";
+import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "../motion";
 
 /**
  * Shared height/opacity collapse used by inline calendar, time, and select panels.

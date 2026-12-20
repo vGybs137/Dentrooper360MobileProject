@@ -10,14 +10,16 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, ThemedIcon, ThemedText } from "@/components/ui";
-import { searchIcon } from "@/constants";
+import { Button } from "./Button";
+import { ThemedIcon } from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
+import { searchIcon } from "../icons";
 import {
   SEARCH_BAR_COLLAPSED_HEIGHT,
   SEARCH_BAR_EXPANDED_HEIGHT,
 } from "@/helpers/ui/searchBarLayout";
-import { useNativeColors } from "../../design-system/theme";
-import { semantic } from "../../design-system/tokens";
+import { useNativeColors } from "../theme";
+import { semantic } from "../tokens";
 
 const FOCUS_ANIMATION = {
   duration: 280,

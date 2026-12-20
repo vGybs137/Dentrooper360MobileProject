@@ -4,13 +4,13 @@ import { ActivityIndicator, ScrollView, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
-import type { PatientOverviewField } from "@/components/patients/patientDetails/PatientOverviewTab";
-import { PatientOverviewTab } from "@/components/patients/patientDetails/PatientOverviewTab";
+import { type PatientOverviewField, PatientOverviewTab } from "@/components/patients/patientDetails/PatientOverviewTab";
+
 import { RecallDetailsActionBar } from "@/components/recalls/RecallDetailsActionBar";
 import { RecallDetailsHero } from "@/components/recalls/RecallDetailsHero";
-import { EmptyState, ThemedView } from "@/components/ui";
-import { clockIcon } from "@/constants";
-import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "@/helpers/auth/motion";
+import { EmptyState, ThemedView, clockIcon, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic } from "@/design-system";
+
+
 import { displayOrEmpty, formatDisplayDate } from "@/helpers/ui/display";
 import { openPatientWhatsApp } from "@/helpers/patients/patientContact";
 import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
@@ -24,8 +24,8 @@ import {
 } from "@/hooks/recalls/useRecallDetails";
 import { t as translate } from "@/i18n";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+
+
 
 export type RecallDetailsScreenProps = {
   recallId: string | undefined;

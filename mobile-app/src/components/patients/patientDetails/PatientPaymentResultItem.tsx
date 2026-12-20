@@ -2,11 +2,16 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { EventRail, MetricColumn, ThemedText } from "@/components/ui";
-import { balanceIcon, notesIcon } from "@/constants";
+import {
+  MetricColumn,
+  ThemedText,
+  balanceIcon,
+  notesIcon,
+  useNativeColors,
+} from "@/design-system";
+import { EventRail } from "@/components/ui";
 import { formatMoneyAmount } from "@/helpers/payments/currency";
 import type { PatientPaymentItem } from "@/hooks/patients/usePatientPayments";
-import { useNativeColors } from "@/design-system";
 
 export type PatientPaymentResultItemProps = {
   item: PatientPaymentItem;

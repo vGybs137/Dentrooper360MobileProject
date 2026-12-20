@@ -1,10 +1,12 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, type ViewStyle } from "react-native";
-import { useNativeColors } from "@/design-system";
-import { primitives, semantic } from "@/design-system";
-
-import { Button } from "@/components/ui";
+import {
+  useNativeColors,
+  primitives,
+  semantic,
+  Button,
+} from "@/design-system";
 
 import { timedGridAbsoluteStyle } from "@/components/schedule/timedGrid/timedGridPositionStyle";
 import { TIMED_GRID_OVERFLOW_MIN_HEIGHT } from "@/constants/schedule";

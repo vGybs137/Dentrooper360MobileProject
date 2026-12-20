@@ -9,8 +9,13 @@ import {
   SearchHighlightText,
   ThemedIcon,
   ThemedView,
-} from "@/components/ui";
-import { balanceIcon, calendarIcon, checkCircleIcon, starIcon } from "@/constants";
+  balanceIcon,
+  calendarIcon,
+  checkCircleIcon,
+  starIcon,
+  useNativeColors,
+  useResolvedTheme,
+} from "@/design-system";
 import {
   formatPatientBalance,
   formatPatientNextVisit,
@@ -21,7 +26,6 @@ import {
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
 import { useAuthStore } from "@/stores";
-import { useNativeColors, useResolvedTheme } from "@/design-system";
 import { cn } from "@/helpers/ui/cn";
 
 const AVATAR_SIZE = 30;

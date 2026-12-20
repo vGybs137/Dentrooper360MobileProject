@@ -9,16 +9,15 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SearchBar, ThemedView, semantic } from "@/design-system";
 import {
   EntitySearchEmptyContent,
   EntitySearchTitleHeader,
-  SearchBar,
 } from "@/components/search";
 import { AppointmentSearchBackButton } from "@/components/schedule/appointmentSearch/AppointmentSearchBackButton";
 import { AppointmentSearchDayGroup } from "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup";
 import { AppointmentSearchFiltersCard } from "@/components/schedule/appointmentSearch/AppointmentSearchFiltersCard";
 import { AppointmentSearchResultItem } from "@/components/schedule/appointmentSearch/AppointmentSearchResultItem";
-import { ThemedView } from "@/components/ui";
 import {
   appointmentSearchTimeWindowLabel,
   DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW,
@@ -28,7 +27,6 @@ import {
 import { findClosestDayGroupIndex } from "@/helpers/ui/dayGroups";
 import { useAppointmentSearch } from "@/hooks/schedule/useAppointmentSearch";
 import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
-import { semantic } from "@/design-system";
 import type { MonthDayEventPreview } from "@/types/schedule";
 import {
   toDayKey,

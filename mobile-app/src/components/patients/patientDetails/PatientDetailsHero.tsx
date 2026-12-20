@@ -4,12 +4,15 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  DetailsHeroAvatar,
-  DetailsHeroCta,
   ThemedIcon,
   ThemedText,
-} from "@/components/ui";
-import { addAppointmentIcon, messageIcon, phoneIcon, starIcon } from "@/constants";
+  addAppointmentIcon,
+  messageIcon,
+  phoneIcon,
+  starIcon,
+  semantic,
+} from "@/design-system";
+import { DetailsHeroAvatar, DetailsHeroCta } from "@/components/ui";
 import {
   formatPatientName,
   type PatientCardData,
@@ -21,7 +24,6 @@ import {
 } from "@/helpers/patients/patientContact";
 import type { PatientDetailsData } from "@/hooks/patients/usePatientDetails";
 import { useAddAppointmentStore } from "@/stores";
-import { semantic } from "@/design-system";
 
 type PatientDetailsHeroProps = {
   patient: PatientDetailsData;

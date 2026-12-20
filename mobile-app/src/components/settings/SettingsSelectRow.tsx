@@ -2,10 +2,14 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { Button, ThemedIcon, ThemedText } from "@/components/ui";
-import { chevronDownIcon } from "@/constants";
-import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
-import { semantic } from "@/design-system";
+import {
+  Button,
+  ThemedIcon,
+  ThemedText,
+  chevronDownIcon,
+  useInlineCollapse,
+  semantic,
+} from "@/design-system";
 import { cn } from "@/helpers/ui/cn";
 
 import {

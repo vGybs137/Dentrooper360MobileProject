@@ -3,18 +3,17 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, View } from "react-native";
 import Animated, {
-  cancelAnimation,
-  Easing,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
+  cancelAnimation, Easing, interpolate,
+  useAnimatedStyle, useSharedValue, withTiming,
 } from "react-native-reanimated";
 
-import { Button, ThemedIcon, ThemedText, ThemedView } from "@/components/ui";
+import { Button } from "./Button";
+import { ThemedIcon } from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
+import { ThemedView } from "./ThemedView";
 import { cn } from "@/helpers/ui/cn";
-import { useNativeColors } from "../../design-system/theme";
-import { semantic } from "../../design-system/tokens";
+import { useNativeColors } from "../theme";
+import { semantic } from "../tokens";
 
 const markLogo = require("../../assets/no-text-logo.svg");
 const wordmarkLogo = require("../../assets/text-logo.svg");

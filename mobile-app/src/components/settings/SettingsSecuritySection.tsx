@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Switch } from "react-native";
 
-import { clockIcon, fingerprintIcon, lockIcon } from "@/constants";
+import {
+  clockIcon,
+  fingerprintIcon,
+  lockIcon,
+  useNativeColors,
+} from "@/design-system";
 import { authenticateDeviceOwner, canOfferBiometricLock } from "@/security";
 import {
   APP_LOCK_TIMEOUT_15_MIN_MS,
@@ -10,7 +15,6 @@ import {
   APP_LOCK_TIMEOUT_IMMEDIATE_MS,
 } from "@/security/biometric/shouldLockSession";
 import { markAppUnlocked, useAppLockStore } from "@/stores";
-import { useNativeColors } from "@/design-system";
 
 import { SettingsSection, SettingsRow } from "./SettingsSection";
 import { SettingsSelectRow } from "./SettingsSelectRow";

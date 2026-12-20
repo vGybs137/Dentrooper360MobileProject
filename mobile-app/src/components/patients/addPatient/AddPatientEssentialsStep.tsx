@@ -10,22 +10,22 @@ import {
 } from "@/components/patients/addPatient/PatientFormField";
 import { PatientFormInlineSelect } from "@/components/patients/addPatient/PatientFormInlineSelect";
 import { PatientFormSection } from "@/components/patients/addPatient/PatientFormSection";
-import { ThemedText, ThemedView, type DropdownOption } from "@/components/ui";
-import {
-  addressIcon,
-  ageIcon,
-  emailIcon,
-  personIcon,
-  personsIcon,
-  phoneIcon,
-  starIcon,
-} from "@/constants";
+import { ThemedText, ThemedView, type DropdownOption, addressIcon, ageIcon, emailIcon, personIcon, personsIcon, phoneIcon, starIcon, useNativeColors } from "@/design-system";
+
+
+
+
+
+
+
+
+
 import {
   PATIENT_FORM_VALIDATION_KEYS,
   PATIENT_GENDER_OPTIONS,
 } from "@/constants/patientForm";
 import type { AddPatientFormState } from "@/hooks/patients/useAddPatientForm";
-import { useNativeColors } from "@/design-system";
+
 
 type ExpandedField = "gender" | null;
 

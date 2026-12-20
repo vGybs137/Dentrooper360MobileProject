@@ -2,7 +2,7 @@ import { memo, useCallback } from "react";
 import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 
-import { SearchToggle } from "@/components/ui/SearchToggle";
+import { SearchToggle } from "@/design-system";
 
 function ScheduleSearchToggleComponent() {
   const { t } = useTranslation("a11y");

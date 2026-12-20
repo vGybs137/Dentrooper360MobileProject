@@ -3,8 +3,8 @@ import { type Href, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { BrandedSplash } from "@/components/app/BrandLogo";
-import { Button, ThemedText, ThemedView } from "@/components/ui";
+import { BrandedSplash, Button, ThemedText, ThemedView } from "@/design-system";
+
 import { hideNativeSplash } from "@/helpers/auth/nativeSplash";
 import {
   grantOfflineAccess,

@@ -2,8 +2,7 @@ import { memo, useCallback } from "react";
 import { useNavigation } from "expo-router";
 import { useTranslation } from "react-i18next";
 
-import { Button, ThemedIcon } from "@/components/ui";
-import { semantic } from "@/design-system";
+import { Button, ThemedIcon, semantic } from "@/design-system";
 
 const menuIcon = {
   ios: "line.3.horizontal",

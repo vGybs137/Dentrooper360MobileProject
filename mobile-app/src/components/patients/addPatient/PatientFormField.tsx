@@ -1,12 +1,12 @@
 import { type ReactNode } from "react";
 import { View } from "react-native";
 
-import type { ThemedIconProps } from "@/components/ui";
-import {
-  ThemedIcon,
-  ThemedText,
-  type ThemedTextInputProps,
-} from "@/components/ui";
+import { type ThemedIconProps, ThemedIcon, ThemedText, type ThemedTextInputProps } from "../../../design-system/components";
+
+
+
+
+
 import { cn } from "@/helpers/ui/cn";
 
 import { usePatientFormFocusField } from "./PatientFormFocusContext";

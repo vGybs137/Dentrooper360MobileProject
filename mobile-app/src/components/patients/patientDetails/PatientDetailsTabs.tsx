@@ -7,16 +7,19 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { Button, ThemedIcon, ThemedText, type ThemedIconProps } from "@/components/ui";
-import {
-  balanceIcon,
-  calendarIcon,
-  notesIcon,
-  personIcon,
-} from "@/constants";
-import { AUTH_SLIDE_EASING } from "@/helpers/auth/motion";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+import { Button, ThemedIcon, ThemedText, balanceIcon, calendarIcon, notesIcon, personIcon, AUTH_SLIDE_EASING, useNativeColors, semantic, type ThemedIconProps } from "@/design-system";
+
+
+
+
+
+
+
+
+
+
+
+
 
 export type PatientDetailsTab =
   | "overview"

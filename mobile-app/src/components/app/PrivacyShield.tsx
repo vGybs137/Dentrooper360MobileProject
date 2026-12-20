@@ -9,10 +9,9 @@ import {
   View,
 } from "react-native";
 
-import { useNativeColors } from "@/design-system";
+import { useNativeColors, semantic } from "@/design-system";
 import { useHideInAppSwitcher } from "@/stores/privacyPreferencesStore";
 import { useResolvedTheme } from "@/stores/themePreferencesStore";
-import { semantic } from "@/design-system";
 
 const ANDROID_CAPTURE_KEY = "privacy-shield";
 

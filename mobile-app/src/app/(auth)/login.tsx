@@ -8,9 +8,8 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 
-import { BrandLogo, SplashFooter } from "@/components/app/BrandLogo";
+import { BrandLogo, SplashFooter, ThemedView } from "@/design-system";
 import { LoginForm } from "@/components/app/LoginForm";
-import { ThemedView } from "@/components/ui";
 import { hideNativeSplash } from "@/helpers/auth/nativeSplash";
 import { isIntroFromSplash } from "@/helpers/ui/routeParams";
 import {

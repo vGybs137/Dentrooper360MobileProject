@@ -16,19 +16,16 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 
-import { EntityListHeader } from "@/components/list/EntityListHeader";
-import { entityListPerformanceProps } from "@/components/list/entityListPerformance";
-import {
-  EmptyState,
-  ScrollToTopButton,
-  ThemedText,
-  ThemedView,
-  type EmptyStateAction,
-  type ThemedIconProps,
-} from "@/components/ui";
-import { SCROLL_TO_TOP_THRESHOLD } from "@/constants";
-import { useNativeColors } from "../../design-system/theme";
-import { semantic } from "../../design-system/tokens";
+import { EntityListHeader } from "./EntityListHeader";
+import { entityListPerformanceProps } from "./entityListPerformance";
+import { EmptyState, type EmptyStateAction } from "./EmptyState";
+import { ScrollToTopButton } from "./ScrollToTopButton";
+import { ThemedText } from "./ThemedText";
+import { ThemedView } from "./ThemedView";
+import type { ThemedIconProps } from "./ThemedIcon";
+import { SCROLL_TO_TOP_THRESHOLD } from "../accents";
+import { useNativeColors } from "../theme";
+import { semantic } from "../tokens";
 
 function EntityListEmpty({
   emptyAction,

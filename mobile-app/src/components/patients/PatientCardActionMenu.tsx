@@ -2,16 +2,17 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, View } from "react-native";
 
-import {
-  FeedbackOverlay,
-  type FeedbackOverlayProps,
-} from "@/components/app/FeedbackOverlay";
-import {
-  ActionMenu,
-  DeleteConfirmationDialog,
-  ThemedIcon,
-} from "@/components/ui";
-import { addAppointmentIcon, deleteIcon, editIcon, ellipsisIcon } from "@/constants";
+import { FeedbackOverlay, ActionMenu, DeleteConfirmationDialog, ThemedIcon, addAppointmentIcon, deleteIcon, editIcon, ellipsisIcon, type FeedbackOverlayProps } from "@/design-system";
+
+
+
+
+
+
+
+
+
+
 import type { PatientCardData } from "@/helpers/patients/patientDisplay";
 import { deletePatientAndRelated } from "@/helpers/patients/deletePatient";
 import { requestSync } from "@/helpers/sync/requestSync";

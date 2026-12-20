@@ -3,10 +3,15 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AuthBottomSheet } from "@/components/app/AuthBottomSheet";
-import { BrandLogo } from "@/components/app/BrandLogo";
+import {
+  BrandLogo,
+  Button,
+  ThemedIcon,
+  ThemedText,
+  ThemedView,
+  qrCodeIcon,
+} from "@/design-system";
 import { SplashIntroLayout } from "@/components/app/SplashIntroLayout";
-import { Button, ThemedIcon, ThemedText, ThemedView } from "@/components/ui";
-import { qrCodeIcon } from "@/constants";
 import { hideNativeSplash } from "@/helpers/auth/nativeSplash";
 import {
   useAuthFlowIsLeaving,

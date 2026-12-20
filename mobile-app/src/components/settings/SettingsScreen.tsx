@@ -8,9 +8,8 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 
-import { ThemedText, ThemedView } from "@/components/ui";
+import { ThemedText, ThemedView, semantic } from "@/design-system";
 import { getWebTabBarInset } from "@/constants/navigation";
-import { semantic } from "@/design-system";
 
 import { SettingsAboutSection } from "./SettingsAboutSection";
 import { SettingsAccountSection } from "./SettingsAccountSection";

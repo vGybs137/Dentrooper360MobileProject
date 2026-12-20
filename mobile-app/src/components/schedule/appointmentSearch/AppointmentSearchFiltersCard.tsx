@@ -2,14 +2,19 @@ import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Button, ColorSwatch, ThemedText, ThemedView } from "@/components/ui";
+import {
+  Button,
+  ColorSwatch,
+  ThemedText,
+  ThemedView,
+  semantic,
+} from "@/design-system";
 import {
   APPOINTMENT_SEARCH_TIME_WINDOWS,
   type AppointmentSearchCustomRange,
   type AppointmentSearchTimeWindow,
 } from "@/constants/appointmentSearch";
 import type { AppointmentSearchTypeOption } from "@/hooks/schedule/useAppointmentSearch";
-import { semantic } from "@/design-system";
 import { cn } from "@/helpers/ui/cn";
 import type { DayKey } from "@/helpers/schedule/calendar";
 

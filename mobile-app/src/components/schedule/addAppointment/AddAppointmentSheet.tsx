@@ -27,16 +27,16 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FormProvider } from "react-hook-form";
 
-import { Button, ThemedIcon, ThemedText } from "@/components/ui";
-import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "@/helpers/auth/motion";
+import { Button, ThemedIcon, ThemedText, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic } from "@/design-system";
+
 import { useAddAppointmentForm } from "@/hooks/schedule/useAddAppointmentForm";
 import { ClinicSheetDatabaseProvider } from "@/providers/ClinicDatabaseBoundary";
 import {
   useAddAppointmentIsPresented,
   useAddAppointmentStore,
 } from "@/stores";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+
+
 
 import { AddAppointmentDetailsStep } from "./AddAppointmentDetailsStep";
 import { AddAppointmentPatientStep } from "./AddAppointmentPatientStep";

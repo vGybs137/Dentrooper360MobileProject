@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 import { Image, Text, View } from "react-native";
 
-import { Button } from "./Button";
+import { Button } from "../../design-system/components/Button";
 import {
   ThemedIcon,
   type ThemedIconProps,
-} from "./ThemedIcon";
-import { ThemedText } from "./ThemedText";
+} from "../../design-system/components/ThemedIcon";
+import { ThemedText } from "../../design-system/components/ThemedText";
 import {
   DETAILS_HERO_AVATAR_SIZE,
   DETAILS_HERO_CTA_ICON_SIZE,
-} from "@/constants/accents";
+} from "../../design-system/accents";
 import {
   initialsFromPatientName,
   patientInitialsColorsFromName,

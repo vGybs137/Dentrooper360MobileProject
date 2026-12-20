@@ -7,11 +7,8 @@ import {
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import {
-  useBottomSheetMotion,
-  type BottomSheetMotion,
-} from "@/hooks/ui/useBottomSheetMotion";
-import { semantic } from "../../design-system/tokens";
+import { useBottomSheetMotion, type BottomSheetMotion } from "../hooks/useBottomSheetMotion";
+import { semantic } from "../tokens";
 import { cn } from "@/helpers/ui/cn";
 
 import { ThemedView, type ThemedViewProps } from "./ThemedView";

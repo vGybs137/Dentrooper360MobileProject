@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 
 import { Button } from "./Button";
 import { ThemedIcon } from "./ThemedIcon";
-import { searchIcon } from "@/constants";
-import { semantic } from "../../design-system/tokens";
+import { searchIcon } from "../icons";
+import { semantic } from "../tokens";
 
 export type SearchToggleProps = {
   openSearch: () => void;

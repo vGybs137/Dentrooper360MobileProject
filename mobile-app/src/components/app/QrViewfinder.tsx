@@ -3,10 +3,14 @@ import { useTranslation } from "react-i18next";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 
-import { Button, ThemedIcon, ThemedView } from "@/components/ui";
-import { qrCodeIcon } from "@/constants";
+import {
+  Button,
+  ThemedIcon,
+  ThemedView,
+  qrCodeIcon,
+  semantic,
+} from "@/design-system";
 import type { QrScanStatus } from "@/hooks/auth/useQrScannerMotion";
-import { semantic } from "@/design-system";
 
 type CornerPlacement = "tl" | "tr" | "bl" | "br";
 

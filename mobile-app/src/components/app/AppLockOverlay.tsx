@@ -3,16 +3,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, StyleSheet, View } from "react-native";
 
-import { Button, ThemedIcon, ThemedText } from "@/components/ui";
-import { lockIcon } from "@/constants";
+import {
+  Button,
+  ThemedIcon,
+  ThemedText,
+  lockIcon,
+  useNativeColors,
+  semantic,
+} from "@/design-system";
 import { authenticateDeviceOwner } from "@/security/biometric/deviceAuth";
 import {
   useAppLockHasHydrated,
   useAppLockStore,
 } from "@/stores/appLockStore";
 import { useAuthStore } from "@/stores/authStore";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
 
 function hasRestorableSession(
   accessToken: string | null,

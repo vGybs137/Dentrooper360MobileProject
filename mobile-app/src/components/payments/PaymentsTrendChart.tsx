@@ -4,7 +4,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { BarChart } from "react-native-gifted-charts";
 import { useTranslation } from "react-i18next";
 
-import { ThemedText } from "@/components/ui";
+import { ThemedText, useNativeColors, semantic } from "@/design-system";
 import {
   formatProviderCurrencyAmount,
   resolveProviderCurrencySymbol,
@@ -12,8 +12,6 @@ import {
 import { buildPaymentMonthDailyTotals } from "@/helpers/payments/paymentDailyTotals";
 import type { ProviderPaymentItem } from "@/hooks/payments/useProviderPayments";
 import { useResolvedLocale } from "@/stores";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
 
 const CHART_HEIGHT = 140;
 const Y_AXIS_LABEL_WIDTH = 48;

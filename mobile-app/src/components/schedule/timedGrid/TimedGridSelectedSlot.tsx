@@ -1,10 +1,12 @@
 import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
-
-import { Button, ThemedText } from "@/components/ui";
+import {
+  useNativeColors,
+  semantic,
+  Button,
+  ThemedText,
+} from "@/design-system";
 import { useAddAppointmentStore } from "@/stores/addAppointmentStore";
 import { useDefaultAppointmentDurationMinutes } from "@/stores/schedulePreferencesStore";
 import {

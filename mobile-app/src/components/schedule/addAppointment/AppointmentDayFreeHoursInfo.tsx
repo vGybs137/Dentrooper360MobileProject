@@ -3,8 +3,7 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { ActionMenu, ThemedIcon } from "@/components/ui";
-import { infoIcon } from "@/constants";
+import { ActionMenu, ThemedIcon, infoIcon } from "@/design-system";
 import { useDayFreeHours } from "@/hooks/schedule/useDayFreeHours";
 import { useAddAppointmentStore } from "@/stores";
 

@@ -11,17 +11,17 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PatientFormFieldRow } from "@/components/patients/addPatient/PatientFormField";
-import { Button, ThemedIcon, ThemedText, ThemedView } from "@/components/ui";
-import { fingerprintIcon, lockIcon, personIcon, visibilityIcon } from "@/constants";
-import { useLoginForm, type LoginFormState } from "@/hooks/auth/useLoginForm";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+import { Button, ThemedIcon, ThemedText, ThemedView, fingerprintIcon, lockIcon, personIcon, visibilityIcon, useNativeColors, semantic, FeedbackOverlay, type FeedbackOverlayProps, useSplashFooterOffset } from "@/design-system";
 
-import {
-  FeedbackOverlay,
-  type FeedbackOverlayProps,
-} from "./FeedbackOverlay";
-import { useSplashFooterOffset } from "./BrandLogo";
+import { useLoginForm, type LoginFormState } from "@/hooks/auth/useLoginForm";
+
+
+
+
+
+
+
+
 
 function LoginFieldShell({
   focused,

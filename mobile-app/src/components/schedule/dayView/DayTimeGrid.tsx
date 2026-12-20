@@ -4,8 +4,8 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
-import type { ScrollView as ScrollViewType } from "react-native-gesture-handler";
+import { ScrollView, type ScrollView as ScrollViewType } from "react-native-gesture-handler";
+
 import { useTranslation } from "react-i18next";
 
 import {
@@ -20,7 +20,7 @@ import {
 } from "@/components/schedule/timedGrid";
 import { TimeGutter } from "@/components/schedule/weekView/TimeGutter";
 import { WeekEventBlock } from "@/components/schedule/weekView/WeekEventBlock";
-import { ThemedText } from "@/components/ui";
+import { ThemedText, useNativeColors, semantic } from "@/design-system";
 import {
   DAY_VIEW_FILL_SCROLL_EXTRA,
   WEEK_VIEW_GUTTER_WIDTH,
@@ -32,8 +32,6 @@ import {
 } from "@/constants/schedule";
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
 import type { MonthDayEventPreview } from "@/types/schedule";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
 import {
   gridHeightForHourRange,
   hourHeightToFillViewport,

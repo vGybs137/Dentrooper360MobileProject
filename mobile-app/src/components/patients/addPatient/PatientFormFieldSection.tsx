@@ -1,8 +1,8 @@
 import { type ReactNode } from "react";
 import { View } from "react-native";
 
-import { ThemedIcon, ThemedText } from "@/components/ui";
-import type { ThemedIconProps } from "@/components/ui";
+import { ThemedIcon, ThemedText, type ThemedIconProps } from "../../../design-system/components";
+
 import { cn } from "@/helpers/ui/cn";
 
 type PatientFormFieldSectionProps = {

@@ -5,9 +5,9 @@ import {
   type ThemedIconProps,
 } from "./ThemedIcon";
 import { ThemedText } from "./ThemedText";
-import { chevronDownIcon, chevronUpIcon } from "@/constants/icons";
+import { chevronDownIcon, chevronUpIcon } from "../icons";
 import { withOpacity } from "@/helpers/ui/color";
-import { semantic } from "../../design-system/tokens";
+import { semantic } from "../tokens";
 
 export type KpiTrend = {
   label: string;

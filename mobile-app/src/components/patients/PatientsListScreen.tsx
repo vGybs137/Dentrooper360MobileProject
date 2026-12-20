@@ -2,10 +2,9 @@ import { type Href, useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EntityListScreen } from "@/components/list";
+import { EntityListScreen, personAddIcon, personsIcon } from "@/design-system";
 import { PatientCard } from "@/components/patients/PatientCard";
 import { PatientsListKpis } from "@/components/patients/PatientsListKpis";
-import { personAddIcon, personsIcon } from "@/constants";
 import type { PatientCardData } from "@/helpers/patients/patientDisplay";
 import { useActivePatients } from "@/hooks/patients/useActivePatients";
 import { useAddPatientStore, useAuthUser } from "@/stores";

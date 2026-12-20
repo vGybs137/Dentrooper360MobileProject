@@ -1,7 +1,7 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 
-import { semantic, type ThemePalette } from "../../design-system/tokens";
-import { useNativeColors } from "../../design-system/theme";
+import { semantic, type ThemePalette } from "../tokens";
+import { useNativeColors } from "../theme";
 
 type IconTone =
   | "default"

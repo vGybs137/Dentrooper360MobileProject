@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
-import { ScrollView } from "react-native-gesture-handler";
-import type { ScrollView as ScrollViewType } from "react-native-gesture-handler";
+import { ScrollView, type ScrollView as ScrollViewType } from "react-native-gesture-handler";
+
 
 import {
   buildHalfHourLineTops,
@@ -24,8 +24,7 @@ import {
 import { withOpacity } from "@/helpers/ui/color";
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
 import type { WeekEventsByDay } from "@/hooks/schedule/useWeekAppointmentsCache";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+import { useNativeColors, semantic } from "@/design-system";
 import {
   addDays,
   gridHeightForHourRange,

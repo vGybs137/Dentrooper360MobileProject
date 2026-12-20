@@ -1,8 +1,6 @@
 import { memo, useMemo } from "react";
 import { View } from "react-native";
-import { semantic } from "@/design-system";
-
-import { ThemedText } from "@/components/ui";
+import { semantic, ThemedText } from "@/design-system";
 import { weekdayLabels } from "@/helpers/schedule/weekdayLabels";
 import type { WeekdayIndex } from "@/helpers/schedule/calendar";
 import { useResolvedLocale } from "@/stores";

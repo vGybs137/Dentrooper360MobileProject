@@ -2,20 +2,21 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Switch } from "react-native";
 
-import { Button, ThemedText } from "@/components/ui";
 import {
+  Button,
+  ThemedText,
   clockIcon,
   pendingChangesIcon,
   syncIcon,
   wifiIcon,
-} from "@/constants";
+  useNativeColors,
+} from "@/design-system";
 import { synchronize } from "@/database/synchronize";
 import { formatLastSyncedAt } from "@/helpers/sync/formatLastSyncedAt";
 import { useIsOnCellular } from "@/hooks/sync/useIsOnCellular";
 import { useSyncStatus } from "@/hooks/sync/useSyncStatus";
 import { t as translate } from "@/i18n";
 import { useCustomerId, useSyncStatusStore, useSyncWifiOnly } from "@/stores";
-import { useNativeColors } from "@/design-system";
 import { ApiError } from "@/types/api";
 
 import { SettingsRow, SettingsSection } from "./SettingsSection";

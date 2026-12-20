@@ -20,10 +20,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { entityListPerformanceProps } from "@/components/list/entityListPerformance";
-import { SearchBar } from "@/components/search/SearchBar";
+import { entityListPerformanceProps } from "../../design-system/components/entityListPerformance";
+import { SearchBar } from "../../design-system/components/SearchBar";
 import { AppointmentSearchBackButton } from "@/components/schedule/appointmentSearch/AppointmentSearchBackButton";
-import { ThemedText, ThemedView } from "@/components/ui";
+import { ThemedText, ThemedView } from "../../design-system/components";
 import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
 import { t } from "@/i18n";
 import { useNativeColors } from "../../design-system/theme";

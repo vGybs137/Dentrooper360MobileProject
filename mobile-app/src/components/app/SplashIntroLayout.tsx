@@ -2,10 +2,8 @@ import { type ReactNode } from "react";
 import { View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { ThemedView } from "@/components/ui";
+import { SplashFooter, ThemedView } from "@/design-system";
 import { type useSplashIntro } from "@/hooks/auth/useSplashIntro";
-
-import { SplashFooter } from "./BrandLogo";
 
 type SplashIntroLayoutProps = {
   intro: ReturnType<typeof useSplashIntro>;

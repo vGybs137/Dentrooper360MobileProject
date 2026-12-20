@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { DetailsActionBar } from "@/components/ui";
+import { DetailsActionBar } from "@/design-system";
 import { navBackChevronIcon } from "@/helpers/i18n/navBackChevron";
 
 type RecallDetailsActionBarProps = {

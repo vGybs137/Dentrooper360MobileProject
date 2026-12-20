@@ -4,8 +4,13 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { logout } from "@/api";
-import { Button, DeleteConfirmationDialog, ThemedText } from "@/components/ui";
-import { deleteIcon, logoutIcon } from "@/constants";
+import {
+  Button,
+  DeleteConfirmationDialog,
+  ThemedText,
+  deleteIcon,
+  logoutIcon,
+} from "@/design-system";
 import { sameCustomerId } from "@/helpers/auth/customerId";
 import { useClinicsList } from "@/hooks/auth/useClinicsList";
 import {

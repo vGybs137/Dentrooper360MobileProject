@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, useWindowDimensions, View, type LayoutRectangle } from "react-native";
 
-import { useNativeColors } from "../../design-system/theme";
-import { semantic } from "../../design-system/tokens";
+import { useNativeColors } from "../theme";
+import { semantic } from "../tokens";
 
 import { Button } from "./Button";
 import { ThemedText } from "./ThemedText";

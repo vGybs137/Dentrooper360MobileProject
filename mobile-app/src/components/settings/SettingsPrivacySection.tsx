@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Switch } from "react-native";
 
-import { privacyShieldIcon } from "@/constants";
+import { privacyShieldIcon, useNativeColors } from "@/design-system";
 import { usePrivacyPreferencesStore } from "@/stores";
-import { useNativeColors } from "@/design-system";
 
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 

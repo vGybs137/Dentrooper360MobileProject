@@ -7,7 +7,7 @@ import {
   type ThemedIconProps,
 } from "./ThemedIcon";
 import { ThemedText } from "./ThemedText";
-import { DETAILS_ACTION_BAR_HEIGHT } from "@/constants/accents";
+import { DETAILS_ACTION_BAR_HEIGHT } from "../accents";
 
 export type DetailsActionItemConfig = {
   icon: NonNullable<ThemedIconProps["name"]>;

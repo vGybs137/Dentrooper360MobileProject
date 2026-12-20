@@ -31,18 +31,18 @@ import { FormProvider } from "react-hook-form";
 import { AddPatientAppointmentStep } from "@/components/patients/addPatient/AddPatientAppointmentStep";
 import { AddPatientEssentialsStep } from "@/components/patients/addPatient/AddPatientEssentialsStep";
 import { PatientFormFocusProvider } from "@/components/patients/addPatient/PatientFormFocusContext";
-import { Button, ThemedIcon, ThemedText } from "@/components/ui";
-import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "@/helpers/auth/motion";
+import { Button, ThemedIcon, ThemedText, AUTH_SLIDE_EASING, getAuthSlideDuration, useBottomSheetKeyboardAvoidance, useNativeColors, semantic } from "@/design-system";
+
 import { useAddPatientForm } from "@/hooks/patients/useAddPatientForm";
-import { useBottomSheetKeyboardAvoidance } from "@/hooks/ui/useBottomSheetKeyboardAvoidance";
+
 import { ClinicSheetDatabaseProvider } from "@/providers/ClinicDatabaseBoundary";
 import {
   useAddPatientIsPresented,
   useAddPatientPresentKey,
   useAddPatientStore,
 } from "@/stores/addPatientStore";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+
+
 
 const SHEET_HEIGHT_RATIO = 0.75;
 const SHEET_MAX_HEIGHT = 620;

@@ -5,19 +5,18 @@ import { useTranslation } from "react-i18next";
 
 import {
   Button,
-  EventRail,
   SearchHighlightText,
   ThemedIcon,
   ThemedText,
-} from "@/components/ui";
-import {
   accentBlue,
   accentOrange,
   accentRed,
   accentSlate,
   accentTeal,
   notesIcon,
-} from "@/constants";
+  useNativeColors,
+} from "@/design-system";
+import { EventRail } from "@/components/ui";
 import { withOpacity } from "@/helpers/ui/color";
 import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
 import { daysFromToday } from "@/helpers/recalls/recallDisplay";
@@ -30,7 +29,6 @@ import {
 import type { ProviderRecallItem } from "@/hooks/recalls/useProviderRecalls";
 import { t as translate } from "@/i18n";
 import { useWeekStartsOn } from "@/stores/schedulePreferencesStore";
-import { useNativeColors } from "@/design-system";
 
 export type RecallListItemProps = {
   item: ProviderRecallItem;

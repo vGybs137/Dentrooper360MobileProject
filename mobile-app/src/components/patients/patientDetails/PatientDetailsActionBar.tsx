@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { DetailsActionBar } from "@/components/ui";
-import { deleteIcon, editIcon } from "@/constants";
+import { DetailsActionBar, deleteIcon, editIcon } from "@/design-system";
 import { navBackChevronIcon } from "@/helpers/i18n/navBackChevron";
 
 type PatientDetailsActionBarProps = {
@@ -37,4 +36,4 @@ export function PatientDetailsActionBar({
   );
 }
 
-export { DETAILS_ACTION_BAR_HEIGHT as PATIENT_DETAILS_ACTION_BAR_HEIGHT } from "@/constants/accents";
+export { DETAILS_ACTION_BAR_HEIGHT as PATIENT_DETAILS_ACTION_BAR_HEIGHT } from "@/design-system";

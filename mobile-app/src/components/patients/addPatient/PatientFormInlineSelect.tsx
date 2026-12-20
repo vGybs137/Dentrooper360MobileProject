@@ -1,7 +1,7 @@
 import { memo, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { InlineSelect, type InlineSelectProps } from "@/components/ui";
+import { InlineSelect, type InlineSelectProps } from "../../../design-system/components";
 
 import { usePatientFormFocusField } from "./PatientFormFocusContext";
 

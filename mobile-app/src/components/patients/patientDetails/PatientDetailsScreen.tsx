@@ -4,17 +4,18 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Modal, ScrollView, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
-import {
-  FeedbackOverlay,
-  type FeedbackOverlayProps,
-} from "@/components/app/FeedbackOverlay";
-import {
-  DeleteConfirmationDialog,
-  EmptyState,
-  ThemedView,
-} from "@/components/ui";
-import { personIcon } from "@/constants";
-import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "@/helpers/auth/motion";
+import { FeedbackOverlay, DeleteConfirmationDialog, EmptyState, ThemedView, personIcon, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic, type FeedbackOverlayProps } from "@/design-system";
+
+
+
+
+
+
+
+
+
+
+
 import { deletePatientAndRelated } from "@/helpers/patients/deletePatient";
 import { displayOrEmpty, formatDisplayDate } from "@/helpers/ui/display";
 import {
@@ -40,8 +41,6 @@ import {
   useAddPatientStore,
   useAuthUser,
 } from "@/stores";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
 
 import { PatientAppointmentsTab } from "./PatientAppointmentsTab";
 import { PatientDetailsActionBar } from "./PatientDetailsActionBar";

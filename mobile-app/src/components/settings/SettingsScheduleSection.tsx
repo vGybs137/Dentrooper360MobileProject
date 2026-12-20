@@ -6,7 +6,7 @@ import {
   clockIcon,
   locationIcon,
   weekStartIcon,
-} from "@/constants";
+} from "@/design-system";
 import type { WeekdayIndex } from "@/helpers/schedule/calendar";
 import { useAppointmentFormOptions } from "@/hooks/schedule/useAppointmentFormOptions";
 import {

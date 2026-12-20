@@ -6,10 +6,10 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { useNativeColors } from "@/design-system";
-import { primitives, semantic } from "@/design-system";
+import { useNativeColors, primitives, semantic, Button, ThemedText } from "@/design-system";
 
-import { Button, ThemedText } from "@/components/ui";
+
+
 import {
   MONTH_VIEW_CHIP_FADE_END,
   MONTH_VIEW_CHIP_LINE_HEIGHT,
@@ -26,8 +26,8 @@ import {
   useIsCalendarDaySelected,
 } from "@/stores/calendarSelectionStore";
 import type { DayPressHandler, MonthDayEventPreview } from "@/types/schedule";
-import type { DayCellModel } from "@/helpers/schedule/calendar";
-import { weekdayIndex } from "@/helpers/schedule/calendar";
+import { type DayCellModel, weekdayIndex } from "@/helpers/schedule/calendar";
+
 
 import { DayEventChip } from "./DayEventChip";
 import { DayEventDots } from "./DayEventDots";

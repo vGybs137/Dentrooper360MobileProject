@@ -4,9 +4,8 @@ import Animated from "react-native-reanimated";
 
 import { combineDateAndTime } from "@/helpers/schedule/appointmentDate";
 import { hourFormatLocale } from "@/helpers/ui/timeFormat";
-import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
+import { useInlineCollapse, useNativeColors, useResolvedTheme } from "@/design-system";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
-import { useNativeColors, useResolvedTheme } from "@/design-system";
 
 const TIME_PICKER_HEIGHT = 216;
 

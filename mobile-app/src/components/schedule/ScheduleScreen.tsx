@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { ThemedView } from "@/components/ui";
+import { ThemedView } from "@/design-system";
 import { BOTTOM_TAB_INSET } from "@/constants/navigation";
 import { monthViewScreenBottomPadding } from "@/helpers/schedule/monthViewLayout";
 import { useStableSafeAreaInsets } from "@/helpers/ui/safeAreaInsets";

@@ -2,17 +2,18 @@ import { memo, useMemo } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { KpiCard, type KpiTrend } from "@/components/ui";
-import {
-  accentBlue,
-  accentOrange,
-  accentTeal,
-  accentYellow,
-  balanceIcon,
-  calendarIcon,
-  personAddIcon,
-  personsIcon,
-} from "@/constants";
+import { KpiCard, accentBlue, accentOrange, accentTeal, accentYellow, balanceIcon, calendarIcon, personAddIcon, personsIcon, type KpiTrend } from "@/design-system";
+
+
+
+
+
+
+
+
+
+
+
 import {
   formatProviderCurrencyAmount,
   resolveProviderCurrencySymbol,

@@ -4,11 +4,14 @@ import { useWatch } from "react-hook-form";
 import { Switch, View } from "react-native";
 
 import { AddAppointmentDetailsStep } from "@/components/schedule/addAppointment/AddAppointmentDetailsStep";
-import { ThemedText, ThemedView } from "@/components/ui";
-import { calendarIcon } from "@/constants";
+import {
+  ThemedText,
+  ThemedView,
+  calendarIcon,
+  useNativeColors,
+} from "@/design-system";
 import type { AddAppointmentFormState } from "@/hooks/schedule/useAddAppointmentForm";
 import type { AddPatientFormState } from "@/hooks/patients/useAddPatientForm";
-import { useNativeColors } from "@/design-system";
 
 import { PatientFormDivider } from "./PatientFormFieldSection";
 import { PatientFormFieldRow } from "./PatientFormField";

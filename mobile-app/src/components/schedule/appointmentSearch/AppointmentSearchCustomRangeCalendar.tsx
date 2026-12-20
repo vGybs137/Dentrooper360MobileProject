@@ -8,9 +8,8 @@ import {
   applyCustomRangeDayPress,
   type AppointmentSearchCustomRange,
 } from "@/constants/appointmentSearch";
-import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
+import { useInlineCollapse, useNativeColors } from "@/design-system";
 import { useWeekStartsOn } from "@/stores";
-import { useNativeColors } from "@/design-system";
 import type { DayKey } from "@/helpers/schedule/calendar";
 
 const FALLBACK_CALENDAR_HEIGHT = 300;

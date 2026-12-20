@@ -2,10 +2,9 @@ import { type Href, useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EntityListScreen } from "@/components/list";
+import { EntityListScreen, clockIcon } from "@/design-system";
 import { RecallListItem } from "@/components/recalls/RecallListItem";
 import { RecallsListKpis } from "@/components/recalls/RecallsListKpis";
-import { clockIcon } from "@/constants";
 import {
   useProviderRecalls,
   type ProviderRecallItem,

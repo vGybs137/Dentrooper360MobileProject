@@ -1,15 +1,14 @@
 import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import type { GestureResponderEvent } from "react-native";
+import { StyleSheet, View, type GestureResponderEvent } from "react-native";
 
-import { Button } from "@/components/ui";
+
+import { Button, useNativeColors } from "@/design-system";
 import { withOpacity } from "@/helpers/ui/color";
 import {
   useAddAppointmentSlot,
   useAddAppointmentStore,
 } from "@/stores/addAppointmentStore";
-import { useNativeColors } from "@/design-system";
 import {
   minutesToYInWorkingWindow,
   MINUTES_PER_HOUR,

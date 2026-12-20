@@ -1,11 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import {
-  DetailsSection,
-  type DetailsField,
-  type DetailsNote,
-} from "@/components/ui";
+import { DetailsSection, type DetailsField, type DetailsNote } from "@/design-system";
 
 export type PatientOverviewField = DetailsField;
 

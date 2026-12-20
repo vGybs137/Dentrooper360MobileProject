@@ -8,13 +8,16 @@ import {
 } from "react-native";
 
 import { AppointmentSearchDayGroup } from "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup";
-import { EmptyState, ThemedText } from "@/components/ui";
-import { balanceIcon } from "@/constants";
+import {
+  EmptyState,
+  ThemedText,
+  balanceIcon,
+  useNativeColors,
+  semantic,
+} from "@/design-system";
 import { groupByDayKey } from "@/helpers/ui/dayGroups";
 import type { PatientPaymentItem } from "@/hooks/patients/usePatientPayments";
 import { useScrollToClosestDay } from "@/hooks/ui/useScrollToClosestDay";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
 import { toDayKey, type DayKey } from "@/helpers/schedule/calendar";
 
 import { PatientPaymentResultItem } from "./PatientPaymentResultItem";

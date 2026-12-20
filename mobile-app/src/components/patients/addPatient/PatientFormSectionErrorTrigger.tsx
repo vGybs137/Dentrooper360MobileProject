@@ -2,8 +2,8 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { ActionMenu, ThemedIcon } from "@/components/ui";
-import { infoIcon } from "@/constants";
+import { ActionMenu, ThemedIcon } from "../../../design-system/components";
+import { infoIcon } from "../../../design-system";
 
 type PatientFormSectionErrorTriggerProps = {
   errors: readonly string[];

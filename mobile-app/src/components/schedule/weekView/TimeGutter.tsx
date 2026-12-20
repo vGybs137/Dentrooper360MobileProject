@@ -1,8 +1,6 @@
 import { memo, useMemo } from "react";
 import { View } from "react-native";
-import { primitives } from "@/design-system";
-
-import { ThemedText } from "@/components/ui";
+import { primitives, ThemedText } from "@/design-system";
 import {
   WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT,
 } from "@/constants/schedule";

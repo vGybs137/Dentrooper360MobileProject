@@ -10,14 +10,14 @@ import {
   AddClinicAccountChooser,
   type AddClinicAccountOption,
 } from "@/components/app/AddClinicAccountChooser";
-import { BrandLogo, BRAND_MARK_SIZE, SplashFooter } from "@/components/app/BrandLogo";
-import {
-  FeedbackOverlay,
-  type FeedbackOverlayProps,
-} from "@/components/app/FeedbackOverlay";
+import { BrandLogo, BRAND_MARK_SIZE, SplashFooter, FeedbackOverlay, type FeedbackOverlayProps, ThemedView, useNativeColors, semantic } from "@/design-system";
+
+
+
+
 import { LoginForm } from "@/components/app/LoginForm";
 import { QrViewfinder } from "@/components/app/QrViewfinder";
-import { ThemedView } from "@/components/ui";
+
 import { queryKeys } from "@/constants/queryKeys";
 import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
 import { getDeviceInfo, getOrCreateDeviceId } from "@/helpers/auth/deviceId";
@@ -28,8 +28,8 @@ import { usePairMutation } from "@/hooks/auth/usePairMutation";
 import { useQrScannerMotion } from "@/hooks/auth/useQrScannerMotion";
 import { useClinicsList } from "@/hooks/auth/useClinicsList";
 import { useCustomerId, useRestoreOnboarding } from "@/stores";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+
+
 
 const VIEWFINDER_MAX = 280;
 

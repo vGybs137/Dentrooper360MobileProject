@@ -11,16 +11,18 @@ import Animated, {
 
 import {
   Button,
-  EventRail,
   MetricColumn,
   ThemedText,
-} from "@/components/ui";
-import { balanceIcon, calendarIcon, checkCircleIcon } from "@/constants";
-import { AUTH_SLIDE_EASING } from "@/helpers/auth/motion";
+  balanceIcon,
+  calendarIcon,
+  checkCircleIcon,
+  AUTH_SLIDE_EASING,
+  useNativeColors,
+  primitives,
+} from "@/design-system";
+import { EventRail } from "@/components/ui";
 import { formatMoneyAmount } from "@/helpers/payments/currency";
 import type { PatientServiceItem } from "@/hooks/patients/usePatientServices";
-import { useNativeColors } from "@/design-system";
-import { primitives } from "@/design-system";
 
 const NOTE_EXPAND_DURATION_MS = 280;
 const NOTE_SLIDE_DISTANCE = 14;

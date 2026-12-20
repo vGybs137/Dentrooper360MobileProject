@@ -2,13 +2,11 @@ import { useRouter, type Href } from "expo-router";
 import { memo, useMemo } from "react";
 import { Text, View } from "react-native";
 
-import { Button } from "@/components/ui";
+import { Button, useNativeColors, primitives } from "@/design-system";
 
 import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "@/constants/schedule";
 import { formatTimeRange } from "@/helpers/ui/timeFormat";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
-import { useNativeColors } from "@/design-system";
-import { primitives } from "@/design-system";
 import type { MonthDayEventPreview } from "@/types/schedule";
 
 export type AppointmentSearchResultItemProps = {

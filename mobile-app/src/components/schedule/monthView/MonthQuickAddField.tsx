@@ -1,5 +1,11 @@
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+import {
+  useNativeColors,
+  semantic,
+  FeedbackOverlay,
+  type FeedbackOverlayProps,
+  Button, ThemedIcon, ThemedText,
+} from "@/design-system";
+
 import {
   memo,
   useCallback,
@@ -24,12 +30,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-
-import {
-  FeedbackOverlay,
-  type FeedbackOverlayProps,
-} from "@/components/app/FeedbackOverlay";
-import { Button, ThemedIcon, ThemedText } from "@/components/ui";
 import {
   MONTH_QUICK_ADD_COLLAPSED_HEIGHT,
   MONTH_QUICK_ADD_EXPANDED_HEIGHT,

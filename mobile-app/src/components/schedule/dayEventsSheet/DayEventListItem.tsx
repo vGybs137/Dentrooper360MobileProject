@@ -2,10 +2,12 @@ import { useRouter, type Href } from "expo-router";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
-import { useNativeColors } from "@/design-system";
-import { primitives, semantic } from "@/design-system";
-
-import { Button } from "@/components/ui";
+import {
+  useNativeColors,
+  primitives,
+  semantic,
+  Button,
+} from "@/design-system";
 
 import { formatAppointmentEventTitle } from "@/helpers/schedule/appointmentSubject";
 import { formatTimeRange } from "@/helpers/ui/timeFormat";

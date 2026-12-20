@@ -8,9 +8,14 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
-import { Button, ColorSwatch, ThemedIcon, ThemedText } from "@/components/ui";
+import {
+  Button,
+  ColorSwatch,
+  ThemedIcon,
+  ThemedText,
+  semantic,
+} from "@/design-system";
 import type { AppointmentSearchTypeOption } from "@/hooks/schedule/useAppointmentSearch";
-import { semantic } from "@/design-system";
 
 const CHEVRON_LEFT_ICON = {
   ios: "chevron.left",

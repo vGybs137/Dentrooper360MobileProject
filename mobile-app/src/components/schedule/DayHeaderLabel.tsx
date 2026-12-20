@@ -1,8 +1,6 @@
 import { memo, useMemo } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
-import { primitives, semantic } from "@/design-system";
-
-import { ThemedText } from "@/components/ui";
+import { primitives, semantic, ThemedText } from "@/design-system";
 import {
   formatDayKeyDayWeekdayParts,
   formatDayKeyDayWeekdayShortParts,

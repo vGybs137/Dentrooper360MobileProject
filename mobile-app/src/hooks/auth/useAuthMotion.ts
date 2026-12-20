@@ -10,7 +10,7 @@ import {
   getSlideFromRightOffset,
   getSlideFromRightToLeftOffset,
   getSlideToLeftOffset,
-} from "@/helpers/auth/motion";
+} from "@/design-system";
 
 export function useAuthSlideDuration(): number {
   return getAuthSlideDuration();
@@ -64,4 +64,4 @@ export function useSlideFromRightToLeftStyle(
   }));
 }
 
-export { AUTH_SLIDE_EASING } from "@/helpers/auth/motion";
+export { AUTH_SLIDE_EASING } from "@/design-system";

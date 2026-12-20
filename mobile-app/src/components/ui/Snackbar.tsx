@@ -10,10 +10,10 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ThemedIcon } from "./ThemedIcon";
-import { ThemedText } from "./ThemedText";
+import { ThemedIcon } from "../../design-system/components/ThemedIcon";
+import { ThemedText } from "../../design-system/components/ThemedText";
 import { BOTTOM_TAB_INSET } from "@/constants/navigation";
-import { closeIcon, wifiIcon, wifiOffIcon } from "@/constants/icons";
+import { closeIcon, wifiIcon, wifiOffIcon } from "../../design-system/icons";
 import { useNativeColors } from "../../design-system/theme";
 import { semantic } from "../../design-system/tokens";
 

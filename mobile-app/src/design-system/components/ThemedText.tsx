@@ -18,8 +18,8 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { useNativeColors } from "../../design-system/theme";
-import type { ThemePalette } from "../../design-system/tokens";
+import { useNativeColors } from "../theme";
+import type { ThemePalette } from "../tokens";
 import { cn } from "@/helpers/ui/cn";
 
 const themedTextVariants = cva("shrink", {

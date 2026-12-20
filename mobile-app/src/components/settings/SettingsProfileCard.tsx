@@ -5,14 +5,14 @@ import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import {
-  Button,
-  DeleteConfirmationDialog,
-  ThemedIcon,
-  ThemedText,
-  ThemedView,
-} from "@/components/ui";
-import { chevronDownIcon, deleteIcon, personAddIcon } from "@/constants";
+import { Button, DeleteConfirmationDialog, ThemedIcon, ThemedText, ThemedView, chevronDownIcon, deleteIcon, personAddIcon, useInlineCollapse, useResolvedTheme, semantic } from "@/design-system";
+
+
+
+
+
+
+
 import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
 import { queryKeys } from "@/constants/queryKeys";
 import {
@@ -35,7 +35,7 @@ import {
   switchClinicErrorMessage,
   useSwitchClinicMutation,
 } from "@/hooks/auth/useSwitchClinicMutation";
-import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
+
 import { persistClinicRefreshToken } from "@/security/vault/clinicRefreshTokenVault";
 import {
   useAuthStore,
@@ -45,8 +45,8 @@ import {
   useCustomerId,
   useIsSwitchingClinic,
 } from "@/stores";
-import { useResolvedTheme } from "@/design-system";
-import { semantic } from "@/design-system";
+
+
 import type { ClinicMembership } from "@/types/auth";
 
 const PROFILE_OPTION_HEIGHT = 72;

@@ -16,12 +16,12 @@ import {
 } from "react-native";
 import { FlatList, Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue } from "react-native-reanimated";
-import { useNativeColors } from "@/design-system";
-import { primitives, semantic } from "@/design-system";
+import { useNativeColors, primitives, semantic, EmptyState, calendarIcon } from "@/design-system";
+
 
 import { DayHeaderLabel } from "@/components/schedule/DayHeaderLabel";
-import { EmptyState } from "@/components/ui";
-import { calendarIcon } from "@/constants";
+
+
 import {
   parseDayKey,
   toLocalDate,

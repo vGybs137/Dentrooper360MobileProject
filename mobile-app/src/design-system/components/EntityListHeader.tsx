@@ -2,14 +2,11 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import {
-  Button,
-  SearchToggle,
-  ThemedIcon,
-  ThemedText,
-  type ThemedIconProps,
-} from "@/components/ui";
-import { semantic } from "../../design-system/tokens";
+import { Button } from "./Button";
+import { SearchToggle } from "./SearchToggle";
+import { ThemedIcon, type ThemedIconProps } from "./ThemedIcon";
+import { ThemedText } from "./ThemedText";
+import { semantic } from "../tokens";
 
 export type EntityListHeaderProps = {
   title: string;

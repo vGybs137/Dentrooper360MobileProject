@@ -8,8 +8,7 @@ import React, {
 } from "react";
 import { View } from "react-native";
 import PagerView from "react-native-pager-view";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
+import { useNativeColors, semantic } from "@/design-system";
 
 import type { MonthAppointmentsCache } from "@/helpers/schedule/scheduleAppointmentPreview";
 import { monthEventsSlice } from "@/helpers/schedule/scheduleEvents";

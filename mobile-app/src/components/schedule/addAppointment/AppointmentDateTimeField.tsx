@@ -3,8 +3,12 @@ import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { Button, ThemedIcon, ThemedText } from "@/components/ui";
-import { clockIcon } from "@/constants";
+import {
+  Button,
+  ThemedIcon,
+  ThemedText,
+  clockIcon,
+} from "@/design-system";
 import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
 import { cn } from "@/helpers/ui/cn";

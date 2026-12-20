@@ -10,9 +10,8 @@ import {
 } from "@/helpers/schedule/appointmentDate";
 import { closedWeekdayIndexes } from "@/helpers/schedule/scheduleHours";
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
-import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
+import { useInlineCollapse, useNativeColors } from "@/design-system";
 import { useWeekStartsOn } from "@/stores";
-import { useNativeColors } from "@/design-system";
 import type { WeekdayIndex } from "@/helpers/schedule/calendar";
 
 const FALLBACK_CALENDAR_HEIGHT = 300;

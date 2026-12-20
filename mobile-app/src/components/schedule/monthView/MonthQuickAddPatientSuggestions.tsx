@@ -2,7 +2,12 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { SearchHighlightText } from "@/components/ui";
+import {
+  SearchHighlightText,
+  useNativeColors,
+  useResolvedTheme,
+  semantic,
+} from "@/design-system";
 import {
   formatPatientPhone,
   type PatientCardData,
@@ -11,8 +16,6 @@ import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
 } from "@/helpers/patients/patientInitials";
-import { useNativeColors, useResolvedTheme } from "@/design-system";
-import { semantic } from "@/design-system";
 
 const AVATAR_SIZE = 36;
 const ROW_MIN_HEIGHT = 64;

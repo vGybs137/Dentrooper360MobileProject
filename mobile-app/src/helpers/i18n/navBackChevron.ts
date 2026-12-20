@@ -1,6 +1,6 @@
 import { I18nManager } from "react-native";
 
-import { chevronLeftIcon, chevronRightIcon } from "@/constants/icons";
+import { chevronLeftIcon, chevronRightIcon } from "../../design-system/icons";
 import { getResolvedLocale } from "@/stores/localePreferencesStore";
 
 function isAppRtl(): boolean {

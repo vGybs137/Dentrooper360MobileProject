@@ -2,8 +2,7 @@ import { type ReactNode } from "react";
 import { type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ThemedView } from "@/components/ui";
-import { semantic } from "@/design-system";
+import { ThemedView, semantic } from "@/design-system";
 import { cn } from "@/helpers/ui/cn";
 
 type AuthBottomSheetProps = {

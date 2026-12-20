@@ -4,18 +4,20 @@ import { useTranslation } from "react-i18next";
 
 import {
   Button,
-  EventRail,
   MetricColumn,
   SearchHighlightText,
   ThemedText,
-} from "@/components/ui";
-import { balanceIcon, calendarIcon, notesIcon } from "@/constants";
+  balanceIcon,
+  calendarIcon,
+  notesIcon,
+  useNativeColors,
+} from "@/design-system";
+import { EventRail } from "@/components/ui";
 import { formatMoneyAmount } from "@/helpers/payments/currency";
 import { formatDisplayDate } from "@/helpers/ui/display";
 import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
 import type { ProviderPaymentItem } from "@/hooks/payments/useProviderPayments";
 import { useResolvedLocale } from "@/stores";
-import { useNativeColors } from "@/design-system";
 
 export type PaymentListItemProps = {
   item: ProviderPaymentItem;

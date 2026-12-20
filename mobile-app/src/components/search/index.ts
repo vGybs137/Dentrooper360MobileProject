@@ -8,5 +8,3 @@ export {
   EntitySearchEmptyContent,
   EntitySearchTitleHeader,
 } from "./EntitySearchScreen";
-export { SearchBar } from "./SearchBar";
-export type { SearchBarProps } from "./SearchBar";

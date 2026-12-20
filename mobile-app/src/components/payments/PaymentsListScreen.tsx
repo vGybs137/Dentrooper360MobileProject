@@ -2,10 +2,9 @@ import { type Href, useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { EntityListScreen } from "@/components/list";
+import { EntityListScreen, balanceIcon } from "@/design-system";
 import { PaymentListItem } from "@/components/payments/PaymentListItem";
 import { PaymentsTrendChart } from "@/components/payments/PaymentsTrendChart";
-import { balanceIcon } from "@/constants";
 import {
   useProviderPayments,
   type ProviderPaymentItem,

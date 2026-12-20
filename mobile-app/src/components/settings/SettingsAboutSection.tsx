@@ -1,8 +1,7 @@
 import Constants from "expo-constants";
 import { useTranslation } from "react-i18next";
 
-import { ThemedText } from "@/components/ui";
-import { infoIcon } from "@/constants";
+import { ThemedText, infoIcon } from "@/design-system";
 
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 

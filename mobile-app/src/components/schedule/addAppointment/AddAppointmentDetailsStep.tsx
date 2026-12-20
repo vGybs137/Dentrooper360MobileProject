@@ -8,15 +8,16 @@ import {
   usePatientFormFieldFocusHandlers,
 } from "@/components/patients/addPatient/PatientFormInlineSelect";
 import { PatientFormSection } from "@/components/patients/addPatient/PatientFormSection";
-import {
-  InlineSelectColorLeading,
-  InlineSelectSymbolLeading,
-  ThemedIcon,
-  ThemedText,
-  ThemedView,
-  type DropdownOption,
-} from "@/components/ui";
-import { locationIcon, notesIcon } from "@/constants";
+import { InlineSelectColorLeading, InlineSelectSymbolLeading, ThemedIcon, ThemedText, ThemedView, locationIcon, notesIcon, type DropdownOption } from "@/design-system";
+
+
+
+
+
+
+
+
+
 import { buildAppointmentSubjectFromPatient } from "@/helpers/schedule/appointmentSubject";
 import type { AddAppointmentFormState } from "@/hooks/schedule/useAddAppointmentForm";
 import { cn } from "@/helpers/ui/cn";

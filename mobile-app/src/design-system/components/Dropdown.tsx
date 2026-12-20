@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, View, type LayoutRectangle } from "react-native";
 
-import { chevronDisclosureIcon } from "@/constants";
+import { chevronDisclosureIcon } from "../icons";
 import { cn } from "@/helpers/ui/cn";
 
 import { Button } from "./Button";

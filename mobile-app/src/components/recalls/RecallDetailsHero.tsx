@@ -4,22 +4,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import {
-  DetailsHeroAvatar,
-  DetailsHeroCta,
   ThemedIcon,
   ThemedText,
-} from "@/components/ui";
-import {
   addAppointmentIcon,
   calendarIcon,
   messageIcon,
   personIcon,
   starIcon,
-} from "@/constants";
+  semantic,
+} from "@/design-system";
+import { DetailsHeroAvatar, DetailsHeroCta } from "@/components/ui";
 import { patientPhoneDigits } from "@/helpers/patients/patientContact";
 import { formatPatientName } from "@/helpers/patients/patientDisplay";
 import type { PatientDetailsData } from "@/hooks/patients/usePatientDetails";
-import { semantic } from "@/design-system";
 
 type RecallDetailsHeroProps = {
   patient: PatientDetailsData;

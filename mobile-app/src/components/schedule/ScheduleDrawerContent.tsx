@@ -9,14 +9,17 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SCHEDULE_VIEW_MODES } from "@/components/schedule/scheduleViewModes";
-import { ThemedIcon, ThemedText } from "@/components/ui";
+import {
+  ThemedIcon,
+  ThemedText,
+  useNativeColors,
+  semantic,
+} from "@/design-system";
 import {
   setScheduleViewMode,
   useAddAppointmentStore,
   useScheduleViewModeStore,
 } from "@/stores";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
 
 function ScheduleDrawerContentComponent(props: DrawerContentComponentProps) {
   const { navigation } = props;

@@ -9,8 +9,8 @@ import type { DropdownOption } from "./Dropdown";
 import { ThemedIcon, type ThemedIconProps } from "./ThemedIcon";
 import { ThemedText } from "./ThemedText";
 import { splitTextBySearchQuery } from "@/helpers/ui/searchHighlight";
-import { useInlineCollapse } from "@/hooks/ui/useInlineCollapse";
-import { semantic } from "../../design-system/tokens";
+import { useInlineCollapse } from "../hooks/useInlineCollapse";
+import { semantic } from "../tokens";
 import { cn } from "@/helpers/ui/cn";
 
 export type InlineSelectOption = DropdownOption;

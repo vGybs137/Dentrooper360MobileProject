@@ -9,10 +9,13 @@ import {
 import { StyleSheet, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { Button, ThemedText } from "@/components/ui";
+import {
+  Button,
+  ThemedText,
+  useNativeColors,
+  semantic,
+} from "@/design-system";
 import { APP_TABS } from "@/constants/navigation";
-import { useNativeColors } from "@/design-system";
-import { semantic } from "@/design-system";
 
 export default function AppTabs() {
   const { t } = useTranslation("navigation");

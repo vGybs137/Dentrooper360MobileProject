@@ -2,8 +2,8 @@ import { memo } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { KpiCard } from "@/components/ui";
 import {
+  KpiCard,
   accentBlue,
   accentOrange,
   accentRed,
@@ -12,7 +12,7 @@ import {
   clockIcon,
   warningIcon,
   weekStartIcon,
-} from "@/constants";
+} from "@/design-system";
 import type { RecallListKpis } from "@/helpers/recalls/recallKpis";
 import { useResolvedLocale } from "@/stores";
 

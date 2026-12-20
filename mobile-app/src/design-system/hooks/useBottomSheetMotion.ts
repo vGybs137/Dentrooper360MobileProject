@@ -11,7 +11,7 @@ import {
 import {
   AUTH_SLIDE_EASING,
   getAuthSlideDuration,
-} from "@/helpers/auth/motion";
+} from "../motion";
 
 export type UseBottomSheetMotionOptions = {
   enabled?: boolean;

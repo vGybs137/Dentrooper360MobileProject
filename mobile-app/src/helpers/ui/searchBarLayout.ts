@@ -1,14 +1,10 @@
-import {
-  MONTH_QUICK_ADD_COLLAPSED_HEIGHT,
-  MONTH_QUICK_ADD_EXPANDED_HEIGHT,
-} from "@/constants/schedule";
 import { semantic } from "../../design-system/tokens";
 
 /** Bottom search pill height when collapsed. Shared with month quick-add. */
-export const SEARCH_BAR_COLLAPSED_HEIGHT = MONTH_QUICK_ADD_COLLAPSED_HEIGHT;
+export const SEARCH_BAR_COLLAPSED_HEIGHT = 40;
 
 /** Bottom search pill height when focused. Shared with month quick-add. */
-export const SEARCH_BAR_EXPANDED_HEIGHT = MONTH_QUICK_ADD_EXPANDED_HEIGHT;
+export const SEARCH_BAR_EXPANDED_HEIGHT = 56;
 
 /** Reserved viewport space for a bottom search bar above the safe area. */
 export function getSearchBarReservedHeight(bottomInset: number): number {

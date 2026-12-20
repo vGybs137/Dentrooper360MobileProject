@@ -14,28 +14,27 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
-import {
-  FeedbackOverlay,
-  type FeedbackOverlayProps,
-} from "@/components/app/FeedbackOverlay";
-import {
-  Button,
-  DeleteConfirmationDialog,
-  DetailsActionBar,
-  DETAILS_ACTION_BAR_HEIGHT,
-  DetailsSection,
-  EmptyState,
-  ThemedIcon,
-  ThemedText,
-  ThemedView,
-  type DetailsField,
-} from "@/components/ui";
-import {
-  calendarIcon,
-  deleteIcon,
-  editIcon,
-} from "@/constants";
-import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "@/helpers/auth/motion";
+import { FeedbackOverlay, Button, DeleteConfirmationDialog, DetailsActionBar, DETAILS_ACTION_BAR_HEIGHT, DetailsSection, EmptyState, ThemedIcon, ThemedText, ThemedView, calendarIcon, deleteIcon, editIcon, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, useResolvedTheme, semantic, type FeedbackOverlayProps, type DetailsField } from "@/design-system";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { navBackChevronIcon, navForwardChevronIcon } from "@/helpers/i18n/navBackChevron";
 import { pickLocalizedName } from "@/helpers/i18n/pickLocalizedName";
 import {
@@ -51,8 +50,6 @@ import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
 import { useAppointmentDetails } from "@/hooks/schedule/useAppointmentDetails";
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
-import { useNativeColors, useResolvedTheme } from "@/design-system";
-import { semantic } from "@/design-system";
 
 const AVATAR_SIZE = 80;
 

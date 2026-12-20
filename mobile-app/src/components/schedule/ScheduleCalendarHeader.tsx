@@ -1,10 +1,9 @@
 import { memo, useMemo } from "react";
 import { View } from "react-native";
-import { semantic } from "@/design-system";
+import { semantic, ThemedText } from "@/design-system";
 
 import { ScheduleDrawerToggle } from "@/components/schedule/ScheduleDrawerToggle";
 import { ScheduleSearchToggle } from "@/components/schedule/ScheduleSearchToggle";
-import { ThemedText } from "@/components/ui";
 
 export type ScheduleCalendarHeaderProps = {
   title: string;

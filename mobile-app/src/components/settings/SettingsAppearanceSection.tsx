@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { appearanceIcon, languageIcon } from "@/constants";
+import { appearanceIcon, languageIcon } from "@/design-system";
 import {
   useLocalePreferencesStore,
   useThemePreferencesStore,
