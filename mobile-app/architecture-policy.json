@@ -67,12 +67,12 @@
   },
   "coreAllowlist": {
     "api": [],
-    "database": [],
-    "security": [],
-    "session": [],
-    "sync": []
+    "database": ["security"],
+    "security": ["api"],
+    "session": ["api", "database", "security", "sync"],
+    "sync": ["api", "database", "security"]
   },
-  "corePublicApiPolicy": "architecture.md permits core modules to import approved core public APIs. The directed core graph in the Phase 0 assessment was not maintainer-approved (decision D2). Until that graph is approved, core-to-core imports are allowed only through public entry points, cycles remain forbidden, and existing core-to-core edges are recorded in the migration baseline when they violate another rule.",
+  "corePublicApiPolicy": "The maintainer approved the directed core graph (decision D2) in Phase 3: api depends on shared only; security on api; database on security; sync on api, database and security; session on api, database, security and sync. Every core module may depend on shared. Core-to-core imports must use the target module's public entry point, reverse edges are forbidden, and cycles remain forbidden. Runtime dependencies that would point against this graph are injected by bootstrap.",
   "publicEntryPoints": {
     "bootstrap": ["src/bootstrap/index.ts"],
     "shared": ["src/shared/index.ts"],
@@ -132,7 +132,7 @@
       "removalCondition": "Remains while Expo Router is the navigation framework."
     },
     {
-      "path": "src/database/models/**",
+      "path": "src/core/database/models/**",
       "rule": "NAME-DEFAULT-EXPORT",
       "justification": "WatermelonDB model classes are registered as default exports in the existing schema mapping.",
       "approver": "naming-conventions.md",
@@ -140,7 +140,7 @@
       "removalCondition": "Remains while WatermelonDB model registration requires the current default-export mapping."
     },
     {
-      "path": "src/database/schema.ts",
+      "path": "src/core/database/schema.ts",
       "rule": "NAME-DEFAULT-EXPORT",
       "justification": "WatermelonDB schema is consumed as a default export by the existing database adapter.",
       "approver": "naming-conventions.md",
@@ -148,7 +148,7 @@
       "removalCondition": "Remains while the current WatermelonDB adapter imports the schema as a default export."
     },
     {
-      "path": "src/database/migrations.ts",
+      "path": "src/core/database/migrations.ts",
       "rule": "NAME-DEFAULT-EXPORT",
       "justification": "WatermelonDB migrations are consumed as a default export by the existing database adapter.",
       "approver": "naming-conventions.md",
@@ -167,7 +167,7 @@
   "exceptions": [],
   "approvedNameExceptions": [
     {
-      "path": "src/database/ClinicDatabaseManager.ts",
+      "path": "src/core/database/ClinicDatabaseManager.ts",
       "rule": "NAME-GENERIC-TOKEN",
       "symbol": "ClinicDatabaseManager",
       "justification": "naming-conventions.md records ClinicDatabaseManager as an established precise abstraction whose responsibility is genuine.",

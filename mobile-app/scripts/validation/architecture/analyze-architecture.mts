@@ -24,11 +24,12 @@ function isAllowedLayerDependency(from: OwnerInfo, to: OwnerInfo, policy: Loaded
     return (policy.featureAllowlist[from.feature ?? ""] ?? []).includes(to.feature ?? "");
   }
   if (from.kind === "core" && to.kind === "core") {
-    const approved = policy.coreAllowlist[from.coreModule ?? ""] ?? [];
-    if (approved.length > 0) {
-      return approved.includes(to.coreModule ?? "");
+    // An all-empty allowlist means the core graph is not yet approved (decision D2).
+    const graphApproved = Object.values(policy.coreAllowlist).some((targets) => targets.length > 0);
+    if (!graphApproved) {
+      return true;
     }
-    return true;
+    return (policy.coreAllowlist[from.coreModule ?? ""] ?? []).includes(to.coreModule ?? "");
   }
   const allowed = policy.layerAllowlist[layerKey(from)] ?? [];
   if (to.kind === "features") {

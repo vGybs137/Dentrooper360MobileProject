@@ -57,7 +57,7 @@ function assertException(record: ExceptionRecord, today: string): string | null 
   if (!record.path || !record.rule || !record.justification || !record.approver || !record.removalCondition) {
     return `Exception for rule ${record.rule ?? "(missing)"} is missing path, rule, justification, approver, or removalCondition.`;
   }
-  if (record.path.includes("*") && !record.path.startsWith("src/app/**") && !record.path.startsWith("src/database/models/**") && !record.path.startsWith("**/*.")) {
+  if (record.path.includes("*") && !record.path.startsWith("src/app/**") && !record.path.startsWith("src/core/database/models/**") && !record.path.startsWith("**/*.")) {
     return `Exception path ${record.path} uses an unsupported wildcard.`;
   }
   if (record.expiresOn && record.expiresOn < today) {

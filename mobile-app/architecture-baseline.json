@@ -374,6 +374,562 @@
     {
       "from": "src/helpers/ui/searchHighlight.ts",
       "to": "src/shared/utils/searchHighlight.ts"
+    },
+    {
+      "from": "src/api/functions/auth.ts",
+      "to": "src/core/session/api/auth.ts"
+    },
+    {
+      "from": "src/api/functions/sync.ts",
+      "to": "src/core/sync/api/sync.ts"
+    },
+    {
+      "from": "src/api/httpClient.ts",
+      "to": "src/core/api/httpClient.ts"
+    },
+    {
+      "from": "src/api/index.ts",
+      "to": "src/core/api/index.ts"
+    },
+    {
+      "from": "src/constants/api.ts",
+      "to": "src/core/api/constants/api.ts"
+    },
+    {
+      "from": "src/constants/apiBaseUrl.test.ts",
+      "to": "src/core/api/constants/apiBaseUrl.test.ts"
+    },
+    {
+      "from": "src/constants/apiBaseUrl.ts",
+      "to": "src/core/api/constants/apiBaseUrl.ts"
+    },
+    {
+      "from": "src/constants/auth.ts",
+      "to": "src/core/security/constants/auth.ts"
+    },
+    {
+      "from": "src/constants/sync.ts",
+      "to": "src/core/sync/constants/sync.ts"
+    },
+    {
+      "from": "src/database/ClinicDatabaseManager.ts",
+      "to": "src/core/database/ClinicDatabaseManager.ts"
+    },
+    {
+      "from": "src/database/ClinicRegistry.ts",
+      "to": "src/core/database/ClinicRegistry.ts"
+    },
+    {
+      "from": "src/database/assertClinicSyncBinding.ts",
+      "to": "src/core/sync/assertClinicSyncBinding.ts"
+    },
+    {
+      "from": "src/database/clinicDbNames.ts",
+      "to": "src/core/database/clinicDbNames.ts"
+    },
+    {
+      "from": "src/database/clinicLru.ts",
+      "to": "src/core/database/clinicLru.ts"
+    },
+    {
+      "from": "src/database/clinicRegistryMerge.test.ts",
+      "to": "src/core/database/clinicRegistryMerge.test.ts"
+    },
+    {
+      "from": "src/database/clinicRegistryMerge.ts",
+      "to": "src/core/database/clinicRegistryMerge.ts"
+    },
+    {
+      "from": "src/database/clinicSqliteFiles.ts",
+      "to": "src/core/database/clinicSqliteFiles.ts"
+    },
+    {
+      "from": "src/database/clinicSyncLock.test.ts",
+      "to": "src/core/database/clinicSyncLock.test.ts"
+    },
+    {
+      "from": "src/database/clinicSyncLock.ts",
+      "to": "src/core/database/clinicSyncLock.ts"
+    },
+    {
+      "from": "src/database/closeClinicDatabase.ts",
+      "to": "src/core/database/closeClinicDatabase.ts"
+    },
+    {
+      "from": "src/database/createClinicDatabase.ts",
+      "to": "src/core/database/createClinicDatabase.ts"
+    },
+    {
+      "from": "src/database/index.ts",
+      "to": "src/core/database/index.ts"
+    },
+    {
+      "from": "src/database/migrations.ts",
+      "to": "src/core/database/migrations.ts"
+    },
+    {
+      "from": "src/database/models/Appointment.ts",
+      "to": "src/core/database/models/Appointment.ts"
+    },
+    {
+      "from": "src/database/models/AppointmentType.ts",
+      "to": "src/core/database/models/AppointmentType.ts"
+    },
+    {
+      "from": "src/database/models/Location.ts",
+      "to": "src/core/database/models/Location.ts"
+    },
+    {
+      "from": "src/database/models/Patient.ts",
+      "to": "src/core/database/models/Patient.ts"
+    },
+    {
+      "from": "src/database/models/Payment.ts",
+      "to": "src/core/database/models/Payment.ts"
+    },
+    {
+      "from": "src/database/models/ProviderWorkingHours.ts",
+      "to": "src/core/database/models/ProviderWorkingHours.ts"
+    },
+    {
+      "from": "src/database/models/Recall.ts",
+      "to": "src/core/database/models/Recall.ts"
+    },
+    {
+      "from": "src/database/models/Service.ts",
+      "to": "src/core/database/models/Service.ts"
+    },
+    {
+      "from": "src/database/models/index.ts",
+      "to": "src/core/database/models/index.ts"
+    },
+    {
+      "from": "src/database/performanceIndexes.ts",
+      "to": "src/core/database/performanceIndexes.ts"
+    },
+    {
+      "from": "src/database/readAccessTokenCustomerId.test.ts",
+      "to": "src/core/database/readAccessTokenCustomerId.test.ts"
+    },
+    {
+      "from": "src/database/readAccessTokenCustomerId.ts",
+      "to": "src/core/database/readAccessTokenCustomerId.ts"
+    },
+    {
+      "from": "src/database/schema.ts",
+      "to": "src/core/database/schema.ts"
+    },
+    {
+      "from": "src/database/sortClinicsByLru.test.ts",
+      "to": "src/core/database/sortClinicsByLru.test.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/SqlcipherAdapter.ts",
+      "to": "src/core/database/sqlcipher/SqlcipherAdapter.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/SqliteCipherDispatcher.ts",
+      "to": "src/core/database/sqlcipher/SqliteCipherDispatcher.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/clinicSqliteKey.ts",
+      "to": "src/core/database/sqlcipher/clinicSqliteKey.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/migratePlaintextClinicDatabase.ts",
+      "to": "src/core/database/sqlcipher/migratePlaintextClinicDatabase.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/prepareClinicSqliteKey.ts",
+      "to": "src/core/database/sqlcipher/prepareClinicSqliteKey.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/protectClinicSqliteFiles.ts",
+      "to": "src/core/database/sqlcipher/protectClinicSqliteFiles.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/recordIdCache.test.ts",
+      "to": "src/core/database/sqlcipher/recordIdCache.test.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/recordIdCache.ts",
+      "to": "src/core/database/sqlcipher/recordIdCache.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/sqliteHeader.test.ts",
+      "to": "src/core/database/sqlcipher/sqliteHeader.test.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/sqliteHeader.ts",
+      "to": "src/core/database/sqlcipher/sqliteHeader.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/sqliteKeyFormat.test.ts",
+      "to": "src/core/database/sqlcipher/sqliteKeyFormat.test.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/sqliteKeyFormat.ts",
+      "to": "src/core/database/sqlcipher/sqliteKeyFormat.ts"
+    },
+    {
+      "from": "src/database/sqlcipher/watermelonInternals.d.ts",
+      "to": "src/core/database/sqlcipher/watermelonInternals.d.ts"
+    },
+    {
+      "from": "src/database/synchronize.ts",
+      "to": "src/core/sync/synchronize.ts"
+    },
+    {
+      "from": "src/database/warmClinicMetrics.ts",
+      "to": "src/core/database/warmClinicMetrics.ts"
+    },
+    {
+      "from": "src/database/warmClinicPolicy.test.ts",
+      "to": "src/core/database/warmClinicPolicy.test.ts"
+    },
+    {
+      "from": "src/database/warmClinicPolicy.ts",
+      "to": "src/core/database/warmClinicPolicy.ts"
+    },
+    {
+      "from": "src/helpers/api/httpClientInterceptors.ts",
+      "to": "src/core/api/httpClientInterceptors.ts"
+    },
+    {
+      "from": "src/helpers/auth/auth.ts",
+      "to": "src/core/session/auth.ts"
+    },
+    {
+      "from": "src/helpers/auth/deviceId.ts",
+      "to": "src/core/security/pairing/deviceId.ts"
+    },
+    {
+      "from": "src/helpers/auth/offlineEntry.ts",
+      "to": "src/core/session/offlineEntry.ts"
+    },
+    {
+      "from": "src/helpers/auth/reconcilePairedClinicBinding.ts",
+      "to": "src/core/session/reconcilePairedClinicBinding.ts"
+    },
+    {
+      "from": "src/helpers/auth/refreshFailure.test.ts",
+      "to": "src/core/session/refresh/refreshFailure.test.ts"
+    },
+    {
+      "from": "src/helpers/auth/refreshFailure.ts",
+      "to": "src/core/session/refresh/refreshFailure.ts"
+    },
+    {
+      "from": "src/helpers/auth/sessionLock.test.ts",
+      "to": "src/core/security/session/sessionLock.test.ts"
+    },
+    {
+      "from": "src/helpers/auth/sessionLock.ts",
+      "to": "src/core/security/session/sessionLock.ts"
+    },
+    {
+      "from": "src/helpers/auth/sessionRefresh.ts",
+      "to": "src/core/session/refresh/sessionRefresh.ts"
+    },
+    {
+      "from": "src/helpers/auth/sessionUser.test.ts",
+      "to": "src/core/session/sessionUser.test.ts"
+    },
+    {
+      "from": "src/helpers/auth/sessionUser.ts",
+      "to": "src/core/session/sessionUser.ts"
+    },
+    {
+      "from": "src/helpers/sync/clinicalPull.test.ts",
+      "to": "src/core/sync/clinicalPull.test.ts"
+    },
+    {
+      "from": "src/helpers/sync/clinicalPull.ts",
+      "to": "src/core/sync/clinicalPull.ts"
+    },
+    {
+      "from": "src/helpers/sync/connectivity.ts",
+      "to": "src/core/sync/connectivity.ts"
+    },
+    {
+      "from": "src/helpers/sync/networkError.ts",
+      "to": "src/core/sync/networkError.ts"
+    },
+    {
+      "from": "src/helpers/sync/offlineHelpers.test.ts",
+      "to": "src/core/sync/offlineHelpers.test.ts"
+    },
+    {
+      "from": "src/helpers/sync/patientPhotoPages.ts",
+      "to": "src/core/sync/patientPhotoPages.ts"
+    },
+    {
+      "from": "src/helpers/sync/patientPhotoSync.ts",
+      "to": "src/core/sync/patientPhotoSync.ts"
+    },
+    {
+      "from": "src/helpers/sync/requestSync.ts",
+      "to": "src/core/sync/requestSync.ts"
+    },
+    {
+      "from": "src/helpers/sync/sync.ts",
+      "to": "src/core/sync/sync.ts"
+    },
+    {
+      "from": "src/helpers/sync/syncRetry.test.ts",
+      "to": "src/core/sync/syncRetry.test.ts"
+    },
+    {
+      "from": "src/helpers/sync/syncRetry.ts",
+      "to": "src/core/sync/syncRetry.ts"
+    },
+    {
+      "from": "src/hooks/auth/useStartupSync.ts",
+      "to": "src/core/sync/hooks/useStartupSync.ts"
+    },
+    {
+      "from": "src/hooks/auth/useTokenRefresh.ts",
+      "to": "src/core/session/hooks/useTokenRefresh.ts"
+    },
+    {
+      "from": "src/hooks/data/fetchRecordsByIds.ts",
+      "to": "src/core/database/query/fetchRecordsByIds.ts"
+    },
+    {
+      "from": "src/hooks/data/idLookup.test.ts",
+      "to": "src/core/database/query/idLookup.test.ts"
+    },
+    {
+      "from": "src/hooks/data/idLookup.ts",
+      "to": "src/core/database/query/idLookup.ts"
+    },
+    {
+      "from": "src/hooks/data/useObservedQuery.ts",
+      "to": "src/core/database/query/useObservedQuery.ts"
+    },
+    {
+      "from": "src/hooks/sync/useConnectivitySync.ts",
+      "to": "src/core/sync/hooks/useConnectivitySync.ts"
+    },
+    {
+      "from": "src/hooks/sync/useIsOnCellular.ts",
+      "to": "src/core/sync/hooks/useIsOnCellular.ts"
+    },
+    {
+      "from": "src/hooks/sync/useIsOnline.ts",
+      "to": "src/core/sync/hooks/useIsOnline.ts"
+    },
+    {
+      "from": "src/hooks/sync/usePeriodicSync.ts",
+      "to": "src/core/sync/hooks/usePeriodicSync.ts"
+    },
+    {
+      "from": "src/hooks/sync/useSyncStatus.ts",
+      "to": "src/core/sync/hooks/useSyncStatus.ts"
+    },
+    {
+      "from": "src/security/biometric/biometricLogin.ts",
+      "to": "src/core/session/biometricLogin.ts"
+    },
+    {
+      "from": "src/security/biometric/deviceAuth.ts",
+      "to": "src/core/security/biometric/deviceAuth.ts"
+    },
+    {
+      "from": "src/security/biometric/shouldLockSession.test.ts",
+      "to": "src/core/security/biometric/shouldLockSession.test.ts"
+    },
+    {
+      "from": "src/security/biometric/shouldLockSession.ts",
+      "to": "src/core/security/biometric/shouldLockSession.ts"
+    },
+    {
+      "from": "src/security/gates/authGate.test.ts",
+      "to": "src/core/security/gates/authGate.test.ts"
+    },
+    {
+      "from": "src/security/gates/authGate.ts",
+      "to": "src/core/security/gates/authGate.ts"
+    },
+    {
+      "from": "src/security/index.ts",
+      "to": "src/core/security/index.ts"
+    },
+    {
+      "from": "src/security/pairing/pairingVault.ts",
+      "to": "src/core/security/pairing/pairingVault.ts"
+    },
+    {
+      "from": "src/security/rbac/authRole.test.ts",
+      "to": "src/core/security/rbac/authRole.test.ts"
+    },
+    {
+      "from": "src/security/rbac/authRole.ts",
+      "to": "src/core/security/rbac/authRole.ts"
+    },
+    {
+      "from": "src/security/rbac/matchUiRole.ts",
+      "to": "src/core/security/rbac/matchUiRole.ts"
+    },
+    {
+      "from": "src/security/session/logoutPending.ts",
+      "to": "src/core/security/session/logoutPending.ts"
+    },
+    {
+      "from": "src/security/session/revokeRefreshToken.ts",
+      "to": "src/core/security/session/revokeRefreshToken.ts"
+    },
+    {
+      "from": "src/security/session/sessionVault.ts",
+      "to": "src/core/security/session/sessionVault.ts"
+    },
+    {
+      "from": "src/security/session/sessionVaultPersist.test.ts",
+      "to": "src/core/security/session/sessionVaultPersist.test.ts"
+    },
+    {
+      "from": "src/security/session/tokenRecycle.ts",
+      "to": "src/core/session/refresh/tokenRecycle.ts"
+    },
+    {
+      "from": "src/security/vault/clinicRefreshTokenVault.ts",
+      "to": "src/core/security/vault/clinicRefreshTokenVault.ts"
+    },
+    {
+      "from": "src/security/vault/refreshTokenVault.ts",
+      "to": "src/core/security/vault/refreshTokenVault.ts"
+    },
+    {
+      "from": "src/security/vault/secureStorage.ts",
+      "to": "src/core/security/vault/secureStorage.ts"
+    },
+    {
+      "from": "src/services/connectivitySync.ts",
+      "to": "src/core/sync/services/connectivitySync.ts"
+    },
+    {
+      "from": "src/services/periodicSync.ts",
+      "to": "src/core/sync/services/periodicSync.ts"
+    },
+    {
+      "from": "src/services/tokenRefresh.ts",
+      "to": "src/core/session/refresh/tokenRefresh.ts"
+    },
+    {
+      "from": "src/services/tokenRefreshPolicy.test.ts",
+      "to": "src/core/session/refresh/tokenRefreshPolicy.test.ts"
+    },
+    {
+      "from": "src/services/tokenRefreshPolicy.ts",
+      "to": "src/core/session/refresh/tokenRefreshPolicy.ts"
+    },
+    {
+      "from": "src/session/clearUserRuntimeState.ts",
+      "to": "src/bootstrap/sessionUiTeardown.ts"
+    },
+    {
+      "from": "src/session/deviceLogout.ts",
+      "to": "src/core/session/deviceLogout.ts"
+    },
+    {
+      "from": "src/session/deviceLogoutCore.test.ts",
+      "to": "src/core/security/session/deviceLogoutCore.test.ts"
+    },
+    {
+      "from": "src/session/deviceLogoutCore.ts",
+      "to": "src/core/security/session/deviceLogoutCore.ts"
+    },
+    {
+      "from": "src/session/removeClinic.ts",
+      "to": "src/core/session/removeClinic.ts"
+    },
+    {
+      "from": "src/session/switchClinic.ts",
+      "to": "src/core/session/switchClinic.ts"
+    },
+    {
+      "from": "src/stores/appLockStore.ts",
+      "to": "src/core/security/state/appLockStore.ts"
+    },
+    {
+      "from": "src/stores/authStore.ts",
+      "to": "src/core/security/state/authStore.ts"
+    },
+    {
+      "from": "src/stores/clinicSwitchStore.ts",
+      "to": "src/core/session/state/clinicSwitchStore.ts"
+    },
+    {
+      "from": "src/stores/syncStatusStore.ts",
+      "to": "src/core/sync/state/syncStatusStore.ts"
+    },
+    {
+      "from": "src/types/api/apiError.ts",
+      "to": "src/core/api/types/apiError.ts"
+    },
+    {
+      "from": "src/types/api/apiResponse.ts",
+      "to": "src/core/api/types/apiResponse.ts"
+    },
+    {
+      "from": "src/types/api/apiResponseError.ts",
+      "to": "src/core/api/types/apiResponseError.ts"
+    },
+    {
+      "from": "src/types/api/index.ts",
+      "to": "src/core/api/types/index.ts"
+    },
+    {
+      "from": "src/types/auth/authSession.ts",
+      "to": "src/core/security/types/authSession.ts"
+    },
+    {
+      "from": "src/types/auth/authUser.ts",
+      "to": "src/core/security/types/authUser.ts"
+    },
+    {
+      "from": "src/types/auth/index.ts",
+      "to": "src/core/session/types/index.ts"
+    },
+    {
+      "from": "src/types/auth/logoutRequest.ts",
+      "to": "src/core/session/types/logoutRequest.ts"
+    },
+    {
+      "from": "src/types/auth/refreshRequest.ts",
+      "to": "src/core/session/types/refreshRequest.ts"
+    },
+    {
+      "from": "src/types/sync/index.ts",
+      "to": "src/core/sync/types/index.ts"
+    },
+    {
+      "from": "src/types/sync/mobilePullMigration.ts",
+      "to": "src/core/sync/types/mobilePullMigration.ts"
+    },
+    {
+      "from": "src/types/sync/mobilePullMigrationColumn.ts",
+      "to": "src/core/sync/types/mobilePullMigrationColumn.ts"
+    },
+    {
+      "from": "src/types/sync/mobilePullRequest.ts",
+      "to": "src/core/sync/types/mobilePullRequest.ts"
+    },
+    {
+      "from": "src/types/sync/mobilePullResponse.ts",
+      "to": "src/core/sync/types/mobilePullResponse.ts"
+    },
+    {
+      "from": "src/types/sync/mobilePushRequest.ts",
+      "to": "src/core/sync/types/mobilePushRequest.ts"
+    },
+    {
+      "from": "src/types/sync/syncTableChanges.ts",
+      "to": "src/core/sync/types/syncTableChanges.ts"
+    },
+    {
+      "from": "src/types/sync/syncTableName.ts",
+      "to": "src/core/sync/types/syncTableName.ts"
     }
   ],
   "violations": [
@@ -390,13 +946,6 @@
       "file": "src/localization/resources/index.ts",
       "target": null,
       "symbol": null
-    },
-    {
-      "fingerprint": "ARCH-CYCLE|src/api/functions/auth.ts|src/api/functions/auth.ts,src/api/functions/sync.ts,src/api/httpClient.ts,src/database/ClinicDatabaseManager.ts,src/database/synchronize.ts,src/helpers/api/httpClientInterceptors.ts,src/helpers/auth/auth.ts,src/helpers/auth/sessionRefresh.ts,src/helpers/schedule/prefetchScheduleAppointments.ts,src/helpers/sync/patientPhotoSync.ts,src/helpers/sync/requestSync.ts,src/security/session/revokeRefreshToken.ts,src/security/session/sessionVault.ts,src/services/connectivitySync.ts,src/services/periodicSync.ts,src/services/tokenRefresh.ts,src/session/clearUserRuntimeState.ts,src/session/deviceLogout.ts",
-      "rule": "ARCH-CYCLE",
-      "file": "src/api/functions/auth.ts",
-      "target": "src/api/functions/auth.ts,src/api/functions/sync.ts,src/api/httpClient.ts,src/database/ClinicDatabaseManager.ts,src/database/synchronize.ts,src/helpers/api/httpClientInterceptors.ts,src/helpers/auth/auth.ts,src/helpers/auth/sessionRefresh.ts,src/helpers/schedule/prefetchScheduleAppointments.ts,src/helpers/sync/patientPhotoSync.ts,src/helpers/sync/requestSync.ts,src/security/session/revokeRefreshToken.ts,src/security/session/sessionVault.ts,src/services/connectivitySync.ts,src/services/periodicSync.ts,src/services/tokenRefresh.ts,src/session/clearUserRuntimeState.ts,src/session/deviceLogout.ts",
-      "symbol": "src/api/functions/auth.ts -> src/api/functions/sync.ts -> src/api/httpClient.ts -> src/database/ClinicDatabaseManager.ts -> src/database/synchronize.ts -> src/helpers/api/httpClientInterceptors.ts -> src/helpers/auth/auth.ts -> src/helpers/auth/sessionRefresh.ts -> src/helpers/schedule/prefetchScheduleAppointments.ts -> src/helpers/sync/patientPhotoSync.ts -> src/helpers/sync/requestSync.ts -> src/security/session/revokeRefreshToken.ts -> src/security/session/sessionVault.ts -> src/services/connectivitySync.ts -> src/services/periodicSync.ts -> src/services/tokenRefresh.ts -> src/session/clearUserRuntimeState.ts -> src/session/deviceLogout.ts"
     },
     {
       "fingerprint": "ARCH-CYCLE|src/database/clinicSqliteFiles.ts|src/database/clinicSqliteFiles.ts,src/database/sqlcipher/protectClinicSqliteFiles.ts",
@@ -483,46 +1032,11 @@
       "symbol": "@/types/api"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/api/functions/index.ts|src/api/functions/sync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/api/functions/index.ts",
-      "target": "src/api/functions/sync.ts",
-      "symbol": "./sync"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/api/functions/sync.ts|src/api/httpClient.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/api/functions/sync.ts",
       "target": "src/api/httpClient.ts",
       "symbol": "../httpClient"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/api/httpClient.ts|src/constants/sync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/api/httpClient.ts",
-      "target": "src/constants/sync.ts",
-      "symbol": "@/constants/sync"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/api/index.ts|src/api/functions/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/api/index.ts",
-      "target": "src/api/functions/index.ts",
-      "symbol": "./functions"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/api/index.ts|src/constants/auth.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/api/index.ts",
-      "target": "src/constants/auth.ts",
-      "symbol": "@/constants/auth"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/api/index.ts|src/constants/sync.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/api/index.ts",
-      "target": "src/constants/sync.ts",
-      "symbol": "@/constants/sync"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/app/_layout.tsx|src/hooks/auth/useTokenRefresh.ts",
@@ -609,13 +1123,6 @@
       "symbol": "@/hooks/auth/useStartupSync"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/security/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/app/index.tsx",
-      "target": "src/security/index.ts",
-      "symbol": "@/security"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/security/session/sessionVault.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/app/index.tsx",
@@ -693,13 +1200,6 @@
       "symbol": "@/helpers/sync/requestSync"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsAccountSection.tsx|src/api/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsAccountSection.tsx",
-      "target": "src/api/index.ts",
-      "symbol": "@/api"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsAccountSection.tsx|src/hooks/sync/useSyncStatus.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/components/settings/SettingsAccountSection.tsx",
@@ -747,13 +1247,6 @@
       "file": "src/components/settings/SettingsSecuritySection.tsx",
       "target": "src/security/biometric/shouldLockSession.ts",
       "symbol": "@/security/biometric/shouldLockSession"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSecuritySection.tsx|src/security/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/components/settings/SettingsSecuritySection.tsx",
-      "target": "src/security/index.ts",
-      "symbol": "@/security"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSyncSection.tsx|src/database/synchronize.ts",
@@ -805,39 +1298,11 @@
       "symbol": "./sync"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/database/assertClinicSyncBinding.ts|src/database/ClinicRegistry.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/database/assertClinicSyncBinding.ts",
-      "target": "src/database/ClinicRegistry.ts",
-      "symbol": "./ClinicRegistry"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/database/assertClinicSyncBinding.ts|src/database/readAccessTokenCustomerId.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/database/assertClinicSyncBinding.ts",
-      "target": "src/database/readAccessTokenCustomerId.ts",
-      "symbol": "./readAccessTokenCustomerId"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/database/assertClinicSyncBinding.ts|src/database/readAccessTokenCustomerId.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/database/assertClinicSyncBinding.ts",
-      "target": "src/database/readAccessTokenCustomerId.ts",
-      "symbol": "./readAccessTokenCustomerId"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/database/assertClinicSyncBinding.ts|src/types/api/index.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/database/assertClinicSyncBinding.ts",
       "target": "src/types/api/index.ts",
       "symbol": "@/types/api"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/database/ClinicDatabaseManager.ts|src/database/synchronize.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/database/ClinicDatabaseManager.ts",
-      "target": "src/database/synchronize.ts",
-      "symbol": "./synchronize"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/database/ClinicRegistry.ts|src/security/vault/secureStorage.ts",
@@ -854,32 +1319,11 @@
       "symbol": "@/security/vault/secureStorage"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/database/index.ts|src/database/assertClinicSyncBinding.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/database/index.ts",
-      "target": "src/database/assertClinicSyncBinding.ts",
-      "symbol": "./assertClinicSyncBinding"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/database/sqlcipher/clinicSqliteKey.ts|src/security/vault/secureStorage.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/database/sqlcipher/clinicSqliteKey.ts",
       "target": "src/security/vault/secureStorage.ts",
       "symbol": "@/security/vault/secureStorage"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/database/synchronize.ts|src/database/ClinicDatabaseManager.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/database/synchronize.ts",
-      "target": "src/database/ClinicDatabaseManager.ts",
-      "symbol": "./ClinicDatabaseManager"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/database/synchronize.ts|src/database/ClinicRegistry.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/database/synchronize.ts",
-      "target": "src/database/ClinicRegistry.ts",
-      "symbol": "./ClinicRegistry"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/database/synchronize.ts|src/database/clinicSyncLock.ts",
@@ -901,13 +1345,6 @@
       "file": "src/database/synchronize.ts",
       "target": "src/types/api/index.ts",
       "symbol": "@/types/api"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/helpers/api/httpClientInterceptors.ts|src/helpers/auth/sessionRefresh.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/helpers/api/httpClientInterceptors.ts",
-      "target": "src/helpers/auth/sessionRefresh.ts",
-      "symbol": "@/helpers/auth/sessionRefresh"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/helpers/auth/auth.ts|src/database/ClinicRegistry.ts",
@@ -1337,13 +1774,6 @@
       "symbol": "@/stores/authStore"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useClinicsList.ts|src/api/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/auth/useClinicsList.ts",
-      "target": "src/api/index.ts",
-      "symbol": "@/api"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useLoginForm.ts|src/helpers/auth/reconcilePairedClinicBinding.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/hooks/auth/useLoginForm.ts",
@@ -1372,25 +1802,11 @@
       "symbol": "@/hooks/sync/useIsOnline"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useLoginForm.ts|src/security/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/security/index.ts",
-      "symbol": "@/security"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useLoginForm.ts|src/types/api/index.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/hooks/auth/useLoginForm.ts",
       "target": "src/types/api/index.ts",
       "symbol": "@/types/api"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useLoginMutation.ts|src/api/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/auth/useLoginMutation.ts",
-      "target": "src/api/index.ts",
-      "symbol": "@/api"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useLoginMutation.ts|src/helpers/auth/deviceId.ts",
@@ -1407,13 +1823,6 @@
       "symbol": "@/types/api"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/usePairMutation.ts|src/api/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/auth/usePairMutation.ts",
-      "target": "src/api/index.ts",
-      "symbol": "@/api"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/usePairMutation.ts|src/types/auth/index.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/hooks/auth/usePairMutation.ts",
@@ -1426,13 +1835,6 @@
       "file": "src/hooks/auth/useRemoveClinicMutation.ts",
       "target": "src/session/removeClinic.ts",
       "symbol": "@/session/removeClinic"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useStartupSessionCheck.ts|src/api/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/auth/useStartupSessionCheck.ts",
-      "target": "src/api/index.ts",
-      "symbol": "@/api"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useStartupSessionCheck.ts|src/helpers/auth/refreshFailure.ts",
@@ -1904,130 +2306,11 @@
       "symbol": "@/database/clinicSqliteFiles"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/biometric/biometricLogin.ts|src/helpers/auth/sessionRefresh.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/biometric/biometricLogin.ts",
-      "target": "src/helpers/auth/sessionRefresh.ts",
-      "symbol": "@/helpers/auth/sessionRefresh"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/biometric/biometricLogin.ts|src/types/auth/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/biometric/biometricLogin.ts",
-      "target": "src/types/auth/index.ts",
-      "symbol": "@/types/auth"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/gates/authGate.ts|src/stores/authStore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/gates/authGate.ts",
-      "target": "src/stores/authStore.ts",
-      "symbol": "@/stores/authStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/index.ts|src/api/functions/auth.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/index.ts",
-      "target": "src/api/functions/auth.ts",
-      "symbol": "@/api/functions/auth"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/index.ts|src/session/removeClinic.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/index.ts",
-      "target": "src/session/removeClinic.ts",
-      "symbol": "@/session/removeClinic"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/index.ts|src/session/switchClinic.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/index.ts",
-      "target": "src/session/switchClinic.ts",
-      "symbol": "@/session/switchClinic"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/rbac/authRole.ts|src/stores/authStore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/rbac/authRole.ts",
-      "target": "src/stores/authStore.ts",
-      "symbol": "@/stores/authStore"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/security/session/revokeRefreshToken.ts|src/api/httpClient.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/security/session/revokeRefreshToken.ts",
       "target": "src/api/httpClient.ts",
       "symbol": "@/api/httpClient"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/session/revokeRefreshToken.ts|src/constants/auth.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/session/revokeRefreshToken.ts",
-      "target": "src/constants/auth.ts",
-      "symbol": "@/constants/auth"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/session/sessionVault.ts|src/helpers/auth/sessionLock.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/session/sessionVault.ts",
-      "target": "src/helpers/auth/sessionLock.ts",
-      "symbol": "@/helpers/auth/sessionLock"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/session/sessionVault.ts|src/session/deviceLogoutCore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/session/sessionVault.ts",
-      "target": "src/session/deviceLogoutCore.ts",
-      "symbol": "@/session/deviceLogoutCore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/session/sessionVault.ts|src/stores/authStore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/session/sessionVault.ts",
-      "target": "src/stores/authStore.ts",
-      "symbol": "@/stores/authStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/session/sessionVault.ts|src/types/auth/index.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/session/sessionVault.ts",
-      "target": "src/types/auth/index.ts",
-      "symbol": "@/types/auth"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/session/tokenRecycle.ts|src/helpers/auth/sessionRefresh.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/session/tokenRecycle.ts",
-      "target": "src/helpers/auth/sessionRefresh.ts",
-      "symbol": "@/helpers/auth/sessionRefresh"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/vault/clinicRefreshTokenVault.ts|src/session/deviceLogoutCore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/vault/clinicRefreshTokenVault.ts",
-      "target": "src/session/deviceLogoutCore.ts",
-      "symbol": "@/session/deviceLogoutCore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/vault/clinicRefreshTokenVault.ts|src/stores/authStore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/vault/clinicRefreshTokenVault.ts",
-      "target": "src/stores/authStore.ts",
-      "symbol": "@/stores/authStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/vault/refreshTokenVault.ts|src/session/deviceLogoutCore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/vault/refreshTokenVault.ts",
-      "target": "src/session/deviceLogoutCore.ts",
-      "symbol": "@/session/deviceLogoutCore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/security/vault/refreshTokenVault.ts|src/stores/authStore.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/security/vault/refreshTokenVault.ts",
-      "target": "src/stores/authStore.ts",
-      "symbol": "@/stores/authStore"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/services/tokenRefresh.ts|src/helpers/sync/connectivity.ts",
@@ -2245,13 +2528,6 @@
       "file": "src/session/switchClinic.ts",
       "target": "src/types/api/index.ts",
       "symbol": "@/types/api"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-CORE|src/stores/authStore.ts|src/security/vault/secureStorage.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/stores/authStore.ts",
-      "target": "src/security/vault/secureStorage.ts",
-      "symbol": "@/security/vault/secureStorage"
     },
     {
       "fingerprint": "ARCH-DEEP-CORE|src/stores/index.ts|src/stores/appLockStore.ts",
@@ -3059,20 +3335,6 @@
       "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/session/switchClinic.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/session/switchClinic.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/session/switchClinic.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/session/switchClinic.ts",
-      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/stores/addAppointmentStore.ts|src/helpers/patients/patientDisplay.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/stores/addAppointmentStore.ts",
@@ -3528,13 +3790,6 @@
       "symbol": "@/hooks/auth/useStartupSync"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/security/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/app/index.tsx",
-      "target": "src/security/index.ts",
-      "symbol": "@/security"
-    },
-    {
       "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/security/session/sessionVault.ts",
       "rule": "ARCH-LAYER",
       "file": "src/app/index.tsx",
@@ -3899,13 +4154,6 @@
       "symbol": "@/i18n"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/helpers/api/httpClientInterceptors.ts|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/helpers/api/httpClientInterceptors.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LAYER|src/helpers/auth/auth.ts|src/helpers/auth/pairPayload.ts",
       "rule": "ARCH-LAYER",
       "file": "src/helpers/auth/auth.ts",
@@ -4186,27 +4434,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/session/clearUserRuntimeState.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/session/clearUserRuntimeState.ts",
-      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/session/clearUserRuntimeState.ts|src/providers/QueryProvider.tsx",
-      "rule": "ARCH-LAYER",
-      "file": "src/session/clearUserRuntimeState.ts",
-      "target": "src/providers/QueryProvider.tsx",
-      "symbol": "@/providers/QueryProvider"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/session/clearUserRuntimeState.ts|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/session/clearUserRuntimeState.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LAYER|src/session/deviceLogout.ts|src/stores/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/session/deviceLogout.ts",
@@ -4226,20 +4453,6 @@
       "file": "src/session/removeClinic.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/session/switchClinic.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/session/switchClinic.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/session/switchClinic.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/session/switchClinic.ts",
-      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
     },
     {
       "fingerprint": "ARCH-LAYER|src/session/switchClinic.ts|src/localization/i18n/index.ts",
@@ -4574,13 +4787,6 @@
       "fingerprint": "ARCH-LEGACY-BARREL|src/database/synchronize.ts|src/stores/index.ts",
       "rule": "ARCH-LEGACY-BARREL",
       "file": "src/database/synchronize.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/helpers/api/httpClientInterceptors.ts|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/helpers/api/httpClientInterceptors.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -5880,13 +6086,6 @@
       "symbol": "@/i18n"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/api/httpClientInterceptors.ts|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/api/httpClientInterceptors.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/auth/auth.ts|src/helpers/auth/customerId.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/helpers/auth/auth.ts",
@@ -6286,20 +6485,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/session/clearUserRuntimeState.ts|src/providers/QueryProvider.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/session/clearUserRuntimeState.ts",
-      "target": "src/providers/QueryProvider.tsx",
-      "symbol": "@/providers/QueryProvider"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/session/clearUserRuntimeState.ts|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/session/clearUserRuntimeState.ts",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/session/deviceLogout.ts|src/helpers/auth/customerId.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/session/deviceLogout.ts",
@@ -6461,34 +6646,6 @@
       "symbol": "@/constants/storage"
     },
     {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/api/functions/auth.ts|src/api/httpClient.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/api/functions/auth.ts",
-      "target": "src/api/httpClient.ts",
-      "symbol": "../httpClient"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/api/functions/index.ts|src/api/functions/sync.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/api/functions/index.ts",
-      "target": "src/api/functions/sync.ts",
-      "symbol": "./sync"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/api/functions/sync.ts|src/api/httpClient.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/api/functions/sync.ts",
-      "target": "src/api/httpClient.ts",
-      "symbol": "../httpClient"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/api/index.ts|src/api/functions/index.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/api/index.ts",
-      "target": "src/api/functions/index.ts",
-      "symbol": "./functions"
-    },
-    {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
       "rule": "ARCH-RELATIVE-ESCAPE",
       "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
@@ -6517,13 +6674,6 @@
       "symbol": "./PatientFormFieldSection"
     },
     {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/api.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/constants/index.ts",
-      "target": "src/constants/api.ts",
-      "symbol": "./api"
-    },
-    {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/appointmentSearch.ts",
       "rule": "ARCH-RELATIVE-ESCAPE",
       "file": "src/constants/index.ts",
@@ -6536,13 +6686,6 @@
       "file": "src/constants/index.ts",
       "target": "src/constants/appointmentSearch.ts",
       "symbol": "./appointmentSearch"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/auth.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/constants/index.ts",
-      "target": "src/constants/auth.ts",
-      "symbol": "./auth"
     },
     {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/patientForm.ts",
@@ -6564,90 +6707,6 @@
       "file": "src/constants/index.ts",
       "target": "src/constants/schedule.ts",
       "symbol": "./schedule"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/sync.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/constants/index.ts",
-      "target": "src/constants/sync.ts",
-      "symbol": "./sync"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/assertClinicSyncBinding.ts|src/database/ClinicRegistry.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/assertClinicSyncBinding.ts",
-      "target": "src/database/ClinicRegistry.ts",
-      "symbol": "./ClinicRegistry"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/assertClinicSyncBinding.ts|src/database/readAccessTokenCustomerId.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/assertClinicSyncBinding.ts",
-      "target": "src/database/readAccessTokenCustomerId.ts",
-      "symbol": "./readAccessTokenCustomerId"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/assertClinicSyncBinding.ts|src/database/readAccessTokenCustomerId.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/assertClinicSyncBinding.ts",
-      "target": "src/database/readAccessTokenCustomerId.ts",
-      "symbol": "./readAccessTokenCustomerId"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/ClinicDatabaseManager.ts|src/database/synchronize.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/ClinicDatabaseManager.ts",
-      "target": "src/database/synchronize.ts",
-      "symbol": "./synchronize"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/index.ts|src/database/assertClinicSyncBinding.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/index.ts",
-      "target": "src/database/assertClinicSyncBinding.ts",
-      "symbol": "./assertClinicSyncBinding"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/synchronize.ts|src/database/ClinicDatabaseManager.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/synchronize.ts",
-      "target": "src/database/ClinicDatabaseManager.ts",
-      "symbol": "./ClinicDatabaseManager"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/synchronize.ts|src/database/ClinicRegistry.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/synchronize.ts",
-      "target": "src/database/ClinicRegistry.ts",
-      "symbol": "./ClinicRegistry"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/synchronize.ts|src/database/clinicSyncLock.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/synchronize.ts",
-      "target": "src/database/clinicSyncLock.ts",
-      "symbol": "./clinicSyncLock"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/synchronize.ts|src/database/clinicSyncLock.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/database/synchronize.ts",
-      "target": "src/database/clinicSyncLock.ts",
-      "symbol": "./clinicSyncLock"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/helpers/auth/auth.ts|src/helpers/auth/pairPayload.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/helpers/auth/auth.ts",
-      "target": "src/helpers/auth/pairPayload.ts",
-      "symbol": "./pairPayload"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/helpers/auth/auth.ts|src/helpers/auth/pairPayload.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/helpers/auth/auth.ts",
-      "target": "src/helpers/auth/pairPayload.ts",
-      "symbol": "./pairPayload"
     },
     {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/helpers/auth/pairPayload.ts|src/helpers/auth/customerId.ts",
@@ -6685,13 +6744,6 @@
       "symbol": "./addPatientStore"
     },
     {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/appLockStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/appLockStore.ts",
-      "symbol": "./appLockStore"
-    },
-    {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/authFlowStore.ts",
       "rule": "ARCH-RELATIVE-ESCAPE",
       "file": "src/stores/index.ts",
@@ -6704,13 +6756,6 @@
       "file": "src/stores/index.ts",
       "target": "src/stores/authFlowStore.ts",
       "symbol": "./authFlowStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/authStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/authStore.ts",
-      "symbol": "./authStore"
     },
     {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/calendarSelectionStore.ts",
@@ -6718,13 +6763,6 @@
       "file": "src/stores/index.ts",
       "target": "src/stores/calendarSelectionStore.ts",
       "symbol": "./calendarSelectionStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/clinicSwitchStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/clinicSwitchStore.ts",
-      "symbol": "./clinicSwitchStore"
     },
     {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/localePreferencesStore.ts",
@@ -6783,13 +6821,6 @@
       "symbol": "./scheduleViewModeStore"
     },
     {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/syncStatusStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/syncStatusStore.ts",
-      "symbol": "./syncStatusStore"
-    },
-    {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/themePreferencesStore.ts",
       "rule": "ARCH-RELATIVE-ESCAPE",
       "file": "src/stores/index.ts",
@@ -6802,48 +6833,6 @@
       "file": "src/stores/index.ts",
       "target": "src/stores/themePreferencesStore.ts",
       "symbol": "./themePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/types/auth/index.ts|src/types/auth/clinics.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/types/auth/index.ts",
-      "target": "src/types/auth/clinics.ts",
-      "symbol": "./clinics"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/types/auth/index.ts|src/types/auth/loginRequest.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/types/auth/index.ts",
-      "target": "src/types/auth/loginRequest.ts",
-      "symbol": "./loginRequest"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/types/auth/index.ts|src/types/auth/pairRequest.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/types/auth/index.ts",
-      "target": "src/types/auth/pairRequest.ts",
-      "symbol": "./pairRequest"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/types/auth/index.ts|src/types/auth/pairResponse.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/types/auth/index.ts",
-      "target": "src/types/auth/pairResponse.ts",
-      "symbol": "./pairResponse"
-    },
-    {
-      "fingerprint": "ARCH-ROUTE-INFRASTRUCTURE|src/app/index.tsx|@/database/ClinicDatabaseManager",
-      "rule": "ARCH-ROUTE-INFRASTRUCTURE",
-      "file": "src/app/index.tsx",
-      "target": "@/database/ClinicDatabaseManager",
-      "symbol": null
-    },
-    {
-      "fingerprint": "ARCH-ROUTE-INFRASTRUCTURE|src/app/index.tsx|@/security",
-      "rule": "ARCH-ROUTE-INFRASTRUCTURE",
-      "file": "src/app/index.tsx",
-      "target": "@/security",
-      "symbol": null
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/api/functions/auth.ts|src/types/auth/index.ts",
@@ -6858,13 +6847,6 @@
       "file": "src/api/functions/sync.ts",
       "target": "src/types/sync/index.ts",
       "symbol": "@/types/sync"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/api/index.ts|src/types/api/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/api/index.ts",
-      "target": "src/types/api/index.ts",
-      "symbol": "@/types/api"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/components/app/AuthGate.tsx|src/stores/index.ts",
@@ -7619,13 +7601,6 @@
       "fingerprint": "ARCH-SELF-BARREL|src/session/switchClinic.ts|src/types/auth/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/session/switchClinic.ts",
-      "target": "src/types/auth/index.ts",
-      "symbol": "@/types/auth"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/stores/authStore.ts|src/types/auth/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/stores/authStore.ts",
       "target": "src/types/auth/index.ts",
       "symbol": "@/types/auth"
     },
@@ -11184,6 +11159,20 @@
       "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
       "target": "useWeekAppointmentsCache",
       "symbol": "cohesion"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/core/session/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/core/session/index.ts",
+      "symbol": "@/core/session"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/bootstrap/sessionUiTeardown.ts|src/stores/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/bootstrap/sessionUiTeardown.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
     }
   ],
   "metrics": [
@@ -15815,6 +15804,587 @@
       "file": "src/theme/ThemeSwitchOverlay.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-CYCLE|src/api/functions/auth.ts|src/api/functions/auth.ts,src/api/functions/sync.ts,src/api/httpClient.ts,src/database/ClinicDatabaseManager.ts,src/database/synchronize.ts,src/helpers/api/httpClientInterceptors.ts,src/helpers/auth/auth.ts,src/helpers/auth/sessionRefresh.ts,src/helpers/schedule/prefetchScheduleAppointments.ts,src/helpers/sync/patientPhotoSync.ts,src/helpers/sync/requestSync.ts,src/security/session/revokeRefreshToken.ts,src/security/session/sessionVault.ts,src/services/connectivitySync.ts,src/services/periodicSync.ts,src/services/tokenRefresh.ts,src/session/clearUserRuntimeState.ts,src/session/deviceLogout.ts",
+      "rule": "ARCH-CYCLE",
+      "file": "src/api/functions/auth.ts",
+      "target": "src/api/functions/auth.ts,src/api/functions/sync.ts,src/api/httpClient.ts,src/database/ClinicDatabaseManager.ts,src/database/synchronize.ts,src/helpers/api/httpClientInterceptors.ts,src/helpers/auth/auth.ts,src/helpers/auth/sessionRefresh.ts,src/helpers/schedule/prefetchScheduleAppointments.ts,src/helpers/sync/patientPhotoSync.ts,src/helpers/sync/requestSync.ts,src/security/session/revokeRefreshToken.ts,src/security/session/sessionVault.ts,src/services/connectivitySync.ts,src/services/periodicSync.ts,src/services/tokenRefresh.ts,src/session/clearUserRuntimeState.ts,src/session/deviceLogout.ts",
+      "symbol": "src/api/functions/auth.ts -> src/api/functions/sync.ts -> src/api/httpClient.ts -> src/database/ClinicDatabaseManager.ts -> src/database/synchronize.ts -> src/helpers/api/httpClientInterceptors.ts -> src/helpers/auth/auth.ts -> src/helpers/auth/sessionRefresh.ts -> src/helpers/schedule/prefetchScheduleAppointments.ts -> src/helpers/sync/patientPhotoSync.ts -> src/helpers/sync/requestSync.ts -> src/security/session/revokeRefreshToken.ts -> src/security/session/sessionVault.ts -> src/services/connectivitySync.ts -> src/services/periodicSync.ts -> src/services/tokenRefresh.ts -> src/session/clearUserRuntimeState.ts -> src/session/deviceLogout.ts"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/api/functions/index.ts|src/api/functions/sync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/api/functions/index.ts",
+      "target": "src/api/functions/sync.ts",
+      "symbol": "./sync"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/api/httpClient.ts|src/constants/sync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/api/httpClient.ts",
+      "target": "src/constants/sync.ts",
+      "symbol": "@/constants/sync"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/api/index.ts|src/api/functions/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/api/index.ts",
+      "target": "src/api/functions/index.ts",
+      "symbol": "./functions"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/api/index.ts|src/constants/auth.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/api/index.ts",
+      "target": "src/constants/auth.ts",
+      "symbol": "@/constants/auth"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/api/index.ts|src/constants/sync.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/api/index.ts",
+      "target": "src/constants/sync.ts",
+      "symbol": "@/constants/sync"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/app/index.tsx|src/security/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/app/index.tsx",
+      "target": "src/security/index.ts",
+      "symbol": "@/security"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsAccountSection.tsx|src/api/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsAccountSection.tsx",
+      "target": "src/api/index.ts",
+      "symbol": "@/api"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/components/settings/SettingsSecuritySection.tsx|src/security/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/components/settings/SettingsSecuritySection.tsx",
+      "target": "src/security/index.ts",
+      "symbol": "@/security"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/database/assertClinicSyncBinding.ts|src/database/ClinicRegistry.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/database/assertClinicSyncBinding.ts",
+      "target": "src/database/ClinicRegistry.ts",
+      "symbol": "./ClinicRegistry"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/database/assertClinicSyncBinding.ts|src/database/readAccessTokenCustomerId.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/database/assertClinicSyncBinding.ts",
+      "target": "src/database/readAccessTokenCustomerId.ts",
+      "symbol": "./readAccessTokenCustomerId"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/database/assertClinicSyncBinding.ts|src/database/readAccessTokenCustomerId.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/database/assertClinicSyncBinding.ts",
+      "target": "src/database/readAccessTokenCustomerId.ts",
+      "symbol": "./readAccessTokenCustomerId"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/database/ClinicDatabaseManager.ts|src/database/synchronize.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/database/ClinicDatabaseManager.ts",
+      "target": "src/database/synchronize.ts",
+      "symbol": "./synchronize"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/database/index.ts|src/database/assertClinicSyncBinding.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/database/index.ts",
+      "target": "src/database/assertClinicSyncBinding.ts",
+      "symbol": "./assertClinicSyncBinding"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/database/synchronize.ts|src/database/ClinicDatabaseManager.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/database/synchronize.ts",
+      "target": "src/database/ClinicDatabaseManager.ts",
+      "symbol": "./ClinicDatabaseManager"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/database/synchronize.ts|src/database/ClinicRegistry.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/database/synchronize.ts",
+      "target": "src/database/ClinicRegistry.ts",
+      "symbol": "./ClinicRegistry"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/helpers/api/httpClientInterceptors.ts|src/helpers/auth/sessionRefresh.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/helpers/api/httpClientInterceptors.ts",
+      "target": "src/helpers/auth/sessionRefresh.ts",
+      "symbol": "@/helpers/auth/sessionRefresh"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useClinicsList.ts|src/api/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/auth/useClinicsList.ts",
+      "target": "src/api/index.ts",
+      "symbol": "@/api"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useLoginForm.ts|src/security/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/security/index.ts",
+      "symbol": "@/security"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useLoginMutation.ts|src/api/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/auth/useLoginMutation.ts",
+      "target": "src/api/index.ts",
+      "symbol": "@/api"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/usePairMutation.ts|src/api/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/auth/usePairMutation.ts",
+      "target": "src/api/index.ts",
+      "symbol": "@/api"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/auth/useStartupSessionCheck.ts|src/api/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/auth/useStartupSessionCheck.ts",
+      "target": "src/api/index.ts",
+      "symbol": "@/api"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/biometric/biometricLogin.ts|src/helpers/auth/sessionRefresh.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/biometric/biometricLogin.ts",
+      "target": "src/helpers/auth/sessionRefresh.ts",
+      "symbol": "@/helpers/auth/sessionRefresh"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/biometric/biometricLogin.ts|src/types/auth/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/biometric/biometricLogin.ts",
+      "target": "src/types/auth/index.ts",
+      "symbol": "@/types/auth"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/gates/authGate.ts|src/stores/authStore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/gates/authGate.ts",
+      "target": "src/stores/authStore.ts",
+      "symbol": "@/stores/authStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/index.ts|src/api/functions/auth.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/index.ts",
+      "target": "src/api/functions/auth.ts",
+      "symbol": "@/api/functions/auth"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/index.ts|src/session/removeClinic.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/index.ts",
+      "target": "src/session/removeClinic.ts",
+      "symbol": "@/session/removeClinic"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/index.ts|src/session/switchClinic.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/index.ts",
+      "target": "src/session/switchClinic.ts",
+      "symbol": "@/session/switchClinic"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/rbac/authRole.ts|src/stores/authStore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/rbac/authRole.ts",
+      "target": "src/stores/authStore.ts",
+      "symbol": "@/stores/authStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/session/revokeRefreshToken.ts|src/constants/auth.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/session/revokeRefreshToken.ts",
+      "target": "src/constants/auth.ts",
+      "symbol": "@/constants/auth"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/session/sessionVault.ts|src/helpers/auth/sessionLock.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/session/sessionVault.ts",
+      "target": "src/helpers/auth/sessionLock.ts",
+      "symbol": "@/helpers/auth/sessionLock"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/session/sessionVault.ts|src/session/deviceLogoutCore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/session/sessionVault.ts",
+      "target": "src/session/deviceLogoutCore.ts",
+      "symbol": "@/session/deviceLogoutCore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/session/sessionVault.ts|src/stores/authStore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/session/sessionVault.ts",
+      "target": "src/stores/authStore.ts",
+      "symbol": "@/stores/authStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/session/sessionVault.ts|src/types/auth/index.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/session/sessionVault.ts",
+      "target": "src/types/auth/index.ts",
+      "symbol": "@/types/auth"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/session/tokenRecycle.ts|src/helpers/auth/sessionRefresh.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/session/tokenRecycle.ts",
+      "target": "src/helpers/auth/sessionRefresh.ts",
+      "symbol": "@/helpers/auth/sessionRefresh"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/vault/clinicRefreshTokenVault.ts|src/session/deviceLogoutCore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/vault/clinicRefreshTokenVault.ts",
+      "target": "src/session/deviceLogoutCore.ts",
+      "symbol": "@/session/deviceLogoutCore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/vault/clinicRefreshTokenVault.ts|src/stores/authStore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/vault/clinicRefreshTokenVault.ts",
+      "target": "src/stores/authStore.ts",
+      "symbol": "@/stores/authStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/vault/refreshTokenVault.ts|src/session/deviceLogoutCore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/vault/refreshTokenVault.ts",
+      "target": "src/session/deviceLogoutCore.ts",
+      "symbol": "@/session/deviceLogoutCore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/security/vault/refreshTokenVault.ts|src/stores/authStore.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/security/vault/refreshTokenVault.ts",
+      "target": "src/stores/authStore.ts",
+      "symbol": "@/stores/authStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/stores/authStore.ts|src/security/vault/secureStorage.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/stores/authStore.ts",
+      "target": "src/security/vault/secureStorage.ts",
+      "symbol": "@/security/vault/secureStorage"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/session/switchClinic.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/session/switchClinic.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/session/switchClinic.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/session/switchClinic.ts",
+      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/app/index.tsx|src/security/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/app/index.tsx",
+      "target": "src/security/index.ts",
+      "symbol": "@/security"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/helpers/api/httpClientInterceptors.ts|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/helpers/api/httpClientInterceptors.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/session/clearUserRuntimeState.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/session/clearUserRuntimeState.ts",
+      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/session/clearUserRuntimeState.ts|src/providers/QueryProvider.tsx",
+      "rule": "ARCH-LAYER",
+      "file": "src/session/clearUserRuntimeState.ts",
+      "target": "src/providers/QueryProvider.tsx",
+      "symbol": "@/providers/QueryProvider"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/session/clearUserRuntimeState.ts|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/session/clearUserRuntimeState.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/session/switchClinic.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/session/switchClinic.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/session/switchClinic.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/session/switchClinic.ts",
+      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/helpers/api/httpClientInterceptors.ts|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/helpers/api/httpClientInterceptors.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/api/httpClientInterceptors.ts|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/api/httpClientInterceptors.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/session/clearUserRuntimeState.ts|src/providers/QueryProvider.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/session/clearUserRuntimeState.ts",
+      "target": "src/providers/QueryProvider.tsx",
+      "symbol": "@/providers/QueryProvider"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/session/clearUserRuntimeState.ts|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/session/clearUserRuntimeState.ts",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/api/functions/auth.ts|src/api/httpClient.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/api/functions/auth.ts",
+      "target": "src/api/httpClient.ts",
+      "symbol": "../httpClient"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/api/functions/index.ts|src/api/functions/sync.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/api/functions/index.ts",
+      "target": "src/api/functions/sync.ts",
+      "symbol": "./sync"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/api/functions/sync.ts|src/api/httpClient.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/api/functions/sync.ts",
+      "target": "src/api/httpClient.ts",
+      "symbol": "../httpClient"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/api/index.ts|src/api/functions/index.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/api/index.ts",
+      "target": "src/api/functions/index.ts",
+      "symbol": "./functions"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/api.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/constants/index.ts",
+      "target": "src/constants/api.ts",
+      "symbol": "./api"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/auth.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/constants/index.ts",
+      "target": "src/constants/auth.ts",
+      "symbol": "./auth"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/sync.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/constants/index.ts",
+      "target": "src/constants/sync.ts",
+      "symbol": "./sync"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/assertClinicSyncBinding.ts|src/database/ClinicRegistry.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/assertClinicSyncBinding.ts",
+      "target": "src/database/ClinicRegistry.ts",
+      "symbol": "./ClinicRegistry"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/assertClinicSyncBinding.ts|src/database/readAccessTokenCustomerId.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/assertClinicSyncBinding.ts",
+      "target": "src/database/readAccessTokenCustomerId.ts",
+      "symbol": "./readAccessTokenCustomerId"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/assertClinicSyncBinding.ts|src/database/readAccessTokenCustomerId.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/assertClinicSyncBinding.ts",
+      "target": "src/database/readAccessTokenCustomerId.ts",
+      "symbol": "./readAccessTokenCustomerId"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/ClinicDatabaseManager.ts|src/database/synchronize.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/ClinicDatabaseManager.ts",
+      "target": "src/database/synchronize.ts",
+      "symbol": "./synchronize"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/index.ts|src/database/assertClinicSyncBinding.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/index.ts",
+      "target": "src/database/assertClinicSyncBinding.ts",
+      "symbol": "./assertClinicSyncBinding"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/synchronize.ts|src/database/ClinicDatabaseManager.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/synchronize.ts",
+      "target": "src/database/ClinicDatabaseManager.ts",
+      "symbol": "./ClinicDatabaseManager"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/synchronize.ts|src/database/ClinicRegistry.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/synchronize.ts",
+      "target": "src/database/ClinicRegistry.ts",
+      "symbol": "./ClinicRegistry"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/synchronize.ts|src/database/clinicSyncLock.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/synchronize.ts",
+      "target": "src/database/clinicSyncLock.ts",
+      "symbol": "./clinicSyncLock"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/database/synchronize.ts|src/database/clinicSyncLock.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/database/synchronize.ts",
+      "target": "src/database/clinicSyncLock.ts",
+      "symbol": "./clinicSyncLock"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/helpers/auth/auth.ts|src/helpers/auth/pairPayload.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/helpers/auth/auth.ts",
+      "target": "src/helpers/auth/pairPayload.ts",
+      "symbol": "./pairPayload"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/helpers/auth/auth.ts|src/helpers/auth/pairPayload.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/helpers/auth/auth.ts",
+      "target": "src/helpers/auth/pairPayload.ts",
+      "symbol": "./pairPayload"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/appLockStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/appLockStore.ts",
+      "symbol": "./appLockStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/authStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/authStore.ts",
+      "symbol": "./authStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/clinicSwitchStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/clinicSwitchStore.ts",
+      "symbol": "./clinicSwitchStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/syncStatusStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/syncStatusStore.ts",
+      "symbol": "./syncStatusStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/types/auth/index.ts|src/types/auth/clinics.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/types/auth/index.ts",
+      "target": "src/types/auth/clinics.ts",
+      "symbol": "./clinics"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/types/auth/index.ts|src/types/auth/loginRequest.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/types/auth/index.ts",
+      "target": "src/types/auth/loginRequest.ts",
+      "symbol": "./loginRequest"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/types/auth/index.ts|src/types/auth/pairRequest.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/types/auth/index.ts",
+      "target": "src/types/auth/pairRequest.ts",
+      "symbol": "./pairRequest"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/types/auth/index.ts|src/types/auth/pairResponse.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/types/auth/index.ts",
+      "target": "src/types/auth/pairResponse.ts",
+      "symbol": "./pairResponse"
+    },
+    {
+      "fingerprint": "ARCH-ROUTE-INFRASTRUCTURE|src/app/index.tsx|@/database/ClinicDatabaseManager",
+      "rule": "ARCH-ROUTE-INFRASTRUCTURE",
+      "file": "src/app/index.tsx",
+      "target": "@/database/ClinicDatabaseManager",
+      "symbol": null
+    },
+    {
+      "fingerprint": "ARCH-ROUTE-INFRASTRUCTURE|src/app/index.tsx|@/security",
+      "rule": "ARCH-ROUTE-INFRASTRUCTURE",
+      "file": "src/app/index.tsx",
+      "target": "@/security",
+      "symbol": null
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/api/index.ts|src/types/api/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/api/index.ts",
+      "target": "src/types/api/index.ts",
+      "symbol": "@/types/api"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/stores/authStore.ts|src/types/auth/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/stores/authStore.ts",
+      "target": "src/types/auth/index.ts",
+      "symbol": "@/types/auth"
     }
   ]
 }

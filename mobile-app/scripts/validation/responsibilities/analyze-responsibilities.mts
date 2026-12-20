@@ -181,7 +181,7 @@ export function analyzeResponsibilities(loaded: LoadedPolicy): Diagnostic[] {
     if (
       runtimeExports.some((item) => item.name === "default") &&
       !findException(policy.frameworkExceptions, file, "RESP-DEFAULT-EXPORT") &&
-      !file.startsWith("src/database/")
+      !file.startsWith("src/core/database/")
     ) {
       diagnostics.push({
         rule: "RESP-DEFAULT-EXPORT",
