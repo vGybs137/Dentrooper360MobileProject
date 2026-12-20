@@ -74,7 +74,7 @@
       "count": 1
     },
     {
-      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
+      "file": "src/features/patients/components/add-patient/AddPatientEssentialsStep.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -84,7 +84,7 @@
       "count": 1
     },
     {
-      "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
+      "file": "src/features/patients/components/add-patient/AddPatientSheet.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -94,7 +94,7 @@
       "count": 1
     },
     {
-      "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
+      "file": "src/features/patients/components/add-patient/AddPatientSheet.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -104,7 +104,7 @@
       "count": 2
     },
     {
-      "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
+      "file": "src/features/patients/components/add-patient/AddPatientSheet.tsx",
       "severity": "warning",
       "ruleId": "@typescript-eslint/no-unused-vars",
       "message": "'BottomSheetScrollViewMethods' is defined but never used.",
@@ -114,7 +114,7 @@
       "count": 1
     },
     {
-      "file": "src/components/patients/addPatient/AddPatientSheet.tsx",
+      "file": "src/features/patients/components/add-patient/AddPatientSheet.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useCallback has a missing dependency: 't'. Either include it or remove the dependency array.",
@@ -144,7 +144,7 @@
       "count": 1
     },
     {
-      "file": "src/components/patients/patientDetails/PatientDetailsTabs.tsx",
+      "file": "src/features/patients/components/patient-details/PatientDetailsTabs.tsx",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -154,7 +154,7 @@
       "count": 1
     },
     {
-      "file": "src/components/patients/patientDetails/PatientDetailsTabs.tsx",
+      "file": "src/features/patients/components/patient-details/PatientDetailsTabs.tsx",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -164,7 +164,7 @@
       "count": 1
     },
     {
-      "file": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
+      "file": "src/features/patients/components/patient-details/PatientServiceResultItem.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -194,7 +194,7 @@
       "count": 3
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentDetailsStep.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -204,7 +204,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentDetailsStep.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -214,7 +214,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentDetailsStep.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -224,7 +224,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentDetailsStep.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -234,7 +234,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentDetailsStep.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -244,7 +244,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentDetailsStep.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -254,7 +254,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentSheet.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -264,7 +264,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentSheet.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -274,7 +274,7 @@
       "count": 2
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentSheet.tsx",
       "severity": "warning",
       "ruleId": "@typescript-eslint/no-unused-vars",
       "message": "'BottomSheetScrollViewMethods' is defined but never used.",
@@ -284,7 +284,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
+      "file": "src/features/appointments/components/add-appointment/AddAppointmentSheet.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useCallback has a missing dependency: 't'. Either include it or remove the dependency array.",
@@ -294,7 +294,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/addAppointment/AppointmentDayFreeHoursInfo.tsx",
+      "file": "src/features/appointments/components/add-appointment/AppointmentDayFreeHoursInfo.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -304,7 +304,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "file": "src/features/appointments/screens/AppointmentSearchScreen.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -314,7 +314,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "file": "src/features/appointments/screens/AppointmentSearchScreen.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -324,7 +324,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "file": "src/features/appointments/screens/AppointmentSearchScreen.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has a missing dependency: 'dayGroups'. Either include it or remove the dependency array.",
@@ -334,7 +334,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "file": "src/features/appointments/screens/AppointmentSearchScreen.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has a missing dependency: 'emptyCopy'. Either include it or remove the dependency array.",
@@ -344,7 +344,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "file": "src/features/appointments/screens/AppointmentSearchScreen.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'semantic.space.page'. Either exclude it or remove the dependency array. Outer scope values like 'semantic.space.page' aren't valid dependencies because mutating them doesn't re-render the component.",
@@ -354,7 +354,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/dayEventsSheet/DayEventListItem.tsx",
+      "file": "src/features/appointments/components/day-events-sheet/DayEventListItem.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'native'. Either exclude it or remove the dependency array.",
@@ -364,7 +364,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/dayEventsSheet/DayEventListItem.tsx",
+      "file": "src/features/appointments/components/day-events-sheet/DayEventListItem.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'native'. Either exclude it or remove the dependency array.",
@@ -374,7 +374,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/DayEventChip.tsx",
+      "file": "src/features/appointments/components/month-view/DayEventChip.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'native'. Either exclude it or remove the dependency array.",
@@ -384,7 +384,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/DayEventDots.tsx",
+      "file": "src/features/appointments/components/month-view/DayEventDots.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'native'. Either exclude it or remove the dependency array.",
@@ -394,7 +394,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -404,7 +404,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -414,7 +414,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -424,7 +424,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -434,7 +434,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -444,7 +444,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -454,7 +454,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -464,7 +464,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -474,7 +474,7 @@
       "count": 2
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -484,7 +484,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -494,7 +494,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -504,7 +504,7 @@
       "count": 2
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -514,7 +514,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -524,7 +524,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -534,7 +534,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -544,7 +544,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -554,7 +554,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -564,7 +564,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -574,7 +574,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -584,7 +584,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -594,7 +594,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -604,7 +604,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -614,7 +614,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -624,7 +624,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -634,7 +634,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -644,7 +644,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -654,7 +654,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -664,7 +664,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -674,7 +674,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -684,7 +684,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -694,7 +694,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -704,7 +704,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -714,7 +714,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "file": "src/features/appointments/components/month-view/MonthCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -724,7 +724,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthGrid.tsx",
+      "file": "src/features/appointments/components/month-view/MonthGrid.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has a missing dependency: 'grid'. Either include it or remove the dependency array.",
@@ -734,7 +734,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "file": "src/features/appointments/components/month-view/MonthQuickAddField.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -744,7 +744,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "file": "src/features/appointments/components/month-view/MonthQuickAddField.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useCallback has a missing dependency: 't'. Either include it or remove the dependency array.",
@@ -754,7 +754,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "file": "src/features/appointments/components/month-view/MonthQuickAddField.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useCallback has a missing dependency: 't'. Either include it or remove the dependency array.",
@@ -764,7 +764,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/ScheduleCalendarViews.tsx",
+      "file": "src/features/appointments/screens/ScheduleCalendarViews.tsx",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -774,7 +774,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "file": "src/features/appointments/components/week-view/WeekCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -784,7 +784,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "file": "src/features/appointments/components/week-view/WeekCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -794,7 +794,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "file": "src/features/appointments/components/week-view/WeekCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -804,7 +804,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "file": "src/features/appointments/components/week-view/WeekCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -814,7 +814,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "file": "src/features/appointments/components/week-view/WeekCalendar.tsx",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -824,7 +824,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/weekView/WeekEventBlock.tsx",
+      "file": "src/features/appointments/components/week-view/WeekEventBlock.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'native'. Either exclude it or remove the dependency array.",
@@ -834,7 +834,7 @@
       "count": 1
     },
     {
-      "file": "src/components/schedule/weekView/WeekEventBlock.tsx",
+      "file": "src/features/appointments/components/week-view/WeekEventBlock.tsx",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has an unnecessary dependency: 'native'. Either exclude it or remove the dependency array.",
@@ -964,7 +964,7 @@
       "count": 1
     },
     {
-      "file": "src/helpers/schedule/calendar/timedEventLayout/assignColumns.ts",
+      "file": "src/features/appointments/utils/calendar/timed-event-layout/assignColumns.ts",
       "severity": "warning",
       "ruleId": "@typescript-eslint/array-type",
       "message": "Array type using 'Array<T>' is forbidden. Use 'T[]' instead.",
@@ -974,7 +974,7 @@
       "count": 1
     },
     {
-      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
+      "file": "src/features/appointments/quick-add/createMonthQuickAddAppointment.ts",
       "severity": "warning",
       "ruleId": "@typescript-eslint/array-type",
       "message": "Array type using 'Array<T>' is forbidden. Use 'T[]' instead.",
@@ -984,27 +984,7 @@
       "count": 1
     },
     {
-      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
-      "severity": "warning",
-      "ruleId": "import/no-duplicates",
-      "message": "'./src/stores/schedulePreferencesStore.ts' imported multiple times.",
-      "source": "import { getDefaultAppointmentDurationMinutes } from \"@/stores/schedulePreferencesStore\";",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
-      "severity": "warning",
-      "ruleId": "import/no-duplicates",
-      "message": "'./src/stores/schedulePreferencesStore.ts' imported multiple times.",
-      "source": "import { resolveDefaultLocationId } from \"@/stores/schedulePreferencesStore\";",
-      "fatal": false,
-      "suppressed": false,
-      "count": 1
-    },
-    {
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "file": "src/features/appointments/quick-add/parseQuickAddAppointment.ts",
       "severity": "warning",
       "ruleId": "@typescript-eslint/array-type",
       "message": "Array type using 'Array<T>' is forbidden. Use 'T[]' instead.",
@@ -1014,7 +994,7 @@
       "count": 2
     },
     {
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "file": "src/features/appointments/quick-add/parseQuickAddAppointment.ts",
       "severity": "warning",
       "ruleId": "@typescript-eslint/array-type",
       "message": "Array type using 'Array<T>' is forbidden. Use 'T[]' instead.",
@@ -1154,7 +1134,7 @@
       "count": 2
     },
     {
-      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "file": "src/features/patients/hooks/useAddPatientForm.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1164,7 +1144,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "file": "src/features/patients/hooks/useAddPatientForm.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1174,7 +1154,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "file": "src/features/patients/hooks/useAddPatientForm.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has a missing dependency: 'database'. Either include it or remove the dependency array.",
@@ -1184,7 +1164,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/patients/usePatientSuggestions.ts",
+      "file": "src/features/patients/hooks/usePatientSuggestions.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1194,7 +1174,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "file": "src/features/appointments/hooks/useAddAppointmentForm.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1204,7 +1184,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "file": "src/features/appointments/hooks/useAddAppointmentForm.ts",
       "severity": "warning",
       "ruleId": "@typescript-eslint/no-unused-vars",
       "message": "'locationId' is assigned a value but never used.",
@@ -1214,7 +1194,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "file": "src/features/appointments/hooks/useAddAppointmentForm.ts",
       "severity": "warning",
       "ruleId": "@typescript-eslint/no-unused-vars",
       "message": "'subject' is assigned a value but never used.",
@@ -1224,7 +1204,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "file": "src/features/appointments/hooks/useAddAppointmentForm.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useCallback has a missing dependency: 'database'. Either include it or remove the dependency array.",
@@ -1234,7 +1214,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "file": "src/features/appointments/hooks/useAddAppointmentForm.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.",
@@ -1244,7 +1224,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "file": "src/features/appointments/hooks/useAddAppointmentForm.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has a complex expression in the dependency array. Extract it to a separate variable so it can be statically checked.",
@@ -1254,7 +1234,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "file": "src/features/appointments/hooks/useAddAppointmentForm.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has a missing dependency: 'slot'. Either include it or remove the dependency array.",
@@ -1264,7 +1244,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAppointmentFormOptions.ts",
+      "file": "src/features/appointments/hooks/useAppointmentFormOptions.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1274,7 +1254,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useAppointmentSearch.ts",
+      "file": "src/features/appointments/hooks/useAppointmentSearch.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1284,7 +1264,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useDayEventsSheetProgress.ts",
+      "file": "src/features/appointments/hooks/useDayEventsSheetProgress.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -1294,7 +1274,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useDayEventsSheetProgress.ts",
+      "file": "src/features/appointments/hooks/useDayEventsSheetProgress.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -1304,7 +1284,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useDayEventsSheetProgress.ts",
+      "file": "src/features/appointments/hooks/useDayEventsSheetProgress.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -1314,7 +1294,7 @@
       "count": 2
     },
     {
-      "file": "src/hooks/schedule/useDayEventsSheetProgress.ts",
+      "file": "src/features/appointments/hooks/useDayEventsSheetProgress.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -1324,7 +1304,7 @@
       "count": 2
     },
     {
-      "file": "src/hooks/schedule/useDayEventsSheetProgress.ts",
+      "file": "src/features/appointments/hooks/useDayEventsSheetProgress.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -1334,7 +1314,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useDayFreeHours.ts",
+      "file": "src/features/appointments/hooks/useDayFreeHours.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1344,7 +1324,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useDayFreeHours.ts",
+      "file": "src/features/appointments/hooks/useDayFreeHours.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has a missing dependency: 'database'. Either include it or remove the dependency array.",
@@ -1354,7 +1334,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1364,7 +1344,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1374,7 +1354,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1384,7 +1364,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1394,7 +1374,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1404,7 +1384,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useCallback has a missing dependency: 'database'. Either include it or remove the dependency array.",
@@ -1414,7 +1394,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "The ref value 'pendingKeysRef.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'pendingKeysRef.current' to a variable inside the effect, and use that variable in the cleanup function.",
@@ -1424,7 +1404,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "The ref value 'subscriptionsRef.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'subscriptionsRef.current' to a variable inside the effect, and use that variable in the cleanup function.",
@@ -1434,7 +1414,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "file": "src/features/appointments/hooks/useMonthCalendarSession.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1444,7 +1424,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "file": "src/features/appointments/hooks/useMonthCalendarSession.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1454,7 +1434,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "file": "src/features/appointments/hooks/useMonthCalendarSession.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1464,7 +1444,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "file": "src/features/appointments/hooks/useMonthCalendarSession.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1474,7 +1454,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "file": "src/features/appointments/hooks/useMonthCalendarSession.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1484,7 +1464,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "file": "src/features/appointments/hooks/useMonthCalendarSession.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1494,7 +1474,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "file": "src/features/appointments/hooks/useMonthCalendarSession.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1504,7 +1484,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "file": "src/features/appointments/hooks/useMonthCalendarSession.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1514,7 +1494,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthSheetGeometry.ts",
+      "file": "src/features/appointments/hooks/useMonthSheetGeometry.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -1524,7 +1504,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useMonthViewLayout.ts",
+      "file": "src/features/appointments/hooks/useMonthViewLayout.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useMemo has a missing dependency: 'insets'. Either include it or remove the dependency array.",
@@ -1534,7 +1514,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/usePagerScrollHandler.ts",
+      "file": "src/features/appointments/hooks/usePagerScrollHandler.ts",
       "severity": "warning",
       "ruleId": "@typescript-eslint/no-unused-vars",
       "message": "'context' is assigned a value but never used.",
@@ -1544,7 +1524,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useUserScheduleHours.ts",
+      "file": "src/features/appointments/hooks/useUserScheduleHours.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1554,7 +1534,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useUserScheduleHours.ts",
+      "file": "src/features/appointments/hooks/useUserScheduleHours.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useEffect has a missing dependency: 'database.collections'. Either include it or remove the dependency array.",
@@ -1564,7 +1544,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useVisibleDay.ts",
+      "file": "src/features/appointments/hooks/useVisibleDay.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1574,7 +1554,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useVisibleDay.ts",
+      "file": "src/features/appointments/hooks/useVisibleDay.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1584,7 +1564,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useVisibleMonth.ts",
+      "file": "src/features/appointments/hooks/useVisibleMonth.ts",
       "severity": "error",
       "ruleId": "react-hooks/immutability",
       "message": "Error: This value cannot be modified\n\nModifying a value previously passed as an argument to a hook is not allowed. Consider moving the modification before calling the hook.",
@@ -1594,7 +1574,7 @@
       "count": 2
     },
     {
-      "file": "src/hooks/schedule/useVisibleMonth.ts",
+      "file": "src/features/appointments/hooks/useVisibleMonth.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1604,7 +1584,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useVisibleMonth.ts",
+      "file": "src/features/appointments/hooks/useVisibleMonth.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1614,7 +1594,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useVisibleWeek.ts",
+      "file": "src/features/appointments/hooks/useVisibleWeek.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1624,7 +1604,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useVisibleWeek.ts",
+      "file": "src/features/appointments/hooks/useVisibleWeek.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1634,7 +1614,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useWeekAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1644,7 +1624,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useWeekAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1654,7 +1634,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useWeekAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/refs",
       "message": "Error: Cannot access refs during render\n\nReact refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).",
@@ -1664,7 +1644,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useWeekAppointmentsCache.ts",
       "severity": "error",
       "ruleId": "react-hooks/set-state-in-effect",
       "message": "Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).",
@@ -1674,7 +1654,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useWeekAppointmentsCache.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "React Hook useCallback has a missing dependency: 'database'. Either include it or remove the dependency array.",
@@ -1684,7 +1664,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useWeekAppointmentsCache.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "The ref value 'pendingKeysRef.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'pendingKeysRef.current' to a variable inside the effect, and use that variable in the cleanup function.",
@@ -1694,7 +1674,7 @@
       "count": 1
     },
     {
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "file": "src/features/appointments/hooks/useWeekAppointmentsCache.ts",
       "severity": "warning",
       "ruleId": "react-hooks/exhaustive-deps",
       "message": "The ref value 'subscriptionsRef.current' will likely have changed by the time this effect cleanup function runs. If this ref points to a node rendered by React, copy 'subscriptionsRef.current' to a variable inside the effect, and use that variable in the cleanup function.",

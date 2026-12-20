@@ -1122,6 +1122,686 @@
     {
       "from": "src/app/index.tsx",
       "to": "src/bootstrap/startup/prepareScheduleEntry.ts"
+    },
+    {
+      "from": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "to": "src/features/patients/components/add-patient/AddPatientAppointmentStep.tsx"
+    },
+    {
+      "from": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
+      "to": "src/features/patients/components/add-patient/AddPatientEssentialsStep.tsx"
+    },
+    {
+      "from": "src/components/patients/addPatient/AddPatientSheet.tsx",
+      "to": "src/features/patients/components/add-patient/AddPatientSheet.tsx"
+    },
+    {
+      "from": "src/components/patients/PatientCard.tsx",
+      "to": "src/features/patients/components/PatientCard.tsx"
+    },
+    {
+      "from": "src/components/patients/PatientCardActionMenu.tsx",
+      "to": "src/features/patients/components/PatientCardActionMenu.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "to": "src/features/patients/components/patient-details/PatientAppointmentsTab.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientDetailsActionBar.tsx",
+      "to": "src/features/patients/components/patient-details/PatientDetailsActionBar.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientDetailsHero.tsx",
+      "to": "src/features/patients/components/patient-details/PatientDetailsHero.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "to": "src/features/patients/screens/PatientDetailsScreen.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientDetailsTabs.tsx",
+      "to": "src/features/patients/components/patient-details/PatientDetailsTabs.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientOverviewTab.tsx",
+      "to": "src/features/patients/components/patient-details/PatientOverviewTab.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientPaymentResultItem.tsx",
+      "to": "src/features/patients/components/patient-details/PatientPaymentResultItem.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
+      "to": "src/features/patients/components/patient-details/PatientPaymentsTab.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientServiceResultItem.tsx",
+      "to": "src/features/patients/components/patient-details/PatientServiceResultItem.tsx"
+    },
+    {
+      "from": "src/components/patients/patientDetails/PatientServicesTab.tsx",
+      "to": "src/features/patients/components/patient-details/PatientServicesTab.tsx"
+    },
+    {
+      "from": "src/components/patients/PatientSearchScreen.tsx",
+      "to": "src/features/patients/screens/PatientSearchScreen.tsx"
+    },
+    {
+      "from": "src/components/patients/PatientsListKpis.tsx",
+      "to": "src/features/patients/components/PatientsListKpis.tsx"
+    },
+    {
+      "from": "src/components/patients/PatientsListScreen.tsx",
+      "to": "src/features/patients/screens/PatientsListScreen.tsx"
+    },
+    {
+      "from": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "to": "src/features/appointments/components/add-appointment/AddAppointmentDetailsStep.tsx"
+    },
+    {
+      "from": "src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx",
+      "to": "src/features/appointments/components/add-appointment/AddAppointmentPatientStep.tsx"
+    },
+    {
+      "from": "src/components/schedule/addAppointment/AddAppointmentSheet.tsx",
+      "to": "src/features/appointments/components/add-appointment/AddAppointmentSheet.tsx"
+    },
+    {
+      "from": "src/components/schedule/addAppointment/AppointmentDateTimeField.tsx",
+      "to": "src/features/appointments/components/add-appointment/AppointmentDateTimeField.tsx"
+    },
+    {
+      "from": "src/components/schedule/addAppointment/AppointmentDayFreeHoursInfo.tsx",
+      "to": "src/features/appointments/components/add-appointment/AppointmentDayFreeHoursInfo.tsx"
+    },
+    {
+      "from": "src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx",
+      "to": "src/features/appointments/components/add-appointment/AppointmentInlineCalendar.tsx"
+    },
+    {
+      "from": "src/components/schedule/addAppointment/AppointmentInlineTimePicker.tsx",
+      "to": "src/features/appointments/components/add-appointment/AppointmentInlineTimePicker.tsx"
+    },
+    {
+      "from": "src/components/schedule/addAppointment/index.ts",
+      "to": "src/features/appointments/components/add-appointment/index.ts"
+    },
+    {
+      "from": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "to": "src/features/appointments/screens/AppointmentDetailsScreen.tsx"
+    },
+    {
+      "from": "src/components/schedule/appointmentSearch/AppointmentSearchBackButton.tsx",
+      "to": "src/features/appointments/components/appointment-search/AppointmentSearchBackButton.tsx"
+    },
+    {
+      "from": "src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx",
+      "to": "src/features/appointments/components/appointment-search/AppointmentSearchCustomRangeCalendar.tsx"
+    },
+    {
+      "from": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "to": "src/features/appointments/components/appointment-search/AppointmentSearchDayGroup.tsx"
+    },
+    {
+      "from": "src/components/schedule/appointmentSearch/AppointmentSearchFiltersCard.tsx",
+      "to": "src/features/appointments/components/appointment-search/AppointmentSearchFiltersCard.tsx"
+    },
+    {
+      "from": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
+      "to": "src/features/appointments/components/appointment-search/AppointmentSearchResultItem.tsx"
+    },
+    {
+      "from": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "to": "src/features/appointments/screens/AppointmentSearchScreen.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayEventsSheet/DayEventListItem.tsx",
+      "to": "src/features/appointments/components/day-events-sheet/DayEventListItem.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayEventsSheet/DayEventsSheet.tsx",
+      "to": "src/features/appointments/components/day-events-sheet/DayEventsSheet.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayEventsSheet/index.ts",
+      "to": "src/features/appointments/components/day-events-sheet/index.ts"
+    },
+    {
+      "from": "src/components/schedule/DayHeaderLabel.tsx",
+      "to": "src/features/appointments/components/DayHeaderLabel.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayView/DayCalendar.tsx",
+      "to": "src/features/appointments/components/day-view/DayCalendar.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayView/DayCalendarHeader.tsx",
+      "to": "src/features/appointments/components/day-view/DayCalendarHeader.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayView/DayCalendarPager.tsx",
+      "to": "src/features/appointments/components/day-view/DayCalendarPager.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayView/DayPageHeaderRow.tsx",
+      "to": "src/features/appointments/components/day-view/DayPageHeaderRow.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayView/DayTimeGrid.tsx",
+      "to": "src/features/appointments/components/day-view/DayTimeGrid.tsx"
+    },
+    {
+      "from": "src/components/schedule/dayView/index.ts",
+      "to": "src/features/appointments/components/day-view/index.ts"
+    },
+    {
+      "from": "src/components/schedule/monthView/DayCell.tsx",
+      "to": "src/features/appointments/components/month-view/DayCell.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/DayEventChip.tsx",
+      "to": "src/features/appointments/components/month-view/DayEventChip.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/DayEventDots.tsx",
+      "to": "src/features/appointments/components/month-view/DayEventDots.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/index.ts",
+      "to": "src/features/appointments/components/month-view/index.ts"
+    },
+    {
+      "from": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "to": "src/features/appointments/components/month-view/MonthCalendar.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/MonthCalendarHeader.tsx",
+      "to": "src/features/appointments/components/month-view/MonthCalendarHeader.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/MonthGrid.tsx",
+      "to": "src/features/appointments/components/month-view/MonthGrid.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/MonthPager.tsx",
+      "to": "src/features/appointments/components/month-view/MonthPager.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "to": "src/features/appointments/components/month-view/MonthQuickAddField.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx",
+      "to": "src/features/appointments/components/month-view/MonthQuickAddPatientSuggestions.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/MonthWeekPager.tsx",
+      "to": "src/features/appointments/components/month-view/MonthWeekPager.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/MonthWeekStrip.tsx",
+      "to": "src/features/appointments/components/month-view/MonthWeekStrip.tsx"
+    },
+    {
+      "from": "src/components/schedule/monthView/WeekdayHeader.tsx",
+      "to": "src/features/appointments/components/month-view/WeekdayHeader.tsx"
+    },
+    {
+      "from": "src/components/schedule/ScheduleCalendarHeader.tsx",
+      "to": "src/features/appointments/components/ScheduleCalendarHeader.tsx"
+    },
+    {
+      "from": "src/components/schedule/ScheduleCalendarViews.tsx",
+      "to": "src/features/appointments/screens/ScheduleCalendarViews.tsx"
+    },
+    {
+      "from": "src/components/schedule/ScheduleDrawerContent.tsx",
+      "to": "src/features/appointments/components/ScheduleDrawerContent.tsx"
+    },
+    {
+      "from": "src/components/schedule/ScheduleDrawerToggle.tsx",
+      "to": "src/features/appointments/components/ScheduleDrawerToggle.tsx"
+    },
+    {
+      "from": "src/components/schedule/ScheduleScreen.tsx",
+      "to": "src/features/appointments/components/ScheduleScreen.tsx"
+    },
+    {
+      "from": "src/components/schedule/ScheduleSearchToggle.tsx",
+      "to": "src/features/appointments/components/ScheduleSearchToggle.tsx"
+    },
+    {
+      "from": "src/components/schedule/scheduleViewModes.ts",
+      "to": "src/features/appointments/constants/scheduleViewModes.ts"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/index.ts",
+      "to": "src/features/appointments/components/timed-grid/index.ts"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/layoutDayColumnEvents.ts",
+      "to": "src/features/appointments/components/timed-grid/layoutDayColumnEvents.ts"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/timedGridGeometry.ts",
+      "to": "src/features/appointments/components/timed-grid/timedGridGeometry.ts"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/TimedGridNowIndicator.tsx",
+      "to": "src/features/appointments/components/timed-grid/TimedGridNowIndicator.tsx"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/TimedGridOverflowChip.tsx",
+      "to": "src/features/appointments/components/timed-grid/TimedGridOverflowChip.tsx"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/timedGridPositionStyle.ts",
+      "to": "src/features/appointments/components/timed-grid/timedGridPositionStyle.ts"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx",
+      "to": "src/features/appointments/components/timed-grid/TimedGridSelectedSlot.tsx"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/TimedGridSlotLayer.tsx",
+      "to": "src/features/appointments/components/timed-grid/TimedGridSlotLayer.tsx"
+    },
+    {
+      "from": "src/components/schedule/timedGrid/timedGridSlotUtils.ts",
+      "to": "src/features/appointments/components/timed-grid/timedGridSlotUtils.ts"
+    },
+    {
+      "from": "src/components/schedule/weekView/index.ts",
+      "to": "src/features/appointments/components/week-view/index.ts"
+    },
+    {
+      "from": "src/components/schedule/weekView/TimeGutter.tsx",
+      "to": "src/features/appointments/components/week-view/TimeGutter.tsx"
+    },
+    {
+      "from": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "to": "src/features/appointments/components/week-view/WeekCalendar.tsx"
+    },
+    {
+      "from": "src/components/schedule/weekView/WeekCalendarHeader.tsx",
+      "to": "src/features/appointments/components/week-view/WeekCalendarHeader.tsx"
+    },
+    {
+      "from": "src/components/schedule/weekView/WeekCalendarPager.tsx",
+      "to": "src/features/appointments/components/week-view/WeekCalendarPager.tsx"
+    },
+    {
+      "from": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
+      "to": "src/features/appointments/components/week-view/WeekDayHeaderRow.tsx"
+    },
+    {
+      "from": "src/components/schedule/weekView/WeekEventBlock.tsx",
+      "to": "src/features/appointments/components/week-view/WeekEventBlock.tsx"
+    },
+    {
+      "from": "src/components/schedule/weekView/WeekTimeGrid.tsx",
+      "to": "src/features/appointments/components/week-view/WeekTimeGrid.tsx"
+    },
+    {
+      "from": "src/constants/appointmentSearch.ts",
+      "to": "src/features/appointments/constants/appointmentSearch.ts"
+    },
+    {
+      "from": "src/constants/patientForm.ts",
+      "to": "src/features/patients/constants/patientForm.ts"
+    },
+    {
+      "from": "src/constants/schedule.ts",
+      "to": "src/features/appointments/constants/schedule.ts"
+    },
+    {
+      "from": "src/contexts/SheetOpenProgressContext.tsx",
+      "to": "src/features/appointments/state/SheetOpenProgressContext.tsx"
+    },
+    {
+      "from": "src/contexts/WeekHighlightDayContext.tsx",
+      "to": "src/features/appointments/state/WeekHighlightDayContext.tsx"
+    },
+    {
+      "from": "src/helpers/patients/deletePatient.ts",
+      "to": "src/features/patients/services/deletePatient.ts"
+    },
+    {
+      "from": "src/helpers/patients/monthQuickAddPatientSuggestions.ts",
+      "to": "src/features/patients/utils/monthQuickAddPatientSuggestions.ts"
+    },
+    {
+      "from": "src/helpers/patients/patientAge.ts",
+      "to": "src/features/patients/utils/patientAge.ts"
+    },
+    {
+      "from": "src/helpers/patients/patientContact.ts",
+      "to": "src/features/patients/utils/patientContact.ts"
+    },
+    {
+      "from": "src/helpers/patients/patientDisplay.ts",
+      "to": "src/features/patients/utils/patientDisplay.ts"
+    },
+    {
+      "from": "src/helpers/patients/patientDuplicate.ts",
+      "to": "src/features/patients/services/patientDuplicate.ts"
+    },
+    {
+      "from": "src/helpers/patients/patientKpis.ts",
+      "to": "src/features/patients/utils/patientKpis.ts"
+    },
+    {
+      "from": "src/helpers/patients/patientSuggestionQuery.test.ts",
+      "to": "src/features/patients/utils/patientSuggestionQuery.test.ts"
+    },
+    {
+      "from": "src/helpers/patients/patientSuggestionQuery.ts",
+      "to": "src/features/patients/utils/patientSuggestionQuery.ts"
+    },
+    {
+      "from": "src/helpers/schedule/appointmentDate.ts",
+      "to": "src/features/appointments/utils/appointmentDate.ts"
+    },
+    {
+      "from": "src/helpers/schedule/appointmentSubject.ts",
+      "to": "src/features/appointments/utils/appointmentSubject.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/buildDay.ts",
+      "to": "src/features/appointments/utils/calendar/buildDay.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/buildMonthGrid.ts",
+      "to": "src/features/appointments/utils/calendar/buildMonthGrid.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/buildWeek.ts",
+      "to": "src/features/appointments/utils/calendar/buildWeek.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/dateKeys.ts",
+      "to": "src/features/appointments/utils/calendar/dateKeys.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/index.ts",
+      "to": "src/features/appointments/utils/calendar/index.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/pagerWindow.test.ts",
+      "to": "src/features/appointments/utils/calendar/pagerWindow.test.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/pagerWindow.ts",
+      "to": "src/features/appointments/utils/calendar/pagerWindow.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/assignColumns.test.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/assignColumns.test.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/assignColumns.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/assignColumns.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/columnRects.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/columnRects.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/index.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/index.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/layoutTimedDayColumn.test.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/layoutTimedDayColumn.test.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/layoutTimedDayColumn.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/layoutTimedDayColumn.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/overlap.test.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/overlap.test.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/overlap.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/overlap.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/selectVisible.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/selectVisible.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timedEventLayout/types.ts",
+      "to": "src/features/appointments/utils/calendar/timed-event-layout/types.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/timeGrid.ts",
+      "to": "src/features/appointments/utils/calendar/timeGrid.ts"
+    },
+    {
+      "from": "src/helpers/schedule/calendar/types.ts",
+      "to": "src/features/appointments/utils/calendar/types.ts"
+    },
+    {
+      "from": "src/helpers/schedule/createAppointment.ts",
+      "to": "src/features/appointments/services/createAppointment.ts"
+    },
+    {
+      "from": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
+      "to": "src/features/appointments/quick-add/createMonthQuickAddAppointment.ts"
+    },
+    {
+      "from": "src/helpers/schedule/dayFreeHours.ts",
+      "to": "src/features/appointments/utils/dayFreeHours.ts"
+    },
+    {
+      "from": "src/helpers/schedule/monthViewLayout.test.ts",
+      "to": "src/features/appointments/utils/monthViewLayout.test.ts"
+    },
+    {
+      "from": "src/helpers/schedule/monthViewLayout.ts",
+      "to": "src/features/appointments/utils/monthViewLayout.ts"
+    },
+    {
+      "from": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "to": "src/features/appointments/quick-add/parseQuickAddAppointment.ts"
+    },
+    {
+      "from": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "to": "src/features/appointments/services/prefetchScheduleAppointments.ts"
+    },
+    {
+      "from": "src/helpers/schedule/scheduleAppointmentPreview.ts",
+      "to": "src/features/appointments/utils/scheduleAppointmentPreview.ts"
+    },
+    {
+      "from": "src/helpers/schedule/scheduleCalendar.ts",
+      "to": "src/features/appointments/utils/scheduleCalendar.ts"
+    },
+    {
+      "from": "src/helpers/schedule/scheduleEvents.test.ts",
+      "to": "src/features/appointments/utils/scheduleEvents.test.ts"
+    },
+    {
+      "from": "src/helpers/schedule/scheduleEvents.ts",
+      "to": "src/features/appointments/utils/scheduleEvents.ts"
+    },
+    {
+      "from": "src/helpers/schedule/scheduleHours.ts",
+      "to": "src/features/appointments/utils/scheduleHours.ts"
+    },
+    {
+      "from": "src/helpers/schedule/scopeDefaultLocation.test.ts",
+      "to": "src/features/appointments/utils/scopeDefaultLocation.test.ts"
+    },
+    {
+      "from": "src/helpers/schedule/scopeDefaultLocation.ts",
+      "to": "src/features/appointments/utils/scopeDefaultLocation.ts"
+    },
+    {
+      "from": "src/helpers/schedule/weekdayLabels.ts",
+      "to": "src/features/appointments/utils/weekdayLabels.ts"
+    },
+    {
+      "from": "src/hooks/patients/ActivePatientsProvider.tsx",
+      "to": "src/features/patients/state/ActivePatientsProvider.tsx"
+    },
+    {
+      "from": "src/hooks/patients/activePatientsStore.ts",
+      "to": "src/features/patients/state/activePatientsStore.ts"
+    },
+    {
+      "from": "src/hooks/patients/patientListSnapshot.ts",
+      "to": "src/features/patients/state/patientListSnapshot.ts"
+    },
+    {
+      "from": "src/hooks/patients/useActivePatients.ts",
+      "to": "src/features/patients/hooks/useActivePatients.ts"
+    },
+    {
+      "from": "src/hooks/patients/useAddPatientForm.ts",
+      "to": "src/features/patients/hooks/useAddPatientForm.ts"
+    },
+    {
+      "from": "src/hooks/patients/usePatientAppointments.ts",
+      "to": "src/features/patients/hooks/usePatientAppointments.ts"
+    },
+    {
+      "from": "src/hooks/patients/usePatientDetails.ts",
+      "to": "src/features/patients/hooks/usePatientDetails.ts"
+    },
+    {
+      "from": "src/hooks/patients/usePatientPayments.ts",
+      "to": "src/features/patients/hooks/usePatientPayments.ts"
+    },
+    {
+      "from": "src/hooks/patients/usePatientServices.ts",
+      "to": "src/features/patients/hooks/usePatientServices.ts"
+    },
+    {
+      "from": "src/hooks/patients/usePatientSuggestions.ts",
+      "to": "src/features/patients/hooks/usePatientSuggestions.ts"
+    },
+    {
+      "from": "src/hooks/schedule/appointmentsWindowCacheShared.ts",
+      "to": "src/features/appointments/hooks/appointmentsWindowCacheShared.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "to": "src/features/appointments/hooks/useAddAppointmentForm.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useAppointmentDetails.ts",
+      "to": "src/features/appointments/hooks/useAppointmentDetails.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useAppointmentFormOptions.ts",
+      "to": "src/features/appointments/hooks/useAppointmentFormOptions.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useAppointmentSearch.ts",
+      "to": "src/features/appointments/hooks/useAppointmentSearch.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useDayEventsSheetProgress.ts",
+      "to": "src/features/appointments/hooks/useDayEventsSheetProgress.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useDayFreeHours.ts",
+      "to": "src/features/appointments/hooks/useDayFreeHours.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "to": "src/features/appointments/hooks/useMonthAppointmentsCache.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "to": "src/features/appointments/hooks/useMonthCalendarSession.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useMonthSheetGeometry.ts",
+      "to": "src/features/appointments/hooks/useMonthSheetGeometry.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useMonthViewLayout.ts",
+      "to": "src/features/appointments/hooks/useMonthViewLayout.ts"
+    },
+    {
+      "from": "src/hooks/schedule/usePagerPageState.ts",
+      "to": "src/features/appointments/hooks/usePagerPageState.ts"
+    },
+    {
+      "from": "src/hooks/schedule/usePagerScrollHandler.ts",
+      "to": "src/features/appointments/hooks/usePagerScrollHandler.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useUserScheduleHours.ts",
+      "to": "src/features/appointments/hooks/useUserScheduleHours.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useVisibleDay.ts",
+      "to": "src/features/appointments/hooks/useVisibleDay.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useVisibleMonth.ts",
+      "to": "src/features/appointments/hooks/useVisibleMonth.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useVisibleWeek.ts",
+      "to": "src/features/appointments/hooks/useVisibleWeek.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "to": "src/features/appointments/hooks/useWeekAppointmentsCache.ts"
+    },
+    {
+      "from": "src/hooks/schedule/useWeekViewAxisLock.ts",
+      "to": "src/features/appointments/hooks/useWeekViewAxisLock.ts"
+    },
+    {
+      "from": "src/stores/addAppointmentStore.ts",
+      "to": "src/features/appointments/state/addAppointmentStore.ts"
+    },
+    {
+      "from": "src/stores/addPatientStore.ts",
+      "to": "src/features/patients/state/addPatientStore.ts"
+    },
+    {
+      "from": "src/stores/calendarSelectionStore.ts",
+      "to": "src/features/appointments/state/calendarSelectionStore.ts"
+    },
+    {
+      "from": "src/stores/patientPreferencesStore.ts",
+      "to": "src/features/patients/state/patientPreferencesStore.ts"
+    },
+    {
+      "from": "src/stores/schedulePreferencesStore.ts",
+      "to": "src/features/appointments/state/schedulePreferencesStore.ts"
+    },
+    {
+      "from": "src/stores/scheduleViewModeStore.ts",
+      "to": "src/features/appointments/state/scheduleViewModeStore.ts"
+    },
+    {
+      "from": "src/types/schedule/dayPressHandler.ts",
+      "to": "src/features/appointments/types/dayPressHandler.ts"
+    },
+    {
+      "from": "src/types/schedule/index.ts",
+      "to": "src/features/appointments/types/index.ts"
+    },
+    {
+      "from": "src/types/schedule/monthDayEventPreview.ts",
+      "to": "src/features/appointments/types/monthDayEventPreview.ts"
+    },
+    {
+      "from": "src/types/schedule/pagerHandles.ts",
+      "to": "src/features/appointments/types/pagerHandles.ts"
+    },
+    {
+      "from": "src/types/schedule/sheetOpenProgressValue.ts",
+      "to": "src/features/appointments/types/sheetOpenProgressValue.ts"
     }
   ],
   "violations": [
@@ -1980,13 +2660,6 @@
       "symbol": "@/database/models/Patient"
     },
     {
-      "fingerprint": "ARCH-DEEP-CORE|src/hooks/patients/useAddPatientForm.ts|src/database/models/Appointment.ts",
-      "rule": "ARCH-DEEP-CORE",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/database/models/Appointment.ts",
-      "symbol": "@/database/models/Appointment"
-    },
-    {
       "fingerprint": "ARCH-DEEP-CORE|src/hooks/patients/useAddPatientForm.ts|src/database/models/Patient.ts",
       "rule": "ARCH-DEEP-CORE",
       "file": "src/hooks/patients/useAddPatientForm.ts",
@@ -2694,27 +3367,6 @@
       "symbol": "@/security/vault/secureStorage"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/_layout.tsx|src/components/patients/addPatient/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/_layout.tsx",
-      "target": "src/components/patients/addPatient/index.ts",
-      "symbol": "@/components/patients/addPatient"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/_layout.tsx|src/components/schedule/addAppointment/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/_layout.tsx",
-      "target": "src/components/schedule/addAppointment/index.ts",
-      "symbol": "@/components/schedule/addAppointment"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/patients.tsx|src/components/patients/PatientsListScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(tabs)/patients.tsx",
-      "target": "src/components/patients/PatientsListScreen.tsx",
-      "symbol": "@/components/patients/PatientsListScreen"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/payments.tsx|src/components/payments/PaymentsListScreen.tsx",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/app/(tabs)/payments.tsx",
@@ -2729,60 +3381,11 @@
       "symbol": "@/components/recalls/RecallsListScreen"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/schedule/_layout.tsx|src/components/schedule/ScheduleDrawerContent.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(tabs)/schedule/_layout.tsx",
-      "target": "src/components/schedule/ScheduleDrawerContent.tsx",
-      "symbol": "@/components/schedule/ScheduleDrawerContent"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/schedule/index.tsx|src/components/schedule/ScheduleCalendarViews.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/(tabs)/schedule/index.tsx",
-      "target": "src/components/schedule/ScheduleCalendarViews.tsx",
-      "symbol": "@/components/schedule/ScheduleCalendarViews"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/settings.tsx|src/components/settings/index.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/app/(tabs)/settings.tsx",
       "target": "src/components/settings/index.ts",
       "symbol": "@/components/settings"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/appointments/[id].tsx|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/appointments/[id].tsx",
-      "target": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
-      "symbol": "@/components/schedule/appointmentDetails/AppointmentDetailsScreen"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/appointments/search.tsx|src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/appointments/search.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchScreen"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/index.tsx|src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/index.tsx",
-      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/patients/[id].tsx|src/components/patients/patientDetails/PatientDetailsScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/patients/[id].tsx",
-      "target": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
-      "symbol": "@/components/patients/patientDetails/PatientDetailsScreen"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/app/patients/search.tsx|src/components/patients/PatientSearchScreen.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/app/patients/search.tsx",
-      "target": "src/components/patients/PatientSearchScreen.tsx",
-      "symbol": "@/components/patients/PatientSearchScreen"
     },
     {
       "fingerprint": "ARCH-DEEP-FEATURE|src/app/payments/search.tsx|src/components/payments/PaymentsSearchScreen.tsx",
@@ -2811,76 +3414,6 @@
       "file": "src/components/app/PrivacyShield.tsx",
       "target": "src/stores/privacyPreferencesStore.ts",
       "symbol": "@/stores/privacyPreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
-      "symbol": "@/components/schedule/addAppointment/AddAppointmentDetailsStep"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/hooks/schedule/useAddAppointmentForm.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/hooks/schedule/useAddAppointmentForm.ts",
-      "symbol": "@/hooks/schedule/useAddAppointmentForm"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchResultItem"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientServicesTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientServicesTab.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
     },
     {
       "fingerprint": "ARCH-DEEP-FEATURE|src/components/payments/PaymentListItem.tsx|src/helpers/patients/patientDisplay.ts",
@@ -2958,48 +3491,6 @@
       "file": "src/components/recalls/RecallListItem.tsx",
       "target": "src/stores/schedulePreferencesStore.ts",
       "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx|src/components/patients/PatientCard.tsx",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx",
-      "target": "src/components/patients/PatientCard.tsx",
-      "symbol": "@/components/patients/PatientCard"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/monthView/MonthQuickAddField.tsx|src/helpers/patients/monthQuickAddPatientSuggestions.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
-      "target": "src/helpers/patients/monthQuickAddPatientSuggestions.ts",
-      "symbol": "@/helpers/patients/monthQuickAddPatientSuggestions"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/monthView/MonthQuickAddField.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/monthView/MonthQuickAddField.tsx|src/hooks/patients/usePatientSuggestions.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
-      "target": "src/hooks/patients/usePatientSuggestions.ts",
-      "symbol": "@/hooks/patients/usePatientSuggestions"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
     },
     {
       "fingerprint": "ARCH-DEEP-FEATURE|src/components/search/EntitySearchScreen.tsx|src/components/schedule/appointmentSearch/AppointmentSearchBackButton.tsx",
@@ -3086,51 +3577,9 @@
       "symbol": "./pairPayload"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/patients/patientDisplay.ts|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/helpers/patients/patientDisplay.ts",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/patients/patientDisplay.ts|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/helpers/patients/patientDisplay.ts",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/recalls/recallKpis.ts|src/helpers/schedule/calendar/index.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/helpers/recalls/recallKpis.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/schedule/appointmentSubject.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/helpers/schedule/appointmentSubject.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/schedule/createMonthQuickAddAppointment.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/sync/clearApplicationData.ts|src/constants/patientForm.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/helpers/sync/clearApplicationData.ts",
-      "target": "src/constants/patientForm.ts",
-      "symbol": "@/constants/patientForm"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/sync/clearApplicationData.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/helpers/sync/clearApplicationData.ts",
       "target": "src/helpers/schedule/calendar/index.ts",
       "symbol": "@/helpers/schedule/calendar"
     },
@@ -3154,34 +3603,6 @@
       "file": "src/helpers/ui/timeFormat.ts",
       "target": "src/stores/schedulePreferencesStore.ts",
       "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentDate.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/helpers/schedule/appointmentDate.ts",
-      "symbol": "@/helpers/schedule/appointmentDate"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentSubject.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/helpers/schedule/appointmentSubject.ts",
-      "symbol": "@/helpers/schedule/appointmentSubject"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/createAppointment.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/helpers/schedule/createAppointment.ts",
-      "symbol": "@/helpers/schedule/createAppointment"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/hooks/schedule/useAppointmentFormOptions.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/hooks/schedule/useAppointmentFormOptions.ts",
-      "symbol": "@/hooks/schedule/useAppointmentFormOptions"
     },
     {
       "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/payments/useProviderPayments.ts|src/helpers/patients/patientDisplay.ts",
@@ -3219,20 +3640,6 @@
       "symbol": "@/hooks/patients/usePatientDetails"
     },
     {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/schedule/useAppointmentFormOptions.ts|src/helpers/patients/patientDisplay.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/schedule/useAppointmentFormOptions.ts",
-      "target": "src/helpers/patients/patientDisplay.ts",
-      "symbol": "@/helpers/patients/patientDisplay"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/schedule/useAppointmentFormOptions.ts|src/hooks/patients/useActivePatients.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/hooks/schedule/useAppointmentFormOptions.ts",
-      "target": "src/hooks/patients/useActivePatients.ts",
-      "symbol": "@/hooks/patients/useActivePatients"
-    },
-    {
       "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/ui/useScrollToClosestDay.ts|src/helpers/schedule/calendar/index.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/hooks/ui/useScrollToClosestDay.ts",
@@ -3250,13 +3657,6 @@
       "fingerprint": "ARCH-DEEP-FEATURE|src/providers/ClinicSessionProvider.tsx|src/helpers/schedule/prefetchScheduleAppointments.ts",
       "rule": "ARCH-DEEP-FEATURE",
       "file": "src/providers/ClinicSessionProvider.tsx",
-      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
-    },
-    {
-      "fingerprint": "ARCH-DEEP-FEATURE|src/session/clearUserRuntimeState.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "rule": "ARCH-DEEP-FEATURE",
-      "file": "src/session/clearUserRuntimeState.ts",
       "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
       "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
     },
@@ -3373,76 +3773,6 @@
       "symbol": "./pairResponse"
     },
     {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
-      "symbol": "@/components/schedule/addAppointment/AddAppointmentDetailsStep"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/hooks/schedule/useAddAppointmentForm.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/hooks/schedule/useAddAppointmentForm.ts",
-      "symbol": "@/hooks/schedule/useAddAppointmentForm"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchResultItem"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
-      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
       "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/payments/PaymentListItem.tsx|src/helpers/patients/patientDisplay.ts",
       "rule": "ARCH-FEATURE-DEPENDENCY",
       "file": "src/components/payments/PaymentListItem.tsx",
@@ -3520,53 +3850,11 @@
       "symbol": "@/stores/schedulePreferencesStore"
     },
     {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/helpers/patients/patientDisplay.ts|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/helpers/patients/patientDisplay.ts",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/helpers/patients/patientDisplay.ts|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/helpers/patients/patientDisplay.ts",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "@/stores/schedulePreferencesStore"
-    },
-    {
       "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/helpers/recalls/recallKpis.ts|src/helpers/schedule/calendar/index.ts",
       "rule": "ARCH-FEATURE-DEPENDENCY",
       "file": "src/helpers/recalls/recallKpis.ts",
       "target": "src/helpers/schedule/calendar/index.ts",
       "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentDate.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/helpers/schedule/appointmentDate.ts",
-      "symbol": "@/helpers/schedule/appointmentDate"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentSubject.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/helpers/schedule/appointmentSubject.ts",
-      "symbol": "@/helpers/schedule/appointmentSubject"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/createAppointment.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/helpers/schedule/createAppointment.ts",
-      "symbol": "@/helpers/schedule/createAppointment"
-    },
-    {
-      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/hooks/schedule/useAppointmentFormOptions.ts",
-      "rule": "ARCH-FEATURE-DEPENDENCY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/hooks/schedule/useAppointmentFormOptions.ts",
-      "symbol": "@/hooks/schedule/useAppointmentFormOptions"
     },
     {
       "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/payments/useProviderPayments.ts|src/helpers/patients/patientDisplay.ts",
@@ -3621,20 +3909,6 @@
       "fingerprint": "ARCH-LAYER|src/components/patients/PatientCard.tsx|src/stores/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/components/patients/PatientCard.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/components/patients/PatientCardActionMenu.tsx|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/components/patients/PatientCardActionMenu.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LAYER|src/components/patients/patientDetails/PatientDetailsHero.tsx|src/stores/index.ts",
-      "rule": "ARCH-LAYER",
-      "file": "src/components/patients/patientDetails/PatientDetailsHero.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -4325,20 +4599,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/components/patients/PatientCardActionMenu.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/components/patients/PatientCardActionMenu.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-LEGACY-BARREL|src/components/patients/patientDetails/PatientDetailsHero.tsx|src/stores/index.ts",
-      "rule": "ARCH-LEGACY-BARREL",
-      "file": "src/components/patients/patientDetails/PatientDetailsHero.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
       "fingerprint": "ARCH-LEGACY-BARREL|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/stores/index.ts",
       "rule": "ARCH-LEGACY-BARREL",
       "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
@@ -4969,13 +5229,6 @@
       "symbol": "@/providers/ClinicDatabaseBoundary"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/index.ts|src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/addPatient/index.ts",
-      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "symbol": "./PatientFormFieldSection"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientCard.tsx|src/helpers/patients/patientInitials.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/PatientCard.tsx",
@@ -4986,13 +5239,6 @@
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientCard.tsx|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/PatientCard.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientCardActionMenu.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/PatientCardActionMenu.tsx",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
     },
@@ -5016,13 +5262,6 @@
       "file": "src/components/patients/patientDetails/PatientDetailsHero.tsx",
       "target": "src/components/ui/index.ts",
       "symbol": "@/components/ui"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsHero.tsx|src/stores/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientDetailsHero.tsx",
-      "target": "src/stores/index.ts",
-      "symbol": "@/stores"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/stores/index.ts",
@@ -6173,104 +6412,6 @@
       "symbol": "@/constants/storage"
     },
     {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormField.tsx",
-      "symbol": "./PatientFormField"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "symbol": "./PatientFormFieldSection"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
-      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "symbol": "./PatientFormFieldSection"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/index.ts|src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/components/patients/addPatient/index.ts",
-      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
-      "symbol": "./PatientFormFieldSection"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/appointmentSearch.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/constants/index.ts",
-      "target": "src/constants/appointmentSearch.ts",
-      "symbol": "./appointmentSearch"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/appointmentSearch.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/constants/index.ts",
-      "target": "src/constants/appointmentSearch.ts",
-      "symbol": "./appointmentSearch"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/patientForm.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/constants/index.ts",
-      "target": "src/constants/patientForm.ts",
-      "symbol": "./patientForm"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/patientForm.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/constants/index.ts",
-      "target": "src/constants/patientForm.ts",
-      "symbol": "./patientForm"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/schedule.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/constants/index.ts",
-      "target": "src/constants/schedule.ts",
-      "symbol": "./schedule"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addAppointmentStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/addAppointmentStore.ts",
-      "symbol": "./addAppointmentStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addAppointmentStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/addAppointmentStore.ts",
-      "symbol": "./addAppointmentStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addPatientStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/addPatientStore.ts",
-      "symbol": "./addPatientStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addPatientStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/addPatientStore.ts",
-      "symbol": "./addPatientStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/calendarSelectionStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/calendarSelectionStore.ts",
-      "symbol": "./calendarSelectionStore"
-    },
-    {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/localePreferencesStore.ts",
       "rule": "ARCH-RELATIVE-ESCAPE",
       "file": "src/stores/index.ts",
@@ -6283,13 +6424,6 @@
       "file": "src/stores/index.ts",
       "target": "src/stores/localePreferencesStore.ts",
       "symbol": "./localePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/patientPreferencesStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/patientPreferencesStore.ts",
-      "symbol": "./patientPreferencesStore"
     },
     {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/privacyPreferencesStore.ts",
@@ -6297,34 +6431,6 @@
       "file": "src/stores/index.ts",
       "target": "src/stores/privacyPreferencesStore.ts",
       "symbol": "./privacyPreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "./schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/schedulePreferencesStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/schedulePreferencesStore.ts",
-      "symbol": "./schedulePreferencesStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/scheduleViewModeStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/scheduleViewModeStore.ts",
-      "symbol": "./scheduleViewModeStore"
-    },
-    {
-      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/scheduleViewModeStore.ts",
-      "rule": "ARCH-RELATIVE-ESCAPE",
-      "file": "src/stores/index.ts",
-      "target": "src/stores/scheduleViewModeStore.ts",
-      "symbol": "./scheduleViewModeStore"
     },
     {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/themePreferencesStore.ts",
@@ -6369,468 +6475,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchFiltersCard.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchFiltersCard.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayEventsSheet/DayEventListItem.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayEventsSheet/DayEventListItem.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayEventsSheet/DayEventsSheet.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayEventsSheet/DayEventsSheet.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayEventsSheet/DayEventsSheet.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayEventsSheet/DayEventsSheet.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/DayHeaderLabel.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/DayHeaderLabel.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayCalendar.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayView/DayCalendar.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayCalendarHeader.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayView/DayCalendarHeader.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayCalendarPager.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayView/DayCalendarPager.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayCalendarPager.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayView/DayCalendarPager.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayPageHeaderRow.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayView/DayPageHeaderRow.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayTimeGrid.tsx|src/components/schedule/timedGrid/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
-      "target": "src/components/schedule/timedGrid/index.ts",
-      "symbol": "@/components/schedule/timedGrid"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayTimeGrid.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayTimeGrid.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayCell.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/DayCell.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayCell.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/DayCell.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayCell.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/DayCell.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayEventChip.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/DayEventChip.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayEventDots.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/DayEventDots.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/index.ts|src/components/schedule/dayEventsSheet/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/index.ts",
-      "target": "src/components/schedule/dayEventsSheet/index.ts",
-      "symbol": "@/components/schedule/dayEventsSheet"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/index.ts|src/components/schedule/dayEventsSheet/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/index.ts",
-      "target": "src/components/schedule/dayEventsSheet/index.ts",
-      "symbol": "@/components/schedule/dayEventsSheet"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/index.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/index.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthCalendar.tsx|src/components/schedule/dayEventsSheet/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
-      "target": "src/components/schedule/dayEventsSheet/index.ts",
-      "symbol": "@/components/schedule/dayEventsSheet"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthCalendar.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthCalendarHeader.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthCalendarHeader.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthGrid.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthGrid.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthGrid.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthGrid.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthPager.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthPager.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthPager.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthPager.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthQuickAddField.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthQuickAddField.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthWeekPager.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthWeekPager.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthWeekPager.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthWeekPager.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthWeekStrip.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthWeekStrip.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthWeekStrip.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/MonthWeekStrip.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/WeekdayHeader.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/monthView/WeekdayHeader.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/ScheduleCalendarViews.tsx|src/components/schedule/dayView/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/ScheduleCalendarViews.tsx",
-      "target": "src/components/schedule/dayView/index.ts",
-      "symbol": "@/components/schedule/dayView"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/ScheduleCalendarViews.tsx|src/components/schedule/monthView/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/ScheduleCalendarViews.tsx",
-      "target": "src/components/schedule/monthView/index.ts",
-      "symbol": "@/components/schedule/monthView"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/ScheduleCalendarViews.tsx|src/components/schedule/weekView/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/ScheduleCalendarViews.tsx",
-      "target": "src/components/schedule/weekView/index.ts",
-      "symbol": "@/components/schedule/weekView"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/layoutDayColumnEvents.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/timedGrid/layoutDayColumnEvents.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/layoutDayColumnEvents.ts|src/helpers/schedule/calendar/timedEventLayout/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/timedGrid/layoutDayColumnEvents.ts",
-      "target": "src/helpers/schedule/calendar/timedEventLayout/index.ts",
-      "symbol": "@/helpers/schedule/calendar/timedEventLayout"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/layoutDayColumnEvents.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/timedGrid/layoutDayColumnEvents.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/timedGridGeometry.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/timedGrid/timedGridGeometry.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/TimedGridSlotLayer.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/timedGrid/TimedGridSlotLayer.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/timedGridSlotUtils.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/timedGrid/timedGridSlotUtils.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/TimeGutter.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/TimeGutter.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendar.tsx|src/components/schedule/dayEventsSheet/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
-      "target": "src/components/schedule/dayEventsSheet/index.ts",
-      "symbol": "@/components/schedule/dayEventsSheet"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendar.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendar.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendarHeader.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekCalendarHeader.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendarPager.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekCalendarPager.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendarPager.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekCalendarPager.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekDayHeaderRow.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekDayHeaderRow.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekEventBlock.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekEventBlock.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekTimeGrid.tsx|src/components/schedule/timedGrid/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
-      "target": "src/components/schedule/timedGrid/index.ts",
-      "symbol": "@/components/schedule/timedGrid"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekTimeGrid.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/constants/appointmentSearch.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/constants/appointmentSearch.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/contexts/SheetOpenProgressContext.tsx|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/contexts/SheetOpenProgressContext.tsx",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/contexts/WeekHighlightDayContext.tsx|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/contexts/WeekHighlightDayContext.tsx",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
       "fingerprint": "ARCH-SELF-BARREL|src/database/synchronize.ts|src/types/sync/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/database/synchronize.ts",
@@ -6857,111 +6501,6 @@
       "file": "src/helpers/auth/sessionRefresh.ts",
       "target": "src/types/auth/index.ts",
       "symbol": "@/types/auth"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/createMonthQuickAddAppointment.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/createMonthQuickAddAppointment.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/dayFreeHours.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/dayFreeHours.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/monthViewLayout.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/monthViewLayout.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/parseQuickAddAppointment.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/prefetchScheduleAppointments.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/prefetchScheduleAppointments.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleAppointmentPreview.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleAppointmentPreview.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleCalendar.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/scheduleCalendar.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleEvents.test.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/scheduleEvents.test.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleEvents.test.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/scheduleEvents.test.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleEvents.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/scheduleEvents.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleEvents.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/scheduleEvents.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleHours.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/scheduleHours.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/weekdayLabels.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/schedule/weekdayLabels.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/helpers/sync/clearApplicationData.ts|src/stores/index.ts",
@@ -6999,97 +6538,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useAppointmentSearch.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useAppointmentSearch.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useDayFreeHours.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useDayFreeHours.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthAppointmentsCache.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthAppointmentsCache.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthCalendarSession.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthCalendarSession.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthSheetGeometry.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useMonthSheetGeometry.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useUserScheduleHours.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useUserScheduleHours.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useVisibleDay.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useVisibleDay.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useVisibleMonth.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useVisibleMonth.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useVisibleWeek.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useVisibleWeek.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useWeekAppointmentsCache.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useWeekAppointmentsCache.ts|src/types/schedule/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
-      "target": "src/types/schedule/index.ts",
-      "symbol": "@/types/schedule"
-    },
-    {
       "fingerprint": "ARCH-SELF-BARREL|src/providers/ClinicDatabaseBoundary.tsx|src/stores/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/providers/ClinicDatabaseBoundary.tsx",
@@ -7109,27 +6557,6 @@
       "file": "src/session/switchClinic.ts",
       "target": "src/types/auth/index.ts",
       "symbol": "@/types/auth"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/stores/calendarSelectionStore.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/stores/calendarSelectionStore.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/stores/schedulePreferencesStore.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/stores/schedulePreferencesStore.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
-    },
-    {
-      "fingerprint": "ARCH-SELF-BARREL|src/types/schedule/dayPressHandler.ts|src/helpers/schedule/calendar/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/types/schedule/dayPressHandler.ts",
-      "target": "src/helpers/schedule/calendar/index.ts",
-      "symbol": "@/helpers/schedule/calendar"
     },
     {
       "fingerprint": "NAME-DEFAULT-EXPORT|src/components/app/AppTabs.tsx|default",
@@ -7158,76 +6585,6 @@
       "file": "src/components/patients/addPatient",
       "target": "addPatient",
       "symbol": "addPatient"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/patients/patientDetails|patientDetails",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/patients/patientDetails",
-      "target": "patientDetails",
-      "symbol": "patientDetails"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/schedule/addAppointment|addAppointment",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/schedule/addAppointment",
-      "target": "addAppointment",
-      "symbol": "addAppointment"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/schedule/appointmentDetails|appointmentDetails",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/schedule/appointmentDetails",
-      "target": "appointmentDetails",
-      "symbol": "appointmentDetails"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/schedule/appointmentSearch|appointmentSearch",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/schedule/appointmentSearch",
-      "target": "appointmentSearch",
-      "symbol": "appointmentSearch"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/schedule/dayEventsSheet|dayEventsSheet",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/schedule/dayEventsSheet",
-      "target": "dayEventsSheet",
-      "symbol": "dayEventsSheet"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/schedule/dayView|dayView",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/schedule/dayView",
-      "target": "dayView",
-      "symbol": "dayView"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/schedule/monthView|monthView",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/schedule/monthView",
-      "target": "monthView",
-      "symbol": "monthView"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/schedule/timedGrid|timedGrid",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/schedule/timedGrid",
-      "target": "timedGrid",
-      "symbol": "timedGrid"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/components/schedule/weekView|weekView",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/components/schedule/weekView",
-      "target": "weekView",
-      "symbol": "weekView"
-    },
-    {
-      "fingerprint": "NAME-DIRECTORY|src/helpers/schedule/calendar/timedEventLayout|timedEventLayout",
-      "rule": "NAME-DIRECTORY",
-      "file": "src/helpers/schedule/calendar/timedEventLayout",
-      "target": "timedEventLayout",
-      "symbol": "timedEventLayout"
     },
     {
       "fingerprint": "NAME-EXPORT-AGREEMENT|src/components/patients/addPatient/PatientFormField.tsx|PATIENT_FORM_INPUT_CLASS",
@@ -8019,13 +7376,6 @@
       "file": "src/components/patients/PatientCardActionMenu.tsx",
       "target": "PatientCardActionMenu",
       "symbol": "PatientCardActionMenu"
-    },
-    {
-      "fingerprint": "RESP-FUNCTION-LENGTH|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|PatientAppointmentsTab",
-      "rule": "RESP-FUNCTION-LENGTH",
-      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
-      "target": "PatientAppointmentsTab",
-      "symbol": "PatientAppointmentsTab"
     },
     {
       "fingerprint": "RESP-FUNCTION-LENGTH|src/components/patients/patientDetails/PatientDetailsHero.tsx|PatientDetailsHero",
@@ -16577,6 +15927,1336 @@
       "file": "src/app/index.tsx",
       "target": "src/core/session/index.ts",
       "symbol": "@/core/session"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-CORE|src/hooks/patients/useAddPatientForm.ts|src/database/models/Appointment.ts",
+      "rule": "ARCH-DEEP-CORE",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/database/models/Appointment.ts",
+      "symbol": "@/database/models/Appointment"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/_layout.tsx|src/components/patients/addPatient/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/_layout.tsx",
+      "target": "src/components/patients/addPatient/index.ts",
+      "symbol": "@/components/patients/addPatient"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/_layout.tsx|src/components/schedule/addAppointment/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/_layout.tsx",
+      "target": "src/components/schedule/addAppointment/index.ts",
+      "symbol": "@/components/schedule/addAppointment"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/patients.tsx|src/components/patients/PatientsListScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(tabs)/patients.tsx",
+      "target": "src/components/patients/PatientsListScreen.tsx",
+      "symbol": "@/components/patients/PatientsListScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/schedule/_layout.tsx|src/components/schedule/ScheduleDrawerContent.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(tabs)/schedule/_layout.tsx",
+      "target": "src/components/schedule/ScheduleDrawerContent.tsx",
+      "symbol": "@/components/schedule/ScheduleDrawerContent"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/(tabs)/schedule/index.tsx|src/components/schedule/ScheduleCalendarViews.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/(tabs)/schedule/index.tsx",
+      "target": "src/components/schedule/ScheduleCalendarViews.tsx",
+      "symbol": "@/components/schedule/ScheduleCalendarViews"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/appointments/[id].tsx|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/appointments/[id].tsx",
+      "target": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "symbol": "@/components/schedule/appointmentDetails/AppointmentDetailsScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/appointments/search.tsx|src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/appointments/search.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/index.tsx|src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/index.tsx",
+      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/patients/[id].tsx|src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/patients/[id].tsx",
+      "target": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "symbol": "@/components/patients/patientDetails/PatientDetailsScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/app/patients/search.tsx|src/components/patients/PatientSearchScreen.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/app/patients/search.tsx",
+      "target": "src/components/patients/PatientSearchScreen.tsx",
+      "symbol": "@/components/patients/PatientSearchScreen"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "symbol": "@/components/schedule/addAppointment/AddAppointmentDetailsStep"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/hooks/schedule/useAddAppointmentForm.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "symbol": "@/hooks/schedule/useAddAppointmentForm"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchResultItem"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientServicesTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/patients/patientDetails/PatientServicesTab.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx|src/components/patients/PatientCard.tsx",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/schedule/addAppointment/AddAppointmentPatientStep.tsx",
+      "target": "src/components/patients/PatientCard.tsx",
+      "symbol": "@/components/patients/PatientCard"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/monthView/MonthQuickAddField.tsx|src/helpers/patients/monthQuickAddPatientSuggestions.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "target": "src/helpers/patients/monthQuickAddPatientSuggestions.ts",
+      "symbol": "@/helpers/patients/monthQuickAddPatientSuggestions"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/monthView/MonthQuickAddField.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/monthView/MonthQuickAddField.tsx|src/hooks/patients/usePatientSuggestions.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "target": "src/hooks/patients/usePatientSuggestions.ts",
+      "symbol": "@/hooks/patients/usePatientSuggestions"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/components/schedule/monthView/MonthQuickAddPatientSuggestions.tsx",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/patients/patientDisplay.ts|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/helpers/patients/patientDisplay.ts",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "@/stores/schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/patients/patientDisplay.ts|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/helpers/patients/patientDisplay.ts",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "@/stores/schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/schedule/appointmentSubject.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/helpers/schedule/appointmentSubject.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/schedule/createMonthQuickAddAppointment.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/sync/clearApplicationData.ts|src/constants/patientForm.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/helpers/sync/clearApplicationData.ts",
+      "target": "src/constants/patientForm.ts",
+      "symbol": "@/constants/patientForm"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/helpers/sync/clearApplicationData.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/helpers/sync/clearApplicationData.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentDate.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/helpers/schedule/appointmentDate.ts",
+      "symbol": "@/helpers/schedule/appointmentDate"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentSubject.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/helpers/schedule/appointmentSubject.ts",
+      "symbol": "@/helpers/schedule/appointmentSubject"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/createAppointment.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/helpers/schedule/createAppointment.ts",
+      "symbol": "@/helpers/schedule/createAppointment"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/patients/useAddPatientForm.ts|src/hooks/schedule/useAppointmentFormOptions.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/hooks/schedule/useAppointmentFormOptions.ts",
+      "symbol": "@/hooks/schedule/useAppointmentFormOptions"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/schedule/useAppointmentFormOptions.ts|src/helpers/patients/patientDisplay.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/schedule/useAppointmentFormOptions.ts",
+      "target": "src/helpers/patients/patientDisplay.ts",
+      "symbol": "@/helpers/patients/patientDisplay"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/hooks/schedule/useAppointmentFormOptions.ts|src/hooks/patients/useActivePatients.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/hooks/schedule/useAppointmentFormOptions.ts",
+      "target": "src/hooks/patients/useActivePatients.ts",
+      "symbol": "@/hooks/patients/useActivePatients"
+    },
+    {
+      "fingerprint": "ARCH-DEEP-FEATURE|src/session/clearUserRuntimeState.ts|src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "rule": "ARCH-DEEP-FEATURE",
+      "file": "src/session/clearUserRuntimeState.ts",
+      "target": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/components/schedule/addAppointment/AddAppointmentDetailsStep.tsx",
+      "symbol": "@/components/schedule/addAppointment/AddAppointmentDetailsStep"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/hooks/schedule/useAddAppointmentForm.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "symbol": "@/hooks/schedule/useAddAppointmentForm"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchResultItem"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientPaymentsTab.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/patientDetails/PatientPaymentsTab.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
+      "target": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchDayGroup"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/components/patients/patientDetails/PatientServicesTab.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/components/patients/patientDetails/PatientServicesTab.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/helpers/patients/patientDisplay.ts|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/helpers/patients/patientDisplay.ts",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "@/stores/schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/helpers/patients/patientDisplay.ts|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/helpers/patients/patientDisplay.ts",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "@/stores/schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentDate.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/helpers/schedule/appointmentDate.ts",
+      "symbol": "@/helpers/schedule/appointmentDate"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/appointmentSubject.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/helpers/schedule/appointmentSubject.ts",
+      "symbol": "@/helpers/schedule/appointmentSubject"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/helpers/schedule/createAppointment.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/helpers/schedule/createAppointment.ts",
+      "symbol": "@/helpers/schedule/createAppointment"
+    },
+    {
+      "fingerprint": "ARCH-FEATURE-DEPENDENCY|src/hooks/patients/useAddPatientForm.ts|src/hooks/schedule/useAppointmentFormOptions.ts",
+      "rule": "ARCH-FEATURE-DEPENDENCY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/hooks/schedule/useAppointmentFormOptions.ts",
+      "symbol": "@/hooks/schedule/useAppointmentFormOptions"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/components/patients/PatientCardActionMenu.tsx|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/components/patients/PatientCardActionMenu.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LAYER|src/components/patients/patientDetails/PatientDetailsHero.tsx|src/stores/index.ts",
+      "rule": "ARCH-LAYER",
+      "file": "src/components/patients/patientDetails/PatientDetailsHero.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/components/patients/PatientCardActionMenu.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/components/patients/PatientCardActionMenu.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-LEGACY-BARREL|src/components/patients/patientDetails/PatientDetailsHero.tsx|src/stores/index.ts",
+      "rule": "ARCH-LEGACY-BARREL",
+      "file": "src/components/patients/patientDetails/PatientDetailsHero.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/index.ts|src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/addPatient/index.ts",
+      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "symbol": "./PatientFormFieldSection"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/PatientCardActionMenu.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/PatientCardActionMenu.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsHero.tsx|src/stores/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientDetailsHero.tsx",
+      "target": "src/stores/index.ts",
+      "symbol": "@/stores"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormField.tsx",
+      "symbol": "./PatientFormField"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "symbol": "./PatientFormFieldSection"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/AddPatientEssentialsStep.tsx|src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/components/patients/addPatient/AddPatientEssentialsStep.tsx",
+      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "symbol": "./PatientFormFieldSection"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/patients/addPatient/index.ts|src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/components/patients/addPatient/index.ts",
+      "target": "src/components/patients/addPatient/PatientFormFieldSection.tsx",
+      "symbol": "./PatientFormFieldSection"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/appointmentSearch.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/constants/index.ts",
+      "target": "src/constants/appointmentSearch.ts",
+      "symbol": "./appointmentSearch"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/appointmentSearch.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/constants/index.ts",
+      "target": "src/constants/appointmentSearch.ts",
+      "symbol": "./appointmentSearch"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/patientForm.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/constants/index.ts",
+      "target": "src/constants/patientForm.ts",
+      "symbol": "./patientForm"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/patientForm.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/constants/index.ts",
+      "target": "src/constants/patientForm.ts",
+      "symbol": "./patientForm"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/constants/index.ts|src/constants/schedule.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/constants/index.ts",
+      "target": "src/constants/schedule.ts",
+      "symbol": "./schedule"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addAppointmentStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/addAppointmentStore.ts",
+      "symbol": "./addAppointmentStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addAppointmentStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/addAppointmentStore.ts",
+      "symbol": "./addAppointmentStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addPatientStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/addPatientStore.ts",
+      "symbol": "./addPatientStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/addPatientStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/addPatientStore.ts",
+      "symbol": "./addPatientStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/calendarSelectionStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/calendarSelectionStore.ts",
+      "symbol": "./calendarSelectionStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/patientPreferencesStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/patientPreferencesStore.ts",
+      "symbol": "./patientPreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "./schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/schedulePreferencesStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/schedulePreferencesStore.ts",
+      "symbol": "./schedulePreferencesStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/scheduleViewModeStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/scheduleViewModeStore.ts",
+      "symbol": "./scheduleViewModeStore"
+    },
+    {
+      "fingerprint": "ARCH-RELATIVE-ESCAPE|src/stores/index.ts|src/stores/scheduleViewModeStore.ts",
+      "rule": "ARCH-RELATIVE-ESCAPE",
+      "file": "src/stores/index.ts",
+      "target": "src/stores/scheduleViewModeStore.ts",
+      "symbol": "./scheduleViewModeStore"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/addAppointment/AppointmentInlineCalendar.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/appointmentSearch/AppointmentSearchCustomRangeCalendar.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/appointmentSearch/AppointmentSearchDayGroup.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchFiltersCard.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/appointmentSearch/AppointmentSearchFiltersCard.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/appointmentSearch/AppointmentSearchResultItem.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/appointmentSearch/AppointmentSearchScreen.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayEventsSheet/DayEventListItem.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayEventsSheet/DayEventListItem.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayEventsSheet/DayEventsSheet.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayEventsSheet/DayEventsSheet.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayEventsSheet/DayEventsSheet.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayEventsSheet/DayEventsSheet.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/DayHeaderLabel.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/DayHeaderLabel.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayCalendar.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayView/DayCalendar.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayCalendarHeader.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayView/DayCalendarHeader.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayCalendarPager.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayView/DayCalendarPager.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayCalendarPager.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayView/DayCalendarPager.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayPageHeaderRow.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayView/DayPageHeaderRow.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayTimeGrid.tsx|src/components/schedule/timedGrid/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
+      "target": "src/components/schedule/timedGrid/index.ts",
+      "symbol": "@/components/schedule/timedGrid"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayTimeGrid.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/dayView/DayTimeGrid.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/dayView/DayTimeGrid.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayCell.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/DayCell.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayCell.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/DayCell.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayCell.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/DayCell.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayEventChip.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/DayEventChip.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/DayEventDots.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/DayEventDots.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/index.ts|src/components/schedule/dayEventsSheet/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/index.ts",
+      "target": "src/components/schedule/dayEventsSheet/index.ts",
+      "symbol": "@/components/schedule/dayEventsSheet"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/index.ts|src/components/schedule/dayEventsSheet/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/index.ts",
+      "target": "src/components/schedule/dayEventsSheet/index.ts",
+      "symbol": "@/components/schedule/dayEventsSheet"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/index.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/index.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthCalendar.tsx|src/components/schedule/dayEventsSheet/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "target": "src/components/schedule/dayEventsSheet/index.ts",
+      "symbol": "@/components/schedule/dayEventsSheet"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthCalendar.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthCalendar.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthCalendarHeader.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthCalendarHeader.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthGrid.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthGrid.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthGrid.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthGrid.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthPager.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthPager.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthPager.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthPager.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthQuickAddField.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthQuickAddField.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthQuickAddField.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthWeekPager.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthWeekPager.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthWeekPager.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthWeekPager.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthWeekStrip.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthWeekStrip.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/MonthWeekStrip.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/MonthWeekStrip.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/monthView/WeekdayHeader.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/monthView/WeekdayHeader.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/ScheduleCalendarViews.tsx|src/components/schedule/dayView/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/ScheduleCalendarViews.tsx",
+      "target": "src/components/schedule/dayView/index.ts",
+      "symbol": "@/components/schedule/dayView"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/ScheduleCalendarViews.tsx|src/components/schedule/monthView/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/ScheduleCalendarViews.tsx",
+      "target": "src/components/schedule/monthView/index.ts",
+      "symbol": "@/components/schedule/monthView"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/ScheduleCalendarViews.tsx|src/components/schedule/weekView/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/ScheduleCalendarViews.tsx",
+      "target": "src/components/schedule/weekView/index.ts",
+      "symbol": "@/components/schedule/weekView"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/layoutDayColumnEvents.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/timedGrid/layoutDayColumnEvents.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/layoutDayColumnEvents.ts|src/helpers/schedule/calendar/timedEventLayout/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/timedGrid/layoutDayColumnEvents.ts",
+      "target": "src/helpers/schedule/calendar/timedEventLayout/index.ts",
+      "symbol": "@/helpers/schedule/calendar/timedEventLayout"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/layoutDayColumnEvents.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/timedGrid/layoutDayColumnEvents.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/timedGridGeometry.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/timedGrid/timedGridGeometry.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/timedGrid/TimedGridSelectedSlot.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/TimedGridSlotLayer.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/timedGrid/TimedGridSlotLayer.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/timedGrid/timedGridSlotUtils.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/timedGrid/timedGridSlotUtils.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/TimeGutter.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/TimeGutter.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendar.tsx|src/components/schedule/dayEventsSheet/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "target": "src/components/schedule/dayEventsSheet/index.ts",
+      "symbol": "@/components/schedule/dayEventsSheet"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendar.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendar.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekCalendar.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendarHeader.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekCalendarHeader.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendarPager.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekCalendarPager.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekCalendarPager.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekCalendarPager.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekDayHeaderRow.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekDayHeaderRow.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekDayHeaderRow.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekEventBlock.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekEventBlock.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekTimeGrid.tsx|src/components/schedule/timedGrid/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
+      "target": "src/components/schedule/timedGrid/index.ts",
+      "symbol": "@/components/schedule/timedGrid"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/components/schedule/weekView/WeekTimeGrid.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/components/schedule/weekView/WeekTimeGrid.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/constants/appointmentSearch.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/constants/appointmentSearch.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/contexts/SheetOpenProgressContext.tsx|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/contexts/SheetOpenProgressContext.tsx",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/contexts/WeekHighlightDayContext.tsx|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/contexts/WeekHighlightDayContext.tsx",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/createMonthQuickAddAppointment.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/createMonthQuickAddAppointment.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/dayFreeHours.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/dayFreeHours.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/monthViewLayout.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/monthViewLayout.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/parseQuickAddAppointment.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/parseQuickAddAppointment.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/prefetchScheduleAppointments.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/prefetchScheduleAppointments.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleAppointmentPreview.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleAppointmentPreview.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleCalendar.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/scheduleCalendar.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleEvents.test.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/scheduleEvents.test.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleEvents.test.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/scheduleEvents.test.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleEvents.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/scheduleEvents.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleEvents.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/scheduleEvents.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/scheduleHours.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/scheduleHours.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/helpers/schedule/weekdayLabels.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/helpers/schedule/weekdayLabels.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useAppointmentSearch.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useAppointmentSearch.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useDayFreeHours.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useDayFreeHours.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthAppointmentsCache.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthAppointmentsCache.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useMonthAppointmentsCache.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthCalendarSession.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthCalendarSession.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useMonthCalendarSession.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useMonthSheetGeometry.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useMonthSheetGeometry.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useUserScheduleHours.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useUserScheduleHours.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useVisibleDay.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useVisibleDay.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useVisibleMonth.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useVisibleMonth.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useVisibleWeek.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useVisibleWeek.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useWeekAppointmentsCache.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/hooks/schedule/useWeekAppointmentsCache.ts|src/types/schedule/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/hooks/schedule/useWeekAppointmentsCache.ts",
+      "target": "src/types/schedule/index.ts",
+      "symbol": "@/types/schedule"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/stores/calendarSelectionStore.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/stores/calendarSelectionStore.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/stores/schedulePreferencesStore.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/stores/schedulePreferencesStore.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/types/schedule/dayPressHandler.ts|src/helpers/schedule/calendar/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/types/schedule/dayPressHandler.ts",
+      "target": "src/helpers/schedule/calendar/index.ts",
+      "symbol": "@/helpers/schedule/calendar"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/patients/patientDetails|patientDetails",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/patients/patientDetails",
+      "target": "patientDetails",
+      "symbol": "patientDetails"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/schedule/addAppointment|addAppointment",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/schedule/addAppointment",
+      "target": "addAppointment",
+      "symbol": "addAppointment"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/schedule/appointmentDetails|appointmentDetails",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/schedule/appointmentDetails",
+      "target": "appointmentDetails",
+      "symbol": "appointmentDetails"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/schedule/appointmentSearch|appointmentSearch",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/schedule/appointmentSearch",
+      "target": "appointmentSearch",
+      "symbol": "appointmentSearch"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/schedule/dayEventsSheet|dayEventsSheet",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/schedule/dayEventsSheet",
+      "target": "dayEventsSheet",
+      "symbol": "dayEventsSheet"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/schedule/dayView|dayView",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/schedule/dayView",
+      "target": "dayView",
+      "symbol": "dayView"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/schedule/monthView|monthView",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/schedule/monthView",
+      "target": "monthView",
+      "symbol": "monthView"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/schedule/timedGrid|timedGrid",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/schedule/timedGrid",
+      "target": "timedGrid",
+      "symbol": "timedGrid"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/components/schedule/weekView|weekView",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/components/schedule/weekView",
+      "target": "weekView",
+      "symbol": "weekView"
+    },
+    {
+      "fingerprint": "NAME-DIRECTORY|src/helpers/schedule/calendar/timedEventLayout|timedEventLayout",
+      "rule": "NAME-DIRECTORY",
+      "file": "src/helpers/schedule/calendar/timedEventLayout",
+      "target": "timedEventLayout",
+      "symbol": "timedEventLayout"
+    },
+    {
+      "fingerprint": "RESP-FUNCTION-LENGTH|src/components/patients/patientDetails/PatientAppointmentsTab.tsx|PatientAppointmentsTab",
+      "rule": "RESP-FUNCTION-LENGTH",
+      "file": "src/components/patients/patientDetails/PatientAppointmentsTab.tsx",
+      "target": "PatientAppointmentsTab",
+      "symbol": "PatientAppointmentsTab"
     }
   ]
 }
