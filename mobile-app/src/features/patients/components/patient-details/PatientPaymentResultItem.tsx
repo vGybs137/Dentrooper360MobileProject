@@ -10,7 +10,7 @@ import {
   useNativeColors,
 } from "@/design-system";
 import { EventRail } from "@/components/ui";
-import { formatMoneyAmount } from "@/helpers/payments/currency";
+import { formatMoneyAmount } from "@/localization";
 import type { PatientPaymentItem } from "../../hooks/usePatientPayments";
 
 export type PatientPaymentResultItemProps = {

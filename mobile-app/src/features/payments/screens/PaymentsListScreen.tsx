@@ -3,13 +3,13 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EntityListScreen, balanceIcon } from "@/design-system";
-import { PaymentListItem } from "@/components/payments/PaymentListItem";
-import { PaymentsTrendChart } from "@/components/payments/PaymentsTrendChart";
+import { PaymentListItem } from "../components/PaymentListItem";
+import { PaymentsTrendChart } from "../components/PaymentsTrendChart";
 import {
   useProviderPayments,
   type ProviderPaymentItem,
-} from "@/hooks/payments/useProviderPayments";
-import { useAuthUser } from "@/stores";
+} from "../hooks/useProviderPayments";
+import { useAuthUser } from "@/core/security";
 
 export function PaymentsListScreen() {
   const { t } = useTranslation(["payments", "a11y"]);

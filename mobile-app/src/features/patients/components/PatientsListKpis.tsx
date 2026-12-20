@@ -17,7 +17,7 @@ import { KpiCard, accentBlue, accentOrange, accentTeal, accentYellow, balanceIco
 import {
   formatProviderCurrencyAmount,
   resolveProviderCurrencySymbol,
-} from "@/helpers/payments/currency";
+} from "@/localization";
 import type { PatientListKpis } from "../utils/patientKpis";
 import { useResolvedLocale } from "@/stores";
 

@@ -7,12 +7,12 @@ import type Payment from "@/core/database/models/Payment";
 import {
   formatPatientName,
   patientMatchesSearch,
-} from "@/features/patients/utils/patientDisplay";
+} from "@/features/patients";
 import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
 import { rawColumnId } from "@/core/database/query/idLookup";
 import { useObservedQuery } from "@/core/database/query/useObservedQuery";
 import { t } from "@/localization";
-import { useAuthUser } from "@/core/security/state/authStore";
+import { useAuthUser } from "@/core/security";
 import { useResolvedLocale } from "@/stores";
 
 const PAYMENT_COLUMNS = [

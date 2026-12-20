@@ -21,7 +21,7 @@ import {
   primitives,
 } from "@/design-system";
 import { EventRail } from "@/components/ui";
-import { formatMoneyAmount } from "@/helpers/payments/currency";
+import { formatMoneyAmount } from "@/localization";
 import type { PatientServiceItem } from "../../hooks/usePatientServices";
 
 const NOTE_EXPAND_DURATION_MS = 280;

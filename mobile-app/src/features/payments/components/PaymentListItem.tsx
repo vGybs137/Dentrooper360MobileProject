@@ -13,10 +13,9 @@ import {
   useNativeColors,
 } from "@/design-system";
 import { EventRail } from "@/components/ui";
-import { formatMoneyAmount } from "@/helpers/payments/currency";
-import { formatDisplayDate } from "@/localization";
-import { formatPatientPhone } from "@/features/patients/utils/patientDisplay";
-import type { ProviderPaymentItem } from "@/hooks/payments/useProviderPayments";
+import { formatDisplayDate, formatMoneyAmount } from "@/localization";
+import { formatPatientPhone } from "@/features/patients";
+import type { ProviderPaymentItem } from "../hooks/useProviderPayments";
 import { useResolvedLocale } from "@/stores";
 
 export type PaymentListItemProps = {
