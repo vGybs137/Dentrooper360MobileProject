@@ -39,7 +39,7 @@ export type { MonthWeekStripProps } from "./MonthWeekStrip";
 
 export type {
   DayEventsSheetHandle,
-  DayPressHandler,
+  DayPressCallback,
   MonthDayEventPreview,
   MonthPagerHandle,
   MonthWeekPagerHandle,
