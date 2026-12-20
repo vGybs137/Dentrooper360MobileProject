@@ -2,7 +2,7 @@ import { type ErrorBoundaryProps } from "expo-router";
 import { StyleSheet } from "react-native";
 
 import { Button, ThemedText, ThemedView } from "@/design-system";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 
 /** Lets the user retry a screen that failed to render. The error stays on the device. */
 export function RouteErrorBoundary({ retry }: ErrorBoundaryProps) {

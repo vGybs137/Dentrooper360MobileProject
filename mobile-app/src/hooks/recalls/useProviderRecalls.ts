@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import type Appointment from "@/database/models/Appointment";
 import type Patient from "@/database/models/Patient";
 import type Recall from "@/database/models/Recall";
-import { pickLocalizedServiceName } from "@/helpers/i18n/pickLocalizedName";
+import { pickLocalizedServiceName, t } from "@/localization";
 import {
   formatPatientName,
   patientMatchesSearch,
@@ -22,7 +22,7 @@ import {
 import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
 import { rawColumnId } from "@/hooks/data/idLookup";
 import { useObservedQuery } from "@/hooks/data/useObservedQuery";
-import { t } from "@/i18n";
+
 import {
   getResolvedLocale,
   useAuthUser,

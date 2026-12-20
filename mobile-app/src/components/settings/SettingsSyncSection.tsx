@@ -15,7 +15,7 @@ import { synchronize } from "@/database/synchronize";
 import { formatLastSyncedAt } from "@/helpers/sync/formatLastSyncedAt";
 import { useIsOnCellular } from "@/hooks/sync/useIsOnCellular";
 import { useSyncStatus } from "@/hooks/sync/useSyncStatus";
-import { t as translate } from "@/i18n";
+import { t as translate } from "@/localization";
 import { useCustomerId, useSyncStatusStore, useSyncWifiOnly } from "@/stores";
 import { ApiError } from "@/types/api";
 

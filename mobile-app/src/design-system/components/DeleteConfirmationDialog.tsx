@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, View } from "react-native";
 
-import { t as translate } from "@/i18n";
+import { t as translate } from "@/localization/i18n";
 import { semantic } from "../tokens";
 
 import { BottomSheet } from "./BottomSheet";

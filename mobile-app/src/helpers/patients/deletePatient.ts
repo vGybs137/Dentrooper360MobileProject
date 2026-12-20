@@ -6,7 +6,7 @@ import type Patient from "@/database/models/Patient";
 import type Payment from "@/database/models/Payment";
 import type Recall from "@/database/models/Recall";
 import type Service from "@/database/models/Service";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 
 export class PatientHasOutstandingBalanceError extends Error {
   constructor() {

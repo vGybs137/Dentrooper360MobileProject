@@ -1,4 +1,4 @@
-import { t } from "@/i18n";
+import { t } from "@/localization/i18n";
 import { restoreSavedSession } from "@/helpers/auth/sessionRefresh";
 import { markAppUnlocked, useAppLockStore } from "@/stores/appLockStore";
 import type { AuthSession } from "@/types/auth";

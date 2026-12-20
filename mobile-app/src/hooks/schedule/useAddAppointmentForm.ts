@@ -16,7 +16,7 @@ import { buildAppointmentSubjectFromPatient } from "@/helpers/schedule/appointme
 import { applyNewAppointmentFields } from "@/helpers/schedule/createAppointment";
 import { requestSync } from "@/helpers/sync/requestSync";
 import { useDayFreeHours } from "@/hooks/schedule/useDayFreeHours";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import {
   getDefaultAppointmentDurationMinutes,
   getDefaultLocationId,

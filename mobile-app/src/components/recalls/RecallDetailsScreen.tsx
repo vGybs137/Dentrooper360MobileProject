@@ -11,7 +11,7 @@ import { RecallDetailsHero } from "@/components/recalls/RecallDetailsHero";
 import { EmptyState, ThemedView, clockIcon, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic } from "@/design-system";
 
 
-import { displayOrEmpty, formatDisplayDate } from "@/helpers/ui/display";
+import { displayOrEmpty, formatDisplayDate, t as translate } from "@/localization";
 import { openPatientWhatsApp } from "@/helpers/patients/patientContact";
 import { formatPatientPhone } from "@/helpers/patients/patientDisplay";
 import { recallStatusLabel } from "@/helpers/recalls/recallDisplay";
@@ -22,7 +22,7 @@ import {
   useRecallDetails,
   type RecallDetailsData,
 } from "@/hooks/recalls/useRecallDetails";
-import { t as translate } from "@/i18n";
+
 import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
 
 

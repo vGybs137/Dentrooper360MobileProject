@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Href, useRouter } from "expo-router";
 
 import { queryKeys } from "@/constants/queryKeys";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import { ClinicSwitchError, switchClinic } from "@/session/switchClinic";
 import { ApiError } from "@/types/api";
 

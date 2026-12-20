@@ -11,7 +11,7 @@ import {
 import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
 import { rawColumnId } from "@/hooks/data/idLookup";
 import { useObservedQuery } from "@/hooks/data/useObservedQuery";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import { useAuthUser } from "@/stores/authStore";
 import { useResolvedLocale } from "@/stores";
 

@@ -10,7 +10,7 @@ import { prepareScheduleAppointments } from "@/helpers/schedule/prefetchSchedule
 import { useIsOnline } from "@/hooks/sync/useIsOnline";
 import { useLoginMutation } from "@/hooks/auth/useLoginMutation";
 import { useStartupSync } from "@/hooks/auth/useStartupSync";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import { loginWithBiometrics, offerBiometricLogin } from "@/security";
 import {
   markAppUnlocked,

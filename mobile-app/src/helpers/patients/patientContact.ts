@@ -1,6 +1,6 @@
 import { Alert, Linking } from "react-native";
 
-import { t } from "@/i18n";
+import { t } from "@/localization";
 
 /** Digits-only E.164-style number (country code + national number, no +). */
 export function patientPhoneDigits(

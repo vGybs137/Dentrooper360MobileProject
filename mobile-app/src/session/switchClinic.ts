@@ -22,7 +22,7 @@ import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
 import { toDayKey, todayCalendarDate } from "@/helpers/schedule/calendar";
 import { clearScheduleAppointmentsPrefetch } from "@/helpers/schedule/prefetchScheduleAppointments";
-import { t } from "@/i18n";
+import { t } from "@/localization/i18n";
 import { ApiError } from "@/types/api";
 import {
   persistClinicRefreshToken,

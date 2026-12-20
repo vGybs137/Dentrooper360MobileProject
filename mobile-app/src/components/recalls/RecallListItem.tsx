@@ -27,7 +27,7 @@ import {
   type RecallDueBucket,
 } from "@/helpers/recalls/recallKpis";
 import type { ProviderRecallItem } from "@/hooks/recalls/useProviderRecalls";
-import { t as translate } from "@/i18n";
+import { t as translate } from "@/localization";
 import { useWeekStartsOn } from "@/stores/schedulePreferencesStore";
 
 export type RecallListItemProps = {

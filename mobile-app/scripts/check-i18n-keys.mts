@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const resourcesRoot = path.join(root, "src", "i18n", "resources");
+const resourcesRoot = path.join(root, "src", "localization", "resources");
 const locales = ["en", "fr", "ar"] as const;
 
 type JsonValue = string | number | boolean | null | JsonObject | JsonValue[];

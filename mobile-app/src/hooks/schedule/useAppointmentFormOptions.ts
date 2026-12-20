@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import type AppointmentType from "@/database/models/AppointmentType";
 import type Location from "@/database/models/Location";
-import { pickLocalizedName } from "@/helpers/i18n/pickLocalizedName";
+import { pickLocalizedName } from "@/localization";
 import type { PatientCardData } from "@/helpers/patients/patientDisplay";
 import { useActivePatients } from "@/hooks/patients/useActivePatients";
 import { useResolvedLocale } from "@/stores";

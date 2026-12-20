@@ -8,8 +8,8 @@ import {
   DEFAULT_LOCALE,
   isAppLocale,
   type AppLocale,
-} from "@/i18n/locales";
-import { namespaces, resources } from "@/i18n/resources";
+} from "../locales";
+import { namespaces, resources } from "../resources";
 
 const DAYJS_LOCALE: Record<AppLocale, string> = {
   en: "en",

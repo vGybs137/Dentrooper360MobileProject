@@ -25,7 +25,7 @@ import {
 } from "@/helpers/patients/patientAge";
 import { formatPatientName } from "@/helpers/patients/patientDisplay";
 import { findDuplicatePatient } from "@/helpers/patients/patientDuplicate";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import { requestSync } from "@/helpers/sync/requestSync";
 import {
   useAddPatientEditingId,

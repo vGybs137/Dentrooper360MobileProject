@@ -7,15 +7,15 @@ import {
 } from "zustand/middleware";
 
 import { LOCALE_PREFERENCES_STORE_KEY } from "@/constants/storage";
-import { applyRtlForLocale } from "@/helpers/i18n/applyRtl";
+import { applyRtlForLocale } from "../localization/applyRtl";
 import { getItem, setItem } from "@/security/vault/secureStorage";
-import { changeAppLanguage } from "@/i18n";
+import { changeAppLanguage } from "../localization/i18n";
 import {
   DEFAULT_LOCALE,
   resolveAppLocaleFromTag,
   type AppLocale,
   type LocaleMode,
-} from "@/i18n/locales";
+} from "../localization/locales";
 
 export type { AppLocale, LocaleMode };
 

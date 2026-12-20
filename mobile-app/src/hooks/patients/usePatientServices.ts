@@ -2,9 +2,9 @@ import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
 import type Service from "@/database/models/Service";
-import { pickLocalizedName } from "@/helpers/i18n/pickLocalizedName";
+import { pickLocalizedName, t } from "@/localization";
 import { useObservedQuery } from "@/hooks/data/useObservedQuery";
-import { t } from "@/i18n";
+
 import { useAuthUser } from "@/stores/authStore";
 import { useResolvedLocale } from "@/stores";
 

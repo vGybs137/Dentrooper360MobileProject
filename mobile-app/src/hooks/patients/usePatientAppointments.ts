@@ -4,10 +4,10 @@ import { useDatabase } from "@nozbe/watermelondb/react";
 
 import type Appointment from "@/database/models/Appointment";
 import type AppointmentType from "@/database/models/AppointmentType";
-import { pickLocalizedName } from "@/helpers/i18n/pickLocalizedName";
+import { pickLocalizedName, t } from "@/localization";
 import { fetchRecordsByIds } from "@/hooks/data/fetchRecordsByIds";
 import { useObservedQuery } from "@/hooks/data/useObservedQuery";
-import { t } from "@/i18n";
+
 import { useAuthUser } from "@/stores/authStore";
 import { useResolvedLocale } from "@/stores";
 

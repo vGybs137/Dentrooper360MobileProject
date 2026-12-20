@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 
 import type Patient from "@/database/models/Patient";
 import { dayjsDateTimePattern } from "@/helpers/ui/timeFormat";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import type { HourFormat } from "@/stores/schedulePreferencesStore";
 import { useSchedulePreferencesStore } from "@/stores/schedulePreferencesStore";
 

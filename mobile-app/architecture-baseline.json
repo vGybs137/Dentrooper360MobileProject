@@ -186,20 +186,188 @@
     {
       "from": "src/components/list/index.ts",
       "to": "src/design-system/components/index.ts"
+    },
+    {
+      "from": "src/i18n/index.ts",
+      "to": "src/localization/i18n/index.ts"
+    },
+    {
+      "from": "src/i18n/locales.ts",
+      "to": "src/localization/locales.ts"
+    },
+    {
+      "from": "src/i18n/resources/ar/a11y.json",
+      "to": "src/localization/resources/ar/a11y.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/auth.json",
+      "to": "src/localization/resources/ar/auth.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/common.json",
+      "to": "src/localization/resources/ar/common.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/errors.json",
+      "to": "src/localization/resources/ar/errors.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/navigation.json",
+      "to": "src/localization/resources/ar/navigation.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/patients.json",
+      "to": "src/localization/resources/ar/patients.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/payments.json",
+      "to": "src/localization/resources/ar/payments.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/recalls.json",
+      "to": "src/localization/resources/ar/recalls.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/schedule.json",
+      "to": "src/localization/resources/ar/schedule.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/settings.json",
+      "to": "src/localization/resources/ar/settings.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/sync.json",
+      "to": "src/localization/resources/ar/sync.json"
+    },
+    {
+      "from": "src/i18n/resources/ar/validation.json",
+      "to": "src/localization/resources/ar/validation.json"
+    },
+    {
+      "from": "src/i18n/resources/en/a11y.json",
+      "to": "src/localization/resources/en/a11y.json"
+    },
+    {
+      "from": "src/i18n/resources/en/auth.json",
+      "to": "src/localization/resources/en/auth.json"
+    },
+    {
+      "from": "src/i18n/resources/en/common.json",
+      "to": "src/localization/resources/en/common.json"
+    },
+    {
+      "from": "src/i18n/resources/en/errors.json",
+      "to": "src/localization/resources/en/errors.json"
+    },
+    {
+      "from": "src/i18n/resources/en/navigation.json",
+      "to": "src/localization/resources/en/navigation.json"
+    },
+    {
+      "from": "src/i18n/resources/en/patients.json",
+      "to": "src/localization/resources/en/patients.json"
+    },
+    {
+      "from": "src/i18n/resources/en/payments.json",
+      "to": "src/localization/resources/en/payments.json"
+    },
+    {
+      "from": "src/i18n/resources/en/recalls.json",
+      "to": "src/localization/resources/en/recalls.json"
+    },
+    {
+      "from": "src/i18n/resources/en/schedule.json",
+      "to": "src/localization/resources/en/schedule.json"
+    },
+    {
+      "from": "src/i18n/resources/en/settings.json",
+      "to": "src/localization/resources/en/settings.json"
+    },
+    {
+      "from": "src/i18n/resources/en/sync.json",
+      "to": "src/localization/resources/en/sync.json"
+    },
+    {
+      "from": "src/i18n/resources/en/validation.json",
+      "to": "src/localization/resources/en/validation.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/a11y.json",
+      "to": "src/localization/resources/fr/a11y.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/auth.json",
+      "to": "src/localization/resources/fr/auth.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/common.json",
+      "to": "src/localization/resources/fr/common.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/errors.json",
+      "to": "src/localization/resources/fr/errors.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/navigation.json",
+      "to": "src/localization/resources/fr/navigation.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/patients.json",
+      "to": "src/localization/resources/fr/patients.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/payments.json",
+      "to": "src/localization/resources/fr/payments.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/recalls.json",
+      "to": "src/localization/resources/fr/recalls.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/schedule.json",
+      "to": "src/localization/resources/fr/schedule.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/settings.json",
+      "to": "src/localization/resources/fr/settings.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/sync.json",
+      "to": "src/localization/resources/fr/sync.json"
+    },
+    {
+      "from": "src/i18n/resources/fr/validation.json",
+      "to": "src/localization/resources/fr/validation.json"
+    },
+    {
+      "from": "src/i18n/resources/index.ts",
+      "to": "src/localization/resources/index.ts"
+    },
+    {
+      "from": "src/helpers/i18n/applyRtl.ts",
+      "to": "src/localization/applyRtl.ts"
+    },
+    {
+      "from": "src/helpers/i18n/pickLocalizedName.ts",
+      "to": "src/localization/pickLocalizedName.ts"
+    },
+    {
+      "from": "src/helpers/ui/display.ts",
+      "to": "src/localization/display.ts"
     }
   ],
   "violations": [
     {
-      "fingerprint": "ARCH-BARREL-IMPLEMENTATION|src/i18n/index.ts|",
+      "fingerprint": "ARCH-BARREL-IMPLEMENTATION|src/localization/i18n/index.ts|",
       "rule": "ARCH-BARREL-IMPLEMENTATION",
-      "file": "src/i18n/index.ts",
+      "file": "src/localization/i18n/index.ts",
       "target": null,
       "symbol": null
     },
     {
-      "fingerprint": "ARCH-BARREL-IMPLEMENTATION|src/i18n/resources/index.ts|",
+      "fingerprint": "ARCH-BARREL-IMPLEMENTATION|src/localization/resources/index.ts|",
       "rule": "ARCH-BARREL-IMPLEMENTATION",
-      "file": "src/i18n/resources/index.ts",
+      "file": "src/localization/resources/index.ts",
       "target": null,
       "symbol": null
     },
@@ -3543,10 +3711,10 @@
       "symbol": "@/components/schedule/appointmentSearch/AppointmentSearchBackButton"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/components/search/EntitySearchScreen.tsx|src/i18n/index.ts",
+      "fingerprint": "ARCH-LAYER|src/components/search/EntitySearchScreen.tsx|src/localization/i18n/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/components/search/EntitySearchScreen.tsx",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -3697,17 +3865,17 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/design-system/components/DeleteConfirmationDialog.tsx|src/i18n/index.ts",
+      "fingerprint": "ARCH-LAYER|src/design-system/components/DeleteConfirmationDialog.tsx|src/localization/i18n/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/design-system/components/DeleteConfirmationDialog.tsx",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/helpers/api/httpClientInterceptors.ts|src/i18n/index.ts",
+      "fingerprint": "ARCH-LAYER|src/helpers/api/httpClientInterceptors.ts|src/localization/i18n/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/helpers/api/httpClientInterceptors.ts",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -3746,10 +3914,10 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/helpers/auth/sessionRefresh.ts|src/i18n/index.ts",
+      "fingerprint": "ARCH-LAYER|src/helpers/auth/sessionRefresh.ts|src/localization/i18n/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/helpers/auth/sessionRefresh.ts",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -3970,10 +4138,10 @@
       "symbol": "@/helpers/schedule/calendar"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/security/biometric/biometricLogin.ts|src/i18n/index.ts",
+      "fingerprint": "ARCH-LAYER|src/security/biometric/biometricLogin.ts|src/localization/i18n/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/security/biometric/biometricLogin.ts",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -4054,10 +4222,10 @@
       "symbol": "@/helpers/schedule/prefetchScheduleAppointments"
     },
     {
-      "fingerprint": "ARCH-LAYER|src/session/switchClinic.ts|src/i18n/index.ts",
+      "fingerprint": "ARCH-LAYER|src/session/switchClinic.ts|src/localization/i18n/index.ts",
       "rule": "ARCH-LAYER",
       "file": "src/session/switchClinic.ts",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -5006,13 +5174,6 @@
       "symbol": "@/stores/themePreferencesStore"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/RouteErrorBoundary.tsx|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/app/RouteErrorBoundary.tsx",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/addPatient/AddPatientAppointmentStep.tsx|src/components/patients/addPatient/PatientFormField.tsx",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/addPatient/AddPatientAppointmentStep.tsx",
@@ -5146,13 +5307,6 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/helpers/ui/display.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
-      "target": "src/helpers/ui/display.ts",
-      "symbol": "@/helpers/ui/display"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
@@ -5265,13 +5419,6 @@
       "symbol": "@/helpers/payments/currency"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/helpers/ui/display.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/payments/PaymentListItem.tsx",
-      "target": "src/helpers/ui/display.ts",
-      "symbol": "@/helpers/ui/display"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/payments/PaymentListItem.tsx",
@@ -5321,20 +5468,6 @@
       "symbol": "@/components/ui"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/helpers/ui/display.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/helpers/ui/display.ts",
-      "symbol": "@/helpers/ui/display"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/recalls/RecallDetailsScreen.tsx",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/recalls/RecallDetailsScreen.tsx",
@@ -5354,13 +5487,6 @@
       "file": "src/components/recalls/RecallListItem.tsx",
       "target": "src/helpers/ui/color.ts",
       "symbol": "@/helpers/ui/color"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallListItem.tsx|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/recalls/RecallListItem.tsx",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallsListKpis.tsx|src/stores/index.ts",
@@ -5452,13 +5578,6 @@
       "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
       "target": "src/helpers/i18n/navBackChevron.ts",
       "symbol": "@/helpers/i18n/navBackChevron"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/helpers/i18n/pickLocalizedName.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
-      "target": "src/helpers/i18n/pickLocalizedName.ts",
-      "symbol": "@/helpers/i18n/pickLocalizedName"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/helpers/patients/patientInitials.ts",
@@ -5622,10 +5741,10 @@
       "symbol": "@/helpers/ui/color"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/search/EntitySearchScreen.tsx|src/i18n/index.ts",
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/search/EntitySearchScreen.tsx|src/localization/i18n/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/search/EntitySearchScreen.tsx",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -5734,13 +5853,6 @@
       "symbol": "@/helpers/ui/cn"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSyncSection.tsx|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/components/settings/SettingsSyncSection.tsx",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSyncSection.tsx|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/settings/SettingsSyncSection.tsx",
@@ -5760,13 +5872,6 @@
       "file": "src/components/ui/Snackbar.tsx",
       "target": "src/constants/navigation.ts",
       "symbol": "@/constants/navigation"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/constants/appointmentSearch.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/constants/appointmentSearch.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/database/assertClinicSyncBinding.ts|src/helpers/auth/customerId.ts",
@@ -5881,10 +5986,10 @@
       "symbol": "@/helpers/ui/cn"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/design-system/components/DeleteConfirmationDialog.tsx|src/i18n/index.ts",
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/design-system/components/DeleteConfirmationDialog.tsx|src/localization/i18n/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/design-system/components/DeleteConfirmationDialog.tsx",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -5958,10 +6063,10 @@
       "symbol": "@/helpers/ui/cn"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/api/httpClientInterceptors.ts|src/i18n/index.ts",
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/api/httpClientInterceptors.ts|src/localization/i18n/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/helpers/api/httpClientInterceptors.ts",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -6035,10 +6140,10 @@
       "symbol": "@/helpers/auth/customerId"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/auth/sessionRefresh.ts|src/i18n/index.ts",
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/auth/sessionRefresh.ts|src/localization/i18n/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/helpers/auth/sessionRefresh.ts",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -6056,46 +6161,11 @@
       "symbol": "@/stores/localePreferencesStore"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/patients/deletePatient.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/patients/deletePatient.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/patients/patientContact.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/patients/patientContact.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/patients/patientDisplay.ts|src/helpers/ui/timeFormat.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/helpers/patients/patientDisplay.ts",
       "target": "src/helpers/ui/timeFormat.ts",
       "symbol": "@/helpers/ui/timeFormat"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/patients/patientDisplay.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/patients/patientDisplay.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/recalls/recallDisplay.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/recalls/recallDisplay.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/appointmentSubject.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/schedule/appointmentSubject.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/createAppointment.ts|src/helpers/ui/guid.ts",
@@ -6105,39 +6175,11 @@
       "symbol": "@/helpers/ui/guid"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/createMonthQuickAddAppointment.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/dayFreeHours.ts|src/helpers/ui/timeFormat.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/helpers/schedule/dayFreeHours.ts",
       "target": "src/helpers/ui/timeFormat.ts",
       "symbol": "@/helpers/ui/timeFormat"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/scheduleAppointmentPreview.ts|src/helpers/i18n/pickLocalizedName.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
-      "target": "src/helpers/i18n/pickLocalizedName.ts",
-      "symbol": "@/helpers/i18n/pickLocalizedName"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/scheduleAppointmentPreview.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/scheduleAppointmentPreview.ts|src/i18n/locales.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
-      "target": "src/i18n/locales.ts",
-      "symbol": "@/i18n/locales"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/scheduleAppointmentPreview.ts|src/stores/index.ts",
@@ -6152,34 +6194,6 @@
       "file": "src/helpers/schedule/scopeDefaultLocation.ts",
       "target": "src/helpers/auth/customerId.ts",
       "symbol": "@/helpers/auth/customerId"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/clearApplicationData.ts|src/helpers/i18n/applyRtl.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/sync/clearApplicationData.ts",
-      "target": "src/helpers/i18n/applyRtl.ts",
-      "symbol": "@/helpers/i18n/applyRtl"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/clearApplicationData.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/sync/clearApplicationData.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/clearApplicationData.ts|src/i18n/locales.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/sync/clearApplicationData.ts",
-      "target": "src/i18n/locales.ts",
-      "symbol": "@/i18n/locales"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/formatLastSyncedAt.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/helpers/sync/formatLastSyncedAt.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/formatLastSyncedAt.ts|src/stores/localePreferencesStore.ts",
@@ -6238,25 +6252,11 @@
       "symbol": "@/helpers/sync/clearApplicationData"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginForm.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/auth/useLoginForm.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginForm.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/auth/useLoginForm.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginMutation.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/auth/useLoginMutation.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useRemoveClinicMutation.ts|src/stores/index.ts",
@@ -6301,13 +6301,6 @@
       "symbol": "@/constants/queryKeys"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useSwitchClinicMutation.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/auth/useSwitchClinicMutation.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useTokenRefresh.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/auth/useTokenRefresh.ts",
@@ -6329,32 +6322,11 @@
       "symbol": "@/helpers/ui/guid"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/useAddPatientForm.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/patients/useAddPatientForm.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/useAddPatientForm.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/patients/useAddPatientForm.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientAppointments.ts|src/helpers/i18n/pickLocalizedName.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/patients/usePatientAppointments.ts",
-      "target": "src/helpers/i18n/pickLocalizedName.ts",
-      "symbol": "@/helpers/i18n/pickLocalizedName"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientAppointments.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/patients/usePatientAppointments.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientAppointments.ts|src/stores/index.ts",
@@ -6364,32 +6336,11 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientServices.ts|src/helpers/i18n/pickLocalizedName.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/patients/usePatientServices.ts",
-      "target": "src/helpers/i18n/pickLocalizedName.ts",
-      "symbol": "@/helpers/i18n/pickLocalizedName"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientServices.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/patients/usePatientServices.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientServices.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/patients/usePatientServices.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/payments/useProviderPayments.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/payments/useProviderPayments.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/payments/useProviderPayments.ts|src/stores/index.ts",
@@ -6399,39 +6350,11 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useProviderRecalls.ts|src/helpers/i18n/pickLocalizedName.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/recalls/useProviderRecalls.ts",
-      "target": "src/helpers/i18n/pickLocalizedName.ts",
-      "symbol": "@/helpers/i18n/pickLocalizedName"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useProviderRecalls.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/recalls/useProviderRecalls.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useProviderRecalls.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/recalls/useProviderRecalls.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useRecallDetails.ts|src/helpers/i18n/pickLocalizedName.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/recalls/useRecallDetails.ts",
-      "target": "src/helpers/i18n/pickLocalizedName.ts",
-      "symbol": "@/helpers/i18n/pickLocalizedName"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useRecallDetails.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/recalls/useRecallDetails.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useRecallDetails.ts|src/stores/index.ts",
@@ -6441,25 +6364,11 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAddAppointmentForm.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAddAppointmentForm.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/schedule/useAddAppointmentForm.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAppointmentFormOptions.ts|src/helpers/i18n/pickLocalizedName.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/schedule/useAppointmentFormOptions.ts",
-      "target": "src/helpers/i18n/pickLocalizedName.ts",
-      "symbol": "@/helpers/i18n/pickLocalizedName"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAppointmentFormOptions.ts|src/stores/index.ts",
@@ -6469,32 +6378,11 @@
       "symbol": "@/stores"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAppointmentSearch.ts|src/helpers/i18n/pickLocalizedName.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/schedule/useAppointmentSearch.ts",
-      "target": "src/helpers/i18n/pickLocalizedName.ts",
-      "symbol": "@/helpers/i18n/pickLocalizedName"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAppointmentSearch.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/schedule/useAppointmentSearch.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAppointmentSearch.ts|src/stores/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/schedule/useAppointmentSearch.ts",
       "target": "src/stores/index.ts",
       "symbol": "@/stores"
-    },
-    {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useDayFreeHours.ts|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/hooks/schedule/useDayFreeHours.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useDayFreeHours.ts|src/stores/index.ts",
@@ -6567,13 +6455,6 @@
       "symbol": "@/helpers/auth/customerId"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/providers/I18nProvider.tsx|src/i18n/index.ts",
-      "rule": "ARCH-PUBLIC-ENTRY",
-      "file": "src/providers/I18nProvider.tsx",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/providers/I18nProvider.tsx|src/stores/localePreferencesStore.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/providers/I18nProvider.tsx",
@@ -6581,10 +6462,10 @@
       "symbol": "@/stores/localePreferencesStore"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/security/biometric/biometricLogin.ts|src/i18n/index.ts",
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/security/biometric/biometricLogin.ts|src/localization/i18n/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/security/biometric/biometricLogin.ts",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -6686,10 +6567,10 @@
       "symbol": "@/helpers/auth/customerId"
     },
     {
-      "fingerprint": "ARCH-PUBLIC-ENTRY|src/session/switchClinic.ts|src/i18n/index.ts",
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/session/switchClinic.ts|src/localization/i18n/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/session/switchClinic.ts",
-      "target": "src/i18n/index.ts",
+      "target": "src/localization/i18n/index.ts",
       "symbol": "@/i18n"
     },
     {
@@ -7841,13 +7722,6 @@
       "symbol": "@/types/sync"
     },
     {
-      "fingerprint": "ARCH-SELF-BARREL|src/helpers/ui/display.ts|src/i18n/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/helpers/ui/display.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-SELF-BARREL|src/hooks/auth/useStartupSessionCheck.ts|src/stores/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/hooks/auth/useStartupSessionCheck.ts",
@@ -7946,13 +7820,6 @@
       "symbol": "@/types/schedule"
     },
     {
-      "fingerprint": "ARCH-SELF-BARREL|src/i18n/index.ts|src/i18n/resources/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/i18n/index.ts",
-      "target": "src/i18n/resources/index.ts",
-      "symbol": "@/i18n/resources"
-    },
-    {
       "fingerprint": "ARCH-SELF-BARREL|src/providers/ClinicDatabaseBoundary.tsx|src/stores/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/providers/ClinicDatabaseBoundary.tsx",
@@ -7988,13 +7855,6 @@
       "symbol": "@/helpers/schedule/calendar"
     },
     {
-      "fingerprint": "ARCH-SELF-BARREL|src/stores/localePreferencesStore.ts|src/i18n/index.ts",
-      "rule": "ARCH-SELF-BARREL",
-      "file": "src/stores/localePreferencesStore.ts",
-      "target": "src/i18n/index.ts",
-      "symbol": "@/i18n"
-    },
-    {
       "fingerprint": "ARCH-SELF-BARREL|src/stores/schedulePreferencesStore.ts|src/helpers/schedule/calendar/index.ts",
       "rule": "ARCH-SELF-BARREL",
       "file": "src/stores/schedulePreferencesStore.ts",
@@ -8023,9 +7883,9 @@
       "symbol": "default"
     },
     {
-      "fingerprint": "NAME-DEFAULT-EXPORT|src/i18n/index.ts|default",
+      "fingerprint": "NAME-DEFAULT-EXPORT|src/localization/i18n/index.ts|default",
       "rule": "NAME-DEFAULT-EXPORT",
-      "file": "src/i18n/index.ts",
+      "file": "src/localization/i18n/index.ts",
       "target": "default",
       "symbol": "default"
     },
@@ -8450,16 +8310,16 @@
       "symbol": "LayoutChangeEvent"
     },
     {
-      "fingerprint": "RESP-BARREL-IMPLEMENTATION|src/i18n/index.ts|",
+      "fingerprint": "RESP-BARREL-IMPLEMENTATION|src/localization/i18n/index.ts|",
       "rule": "RESP-BARREL-IMPLEMENTATION",
-      "file": "src/i18n/index.ts",
+      "file": "src/localization/i18n/index.ts",
       "target": null,
       "symbol": null
     },
     {
-      "fingerprint": "RESP-BARREL-IMPLEMENTATION|src/i18n/resources/index.ts|",
+      "fingerprint": "RESP-BARREL-IMPLEMENTATION|src/localization/resources/index.ts|",
       "rule": "RESP-BARREL-IMPLEMENTATION",
-      "file": "src/i18n/resources/index.ts",
+      "file": "src/localization/resources/index.ts",
       "target": null,
       "symbol": null
     },
@@ -9920,9 +9780,9 @@
       "symbol": "APPOINTMENTS_CACHE_LOADER_DELAY_MS,APPOINTMENT_WINDOW_OBSERVE_COLUMNS"
     },
     {
-      "fingerprint": "RESP-MULTI-COMPONENT|src/i18n/locales.ts|APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES",
+      "fingerprint": "RESP-MULTI-COMPONENT|src/localization/locales.ts|APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES",
       "rule": "RESP-MULTI-COMPONENT",
-      "file": "src/i18n/locales.ts",
+      "file": "src/localization/locales.ts",
       "target": "APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES",
       "symbol": "APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES"
     },
@@ -10333,9 +10193,9 @@
       "symbol": "navBackChevronIcon,navForwardChevronIcon"
     },
     {
-      "fingerprint": "RESP-MULTI-EXPORT|src/helpers/i18n/pickLocalizedName.ts|pickLocalizedName,pickLocalizedServiceName",
+      "fingerprint": "RESP-MULTI-EXPORT|src/localization/pickLocalizedName.ts|pickLocalizedName,pickLocalizedServiceName",
       "rule": "RESP-MULTI-EXPORT",
-      "file": "src/helpers/i18n/pickLocalizedName.ts",
+      "file": "src/localization/pickLocalizedName.ts",
       "target": "pickLocalizedName,pickLocalizedServiceName",
       "symbol": "pickLocalizedName,pickLocalizedServiceName"
     },
@@ -10627,9 +10487,9 @@
       "symbol": "findClosestDayGroupIndex,groupByDayKey"
     },
     {
-      "fingerprint": "RESP-MULTI-EXPORT|src/helpers/ui/display.ts|formatDisplayDate,displayOrEmpty",
+      "fingerprint": "RESP-MULTI-EXPORT|src/localization/display.ts|formatDisplayDate,displayOrEmpty",
       "rule": "RESP-MULTI-EXPORT",
-      "file": "src/helpers/ui/display.ts",
+      "file": "src/localization/display.ts",
       "target": "formatDisplayDate,displayOrEmpty",
       "symbol": "formatDisplayDate,displayOrEmpty"
     },
@@ -10760,9 +10620,9 @@
       "symbol": "MONTH_PAGER_RADIUS,pageIndexFromScrollProgress,buildMonthWindow,useVisibleMonth"
     },
     {
-      "fingerprint": "RESP-MULTI-EXPORT|src/i18n/locales.ts|APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES,isAppLocale,isRtlLocale,resolveAppLocaleFromTag",
+      "fingerprint": "RESP-MULTI-EXPORT|src/localization/locales.ts|APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES,isAppLocale,isRtlLocale,resolveAppLocaleFromTag",
       "rule": "RESP-MULTI-EXPORT",
-      "file": "src/i18n/locales.ts",
+      "file": "src/localization/locales.ts",
       "target": "APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES,isAppLocale,isRtlLocale,resolveAppLocaleFromTag",
       "symbol": "APP_LOCALES,DEFAULT_LOCALE,RTL_LOCALES,LOCALE_DISPLAY_NAMES,isAppLocale,isRtlLocale,resolveAppLocaleFromTag"
     },
@@ -13711,6 +13571,13 @@
       "symbol": "@/components/ui"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/RouteErrorBoundary.tsx|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/app/RouteErrorBoundary.tsx",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/app/SplashIntroLayout.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/app/SplashIntroLayout.tsx",
@@ -13942,6 +13809,13 @@
       "symbol": "@/helpers/auth/motion"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/localization/display.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
+      "target": "src/localization/display.ts",
+      "symbol": "@/helpers/ui/display"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/patients/patientDetails/PatientDetailsScreen.tsx|src/theme/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/patients/patientDetails/PatientDetailsScreen.tsx",
@@ -14131,6 +14005,13 @@
       "symbol": "@/constants"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/localization/display.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/payments/PaymentListItem.tsx",
+      "target": "src/localization/display.ts",
+      "symbol": "@/helpers/ui/display"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/payments/PaymentListItem.tsx|src/theme/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/payments/PaymentListItem.tsx",
@@ -14215,6 +14096,20 @@
       "symbol": "@/helpers/auth/motion"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/localization/display.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/localization/display.ts",
+      "symbol": "@/helpers/ui/display"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/recalls/RecallDetailsScreen.tsx",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallDetailsScreen.tsx|src/theme/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/recalls/RecallDetailsScreen.tsx",
@@ -14234,6 +14129,13 @@
       "file": "src/components/recalls/RecallListItem.tsx",
       "target": "src/constants/index.ts",
       "symbol": "@/constants"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallListItem.tsx|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/recalls/RecallListItem.tsx",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/recalls/RecallListItem.tsx|src/theme/index.ts",
@@ -14409,6 +14311,13 @@
       "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
       "target": "src/design-system/motion.ts",
       "symbol": "@/helpers/auth/motion"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/localization/pickLocalizedName.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx",
+      "target": "src/localization/pickLocalizedName.ts",
+      "symbol": "@/helpers/i18n/pickLocalizedName"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/schedule/appointmentDetails/AppointmentDetailsScreen.tsx|src/theme/index.ts",
@@ -15167,11 +15076,25 @@
       "symbol": "@/constants"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSyncSection.tsx|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/components/settings/SettingsSyncSection.tsx",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/components/settings/SettingsSyncSection.tsx|src/theme/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/components/settings/SettingsSyncSection.tsx",
       "target": "src/theme/index.ts",
       "symbol": "@/theme"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/constants/appointmentSearch.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/constants/appointmentSearch.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/constants/index.ts|src/design-system/accents.ts",
@@ -15223,6 +15146,48 @@
       "symbol": "@/constants"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/patients/deletePatient.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/patients/deletePatient.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/patients/patientContact.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/patients/patientContact.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/patients/patientDisplay.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/patients/patientDisplay.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/recalls/recallDisplay.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/recalls/recallDisplay.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/appointmentSubject.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/schedule/appointmentSubject.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/createMonthQuickAddAppointment.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/schedule/createMonthQuickAddAppointment.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/monthViewLayout.ts|src/tokens/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/helpers/schedule/monthViewLayout.ts",
@@ -15230,11 +15195,74 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/scheduleAppointmentPreview.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/scheduleAppointmentPreview.ts|src/localization/locales.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
+      "target": "src/localization/locales.ts",
+      "symbol": "@/i18n/locales"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/schedule/scheduleAppointmentPreview.ts|src/localization/pickLocalizedName.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/schedule/scheduleAppointmentPreview.ts",
+      "target": "src/localization/pickLocalizedName.ts",
+      "symbol": "@/helpers/i18n/pickLocalizedName"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/clearApplicationData.ts|src/localization/applyRtl.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/sync/clearApplicationData.ts",
+      "target": "src/localization/applyRtl.ts",
+      "symbol": "@/helpers/i18n/applyRtl"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/clearApplicationData.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/sync/clearApplicationData.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/clearApplicationData.ts|src/localization/locales.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/sync/clearApplicationData.ts",
+      "target": "src/localization/locales.ts",
+      "symbol": "@/i18n/locales"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/helpers/sync/formatLastSyncedAt.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/helpers/sync/formatLastSyncedAt.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useAuthMotion.ts|src/design-system/motion.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/hooks/auth/useAuthMotion.ts",
       "target": "src/design-system/motion.ts",
       "symbol": "@/helpers/auth/motion"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginForm.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/auth/useLoginForm.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useLoginMutation.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/auth/useLoginMutation.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useQrScannerMotion.ts|src/tokens/index.ts",
@@ -15265,6 +15293,118 @@
       "symbol": "@/tokens"
     },
     {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/auth/useSwitchClinicMutation.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/auth/useSwitchClinicMutation.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/useAddPatientForm.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/patients/useAddPatientForm.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientAppointments.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/patients/usePatientAppointments.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientAppointments.ts|src/localization/pickLocalizedName.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/patients/usePatientAppointments.ts",
+      "target": "src/localization/pickLocalizedName.ts",
+      "symbol": "@/helpers/i18n/pickLocalizedName"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientServices.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/patients/usePatientServices.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/patients/usePatientServices.ts|src/localization/pickLocalizedName.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/patients/usePatientServices.ts",
+      "target": "src/localization/pickLocalizedName.ts",
+      "symbol": "@/helpers/i18n/pickLocalizedName"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/payments/useProviderPayments.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/payments/useProviderPayments.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useProviderRecalls.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/recalls/useProviderRecalls.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useProviderRecalls.ts|src/localization/pickLocalizedName.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/recalls/useProviderRecalls.ts",
+      "target": "src/localization/pickLocalizedName.ts",
+      "symbol": "@/helpers/i18n/pickLocalizedName"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useRecallDetails.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/recalls/useRecallDetails.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/recalls/useRecallDetails.ts|src/localization/pickLocalizedName.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/recalls/useRecallDetails.ts",
+      "target": "src/localization/pickLocalizedName.ts",
+      "symbol": "@/helpers/i18n/pickLocalizedName"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAddAppointmentForm.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/schedule/useAddAppointmentForm.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAppointmentFormOptions.ts|src/localization/pickLocalizedName.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/schedule/useAppointmentFormOptions.ts",
+      "target": "src/localization/pickLocalizedName.ts",
+      "symbol": "@/helpers/i18n/pickLocalizedName"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAppointmentSearch.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/schedule/useAppointmentSearch.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useAppointmentSearch.ts|src/localization/pickLocalizedName.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/schedule/useAppointmentSearch.ts",
+      "target": "src/localization/pickLocalizedName.ts",
+      "symbol": "@/helpers/i18n/pickLocalizedName"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/hooks/schedule/useDayFreeHours.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/hooks/schedule/useDayFreeHours.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
       "fingerprint": "ARCH-PUBLIC-ENTRY|src/providers/ClinicDatabaseBoundary.tsx|src/components/ui/index.ts",
       "rule": "ARCH-PUBLIC-ENTRY",
       "file": "src/providers/ClinicDatabaseBoundary.tsx",
@@ -15284,6 +15424,13 @@
       "file": "src/providers/ClinicDatabaseBoundary.tsx",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-PUBLIC-ENTRY|src/providers/I18nProvider.tsx|src/localization/i18n/index.ts",
+      "rule": "ARCH-PUBLIC-ENTRY",
+      "file": "src/providers/I18nProvider.tsx",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-RELATIVE-ESCAPE|src/components/app/LoginForm.tsx|src/design-system/components/BrandLogo.tsx",
@@ -15606,6 +15753,27 @@
       "file": "src/helpers/ui/searchBarLayout.ts",
       "target": "src/tokens/index.ts",
       "symbol": "@/tokens"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/localization/display.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/localization/display.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/localization/i18n/index.ts|src/localization/resources/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/localization/i18n/index.ts",
+      "target": "src/localization/resources/index.ts",
+      "symbol": "@/i18n/resources"
+    },
+    {
+      "fingerprint": "ARCH-SELF-BARREL|src/stores/localePreferencesStore.ts|src/localization/i18n/index.ts",
+      "rule": "ARCH-SELF-BARREL",
+      "file": "src/stores/localePreferencesStore.ts",
+      "target": "src/localization/i18n/index.ts",
+      "symbol": "@/i18n"
     },
     {
       "fingerprint": "ARCH-SELF-BARREL|src/theme/ThemeEffects.tsx|src/tokens/index.ts",

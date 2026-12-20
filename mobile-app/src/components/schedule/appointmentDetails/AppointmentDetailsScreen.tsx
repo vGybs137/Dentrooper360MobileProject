@@ -36,7 +36,7 @@ import { FeedbackOverlay, Button, DeleteConfirmationDialog, DetailsActionBar, DE
 
 
 import { navBackChevronIcon, navForwardChevronIcon } from "@/helpers/i18n/navBackChevron";
-import { pickLocalizedName } from "@/helpers/i18n/pickLocalizedName";
+import { pickLocalizedName } from "@/localization";
 import {
   formatPatientName,
   mapPatientToCardData,

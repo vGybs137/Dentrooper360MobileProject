@@ -5,7 +5,7 @@ import axios, {
 } from "axios";
 
 import { recycleTokens } from "@/helpers/auth/sessionRefresh";
-import { t } from "@/i18n";
+import { t } from "@/localization/i18n";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
 import { ApiError, type ApiResponse, type ApiResponseError } from "@/types/api";
 

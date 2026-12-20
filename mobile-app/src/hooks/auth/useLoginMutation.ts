@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 
 import { login } from "@/api";
 import { getOrCreateDeviceId } from "@/helpers/auth/deviceId";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import { ApiError } from "@/types/api";
 
 export function useLoginMutation(customerId: string | null | undefined) {

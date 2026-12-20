@@ -7,9 +7,9 @@ import {
 import { clinicDatabaseManager } from "@/database/ClinicDatabaseManager";
 import { waitForAllClinicSyncsIdle } from "@/database/synchronize";
 import { cancelRequestSync } from "@/helpers/sync/requestSync";
-import { applyRtlForLocale } from "@/helpers/i18n/applyRtl";
-import { changeAppLanguage } from "@/i18n";
-import { DEFAULT_LOCALE } from "@/i18n/locales";
+import { applyRtlForLocale, changeAppLanguage, DEFAULT_LOCALE } from "@/localization";
+
+
 import { DEFAULT_PATIENT_COUNTRY_CODE } from "@/constants/patientForm";
 import { DEFAULT_APP_LOCK_TIMEOUT_MS } from "@/security/biometric/shouldLockSession";
 import { clearClinicRefreshToken } from "@/security/vault/clinicRefreshTokenVault";

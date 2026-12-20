@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import { getResolvedLocale } from "@/stores/localePreferencesStore";
 
 export function formatLastSyncedAt(timestamp: number | null): string {

@@ -10,8 +10,8 @@ import {
 } from "@/constants/appointmentSearch";
 import type Appointment from "@/database/models/Appointment";
 import type AppointmentType from "@/database/models/AppointmentType";
-import { pickLocalizedName } from "@/helpers/i18n/pickLocalizedName";
-import { t } from "@/i18n";
+import { pickLocalizedName, t } from "@/localization";
+
 import { useAuthUser } from "@/stores/authStore";
 import { useResolvedLocale } from "@/stores";
 import type { MonthDayEventPreview } from "@/types/schedule";

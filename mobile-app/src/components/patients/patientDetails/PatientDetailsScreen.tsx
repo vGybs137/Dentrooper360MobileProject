@@ -17,7 +17,7 @@ import { FeedbackOverlay, DeleteConfirmationDialog, EmptyState, ThemedView, pers
 
 
 import { deletePatientAndRelated } from "@/helpers/patients/deletePatient";
-import { displayOrEmpty, formatDisplayDate } from "@/helpers/ui/display";
+import { displayOrEmpty, formatDisplayDate } from "@/localization";
 import {
   formatNextVisitLabel,
   formatPatientBalance,

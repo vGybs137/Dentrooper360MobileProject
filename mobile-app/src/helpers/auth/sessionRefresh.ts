@@ -4,7 +4,7 @@ import { isTerminalRefreshFailure } from "@/helpers/auth/refreshFailure";
 import { clearSession } from "@/security/session/sessionVault";
 import { readStoredRefreshToken } from "@/security/vault/refreshTokenVault";
 import { CredentialWriteRejectedError } from "@/session/deviceLogoutCore";
-import { t } from "@/i18n";
+import { t } from "@/localization/i18n";
 import { hydrateAuthStore, useAuthStore } from "@/stores";
 import { ApiError } from "@/types/api";
 import type { AuthSession } from "@/types/auth";

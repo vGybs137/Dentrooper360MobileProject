@@ -11,7 +11,7 @@ import {
   type DayBusyInterval,
 } from "@/helpers/schedule/dayFreeHours";
 import { useUserScheduleHours } from "@/hooks/schedule/useUserScheduleHours";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import { useAuthUser } from "@/stores";
 import { useHourFormat } from "@/stores/schedulePreferencesStore";
 import { parseDayKey, toDayKey, toLocalDate } from "@/helpers/schedule/calendar";

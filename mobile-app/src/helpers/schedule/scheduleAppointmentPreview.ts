@@ -1,6 +1,6 @@
 import type Appointment from "@/database/models/Appointment";
 import type AppointmentType from "@/database/models/AppointmentType";
-import { pickLocalizedName } from "@/helpers/i18n/pickLocalizedName";
+import { pickLocalizedName, t, type AppLocale } from "@/localization";
 import {
   addDays,
   clipEventToDay,
@@ -10,8 +10,8 @@ import {
   type DayKey,
   type MonthKey,
 } from "@/helpers/schedule/calendar";
-import { t } from "@/i18n";
-import type { AppLocale } from "@/i18n/locales";
+
+
 import { getResolvedLocale } from "@/stores";
 import type { MonthDayEventPreview } from "@/types/schedule";
 

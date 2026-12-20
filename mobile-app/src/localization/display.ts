@@ -1,6 +1,6 @@
 import dayjs from "dayjs";
 
-import { t } from "@/i18n";
+import { t } from "./i18n";
 
 /** Display date as `D MMM, YYYY`, or empty placeholder when missing/invalid. */
 export function formatDisplayDate(

@@ -8,7 +8,7 @@ import {
   type CalendarDate,
   type DayKey,
 } from "@/helpers/schedule/calendar";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 
 export type AppointmentSearchTimeWindow =
   | "all"

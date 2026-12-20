@@ -17,7 +17,7 @@ import {
 import { formatPatientName } from "@/helpers/patients/patientDisplay";
 import { requestSync } from "@/helpers/sync/requestSync";
 import type { ScheduleHourRange } from "@/helpers/schedule/scheduleHours";
-import { t } from "@/i18n";
+import { t } from "@/localization";
 import { getDefaultAppointmentDurationMinutes } from "@/stores/schedulePreferencesStore";
 import { resolveDefaultLocationId } from "@/stores/schedulePreferencesStore";
 import type { MonthDayEventPreview } from "@/types/schedule";

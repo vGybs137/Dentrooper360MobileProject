@@ -25,7 +25,7 @@ import { SearchBar } from "../../design-system/components/SearchBar";
 import { AppointmentSearchBackButton } from "@/components/schedule/appointmentSearch/AppointmentSearchBackButton";
 import { ThemedText, ThemedView } from "../../design-system/components";
 import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
-import { t } from "@/i18n";
+import { t } from "@/localization/i18n";
 import { useNativeColors } from "../../design-system/theme";
 import { semantic } from "../../design-system/tokens";
 
