@@ -10,25 +10,7 @@
     "design-system",
     "localization"
   ],
-  "legacyRoots": [
-    "api",
-    "assets",
-    "components",
-    "constants",
-    "contexts",
-    "database",
-    "helpers",
-    "hooks",
-    "i18n",
-    "providers",
-    "security",
-    "services",
-    "session",
-    "stores",
-    "theme",
-    "tokens",
-    "types"
-  ],
+  "legacyRoots": [],
   "features": [
     "authentication",
     "onboarding",
@@ -47,56 +29,139 @@
     "sync"
   ],
   "layerAllowlist": {
-    "app": ["bootstrap", "features", "shared", "design-system", "localization"],
-    "bootstrap": ["features", "core", "shared", "design-system", "localization"],
-    "features": ["core", "shared", "design-system", "localization"],
-    "core": ["shared"],
-    "design-system": ["shared"],
-    "localization": ["shared"],
+    "app": [
+      "bootstrap",
+      "features",
+      "shared",
+      "design-system",
+      "localization"
+    ],
+    "bootstrap": [
+      "features",
+      "core",
+      "shared",
+      "design-system",
+      "localization"
+    ],
+    "features": [
+      "core",
+      "shared",
+      "design-system",
+      "localization"
+    ],
+    "core": [
+      "shared"
+    ],
+    "design-system": [
+      "shared"
+    ],
+    "localization": [
+      "shared"
+    ],
     "shared": []
   },
   "featureAllowlist": {
     "authentication": [],
-    "onboarding": ["authentication", "clinics"],
+    "onboarding": [
+      "authentication",
+      "clinics"
+    ],
     "clinics": [],
-    "appointments": ["patients"],
+    "appointments": [
+      "patients"
+    ],
     "patients": [],
-    "payments": ["patients"],
-    "recalls": ["patients", "appointments"],
-    "settings": ["clinics", "authentication", "appointments", "patients"]
+    "payments": [
+      "patients"
+    ],
+    "recalls": [
+      "patients",
+      "appointments"
+    ],
+    "settings": [
+      "clinics",
+      "appointments",
+      "patients"
+    ]
   },
   "coreAllowlist": {
     "api": [],
-    "database": ["security"],
-    "security": ["api"],
-    "session": ["api", "database", "security", "sync"],
-    "sync": ["api", "database", "security"]
+    "database": [
+      "security"
+    ],
+    "security": [
+      "api"
+    ],
+    "session": [
+      "api",
+      "database",
+      "security",
+      "sync"
+    ],
+    "sync": [
+      "api",
+      "database",
+      "security"
+    ]
   },
   "corePublicApiPolicy": "The maintainer approved the directed core graph (decision D2) in Phase 3: api depends on shared only; security on api; database on security; sync on api, database and security; session on api, database, security and sync. Every core module may depend on shared. Core-to-core imports must use the target module's public entry point, reverse edges are forbidden, and cycles remain forbidden. Runtime dependencies that would point against this graph are injected by bootstrap.",
   "publicEntryPoints": {
-    "bootstrap": ["src/bootstrap/index.ts"],
-    "shared": ["src/shared/index.ts"],
-    "design-system": ["src/design-system/index.ts"],
-    "localization": ["src/localization/index.ts"],
-    "features/authentication": ["src/features/authentication/index.ts"],
-    "features/onboarding": ["src/features/onboarding/index.ts"],
-    "features/clinics": ["src/features/clinics/index.ts"],
-    "features/appointments": ["src/features/appointments/index.ts"],
-    "features/patients": ["src/features/patients/index.ts"],
-    "features/payments": ["src/features/payments/index.ts"],
-    "features/recalls": ["src/features/recalls/index.ts"],
-    "features/settings": ["src/features/settings/index.ts"],
-    "core/api": ["src/core/api/index.ts"],
-    "core/database": ["src/core/database/index.ts"],
-    "core/security": ["src/core/security/index.ts"],
-    "core/session": ["src/core/session/index.ts"],
-    "core/sync": ["src/core/sync/index.ts"]
+    "bootstrap": [
+      "src/bootstrap/index.ts"
+    ],
+    "shared": [
+      "src/shared/index.ts"
+    ],
+    "design-system": [
+      "src/design-system/index.ts"
+    ],
+    "localization": [
+      "src/localization/index.ts"
+    ],
+    "features/authentication": [
+      "src/features/authentication/index.ts"
+    ],
+    "features/onboarding": [
+      "src/features/onboarding/index.ts"
+    ],
+    "features/clinics": [
+      "src/features/clinics/index.ts"
+    ],
+    "features/appointments": [
+      "src/features/appointments/index.ts"
+    ],
+    "features/patients": [
+      "src/features/patients/index.ts"
+    ],
+    "features/payments": [
+      "src/features/payments/index.ts"
+    ],
+    "features/recalls": [
+      "src/features/recalls/index.ts"
+    ],
+    "features/settings": [
+      "src/features/settings/index.ts"
+    ],
+    "core/api": [
+      "src/core/api/index.ts"
+    ],
+    "core/database": [
+      "src/core/database/index.ts"
+    ],
+    "core/security": [
+      "src/core/security/index.ts"
+    ],
+    "core/session": [
+      "src/core/session/index.ts"
+    ],
+    "core/sync": [
+      "src/core/sync/index.ts"
+    ]
   },
-  "legacyGlobalBarrels": [
-    "src/stores/index.ts",
-    "src/constants/index.ts"
+  "legacyGlobalBarrels": [],
+  "routeRoots": [
+    "src/app"
   ],
-  "routeRoots": ["src/app"],
   "routeAllowedExternalPackages": [
     "react",
     "react-native",
@@ -140,10 +205,26 @@
       "removalCondition": "Remains while WatermelonDB model registration requires the current default-export mapping."
     },
     {
+      "path": "src/core/database/models/**",
+      "rule": "RESP-DEFAULT-EXPORT",
+      "justification": "WatermelonDB model classes are registered as default exports in the existing schema mapping.",
+      "approver": "file-responsibilities.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while WatermelonDB model registration requires the current default-export mapping."
+    },
+    {
       "path": "src/core/database/schema.ts",
       "rule": "NAME-DEFAULT-EXPORT",
       "justification": "WatermelonDB schema is consumed as a default export by the existing database adapter.",
       "approver": "naming-conventions.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while the current WatermelonDB adapter imports the schema as a default export."
+    },
+    {
+      "path": "src/core/database/schema.ts",
+      "rule": "RESP-DEFAULT-EXPORT",
+      "justification": "WatermelonDB schema is consumed as a default export by the existing database adapter.",
+      "approver": "file-responsibilities.md",
       "expiresOn": null,
       "removalCondition": "Remains while the current WatermelonDB adapter imports the schema as a default export."
     },
@@ -156,6 +237,14 @@
       "removalCondition": "Remains while the current WatermelonDB adapter imports migrations as a default export."
     },
     {
+      "path": "src/core/database/migrations.ts",
+      "rule": "RESP-DEFAULT-EXPORT",
+      "justification": "WatermelonDB migrations are consumed as a default export by the existing database adapter.",
+      "approver": "file-responsibilities.md",
+      "expiresOn": null,
+      "removalCondition": "Remains while the current WatermelonDB adapter imports migrations as a default export."
+    },
+    {
       "path": "**/*.{ios,android,native,web}.{ts,tsx}",
       "rule": "NAME-PLATFORM-SUFFIX",
       "justification": "React Native and Expo resolve platform-specific module variants by filename suffix.",
@@ -164,16 +253,551 @@
       "removalCondition": "Remains while platform-specific module resolution is required."
     }
   ],
-  "exceptions": [],
+  "exceptions": [
+    {
+      "path": "src/core/database/models/Appointment.ts",
+      "rule": "ARCH-CYCLE",
+      "allowedTypeOnlyEdges": [
+        {
+          "from": "src/core/database/models/Appointment.ts",
+          "to": "src/core/database/models/AppointmentType.ts"
+        },
+        {
+          "from": "src/core/database/models/Appointment.ts",
+          "to": "src/core/database/models/Location.ts"
+        },
+        {
+          "from": "src/core/database/models/Appointment.ts",
+          "to": "src/core/database/models/Patient.ts"
+        }
+      ],
+      "contentSha256": "535364d8fdb8505180b09192b1bab3a0d65625ec635da49cd299f83e2d563c9d",
+      "reassessmentTrigger": "Any edit to Appointment.ts or its peer relation imports requires re-verifying that all intra-model edges remain type-only.",
+      "justification": "WatermelonDB bidirectional Relation<T> typing on appointments uses compile-time-erased import type references to AppointmentType, Location, and Patient.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if WatermelonDB models adopt decoupled relation interfaces without peer model class import type edges."
+    },
+    {
+      "path": "src/core/database/models/AppointmentType.ts",
+      "rule": "ARCH-CYCLE",
+      "allowedTypeOnlyEdges": [
+        {
+          "from": "src/core/database/models/AppointmentType.ts",
+          "to": "src/core/database/models/Appointment.ts"
+        }
+      ],
+      "contentSha256": "3eb0ff53bba6c2c62665247c29d4031042fc38b7b8b0416e91c8ccc0272f6353",
+      "reassessmentTrigger": "Any edit to AppointmentType.ts or its @children relation typing requires re-verifying that intra-model edges remain type-only.",
+      "justification": "WatermelonDB @children('appointments') Query<Appointment> typing uses compile-time-erased import type Appointment.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if @children typing no longer imports Appointment."
+    },
+    {
+      "path": "src/core/database/models/Location.ts",
+      "rule": "ARCH-CYCLE",
+      "allowedTypeOnlyEdges": [
+        {
+          "from": "src/core/database/models/Location.ts",
+          "to": "src/core/database/models/Appointment.ts"
+        }
+      ],
+      "contentSha256": "f35dd2f2fc6be7cbe5bd8910e5a44f0285cb59a9eaf5f2fdbfdf51251c9854a4",
+      "reassessmentTrigger": "Any edit to Location.ts or its @children relation typing requires re-verifying that intra-model edges remain type-only.",
+      "justification": "WatermelonDB @children('appointments') Query<Appointment> typing uses compile-time-erased import type Appointment.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if @children typing no longer imports Appointment."
+    },
+    {
+      "path": "src/core/database/models/Patient.ts",
+      "rule": "ARCH-CYCLE",
+      "allowedTypeOnlyEdges": [
+        {
+          "from": "src/core/database/models/Patient.ts",
+          "to": "src/core/database/models/Appointment.ts"
+        },
+        {
+          "from": "src/core/database/models/Patient.ts",
+          "to": "src/core/database/models/Payment.ts"
+        },
+        {
+          "from": "src/core/database/models/Patient.ts",
+          "to": "src/core/database/models/Recall.ts"
+        },
+        {
+          "from": "src/core/database/models/Patient.ts",
+          "to": "src/core/database/models/Service.ts"
+        }
+      ],
+      "contentSha256": "1e8dc6da39eac6a8e587b70fdae262323eeeef8929dee9f991f6381264a00c99",
+      "reassessmentTrigger": "Any edit to Patient.ts or its @children relation typing requires re-verifying that intra-model edges remain type-only.",
+      "justification": "WatermelonDB @children Query<T> typing across patient clinical child collections uses compile-time-erased import type references.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if @children typing is decoupled from concrete peer model classes."
+    },
+    {
+      "path": "src/core/database/models/Payment.ts",
+      "rule": "ARCH-CYCLE",
+      "allowedTypeOnlyEdges": [
+        {
+          "from": "src/core/database/models/Payment.ts",
+          "to": "src/core/database/models/Patient.ts"
+        }
+      ],
+      "contentSha256": "0c9d5483aca8e13beaebe2daccaf9adbe7fd76c0350292a0bf73f743cf63a0d2",
+      "reassessmentTrigger": "Any edit to Payment.ts or its Relation<Patient> typing requires re-verifying that intra-model edges remain type-only.",
+      "justification": "WatermelonDB Relation<Patient> typing on payments uses compile-time-erased import type Patient.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if Relation typing no longer imports Patient."
+    },
+    {
+      "path": "src/core/database/models/Recall.ts",
+      "rule": "ARCH-CYCLE",
+      "allowedTypeOnlyEdges": [
+        {
+          "from": "src/core/database/models/Recall.ts",
+          "to": "src/core/database/models/Appointment.ts"
+        },
+        {
+          "from": "src/core/database/models/Recall.ts",
+          "to": "src/core/database/models/Patient.ts"
+        }
+      ],
+      "contentSha256": "3d3fafe6f654aa8a6073badf8888e4072f7edbc82d49e24edc272ee5b7e96c15",
+      "reassessmentTrigger": "Any edit to Recall.ts or its Relation typing requires re-verifying that intra-model edges remain type-only.",
+      "justification": "WatermelonDB Relation<Patient> and optional Relation<Appointment> typing on recalls use compile-time-erased import type references.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if Relation typing no longer imports Appointment or Patient."
+    },
+    {
+      "path": "src/core/database/models/Service.ts",
+      "rule": "ARCH-CYCLE",
+      "allowedTypeOnlyEdges": [
+        {
+          "from": "src/core/database/models/Service.ts",
+          "to": "src/core/database/models/Patient.ts"
+        }
+      ],
+      "contentSha256": "30b89b1b3029c383c96696b86e6db7250a4a40613c9f899058014a75cc62574b",
+      "reassessmentTrigger": "Any edit to Service.ts or its Relation<Patient> typing requires re-verifying that intra-model edges remain type-only.",
+      "justification": "WatermelonDB Relation<Patient> typing on services uses compile-time-erased import type Patient.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if Relation typing no longer imports Patient."
+    },
+    {
+      "path": "src/core/database/clinicSyncLock.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "getClinicSyncInFlight,setClinicSyncInFlight,clearClinicSyncInFlight,isClinicSyncInFlight,waitForClinicSyncIdle,waitForAllClinicSyncsIdle",
+      "contentSha256": "d717345612af380c40cd2dd701eb9c44cf64980d11700b2d2985106aef945a21",
+      "reassessmentTrigger": "Any change to exported functions or the private inFlight Map mutex requires cohesion reassessment.",
+      "justification": "Encapsulates the private module-scoped inFlight Map<string, Promise<void>> per-clinic sync mutex; splitting would expose raw mutable lock state.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if refactored into a single exported ClinicSyncLock coordinator class/object."
+    },
+    {
+      "path": "src/core/database/warmClinicMetrics.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "recordWarmCount,recordDemoteSucceeded,recordDemoteBlockedUnsynced,recordDemoteSkippedActive,getWarmClinicMetrics",
+      "contentSha256": "8ab97c2d4e240ac1b079388ced8139a6256e73bd113b921f1d78c65556c3e5e0",
+      "reassessmentTrigger": "Any change to warm-clinic telemetry counters or exports requires cohesion reassessment.",
+      "justification": "Encapsulates the private mutable metrics counter state for warm-clinic LRU telemetry without exposing raw mutable counters.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if consolidated into a single telemetry store or class instance."
+    },
+    {
+      "path": "src/core/session/refresh/sessionRefresh.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "isRecyclingTokens,recycleTokens",
+      "contentSha256": "24491a2fba2a76606af7a84cc3816048d58d67a6febd8ee0e05738956b35ef43",
+      "reassessmentTrigger": "Any change to single-flight recyclePromise coordination or exports requires cohesion reassessment.",
+      "justification": "Encapsulates the private single-flight recyclePromise mutex after independent restoreSavedSession was extracted.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if refactored into a single session-recycler object."
+    },
+    {
+      "path": "src/core/session/refresh/tokenRefresh.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "startTokenRefreshService,stopTokenRefreshService",
+      "contentSha256": "4242c1789eceb619e0f77b9ad8af2f48494d699ca38cde4f5aafa9a791b18e00",
+      "reassessmentTrigger": "Any change to background refresh timer/subscription lifecycle handles requires cohesion reassessment.",
+      "justification": "Lifecycle start/stop pair encapsulating private refreshTimer, appStateSubscription, and unsubscribeAuthStore handles.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if startTokenRefreshService is changed to return a disposer directly."
+    },
+    {
+      "path": "src/core/sync/requestSync.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "cancelRequestSync,requestSync",
+      "contentSha256": "38c5c7bdb8185ac6442f8b4a1be30383f58e6b32d664f145cd7bd978909d44d9",
+      "reassessmentTrigger": "Any change to debounced sync scheduling or timer state requires cohesion reassessment.",
+      "justification": "Schedule/cancel pair sharing the private module-scoped debounceTimer handle.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if consolidated into a single sync-scheduler object."
+    },
+    {
+      "path": "src/core/sync/services/connectivitySync.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "startConnectivitySync,stopConnectivitySync",
+      "contentSha256": "e021d1af7d1fb60d57b3ee8a165c63759a8b639b518add1951cf4c96c2e5c174",
+      "reassessmentTrigger": "Any change to NetInfo subscription lifecycle or transition state requires cohesion reassessment.",
+      "justification": "Lifecycle start/stop pair encapsulating private NetInfo unsubscribe and wasOnline transition state.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if startConnectivitySync returns an unsubscribe disposer directly."
+    },
+    {
+      "path": "src/core/sync/services/periodicSync.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "startPeriodicSync,stopPeriodicSync",
+      "contentSha256": "370c4157951965c05b41a8eb7f1607a9c0be76bcda7ed8b47619a549f7e99aff",
+      "reassessmentTrigger": "Any change to periodic sync interval or AppState listener handles requires cohesion reassessment.",
+      "justification": "Lifecycle start/stop pair encapsulating private intervalId and appStateSubscription handles.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if startPeriodicSync returns an unsubscribe disposer directly."
+    },
+    {
+      "path": "src/design-system/accents.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "accentTeal,accentOrange,accentBlue,accentRed,accentYellow,accentSlate",
+      "contentSha256": "f50978d8286c3921aed0aae11f02c9eed1131bdb42c601ca23a89fb74a1cf434",
+      "reassessmentTrigger": "Any addition of runtime logic or new accent tokens requires cohesion reassessment.",
+      "justification": "Cohesive 6-color static hex palette catalog for KPI cards, rails, and status pills.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if consolidated into a single ACCENT_COLORS map in accents.constants.ts."
+    },
+    {
+      "path": "src/design-system/icons.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "qrCodeIcon,checkCircleIcon,warningIcon,infoIcon,personIcon,fingerprintIcon,lockIcon,searchIcon,clockIcon,locationIcon,notesIcon,chevronDownIcon,chevronLeftIcon,chevronRightIcon,chevronUpIcon,chevronDisclosureIcon,starIcon,personAddIcon,syncIcon,wifiIcon,wifiOffIcon,closeIcon,calendarIcon,addAppointmentIcon,editIcon,deleteIcon,weekStartIcon,pendingChangesIcon,appearanceIcon,languageIcon,logoutIcon,ellipsisIcon,phoneIcon,messageIcon,emailIcon,addressIcon,ageIcon,personsIcon,genderIcon,balanceIcon,privacyShieldIcon",
+      "contentSha256": "0fb5db4e535c76975610a9d07ba1c574a1b42b0bda1cf0b2c3858b87d174cac9",
+      "reassessmentTrigger": "Any addition of runtime functions or new icon descriptors requires cohesion reassessment.",
+      "justification": "Static cross-platform SF Symbols / Material icon descriptor catalog (dynamic visibilityIcon function extracted to visibilityIcon.ts).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if consolidated into a single ICONS constant object in icons.constants.ts."
+    },
+    {
+      "path": "src/features/appointments/services/prefetchScheduleAppointments.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "getScheduleAppointmentsPrefetch,clearScheduleAppointmentsPrefetch,prefetchScheduleAppointments",
+      "contentSha256": "130184a133c4dce5836db1be447026cc97549cebe870bbf3c563242144542f3f",
+      "reassessmentTrigger": "Any change to prefetchedBySessionKey cache state or exports requires cohesion reassessment.",
+      "justification": "Encapsulates the private prefetchedBySessionKey warm-entry cache Map (pure prepareScheduleAppointments helper extracted).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if replaced by a single prefetch cache store/object."
+    },
+    {
+      "path": "src/features/authentication/utils/loginLogoRestState.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "loginLogoRestY,registerLoginLogoRest,getLoginLogoRestTranslateY",
+      "contentSha256": "a320115133db975458d37f1e6a6cda7e25071968d64f86f272bd9ebf9f978628",
+      "reassessmentTrigger": "Any change to splash-to-login shared value registration state requires cohesion reassessment.",
+      "justification": "Encapsulates the shared Reanimated loginLogoRestY value and private registration coordination state for splash-to-login logo handoff.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if splash-to-login logo handoff moves into a dedicated React context."
+    },
+    {
+      "path": "src/features/patients/state/activePatientsStore.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "retainActivePatients,subscribeActivePatients,getActivePatientsSnapshot",
+      "contentSha256": "3057ba21e494981c1679454be25bfdd096e65fbd8fafe15a9b3e5add9444b5d9",
+      "reassessmentTrigger": "Any change to subscriber ref-counting or WatermelonDB subscription state requires cohesion reassessment.",
+      "justification": "useSyncExternalStore adapter encapsulating ref-counted WatermelonDB patientsSubscription and cached snapshot.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if converted into a Zustand store or single store object."
+    },
+    {
+      "path": "src/shared/config/multiClinicFlags.ts",
+      "rule": "RESP-MULTI-EXPORT",
+      "symbol": "setMultiClinicFlagsForTests,getMultiClinicFlags",
+      "contentSha256": "16b0c73b9ece2901f53ad74d221bd53aef882c04d438568401a1eaaed01e171d",
+      "reassessmentTrigger": "Any change to feature-flag override state or rollout flags requires cohesion reassessment.",
+      "justification": "Encapsulates the private overrideFlags test-override slot (boolean flag readers extracted to single-export files).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove once multi-clinic rollout flags are retired."
+    },
+    {
+      "path": "src/core/database/ClinicDatabaseManager.ts",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "clinicDatabaseManager",
+      "contentSha256": "dee869430eb59d66b2cc4591869a32126a0adda82122a7ca46fde9bfcf3bb14e",
+      "reassessmentTrigger": "Any edit to ClinicDatabaseManager.ts requires re-verifying single-responsibility cohesion and NCLOC ratchet compliance.",
+      "justification": "Reviewed single serialized multi-clinic WatermelonDB lifecycle coordinator (registry, file-delete, disk-space, policy, and open/close helpers extracted).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if NCLOC drops to <= 250 after warm-clinic rollout flag retirement."
+    },
+    {
+      "path": "src/core/database/sqlcipher/SqlcipherAdapter.ts",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "SqlcipherAdapter",
+      "contentSha256": "d469dc3358c5405929c9924c9e5b27bb3f57bc6c5849d94a064be4cdbc54d0ca",
+      "reassessmentTrigger": "Any edit to SqlcipherAdapter.ts requires re-verifying single-responsibility DatabaseAdapter cohesion.",
+      "justification": "Reviewed single WatermelonDB DatabaseAdapter implementation delegating SQL execution to SqliteCipherDispatcher.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if WatermelonDB ships a native expo-sqlite SQLCipher adapter or NCLOC drops to <= 250."
+    },
+    {
+      "path": "src/core/database/sqlcipher/SqliteCipherDispatcher.ts",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "SqliteCipherDispatcher",
+      "contentSha256": "b477b13d3f5da4a946ce5287dd38f545daae69e49d7eeb9330cbf893f6a83e8d",
+      "reassessmentTrigger": "Any edit to SqliteCipherDispatcher.ts requires re-verifying single-responsibility SQLCipher bridge cohesion.",
+      "justification": "Reviewed single serialized SQLCipher query/batch/sync dispatcher over expo-sqlite (RecordIdCache, key pragma, and migration helpers extracted).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if batch/sync SQL operations are further decomposed below <= 250 NCLOC."
+    },
+    {
+      "path": "src/design-system/components/ActionMenu.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "ActionMenu",
+      "contentSha256": "b8c7181b02b70d7601b48c0f1575538c842d2b13eb843a9f6d2e2b0f87e9c8ed",
+      "reassessmentTrigger": "Any edit to ActionMenu.tsx requires re-verifying single-component primitive cohesion.",
+      "justification": "Reviewed single anchored modal ActionMenu primitive.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if menu positioning math is extracted to bring NCLOC <= 250."
+    },
+    {
+      "path": "src/design-system/components/Button.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "Button",
+      "contentSha256": "b07055aa6811da9ceeb13518207095869f7f7f42a0e1ad34576f75d959c7fa5f",
+      "reassessmentTrigger": "Any edit to Button.tsx requires re-verifying single-component primitive cohesion.",
+      "justification": "Reviewed single cva-variant Button primitive with gesture and bottom-sheet pressable support.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if variant maps move to buttonVariants.ts bringing NCLOC <= 250."
+    },
+    {
+      "path": "src/design-system/components/FeedbackOverlay.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "FeedbackOverlay",
+      "contentSha256": "aeadda2c445bd94a4566e397b94dee2f8d24018eb59da4bf07e6aba90e443516",
+      "reassessmentTrigger": "Any edit to FeedbackOverlay.tsx requires re-verifying single-component primitive cohesion.",
+      "justification": "Reviewed single animated status/progress FeedbackOverlay primitive (FeedbackOverlayModal extracted).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if animation hooks are extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/design-system/components/InlineSelect.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "InlineSelect",
+      "contentSha256": "8a52fc5dc69e86611afae7e0308ea9c69034d3c20de92fcc02df4182e7ff2dda",
+      "reassessmentTrigger": "Any edit to InlineSelect.tsx requires re-verifying single-component primitive cohesion.",
+      "justification": "Reviewed single collapsible InlineSelect picker primitive (InlineSelectColorLeading and InlineSelectLeadingSlot extracted).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if NCLOC drops to <= 250."
+    },
+    {
+      "path": "src/design-system/components/ThemedView.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "ThemedView",
+      "contentSha256": "93fd4a64af8483e469e30991e5355b426c4625b97ae9c516fee71bc93f6968e5",
+      "reassessmentTrigger": "Any edit to ThemedView.tsx requires re-verifying single-component container cohesion.",
+      "justification": "Reviewed single safe-area and surface layout container primitive.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if NCLOC drops to <= 250."
+    },
+    {
+      "path": "src/features/appointments/components/add-appointment/AddAppointmentSheet.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "AddAppointmentSheet",
+      "contentSha256": "efaefe1649c742a7bfac571b424c0952968c2e44c245da5d6a2b5c650baf02c6",
+      "reassessmentTrigger": "Any edit to AddAppointmentSheet.tsx requires re-verifying single-sheet form view cohesion.",
+      "justification": "Reviewed single add/edit appointment bottom-sheet view binding useAddAppointmentForm to form sections.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if form sections are further decomposed below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/appointments/components/day-events-sheet/DayEventsSheet.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "DayEventsSheet",
+      "contentSha256": "1acdaa955177c13c0a6787c20bfc8c0aab0036efefe4f41eb4e42ff25a6dd7c4",
+      "reassessmentTrigger": "Any edit to DayEventsSheet.tsx requires re-verifying single-sheet cohesion.",
+      "justification": "Reviewed single pinned-week day events bottom-sheet component.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if gesture/header subviews are extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/appointments/components/day-view/DayTimeGrid.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "DayTimeGrid",
+      "contentSha256": "c429e74a686389dce57e3b48bedb6ba7471875fb1a1ff2cea51982f905aca238",
+      "reassessmentTrigger": "Any edit to DayTimeGrid.tsx requires re-verifying single-grid view cohesion.",
+      "justification": "Reviewed single single-day timeline grid component.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if grid sublayers are extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/appointments/components/month-view/DayCell.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "DayCell",
+      "contentSha256": "a1dae5c97d986640045347962154abd5dca7e147d14183281284331e7efd833d",
+      "reassessmentTrigger": "Any edit to DayCell.tsx requires re-verifying single-cell component cohesion.",
+      "justification": "Reviewed single month-grid DayCell component.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if chip list rendering is extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/appointments/components/week-view/WeekTimeGrid.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "WeekTimeGrid",
+      "contentSha256": "3e283b528b0c1f358d28afb271265d9692bdc30e06bbe9f4e294ab0cf722f470",
+      "reassessmentTrigger": "Any edit to WeekTimeGrid.tsx requires re-verifying single-grid view cohesion.",
+      "justification": "Reviewed single 7-column week timeline grid component.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if column sublayers are extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/appointments/hooks/useAddAppointmentForm.ts",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "useAddAppointmentForm",
+      "contentSha256": "0ad9a449af27278cb8ad0621620df2e590aefd48dbb9b8fa24d2a22670e724ef",
+      "reassessmentTrigger": "Any edit to useAddAppointmentForm.ts requires re-verifying single-hook form controller cohesion.",
+      "justification": "Reviewed single appointment form state/validation/submission hook (buildInitialAddAppointmentFields extracted).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if validation/submission helpers are further decomposed below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/appointments/hooks/useMonthAppointmentsCache.ts",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "useMonthAppointmentsCache",
+      "contentSha256": "163eae9ad1e8ce530024fe79ca5ee3b2807ea137f50f8c0ac773dff2d311b9dd",
+      "reassessmentTrigger": "Any edit to useMonthAppointmentsCache.ts requires re-verifying single-hook cache cohesion.",
+      "justification": "Reviewed single reactive month-window WatermelonDB appointment cache hook.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if window subscription helpers reduce NCLOC <= 250."
+    },
+    {
+      "path": "src/features/appointments/hooks/useWeekAppointmentsCache.ts",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "useWeekAppointmentsCache",
+      "contentSha256": "2c819049af57449bfc591c69095550b0e8d73473568e50968de8a2ccbc1a4d55",
+      "reassessmentTrigger": "Any edit to useWeekAppointmentsCache.ts requires re-verifying single-hook cache cohesion.",
+      "justification": "Reviewed single reactive week-window WatermelonDB appointment cache hook.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if shared window cache mechanics reduce NCLOC <= 250."
+    },
+    {
+      "path": "src/features/appointments/screens/AppointmentSearchScreen.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "AppointmentSearchScreen",
+      "contentSha256": "ab8b3201afd4dc28ec4a39cef9c71864f94511389027f26eb23a31e07dae9725",
+      "reassessmentTrigger": "Any edit to AppointmentSearchScreen.tsx requires re-verifying single-screen cohesion.",
+      "justification": "Reviewed single appointment search screen (groupAppointmentSearchResultsByDay extracted).",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if row/section renderers are extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/authentication/components/LoginForm.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "LoginForm",
+      "contentSha256": "77d4abadbcccdfe4222fa62240d8d9e6b11ccdc179b3f73ed33c4ee52e7fb7fb",
+      "reassessmentTrigger": "Any edit to LoginForm.tsx requires re-verifying single-form component cohesion.",
+      "justification": "Reviewed single clinic sign-in form component with biometric and offline unlock actions.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if credential field rows are extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/onboarding/screens/QrScannerScreen.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "QrScannerScreen",
+      "contentSha256": "3c294cfd086b25e6bb17ffbc6c89a7e4a4d4aa4f8c84f3f097cee5d950f06612",
+      "reassessmentTrigger": "Any edit to QrScannerScreen.tsx requires re-verifying single-screen cohesion.",
+      "justification": "Reviewed single QR camera pairing screen.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if camera permission/viewfinder subviews are extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/patients/components/add-patient/AddPatientEssentialsStep.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "AddPatientEssentialsStep",
+      "contentSha256": "101e1017d1d3c8fd5fc3f664f851531d3995d6bf3f5020f486ef3731ba70e96c",
+      "reassessmentTrigger": "Any edit to AddPatientEssentialsStep.tsx requires re-verifying single-step component cohesion.",
+      "justification": "Reviewed single essential-demographics step component of the add-patient flow.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if contact fields are extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/patients/components/add-patient/AddPatientSheet.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "AddPatientSheet",
+      "contentSha256": "3c9616c0a69ed5fc96ca389392ebabf3fc782588ea9f59c8ca91195c54f3e7df",
+      "reassessmentTrigger": "Any edit to AddPatientSheet.tsx requires re-verifying single-sheet orchestrator cohesion.",
+      "justification": "Reviewed single multi-step add/edit patient bottom-sheet orchestrator.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if step footer/header chrome is extracted below <= 250 NCLOC."
+    },
+    {
+      "path": "src/features/recalls/screens/RecallDetailsScreen.tsx",
+      "rule": "RESP-SEMANTIC-REVIEW",
+      "symbol": "RecallDetailsScreen",
+      "contentSha256": "b4fc4623385ee3a93b1cda63b840b549b520fedf053ca4eaa8539004fd765c7c",
+      "reassessmentTrigger": "Any edit to RecallDetailsScreen.tsx requires re-verifying single-screen cohesion.",
+      "justification": "Reviewed single recall details screen.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if NCLOC drops by 9 lines to <= 250."
+    }
+  ],
   "approvedNameExceptions": [
     {
       "path": "src/core/database/ClinicDatabaseManager.ts",
       "rule": "NAME-GENERIC-TOKEN",
       "symbol": "ClinicDatabaseManager",
+      "contentSha256": "dee869430eb59d66b2cc4591869a32126a0adda82122a7ca46fde9bfcf3bb14e",
+      "reassessmentTrigger": "Any edit to ClinicDatabaseManager.ts requires re-verifying that the class retains a single database-connection lifecycle responsibility.",
       "justification": "naming-conventions.md records ClinicDatabaseManager as an established precise abstraction whose responsibility is genuine.",
       "approver": "naming-conventions.md",
       "expiresOn": null,
-      "removalCondition": "Revisit only if the class is split or renamed under an approved later phase."
+      "removalCondition": "Revisit if the class is split or renamed under an approved change."
+    },
+    {
+      "path": "src/core/database/ClinicDatabaseManager.ts",
+      "rule": "NAME-EXPORT-AGREEMENT",
+      "symbol": "ClinicDatabaseManager",
+      "contentSha256": "dee869430eb59d66b2cc4591869a32126a0adda82122a7ca46fde9bfcf3bb14e",
+      "reassessmentTrigger": "Any change to ClinicDatabaseManager exports requires re-verifying singleton encapsulation.",
+      "justification": "Keeps class ClinicDatabaseManager unexported and exports only the process-wide clinicDatabaseManager singleton so callers cannot instantiate competing SQLite connection managers.",
+      "approver": "maintainer (Phase 8 permanent_exceptions_approval)",
+      "expiresOn": null,
+      "removalCondition": "Remove if ClinicDatabaseManager becomes a bootstrap-instantiated class exported by class name or the file is renamed to clinicDatabaseManager.ts."
     }
   ],
   "naming": {
