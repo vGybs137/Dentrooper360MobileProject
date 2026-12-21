@@ -9,7 +9,7 @@ import {
   type OwnerInfo,
 } from "../lib/owners.mts";
 import { toPosix } from "../lib/paths.mts";
-import type { LoadedPolicy } from "../lib/policy.mts";
+import { findException, type LoadedPolicy } from "../lib/policy.mts";
 import { stronglyConnectedComponents } from "../lib/tarjan.mts";
 import { getSourceFile, loadProject, lineOf } from "../lib/typescript-project.mts";
 
@@ -17,18 +17,13 @@ function isAllowedLayerDependency(from: OwnerInfo, to: OwnerInfo, policy: Loaded
   if (from.id === to.id) {
     return true;
   }
-  if (to.kind === "assets" || to.kind === "external") {
+  if (to.kind === "external") {
     return true;
   }
   if (from.kind === "features" && to.kind === "features") {
     return (policy.featureAllowlist[from.feature ?? ""] ?? []).includes(to.feature ?? "");
   }
   if (from.kind === "core" && to.kind === "core") {
-    // An all-empty allowlist means the core graph is not yet approved (decision D2).
-    const graphApproved = Object.values(policy.coreAllowlist).some((targets) => targets.length > 0);
-    if (!graphApproved) {
-      return true;
-    }
     return (policy.coreAllowlist[from.coreModule ?? ""] ?? []).includes(to.coreModule ?? "");
   }
   const allowed = policy.layerAllowlist[layerKey(from)] ?? [];
@@ -188,7 +183,7 @@ export function analyzeArchitecture(loaded: LoadedPolicy): Diagnostic[] {
       });
     }
 
-    if (fromOwner.id !== toOwner.id && toOwner.kind !== "assets" && toOwner.kind !== "external") {
+    if (fromOwner.id !== toOwner.id && toOwner.kind !== "external") {
       if (!isAllowedLayerDependency(fromOwner, toOwner, policy)) {
         const rule =
           fromOwner.kind === "features" && toOwner.kind === "features"
@@ -247,6 +242,29 @@ export function analyzeArchitecture(loaded: LoadedPolicy): Diagnostic[] {
 
   const fileCycles = stronglyConnectedComponents(graph.adjacency);
   for (const component of fileCycles) {
+    const componentSet = new Set(component);
+    const intraEdges = graph.edges.filter(
+      (edge) => componentSet.has(edge.from) && componentSet.has(edge.to),
+    );
+    const isApprovedTypeOnlyCycle =
+      intraEdges.length > 0 &&
+      component.every((file) => Boolean(findException(policy.exceptions, file, "ARCH-CYCLE"))) &&
+      intraEdges.every((edge) => {
+        if (edge.kind !== "type-only") {
+          return false;
+        }
+        const record = findException(policy.exceptions, edge.from, "ARCH-CYCLE");
+        return Boolean(
+          record?.allowedTypeOnlyEdges?.some(
+            (allowed) => allowed.from === edge.from && allowed.to === edge.to,
+          ),
+        );
+      });
+
+    if (isApprovedTypeOnlyCycle) {
+      continue;
+    }
+
     diagnostics.push({
       rule: "ARCH-CYCLE",
       severity: "error",
@@ -262,7 +280,7 @@ export function analyzeArchitecture(loaded: LoadedPolicy): Diagnostic[] {
   for (const edge of graph.edges) {
     const fromOwner = resolveOwner(edge.from, policy, ownerMap).id;
     const toOwner = resolveOwner(edge.to, policy, ownerMap).id;
-    if (fromOwner === toOwner || toOwner === "assets" || toOwner === "external") {
+    if (fromOwner === toOwner || toOwner === "external") {
       continue;
     }
     if (!moduleGraph.has(fromOwner)) {

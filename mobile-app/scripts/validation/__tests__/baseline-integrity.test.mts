@@ -231,4 +231,121 @@ test("ESLint relocation is accepted and unauthorized ESLint additions are reject
   };
   const rejected = compareEslintBaselineIntegrity(previous, expanded, []);
   assert.equal(rejected.findings.some((finding) => finding.kind === "unauthorized-violation-addition"), true);
+
+  const unsuppressedRejected = compareEslintBaselineIntegrity(previous, previous, [], {
+    forbidUnsuppressed: true,
+  });
+  assert.equal(
+    unsuppressedRejected.findings.some((finding) =>
+      finding.detail.includes("Active unsuppressed ESLint baseline allowances are retired"),
+    ),
+    true,
+  );
+});
+
+test("multi-hop and one-to-many file split pathMappings preserve metric ratchets without raising ceilings", () => {
+  const previous = baseline({
+    metrics: [
+      {
+        fingerprint: "RESP-FUNCTION-LENGTH|src/hooks/useWatermelon.ts|useObservedQuery",
+        rule: "RESP-FUNCTION-LENGTH",
+        file: "src/hooks/useWatermelon.ts",
+        symbol: "useObservedQuery",
+        ceiling: 75,
+      },
+      {
+        fingerprint: "RESP-FUNCTION-LENGTH|src/hooks/useWatermelon.ts|useObservedRecord",
+        rule: "RESP-FUNCTION-LENGTH",
+        file: "src/hooks/useWatermelon.ts",
+        symbol: "useObservedRecord",
+        ceiling: 67,
+      },
+    ],
+  });
+  const current = baseline({
+    pathMappings: [
+      { from: "src/hooks/useWatermelon.ts", to: "src/core/database/query/useObservedQuery.ts" },
+      { from: "src/hooks/useWatermelon.ts", to: "src/core/database/query/useObservedRecord.ts" },
+    ],
+    metrics: [
+      {
+        fingerprint: "RESP-FUNCTION-LENGTH|src/core/database/query/useObservedQuery.ts|useObservedQuery",
+        rule: "RESP-FUNCTION-LENGTH",
+        file: "src/core/database/query/useObservedQuery.ts",
+        symbol: "useObservedQuery",
+        ceiling: 73,
+      },
+      {
+        fingerprint: "RESP-FUNCTION-LENGTH|src/core/database/query/useObservedRecord.ts|useObservedRecord",
+        rule: "RESP-FUNCTION-LENGTH",
+        file: "src/core/database/query/useObservedRecord.ts",
+        symbol: "useObservedRecord",
+        ceiling: 65,
+      },
+    ],
+  });
+
+  const integrity = compareBaselineIntegrity(previous, current);
+  assert.equal(integrity.findings.length, 0);
+  assert.equal(integrity.ceilingReductions, 2);
+});
+
+test("anonymous callback line shifts preserve 1-to-1 metric ceilings and reject growth or extra callbacks", () => {
+  const previous = baseline({
+    metrics: [
+      {
+        fingerprint: "RESP-FUNCTION-LENGTH|src/bootstrap/Provider.tsx|<anonymous@120>",
+        rule: "RESP-FUNCTION-LENGTH",
+        file: "src/bootstrap/Provider.tsx",
+        symbol: "<anonymous@120>",
+        ceiling: 70,
+      },
+    ],
+  });
+
+  const shifted = baseline({
+    metrics: [
+      {
+        fingerprint: "RESP-FUNCTION-LENGTH|src/bootstrap/Provider.tsx|<anonymous@126>",
+        rule: "RESP-FUNCTION-LENGTH",
+        file: "src/bootstrap/Provider.tsx",
+        symbol: "<anonymous@126>",
+        ceiling: 68,
+      },
+    ],
+  });
+  assert.equal(compareBaselineIntegrity(previous, shifted).findings.length, 0);
+
+  const grown = baseline({
+    metrics: [
+      {
+        fingerprint: "RESP-FUNCTION-LENGTH|src/bootstrap/Provider.tsx|<anonymous@126>",
+        rule: "RESP-FUNCTION-LENGTH",
+        file: "src/bootstrap/Provider.tsx",
+        symbol: "<anonymous@126>",
+        ceiling: 75,
+      },
+    ],
+  });
+  assert.equal(
+    compareBaselineIntegrity(previous, grown).findings.some((item) => item.kind === "unauthorized-metric-increase"),
+    true,
+  );
+
+  const duplicated = baseline({
+    metrics: [
+      ...shifted.metrics,
+      {
+        fingerprint: "RESP-FUNCTION-LENGTH|src/bootstrap/Provider.tsx|<anonymous@210>",
+        rule: "RESP-FUNCTION-LENGTH",
+        file: "src/bootstrap/Provider.tsx",
+        symbol: "<anonymous@210>",
+        ceiling: 65,
+      },
+    ],
+  });
+  assert.equal(
+    compareBaselineIntegrity(previous, duplicated).findings.some((item) => item.kind === "unauthorized-metric-addition"),
+    true,
+  );
 });

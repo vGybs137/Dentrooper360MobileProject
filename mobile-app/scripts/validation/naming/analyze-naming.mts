@@ -46,7 +46,7 @@ function exportedRuntimeNames(sourceFile: ts.SourceFile): string[] {
     if (!exported) {
       continue;
     }
-    if (ts.isFunctionDeclaration(statement) && statement.name) {
+    if (ts.isFunctionDeclaration(statement) && statement.body && statement.name) {
       names.push(statement.name.text);
     } else if (ts.isClassDeclaration(statement) && statement.name) {
       names.push(statement.name.text);
@@ -196,7 +196,13 @@ export function analyzeNaming(loaded: LoadedPolicy): Diagnostic[] {
     }
 
     const runtimeExports = exportedRuntimeNames(sourceFile);
-    if (PASCAL.test(stem) && runtimeExports.length > 0 && !runtimeExports.includes(stem) && !isRoute) {
+    if (
+      PASCAL.test(stem) &&
+      runtimeExports.length > 0 &&
+      !runtimeExports.includes(stem) &&
+      !isRoute &&
+      !findException(policy.approvedNameExceptions, file, "NAME-EXPORT-AGREEMENT", stem)
+    ) {
       diagnostics.push({
         rule: "NAME-EXPORT-AGREEMENT",
         severity: "error",

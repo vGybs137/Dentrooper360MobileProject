@@ -84,6 +84,9 @@ function collectRuntimeExports(sourceFile: ts.SourceFile): RuntimeExport[] {
       continue;
     }
     if (ts.isFunctionDeclaration(statement)) {
+      if (!statement.body) {
+        continue;
+      }
       const name = statement.name?.text ?? "default";
       exportsFound.push({ name, kind: classifyExport(name), line: lineOf(sourceFile, statement) });
     } else if (ts.isClassDeclaration(statement)) {
@@ -178,14 +181,15 @@ export function analyzeResponsibilities(loaded: LoadedPolicy): Diagnostic[] {
           ? 1
           : runtimeExports.filter((item) => item.name !== "default" || !isRoute).length;
 
-    if (primaryCount > 1) {
+    const exportList = runtimeExports.map((item) => item.name).join(",");
+    if (primaryCount > 1 && !findException(policy.exceptions, file, "RESP-MULTI-EXPORT", exportList)) {
       diagnostics.push({
         rule: "RESP-MULTI-EXPORT",
         severity: "error",
         file,
         line: runtimeExports[1]?.line ?? 1,
-        target: runtimeExports.map((item) => item.name).join(","),
-        symbol: runtimeExports.map((item) => item.name).join(","),
+        target: exportList,
+        symbol: exportList,
         reason: "Implementation files must have one primary runtime export, except documented store, class, and framework cases.",
       });
     }
@@ -216,8 +220,7 @@ export function analyzeResponsibilities(loaded: LoadedPolicy): Diagnostic[] {
 
     if (
       runtimeExports.some((item) => item.name === "default") &&
-      !findException(policy.frameworkExceptions, file, "RESP-DEFAULT-EXPORT") &&
-      !file.startsWith("src/core/database/")
+      !findException(policy.frameworkExceptions, file, "RESP-DEFAULT-EXPORT")
     ) {
       diagnostics.push({
         rule: "RESP-DEFAULT-EXPORT",
@@ -271,13 +274,18 @@ export function analyzeResponsibilities(loaded: LoadedPolicy): Diagnostic[] {
       }
     }
 
-    if (runtimeExports.length === 1 && ncloc > thresholds.nclocWarning) {
+    const primarySymbol = runtimeExports[0]?.name ?? null;
+    if (
+      runtimeExports.length === 1 &&
+      ncloc > thresholds.nclocWarning &&
+      !findException(policy.exceptions, file, "RESP-SEMANTIC-REVIEW", primarySymbol)
+    ) {
       diagnostics.push({
         rule: "RESP-SEMANTIC-REVIEW",
         severity: "review",
         file,
         line: 1,
-        target: runtimeExports[0]?.name ?? null,
+        target: primarySymbol,
         symbol: "cohesion",
         reason: "File size indicates a semantic cohesion review is required; automation cannot prove single responsibility.",
       });

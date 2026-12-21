@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import { analyzeArchitecture } from "../architecture/analyze-architecture.mts";
 import { compareWithBaseline, type ArchitectureBaseline } from "../lib/baseline.mts";
 import { fingerprint } from "../lib/diagnostics.mts";
-import { loadPolicy } from "../lib/policy.mts";
+import { computeNormalizedFileSha256, loadPolicy } from "../lib/policy.mts";
+import { runValidator } from "../lib/run-validator.mts";
 import { analyzeNaming } from "../naming/analyze-naming.mts";
 import { analyzeResponsibilities } from "../responsibilities/analyze-responsibilities.mts";
 
@@ -391,21 +392,258 @@ test("approved framework exceptions allow Expo Router default exports", () => {
 });
 
 test("expired exceptions are rejected", () => {
+  const fileContents = "export const value = 1;\n";
+  const root = createWorkspace({ "src/shared/legacy.ts": fileContents });
+  const sha = computeNormalizedFileSha256(path.join(root, "src/shared/legacy.ts"));
   const policy = {
     ...fixturePolicy,
     exceptions: [
       {
         path: "src/shared/legacy.ts",
-        rule: "ARCH-LAYER",
+        rule: "RESP-MULTI-EXPORT",
+        symbol: "value",
         justification: "temporary",
         approver: "test",
         expiresOn: "2020-01-01",
-        removalCondition: "expired",
+        removalCondition: "remove when retired",
+        reassessmentTrigger: "reassess on edit",
+        contentSha256: sha,
       },
     ],
   };
-  const root = createWorkspace({ "src/shared/legacy.ts": "export const value = 1;\n" }, { policy });
+  writeFile(root, "architecture-policy.json", JSON.stringify(policy, null, 2));
   assert.throws(() => loadPolicy(root, "2026-12-20"), /expired/);
+});
+
+test("reintroduced legacy roots including src/assets are rejected", () => {
+  const root = createWorkspace({
+    "src/components/OldButton.tsx": "export function OldButton() { return null; }\n",
+    "src/helpers/oldHelper.ts": "export function oldHelper() { return 1; }\n",
+    "src/assets/logo.ts": "export const logo = 1;\n",
+  });
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.ok(diagnostics.some((item) => item.rule === "ARCH-ROOT" && item.file === "src/components"));
+  assert.ok(diagnostics.some((item) => item.rule === "ARCH-ROOT" && item.file === "src/helpers"));
+  assert.ok(diagnostics.some((item) => item.rule === "ARCH-ROOT" && item.file === "src/assets"));
+  assert.ok(diagnostics.some((item) => item.rule === "ARCH-UNMAPPED" && item.file === "src/assets/logo.ts"));
+});
+
+test("unauthorized cross-feature dependencies including settings -> authentication are rejected", () => {
+  const policy = {
+    ...fixturePolicy,
+    features: ["authentication", "clinics", "patients", "appointments", "settings"],
+    featureAllowlist: {
+      authentication: [],
+      clinics: [],
+      patients: [],
+      appointments: ["patients"],
+      settings: ["clinics", "appointments", "patients"],
+    },
+    publicEntryPoints: {
+      ...fixturePolicy.publicEntryPoints,
+      "features/authentication": ["src/features/authentication/index.ts"],
+      "features/settings": ["src/features/settings/index.ts"],
+    },
+  };
+  const root = createWorkspace(
+    {
+      "src/features/authentication/index.ts": 'export { LoginCard } from "./LoginCard";\n',
+      "src/features/authentication/LoginCard.ts": "export function LoginCard() { return null; }\n",
+      "src/features/settings/SettingsView.ts":
+        'import { LoginCard } from "@/features/authentication";\nexport function SettingsView() { return LoginCard(); }\n',
+    },
+    { policy },
+  );
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.ok(
+    diagnostics.some(
+      (item) => item.rule === "ARCH-FEATURE-DEPENDENCY" && item.file === "src/features/settings/SettingsView.ts",
+    ),
+  );
+});
+
+test("exact-edge type-only WatermelonDB model cycle exception passes only for listed type-only edges", () => {
+  const aContent = 'import type { BModel } from "./BModel";\nexport type AModel = { b?: BModel };\n';
+  const bContent = 'import type { AModel } from "./AModel";\nexport type BModel = { a?: AModel };\n';
+  const root = createWorkspace({
+    "src/core/database/models/AModel.ts": aContent,
+    "src/core/database/models/BModel.ts": bContent,
+  });
+  const shaA = computeNormalizedFileSha256(path.join(root, "src/core/database/models/AModel.ts"));
+  const shaB = computeNormalizedFileSha256(path.join(root, "src/core/database/models/BModel.ts"));
+  const policyWithCycleException = {
+    ...fixturePolicy,
+    exceptions: [
+      {
+        path: "src/core/database/models/AModel.ts",
+        rule: "ARCH-CYCLE",
+        justification: "Type-only bidirectional model relation.",
+        approver: "maintainer",
+        expiresOn: null,
+        removalCondition: "Remove if relation typing moves to shared schema contract.",
+        reassessmentTrigger: "Reassess if any relation edge changes or becomes runtime.",
+        contentSha256: shaA,
+        allowedTypeOnlyEdges: [
+          { from: "src/core/database/models/AModel.ts", to: "src/core/database/models/BModel.ts" },
+        ],
+      },
+      {
+        path: "src/core/database/models/BModel.ts",
+        rule: "ARCH-CYCLE",
+        justification: "Type-only bidirectional model relation.",
+        approver: "maintainer",
+        expiresOn: null,
+        removalCondition: "Remove if relation typing moves to shared schema contract.",
+        reassessmentTrigger: "Reassess if any relation edge changes or becomes runtime.",
+        contentSha256: shaB,
+        allowedTypeOnlyEdges: [
+          { from: "src/core/database/models/BModel.ts", to: "src/core/database/models/AModel.ts" },
+        ],
+      },
+    ],
+  };
+  writeFile(root, "architecture-policy.json", JSON.stringify(policyWithCycleException, null, 2));
+  assert.equal(analyzeArchitecture(loadPolicy(root)).some((item) => item.rule === "ARCH-CYCLE"), false);
+
+  // Converting one edge to a runtime import must reject the cycle even when hashes are updated
+  const runtimeAContent = 'import { BModel } from "./BModel";\nexport const AModel = BModel;\n';
+  const runtimeBContent = 'import { AModel } from "./AModel";\nexport const BModel = AModel;\n';
+  writeFile(root, "src/core/database/models/AModel.ts", runtimeAContent);
+  writeFile(root, "src/core/database/models/BModel.ts", runtimeBContent);
+  policyWithCycleException.exceptions[0].contentSha256 = computeNormalizedFileSha256(
+    path.join(root, "src/core/database/models/AModel.ts"),
+  );
+  policyWithCycleException.exceptions[1].contentSha256 = computeNormalizedFileSha256(
+    path.join(root, "src/core/database/models/BModel.ts"),
+  );
+  writeFile(root, "architecture-policy.json", JSON.stringify(policyWithCycleException, null, 2));
+  assert.ok(analyzeArchitecture(loadPolicy(root)).some((item) => item.rule === "ARCH-CYCLE"));
+});
+
+test("filename/export mismatches and generic symbol tokens are rejected unless exact approved exception matches", () => {
+  const root = createWorkspace({
+    "src/shared/WrongCard.tsx": "export function ActualCard() { return null; }\n",
+    "src/shared/wrongHook.ts": "export function useActualHook() { return 1; }\n",
+    "src/shared/patientHelper.ts": "export function patientHelper() { return 1; }\n",
+  });
+  const naming = analyzeNaming(loadPolicy(root));
+  assert.ok(naming.some((item) => item.rule === "NAME-EXPORT-AGREEMENT" && item.file === "src/shared/WrongCard.tsx"));
+  assert.ok(naming.some((item) => item.rule === "NAME-HOOK-FILE" && item.file === "src/shared/wrongHook.ts"));
+  assert.ok(naming.some((item) => item.rule === "NAME-GENERIC-TOKEN" && item.file === "src/shared/patientHelper.ts"));
+});
+
+test("unjustified wildcard exports are rejected", () => {
+  const root = createWorkspace({
+    "src/shared/value.ts": "export const value = 1;\n",
+    "src/shared/index.ts": 'export * from "./value";\n',
+  });
+  const arch = analyzeArchitecture(loadPolicy(root));
+  const resp = analyzeResponsibilities(loadPolicy(root));
+  assert.ok(arch.some((item) => item.rule === "ARCH-BARREL-WILDCARD"));
+  assert.ok(resp.some((item) => item.rule === "RESP-WILDCARD-EXPORT"));
+});
+
+test("modified exempted file triggers reassessment failure via contentSha256 lock", () => {
+  const root = createWorkspace({
+    "src/shared/pair.ts": "export function one() { return 1; }\nexport function two() { return 2; }\n",
+  });
+  const originalSha = computeNormalizedFileSha256(path.join(root, "src/shared/pair.ts"));
+  const policy = {
+    ...fixturePolicy,
+    exceptions: [
+      {
+        path: "src/shared/pair.ts",
+        rule: "RESP-MULTI-EXPORT",
+        symbol: "one,two",
+        justification: "Coupled pair.",
+        approver: "maintainer",
+        expiresOn: null,
+        removalCondition: "Remove if split.",
+        reassessmentTrigger: "Reassess on any edit.",
+        contentSha256: originalSha,
+      },
+    ],
+  };
+  writeFile(root, "architecture-policy.json", JSON.stringify(policy, null, 2));
+  assert.equal(analyzeResponsibilities(loadPolicy(root)).some((item) => item.rule === "RESP-MULTI-EXPORT"), false);
+
+  // Modify the exempted file without maintainer reassessment
+  writeFile(
+    root,
+    "src/shared/pair.ts",
+    "export function one() { return 1; }\nexport function two() { return 2; }\nexport function three() { return 3; }\n",
+  );
+  assert.throws(() => loadPolicy(root), /requires reassessment because file contents changed/);
+});
+
+test("wildcard exceptions and retired migration accommodations are permanently rejected", () => {
+  const wildcardRoot = createWorkspace({ "src/shared/a.ts": "export const a = 1;\n" });
+  writeFile(
+    wildcardRoot,
+    "architecture-policy.json",
+    JSON.stringify(
+      {
+        ...fixturePolicy,
+        exceptions: [
+          {
+            path: "src/shared/**",
+            rule: "RESP-MULTI-EXPORT",
+            justification: "broad",
+            approver: "test",
+            expiresOn: null,
+            removalCondition: "never",
+            reassessmentTrigger: "never",
+            contentSha256: "a".repeat(64),
+          },
+        ],
+      },
+      null,
+      2,
+    ),
+  );
+  assert.throws(() => loadPolicy(wildcardRoot), /wildcards are not permitted in code exceptions/);
+
+  const legacyRootsWs = createWorkspace(
+    { "src/shared/a.ts": "export const a = 1;\n" },
+    { policy: { ...fixturePolicy, legacyRoots: ["components"] } },
+  );
+  assert.throws(() => loadPolicy(legacyRootsWs), /legacyRoots must be empty/);
+
+  const legacyBarrelsWs = createWorkspace(
+    { "src/shared/a.ts": "export const a = 1;\n" },
+    { policy: { ...fixturePolicy, legacyGlobalBarrels: ["src/stores/index.ts"] } },
+  );
+  assert.throws(() => loadPolicy(legacyBarrelsWs), /legacyGlobalBarrels must be empty/);
+
+  const ownerMapWs = createWorkspace(
+    { "src/shared/a.ts": "export const a = 1;\n" },
+    { ownerMap: { "src/components/Old.tsx": "design-system" } },
+  );
+  assert.throws(() => loadPolicy(ownerMapWs), /architecture-owner-map\.json owners must remain empty/);
+
+  const activeBaselineWs = createWorkspace(
+    { "src/shared/a.ts": "export const a = 1;\n" },
+    {
+      baseline: {
+        version: 1,
+        sourceCommit: "fixture",
+        generatedFrom: "fixture",
+        pathMappings: [],
+        violations: [
+          {
+            fingerprint: "NAME-GENERIC-FILE|src/shared/utils.ts|utils",
+            rule: "NAME-GENERIC-FILE",
+            file: "src/shared/utils.ts",
+            target: "utils",
+            symbol: "utils",
+          },
+        ],
+        metrics: [],
+        resolved: [],
+      },
+    },
+  );
+  assert.equal(runValidator(activeBaselineWs, "naming", analyzeNaming), 1);
 });
 
 test("existing baseline violations are accepted", () => {

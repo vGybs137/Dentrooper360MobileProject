@@ -12,11 +12,19 @@ export function runValidator(
   const loaded = loadPolicy(projectRoot);
   const diagnostics = sortDiagnostics(analyze(loaded));
   const baseline = loadBaseline(projectRoot);
+
+  if (baseline.violations.length > 0) {
+    console.error(
+      `ERROR BASELINE-ACTIVE-VIOLATION: active migration violation allowances are retired; architecture-baseline.json violations must remain empty (found ${baseline.violations.length}).`,
+    );
+    return 1;
+  }
+
   const prefix = validator === "architecture" ? "ARCH-" : validator === "naming" ? "NAME-" : "RESP-";
   const comparison = compareWithBaseline(diagnostics, baseline, prefix);
 
   console.log(`${validator}: ${diagnostics.length} current findings`);
-  console.log(`${validator}: ${comparison.accepted.length} accepted baseline findings`);
+  console.log(`${validator}: ${comparison.accepted.length} accepted ratchet ceilings`);
   console.log(`${validator}: ${comparison.introduced.length} new or reintroduced findings`);
   console.log(`${validator}: ${comparison.metricRegressions.length} metric regressions`);
   console.log(`${validator}: ${comparison.stale.length} resolved baseline entries still recorded`);
