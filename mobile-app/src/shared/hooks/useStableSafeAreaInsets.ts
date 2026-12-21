@@ -7,9 +7,9 @@ import {
 import { stableSafeAreaInsets } from "../utils/stableSafeAreaInsets";
 
 export function useStableSafeAreaInsets(): EdgeInsets {
-  const insets = useSafeAreaInsets();
+  const { bottom, left, right, top } = useSafeAreaInsets();
   return useMemo(
-    () => stableSafeAreaInsets(insets),
-    [insets.bottom, insets.left, insets.right, insets.top],
+    () => stableSafeAreaInsets({ bottom, left, right, top }),
+    [bottom, left, right, top],
   );
 }

@@ -1,0 +1,1 @@
+export const DEFAULT_TIMED_GRID_MAX_OVERLAP = 3;

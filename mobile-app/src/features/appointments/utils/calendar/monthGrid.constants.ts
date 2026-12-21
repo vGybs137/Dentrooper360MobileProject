@@ -1,0 +1,3 @@
+export const MONTH_GRID_ROWS = 6;
+export const MONTH_GRID_COLS = 7;
+export const MONTH_GRID_CELL_COUNT = MONTH_GRID_ROWS * MONTH_GRID_COLS;
