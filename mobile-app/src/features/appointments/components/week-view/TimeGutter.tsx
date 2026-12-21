@@ -3,8 +3,8 @@ import { View } from "react-native";
 import { primitives, ThemedText } from "@/design-system";
 import {
   WEEK_VIEW_GUTTER_LABEL_LINE_HEIGHT,
-} from "../../constants/schedule";
-import { formatHourLabel } from "@/helpers/ui/timeFormat";
+} from "../../constants/schedule.constants";
+import { formatHourLabel } from "../../utils/formatHourLabel";
 import { useHourFormat } from "../../state/schedulePreferencesStore";
 import {
   MINUTES_PER_HOUR,

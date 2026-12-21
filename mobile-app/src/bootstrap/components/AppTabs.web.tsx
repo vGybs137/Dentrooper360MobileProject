@@ -15,7 +15,7 @@ import {
   useNativeColors,
   semantic,
 } from "@/design-system";
-import { APP_TABS } from "@/constants/navigation";
+import { APP_TABS } from "./appTabs.constants";
 
 export function AppTabs() {
   const { t } = useTranslation("navigation");

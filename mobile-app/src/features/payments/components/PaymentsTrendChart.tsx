@@ -8,10 +8,11 @@ import { ThemedText, useNativeColors, semantic } from "@/design-system";
 import {
   formatProviderCurrencyAmount,
   resolveProviderCurrencySymbol,
+  useResolvedLocale,
 } from "@/localization";
-import { buildPaymentMonthDailyTotals } from "../utils/paymentDailyTotals";
+
 import type { ProviderPaymentItem } from "../hooks/useProviderPayments";
-import { useResolvedLocale } from "@/stores";
+import { buildPaymentMonthDailyTotals } from "../utils/paymentDailyTotals";
 
 const CHART_HEIGHT = 140;
 const Y_AXIS_LABEL_WIDTH = 48;

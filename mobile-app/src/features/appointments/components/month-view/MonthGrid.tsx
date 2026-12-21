@@ -2,13 +2,11 @@ import { memo, useMemo } from "react";
 import { View } from "react-native";
 import { useNativeColors, semantic } from "@/design-system";
 
-import { MONTH_VIEW_CELL_GAP } from "../../constants/schedule";
-import {
-  EMPTY_MONTH_EVENTS,
-  eventsForDayWithNeighbors,
-} from "../../utils/scheduleEvents";
+import { MONTH_VIEW_CELL_GAP } from "../../constants/schedule.constants";
+import { eventsForDayWithNeighbors } from "../../utils/eventsForDayWithNeighbors";
+import { EMPTY_MONTH_EVENTS } from "../../utils/scheduleEvents.constants";
 import { useMonthViewLayout } from "../../hooks/useMonthViewLayout";
-import type { MonthEventsByDay } from "../../utils/scheduleAppointmentPreview";
+import type { MonthEventsByDay } from "../../utils/scheduleAppointmentPreview.types";
 import type { DayPressCallback } from "../../types";
 import {
   addMonths,
@@ -33,6 +31,13 @@ export type MonthGridProps = {
   onDayPress?: DayPressCallback;
 };
 
+const ROW_STYLE = {
+  flex: 1,
+  flexDirection: "row" as const,
+  minHeight: 0,
+  gap: MONTH_VIEW_CELL_GAP,
+};
+
 function MonthGridComponent({
   yearMonth,
   weekStartsOn = 0,
@@ -55,12 +60,13 @@ function MonthGridComponent({
   );
 
   const rows = useMemo(() => {
-    const next: (typeof grid.cells)[] = [];
-    for (let i = 0; i < grid.cells.length; i += MONTH_GRID_COLS) {
-      next.push(grid.cells.slice(i, i + MONTH_GRID_COLS));
+    const cells = grid.cells;
+    const next: (typeof cells)[] = [];
+    for (let i = 0; i < cells.length; i += MONTH_GRID_COLS) {
+      next.push(cells.slice(i, i + MONTH_GRID_COLS));
     }
     return next;
-  }, [grid.cells]);
+  }, [grid]);
 
   const rootStyle = useMemo(
     () => ({
@@ -71,23 +77,13 @@ function MonthGridComponent({
     [native],
   );
 
-  const rowStyle = useMemo(
-    () => ({
-      flex: 1,
-      flexDirection: "row" as const,
-      minHeight: 0,
-      gap: MONTH_VIEW_CELL_GAP,
-    }),
-    [],
-  );
-
   return (
     <View
       className="w-full flex-1 self-stretch overflow-hidden"
       style={rootStyle}
     >
       {rows.map((row, rowIndex) => (
-        <View key={row[0]?.dayKey ?? `row-${rowIndex}`} style={rowStyle}>
+        <View key={row[0]?.dayKey ?? `row-${rowIndex}`} style={ROW_STYLE}>
           {row.map((cell) => (
             <DayCell
               key={cell.dayKey}

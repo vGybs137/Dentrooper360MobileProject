@@ -9,13 +9,11 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { BrandLogo, SplashFooter, ThemedView } from "@/design-system";
-import { isIntroFromSplash } from "@/helpers/ui/routeParams";
+import { isIntroFromSplash } from "@/shared";
 
 import { LoginForm } from "../components/LoginForm";
-import {
-  useLoginLogoIntroStyle,
-  useLoginLogoRestLayout,
-} from "../hooks/useAuthLogoRestOffset";
+import { useLoginLogoIntroStyle } from "../hooks/useLoginLogoIntroStyle";
+import { useLoginLogoRestLayout } from "../hooks/useLoginLogoRestLayout";
 import { useSplashIntro } from "../hooks/useSplashIntro";
 
 type LoginScreenProps = {
@@ -91,7 +89,7 @@ export function LoginScreen({ onShown }: LoginScreenProps) {
           <Animated.View
             className="items-center"
             onLayout={(event) => {
-              logoHeight.value = event.nativeEvent.layout.height;
+              logoHeight.set(event.nativeEvent.layout.height);
               onLogoLayout(event);
             }}
             style={logoStyle}

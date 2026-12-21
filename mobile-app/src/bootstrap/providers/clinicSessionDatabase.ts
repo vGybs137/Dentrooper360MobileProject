@@ -1,4 +1,4 @@
-import { sameCustomerId } from "@/helpers/auth/customerId";
+import { sameCustomerId } from "@/shared";
 
 /**
  * Chooses the clinic database the UI may render.

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormState, useWatch } from "react-hook-form";
 import { Switch, View } from "react-native";
@@ -16,7 +16,7 @@ import { FormDivider, FormFieldRow, FormInlineSelect, FormInput, FormSection, Th
 import {
   PATIENT_FORM_VALIDATION_KEYS,
   PATIENT_GENDER_OPTIONS,
-} from "../../constants/patientForm";
+} from "../../constants/patientForm.constants";
 import type { AddPatientFormState } from "../../hooks/useAddPatientForm";
 
 
@@ -33,21 +33,12 @@ function fieldErrorMessage(message: unknown): string | null {
 }
 
 function AddPatientEssentialsStepComponent({
-  formState,
-  onInputBlur,
-  panelCollapseKey = 0,
+  formState, onInputBlur, panelCollapseKey = 0,
 }: AddPatientEssentialsStepProps) {
   const { t } = useTranslation(["patients", "a11y", "validation", "common"]);
   const native = useNativeColors();
   const [expandedField, setExpandedField] = useState<ExpandedField>(null);
-  const {
-    control,
-    setValue,
-    isEditing,
-    duplicatePatient,
-    duplicatePatientName,
-    essentialsValidationAttempted,
-  } = formState;
+  const { control, setValue, isEditing, duplicatePatient, duplicatePatientName, essentialsValidationAttempted } = formState;
 
   const { errors, touchedFields } = useFormState({ control });
 
@@ -124,11 +115,11 @@ function AddPatientEssentialsStepComponent({
     setExpandedField(null);
   }, []);
 
-  useEffect(() => {
-    if (panelCollapseKey > 0) {
-      collapsePanels();
-    }
-  }, [collapsePanels, panelCollapseKey]);
+  const [prevCollapseKey, setPrevCollapseKey] = useState(panelCollapseKey);
+  if (!Object.is(prevCollapseKey, panelCollapseKey)) {
+    setPrevCollapseKey(panelCollapseKey);
+    setExpandedField(null);
+  }
 
   const inputHandlers = useMemo(
     () => ({

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -6,77 +6,13 @@ import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
 import { ColorSwatch } from "./ColorSwatch";
 import type { DropdownOption } from "./Dropdown";
-import { ThemedIcon, type ThemedIconProps } from "./ThemedIcon";
+import { INLINE_SELECT_LEADING_SLOT_SIZE } from "./inlineSelectLayout.constants";
 import { ThemedText } from "./ThemedText";
 import { cn, splitTextBySearchQuery } from "@/shared";
 import { useInlineCollapse } from "../hooks/useInlineCollapse";
 import { semantic } from "../tokens";
 
-
 export type InlineSelectOption = DropdownOption;
-
-/** Matches ThemedIcon dimension={20} used for inline select leadings. */
-const LEADING_SLOT_SIZE = 20;
-const LEADING_SWATCH_SIZE = 10;
-/** Nudge swatch right so it aligns with SF Symbol optical inset. */
-const LEADING_SWATCH_NUDGE_X = 3;
-
-type LeadingSlotProps = {
-  children: ReactNode;
-};
-
-function InlineSelectLeadingSlot({ children }: LeadingSlotProps) {
-  return (
-    <View
-      className="shrink-0 items-center justify-center"
-      style={{ width: LEADING_SLOT_SIZE, height: LEADING_SLOT_SIZE }}
-    >
-      {children}
-    </View>
-  );
-}
-
-type InlineSelectColorLeadingProps = {
-  color?: string;
-};
-
-export function InlineSelectColorLeading({
-  color,
-}: InlineSelectColorLeadingProps) {
-  return (
-    <InlineSelectLeadingSlot>
-      <View style={{ marginLeft: LEADING_SWATCH_NUDGE_X }}>
-        {color ? (
-          <ColorSwatch color={color} size={LEADING_SWATCH_SIZE} />
-        ) : (
-          <View
-            className="rounded-full bg-foreground-muted"
-            style={{
-              width: LEADING_SWATCH_SIZE,
-              height: LEADING_SWATCH_SIZE,
-            }}
-          />
-        )}
-      </View>
-    </InlineSelectLeadingSlot>
-  );
-}
-
-type InlineSelectSymbolLeadingProps = {
-  name: NonNullable<ThemedIconProps["name"]>;
-  tone?: ThemedIconProps["tone"];
-};
-
-export function InlineSelectSymbolLeading({
-  name,
-  tone = "muted",
-}: InlineSelectSymbolLeadingProps) {
-  return (
-    <InlineSelectLeadingSlot>
-      <ThemedIcon dimension={LEADING_SLOT_SIZE} name={name} tone={tone} />
-    </InlineSelectLeadingSlot>
-  );
-}
 
 export type InlineSelectProps = {
   value: string;
@@ -155,6 +91,10 @@ function InlineSelectOptionLabel({
 
 const OPTION_ROW_HEIGHT = 48;
 const DIVIDER_HEIGHT = 1;
+const LEADING_SLOT_STYLE = {
+  width: INLINE_SELECT_LEADING_SLOT_SIZE,
+  height: INLINE_SELECT_LEADING_SLOT_SIZE,
+} as const;
 
 function filterInlineSelectOptions(
   options: readonly InlineSelectOption[],
@@ -171,20 +111,12 @@ function filterInlineSelectOptions(
 }
 
 export function InlineSelect({
-  value,
-  options,
-  onChange,
-  placeholder,
-  searchPlaceholder,
-  leading,
-  fieldVariant = "pill",
-  visible,
-  onToggle,
-  onSearchFocus,
-  onSearchBlur,
+  value, options, onChange, placeholder, searchPlaceholder, leading,
+  fieldVariant = "pill", visible, onToggle, onSearchFocus, onSearchBlur,
 }: InlineSelectProps) {
   const { t } = useTranslation(["common", "a11y"]);
   const [searchQuery, setSearchQuery] = useState("");
+  const activeSearchQuery = visible ? searchQuery : "";
   const hasLeading = leading != null;
   const isBare = fieldVariant === "bare";
   const optionGap = semantic.space.stack.compact;
@@ -194,15 +126,9 @@ export function InlineSelect({
   const resolvedSearchPlaceholder =
     searchPlaceholder ?? t("common:search.searchEntity", { entity });
 
-  useEffect(() => {
-    if (!visible) {
-      setSearchQuery("");
-    }
-  }, [visible]);
-
   const filteredOptions = useMemo(
-    () => filterInlineSelectOptions(options, searchQuery),
-    [options, searchQuery],
+    () => filterInlineSelectOptions(options, activeSearchQuery),
+    [options, activeSearchQuery],
   );
 
   const hasFilteredOptions = filteredOptions.length > 0;
@@ -218,7 +144,13 @@ export function InlineSelect({
   const selected = options.find((option) => option.value === value);
   const hasValue = value !== "";
 
+  const handleToggle = () => {
+    setSearchQuery("");
+    onToggle();
+  };
+
   const selectOption = (optionValue: string) => {
+    setSearchQuery("");
     onChange(optionValue);
     if (visible) {
       onToggle();
@@ -234,10 +166,7 @@ export function InlineSelect({
         )}
       >
         {hasLeading ? (
-          <View
-            className="shrink-0 items-center justify-center"
-            style={{ width: LEADING_SLOT_SIZE, height: LEADING_SLOT_SIZE }}
-          >
+          <View className="shrink-0 items-center justify-center" style={LEADING_SLOT_STYLE}>
             {leading}
           </View>
         ) : null}
@@ -255,7 +184,7 @@ export function InlineSelect({
               visible && "bg-brand-subtle",
             )}
             hitSlop={6}
-            onPress={onToggle}
+            onPress={handleToggle}
             size="none"
             style={{ alignSelf: "stretch", width: "100%" }}
             tone="neutral"
@@ -284,12 +213,7 @@ export function InlineSelect({
               hasLeading && "gap-3",
             )}
           >
-            {hasLeading ? (
-              <View
-                className="shrink-0"
-                style={{ width: LEADING_SLOT_SIZE, height: LEADING_SLOT_SIZE }}
-              />
-            ) : null}
+            {hasLeading ? <View className="shrink-0" style={LEADING_SLOT_STYLE} /> : null}
             <View className="min-w-0 flex-1">
               <ThemedText
                 as="input"
@@ -304,7 +228,7 @@ export function InlineSelect({
                 onFocus={onSearchFocus}
                 placeholder={resolvedSearchPlaceholder}
                 returnKeyType="search"
-                value={searchQuery}
+                value={activeSearchQuery}
               />
               <InlineSelectDivider />
 

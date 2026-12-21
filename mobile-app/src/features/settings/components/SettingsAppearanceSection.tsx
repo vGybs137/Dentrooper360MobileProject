@@ -1,13 +1,16 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { appearanceIcon, languageIcon } from "@/design-system";
+import {
+  appearanceIcon,
+  languageIcon,
+  useThemePreferencesStore,
+  type ThemeMode,
+} from "@/design-system";
 import {
   useLocalePreferencesStore,
-  useThemePreferencesStore,
   type LocaleMode,
-  type ThemeMode,
-} from "@/stores";
+} from "@/localization";
 
 import { SettingsSection } from "./SettingsSection";
 import { SettingsSelectRow } from "./SettingsSelectRow";

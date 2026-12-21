@@ -125,15 +125,18 @@ export function ThemedText(props: ThemedTextProps) {
     return <ThemedTextInput {...props} />;
   }
 
-  const {
-    as: _as,
-    variant = "body",
-    tone = "default",
-    align = "auto",
-    className,
-    style,
-    ...rest
-  } = props;
+  return <ThemedTextDisplay {...props} />;
+}
+
+function ThemedTextDisplay({
+  as: _as,
+  variant = "body",
+  tone = "default",
+  align = "auto",
+  className,
+  style,
+  ...rest
+}: ThemedTextDisplayProps) {
   const native = useNativeColors();
   const resolvedTone = tone ?? "default";
 
@@ -160,11 +163,8 @@ function ControlledThemedTextInput({
   ...props
 }: ThemedTextInputProps & { name: NonNullable<ThemedTextInputProps["name"]> }) {
   const formContext = useFormContext();
-  const { field, fieldState } = useController({
-    control: formContext.control,
-    name,
-    rules,
-  });
+  const { field, fieldState } = useController({ control: formContext.control, name, rules });
+  const { onBlur: fieldOnBlur, onChange: fieldOnChange, ref: fieldRef, value: fieldValue } = field;
 
   return (
     <ThemedTextInput
@@ -172,15 +172,15 @@ function ControlledThemedTextInput({
       error={error ?? fieldState.error?.message}
       hideInlineError={hideInlineError}
       onBlur={(event) => {
-        field.onBlur();
+        fieldOnBlur();
         onBlur?.(event);
       }}
       onChangeText={(text) => {
-        field.onChange(text);
+        fieldOnChange(text);
         onChangeText?.(text);
       }}
-      ref={field.ref}
-      value={value ?? field.value}
+      ref={fieldRef}
+      value={value ?? fieldValue}
     />
   );
 }

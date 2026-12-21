@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
 import { ThemedView } from "@/design-system";
-import { BOTTOM_TAB_INSET } from "@/constants/navigation";
-import { monthViewScreenBottomPadding } from "../utils/monthViewLayout";
-import { useStableSafeAreaInsets } from "@/shared";
+import { BOTTOM_TAB_INSET, useStableSafeAreaInsets } from "@/shared";
+import { monthViewScreenBottomPadding } from "../utils/monthViewScreenBottomPadding";
 
 type ScheduleScreenLayoutProps = {
   children: ReactNode;

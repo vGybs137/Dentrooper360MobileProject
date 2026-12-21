@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import type { MonthDayEventPreview } from "../types";
 import type { DayKey, MonthKey } from "./calendar";
 
+import { eventsForDay } from "./eventsForDay";
+import { eventsForDayWithNeighbors } from "./eventsForDayWithNeighbors";
+import { monthEventsSlice } from "./monthEventsSlice";
 import {
   EMPTY_DAY_EVENTS,
   EMPTY_MONTH_EVENTS,
-  eventsForDay,
-  eventsForDayWithNeighbors,
-  monthEventsSlice,
-} from "./scheduleEvents";
+} from "./scheduleEvents.constants";
 
 function preview(
   id: string,

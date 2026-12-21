@@ -1,21 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Href, useRouter } from "expo-router";
 
-import {
-  RemoveClinicError,
-  removeClinic,
-} from "@/core/session/removeClinic";
-import { useAuthStore } from "@/stores";
-
-export function removeClinicErrorMessage(error: unknown): string {
-  if (error instanceof RemoveClinicError) {
-    return error.message;
-  }
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return "Unable to remove this clinic from the device.";
-}
+import { useAuthStore } from "@/core/security";
+import { removeClinic } from "@/core/session";
 
 export function useRemoveClinicMutation() {
   const queryClient = useQueryClient();

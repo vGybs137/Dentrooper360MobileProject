@@ -1,5 +1,5 @@
 import type { PatientDetailsData } from "../hooks/usePatientDetails";
-import type { PatientCardData } from "./patientDisplay";
+import type { PatientCardData } from "./patientCardData.types";
 
 /** Patient card handed to the add-appointment sheet from the patient details screen. */
 export function patientAppointmentDraft(

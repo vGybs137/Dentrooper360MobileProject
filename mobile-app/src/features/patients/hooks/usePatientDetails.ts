@@ -1,6 +1,5 @@
 import { useDatabase } from "@nozbe/watermelondb/react";
-import type Patient from "@/core/database/models/Patient";
-import { useObservedRecord } from "@/core/database/query/useObservedQuery";
+import { useObservedRecord, type Patient } from "@/core/database";
 
 /** Plain snapshot so React/Compiler re-render when Watermelon mutates the same Model. */
 export type PatientDetailsData = {

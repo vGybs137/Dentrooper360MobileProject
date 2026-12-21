@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 
 import { ThemedText, infoIcon } from "@/design-system";
 
-import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { SettingsRow } from "./SettingsRow";
+import { SettingsSection } from "./SettingsSection";
 
 export function SettingsAboutSection() {
   const { t } = useTranslation("settings");

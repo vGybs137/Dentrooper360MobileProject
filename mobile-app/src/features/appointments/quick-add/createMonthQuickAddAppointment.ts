@@ -1,28 +1,32 @@
 import { Q } from "@nozbe/watermelondb";
 import dayjs from "dayjs";
 
-import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
-import type Appointment from "@/core/database/models/Appointment";
-import type AppointmentType from "@/core/database/models/AppointmentType";
-import type Location from "@/core/database/models/Location";
-import type Patient from "@/core/database/models/Patient";
-import { selectionOutsideWorkingHours } from "../utils/dayFreeHours";
-import { applyNewAppointmentFields } from "../services/createAppointment";
-import { findFirstFreeSlotMinutes } from "../availability/findFirstFreeSlotMinutes";
-import { parseQuickAddAppointment } from "./parseQuickAddAppointment";
-import type {
-  QuickAddNamedCandidate,
-  QuickAddPatientCandidate,
-} from "./quickAdd.types";
+import {
+  clinicDatabaseManager,
+  type Appointment,
+  type AppointmentType,
+  type Location,
+  type Patient,
+} from "@/core/database";
+import { requestSync } from "@/core/sync";
 import { formatPatientName } from "@/features/patients";
-import { requestSync } from "@/core/sync/requestSync";
-import type { ScheduleHourRange } from "../utils/scheduleHours";
 import { t } from "@/localization";
+
+import { findFirstFreeSlotMinutes } from "../availability/findFirstFreeSlotMinutes";
+import { applyNewAppointmentFields } from "../services/createAppointment";
 import {
   getDefaultAppointmentDurationMinutes,
   resolveDefaultLocationId,
 } from "../state/schedulePreferencesStore";
 import type { MonthDayEventPreview } from "../types";
+import { selectionOutsideWorkingHours } from "../utils/selectionOutsideWorkingHours";
+import type { ScheduleHourRange } from "../utils/scheduleHours.types";
+
+import { parseQuickAddAppointment } from "./parseQuickAddAppointment";
+import type {
+  QuickAddNamedCandidate,
+  QuickAddPatientCandidate,
+} from "./quickAdd.types";
 import {
   MINUTES_PER_HOUR,
   parseDayKey,
@@ -129,7 +133,7 @@ async function loadLookups(): Promise<{
 async function loadDayEventTimes(
   dayKey: DayKey,
   providerId: string,
-): Promise<Array<{ startTime: number; endTime: number }>> {
+): Promise<{ startTime: number; endTime: number }[]> {
   const database = clinicDatabaseManager.requireActive();
   const dayStart = toLocalDate(parseDayKey(dayKey));
   const dayEnd = new Date(dayStart);

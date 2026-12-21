@@ -8,7 +8,7 @@ import {
 import { ThemedText } from "./ThemedText";
 import { cn } from "@/shared";
 
-export const EMPTY_STATE_ICON_SIZE = 72;
+const EMPTY_STATE_ICON_SIZE = 72;
 const EMPTY_STATE_GLYPH_SIZE = 32;
 
 export type EmptyStateAction = {

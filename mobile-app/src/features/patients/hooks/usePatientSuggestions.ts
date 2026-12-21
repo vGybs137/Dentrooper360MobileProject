@@ -2,16 +2,12 @@ import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useEffect, useState } from "react";
 
-import type Patient from "@/core/database/models/Patient";
-import {
-  mapPatientToCardData,
-  patientMatchesSearch,
-  type PatientCardData,
-} from "../utils/patientDisplay";
-import {
-  PATIENT_SUGGESTION_CANDIDATE_LIMIT,
-  patientSuggestionLikePatterns,
-} from "../utils/patientSuggestionQuery";
+import type { Patient } from "@/core/database";
+import { mapPatientToCardData } from "../utils/mapPatientToCardData";
+import type { PatientCardData } from "../utils/patientCardData.types";
+import { patientMatchesSearch } from "../utils/patientMatchesSearch";
+import { patientSuggestionLikePatterns } from "../utils/patientSuggestionQuery";
+import { PATIENT_SUGGESTION_CANDIDATE_LIMIT } from "../utils/patientSuggestionQuery.constants";
 
 const EMPTY_PATIENTS: PatientCardData[] = [];
 
@@ -24,21 +20,24 @@ export function usePatientSuggestions(
 ) {
   const database = useDatabase();
   const [patients, setPatients] = useState<PatientCardData[]>(EMPTY_PATIENTS);
+  const patterns = patientSuggestionLikePatterns(search);
+  const canQuery = enabled && patterns.length > 0;
+  const [prevCanQuery, setPrevCanQuery] = useState(canQuery);
+  if (prevCanQuery !== canQuery) {
+    setPrevCanQuery(canQuery);
+    if (!canQuery) {
+      setPatients(EMPTY_PATIENTS);
+    }
+  }
 
   useEffect(() => {
-    if (!enabled) {
-      setPatients(EMPTY_PATIENTS);
-      return;
-    }
-
-    const patterns = patientSuggestionLikePatterns(search);
-    if (patterns.length === 0) {
-      setPatients(EMPTY_PATIENTS);
+    const queryPatterns = patientSuggestionLikePatterns(search);
+    if (!enabled || queryPatterns.length === 0) {
       return;
     }
 
     let cancelled = false;
-    const clauses = patterns.flatMap((pattern) => [
+    const clauses = queryPatterns.flatMap((pattern) => [
       Q.where("first_name", Q.like(pattern)),
       Q.where("father_name", Q.like(pattern)),
       Q.where("last_name", Q.like(pattern)),

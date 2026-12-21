@@ -1,19 +1,19 @@
 import { Q } from "@nozbe/watermelondb";
 import type { Database } from "@nozbe/watermelondb";
 
-import type Appointment from "@/core/database/models/Appointment";
-import type Patient from "@/core/database/models/Patient";
-import {
-  computePatientListKpis,
-  EMPTY_PATIENT_LIST_KPIS,
-  type PatientListKpis,
-} from "../utils/patientKpis";
-import type { PatientCardData } from "../utils/patientDisplay";
+import type { Appointment, Patient } from "@/core/database";
+import { computePatientListKpis } from "../utils/patientKpis";
+import { EMPTY_PATIENT_LIST_KPIS } from "../utils/patientKpis.constants";
 
 import {
-  buildNextVisitByPatient,
-  mapPatientsWithNextVisit,
-} from "./patientListSnapshot";
+  EMPTY_ACTIVE_PATIENTS_SNAPSHOT,
+  EMPTY_PATIENTS,
+  type ActivePatientsSnapshot,
+} from "./activePatientsSnapshot.constants";
+import { buildNextVisitByPatient } from "./buildNextVisitByPatient";
+import { mapPatientsWithNextVisit } from "./mapPatientsWithNextVisit";
+
+export type { ActivePatientsSnapshot } from "./activePatientsSnapshot.constants";
 
 const PATIENT_LIST_COLUMNS = [
   "first_name",
@@ -33,22 +33,6 @@ const UPCOMING_APPOINTMENT_COLUMNS = ["patient_id", "start_time"] as const;
 
 /** Collapse observer bursts (sync apply) into one list remap. */
 const PUBLISH_DEBOUNCE_MS = 32;
-
-export type ActivePatientsSnapshot = {
-  patients: PatientCardData[];
-  kpis: PatientListKpis;
-  isLoading: boolean;
-  error: Error | null;
-};
-
-const EMPTY_PATIENTS: PatientCardData[] = [];
-
-export const EMPTY_ACTIVE_PATIENTS_SNAPSHOT: ActivePatientsSnapshot = {
-  patients: EMPTY_PATIENTS,
-  kpis: EMPTY_PATIENT_LIST_KPIS,
-  isLoading: true,
-  error: null,
-};
 
 type SubscriptionLike = { unsubscribe: () => void };
 

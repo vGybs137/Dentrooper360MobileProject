@@ -1,5 +1,11 @@
 import { useRouter, type Href } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -9,54 +15,44 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { SearchBar, ThemedView, semantic } from "@/design-system";
 import {
   EntitySearchEmptyContent,
   EntitySearchTitleHeader,
-} from "@/components/search";
+  getSearchBarReservedHeight,
+  SearchBar,
+  semantic,
+  ThemedView,
+} from "@/design-system";
+import { findClosestDayGroupIndex, useLatestRef } from "@/shared";
+
 import { AppointmentSearchBackButton } from "../components/appointment-search/AppointmentSearchBackButton";
 import { AppointmentSearchDayGroup } from "../components/appointment-search/AppointmentSearchDayGroup";
 import { AppointmentSearchFiltersCard } from "../components/appointment-search/AppointmentSearchFiltersCard";
 import { AppointmentSearchResultItem } from "../components/appointment-search/AppointmentSearchResultItem";
-import {
-  appointmentSearchTimeWindowLabel,
-  DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW,
-  type AppointmentSearchCustomRange,
-  type AppointmentSearchTimeWindow,
-} from "../constants/appointmentSearch";
-import { findClosestDayGroupIndex } from "@/helpers/ui/dayGroups";
+import { DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW } from "../constants/appointmentSearch.constants";
+import type {
+  AppointmentSearchCustomRange,
+  AppointmentSearchTimeWindow,
+} from "../constants/appointmentSearch.types";
 import { useAppointmentSearch } from "../hooks/useAppointmentSearch";
-import { getSearchBarReservedHeight } from "@/helpers/ui/searchBarLayout";
-import type { MonthDayEventPreview } from "../types";
+import { appointmentSearchTimeWindowLabel } from "../utils/appointmentSearchTimeWindowLabel";
 import {
   toDayKey,
   todayCalendarDate,
   type DayKey,
 } from "../utils/calendar";
+import {
+  groupAppointmentSearchResultsByDay,
+  type AppointmentSearchResultsDayGroup,
+} from "../utils/groupAppointmentSearchResultsByDay";
 
-type SearchDayGroup = {
-  dayKey: DayKey;
-  events: MonthDayEventPreview[];
-};
-
-function groupResultsByDay(results: MonthDayEventPreview[]): SearchDayGroup[] {
-  const groups: SearchDayGroup[] = [];
-  const indexByDayKey = new Map<DayKey, number>();
-
-  for (const event of results) {
-    const dayKey = toDayKey(new Date(event.startTime));
-    const existingIndex = indexByDayKey.get(dayKey);
-
-    if (existingIndex === undefined) {
-      indexByDayKey.set(dayKey, groups.length);
-      groups.push({ dayKey, events: [event] });
-      continue;
-    }
-
-    groups[existingIndex].events.push(event);
-  }
-
-  return groups;
+function resolveTimeWindowChipLabel(
+  timeWindow: AppointmentSearchTimeWindow,
+  customRange: AppointmentSearchCustomRange | null,
+): string | null {
+  if (timeWindow === DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW) return null;
+  if (timeWindow === "custom" && customRange == null) return null;
+  return appointmentSearchTimeWindowLabel(timeWindow, customRange);
 }
 
 export function AppointmentSearchScreen() {
@@ -91,29 +87,24 @@ export function AppointmentSearchScreen() {
   );
   const hasQuery = query.trim().length > 0;
   const hasActiveFilters = hasQuery || selectedTypeIds.length > 0;
-
-  useEffect(() => {
-    if (!hasQuery) {
-      return;
+  const [prevHasQuery, setPrevHasQuery] = useState(hasQuery);
+  if (prevHasQuery !== hasQuery) {
+    setPrevHasQuery(hasQuery);
+    if (hasQuery) {
+      setCustomCalendarOpen(false);
+      setCustomPendingStartDayKey(null);
     }
-
-    setCustomCalendarOpen(false);
-    setCustomPendingStartDayKey(null);
-  }, [hasQuery]);
+  }
 
   const searchKey = `${query.trim()}\0${selectedTypeIds.slice().sort().join(",")}\0${timeWindow}\0${customRange?.startDayKey ?? ""}\0${customRange?.endDayKey ?? ""}`;
   const scrollY = useSharedValue(0);
   const savedScrollOffset = useRef(0);
   const previousSearchKeyRef = useRef(searchKey);
-  const flatListRef = useRef<Animated.FlatList<SearchDayGroup>>(null);
+  const flatListRef = useRef<Animated.FlatList<AppointmentSearchResultsDayGroup>>(null);
 
-  const dayGroups = useMemo(() => groupResultsByDay(results), [results]);
-  const dayGroupsRef = useRef(dayGroups);
-  dayGroupsRef.current = dayGroups;
-  const dayGroupKeys = useMemo(
-    () => dayGroups.map((group) => group.dayKey).join("|"),
-    [dayGroups],
-  );
+  const dayGroups = useMemo(() => groupAppointmentSearchResultsByDay(results), [results]);
+  const dayGroupsRef = useLatestRef(dayGroups);
+  const dayGroupKeys = useMemo(() => dayGroups.map((group) => group.dayKey).join("|"), [dayGroups]);
 
   const persistScrollOffset = useCallback((offset: number) => {
     savedScrollOffset.current = offset;
@@ -174,16 +165,8 @@ export function AppointmentSearchScreen() {
     [selectedTypeIds, typeOptions],
   );
 
-  const timeWindowChipLabel =
-    timeWindow === DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW ||
-    (timeWindow === "custom" && customRange == null)
-      ? null
-      : appointmentSearchTimeWindowLabel(timeWindow, customRange);
-
-  const searchBarReservedHeight = useMemo(
-    () => getSearchBarReservedHeight(insets.bottom),
-    [insets.bottom],
-  );
+  const timeWindowChipLabel = resolveTimeWindowChipLabel(timeWindow, customRange);
+  const searchBarReservedHeight = useMemo(() => getSearchBarReservedHeight(insets.bottom), [insets.bottom]);
 
   const titleTopPadding = semantic.space.section * 2;
   const titleBottomPadding = semantic.space.section;
@@ -276,13 +259,7 @@ export function AppointmentSearchScreen() {
     };
     // dayGroups is read when dayGroupKeys / searchKey change (same render).
     // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid re-anchoring on live result refreshes
-  }, [
-    chevronRowHeight,
-    dayGroupKeys,
-    hasActiveFilters,
-    isLoading,
-    searchKey,
-  ]);
+  }, [chevronRowHeight, dayGroupKeys, dayGroupsRef, hasActiveFilters, isLoading, searchKey]);
 
   const handleScrollToIndexFailed = useCallback(
     (info: {
@@ -303,10 +280,7 @@ export function AppointmentSearchScreen() {
         animated: false,
       });
       requestAnimationFrame(() => {
-        if (info.index < 0 || info.index >= dayGroupsRef.current.length) {
-          return;
-        }
-
+        if (info.index < 0 || info.index >= dayGroupsRef.current.length) return;
         flatListRef.current?.scrollToIndex({
           index: info.index,
           animated: true,
@@ -315,11 +289,11 @@ export function AppointmentSearchScreen() {
         });
       });
     },
-    [chevronRowHeight],
+    [chevronRowHeight, dayGroupsRef],
   );
 
   const renderItem = useCallback(
-    ({ item }: { item: SearchDayGroup }) => (
+    ({ item }: { item: AppointmentSearchResultsDayGroup }) => (
       <AppointmentSearchDayGroup
         dayKey={item.dayKey}
         items={item.events}
@@ -331,7 +305,10 @@ export function AppointmentSearchScreen() {
     [query],
   );
 
-  const keyExtractor = useCallback((item: SearchDayGroup) => item.dayKey, []);
+  const keyExtractor = useCallback(
+    (item: AppointmentSearchResultsDayGroup) => item.dayKey,
+    [],
+  );
 
   const listHeaderComponent = useMemo(
     () => (
@@ -383,7 +360,7 @@ export function AppointmentSearchScreen() {
         query={query}
       />
     ),
-    [error, hasActiveFilters, isLoading, query],
+    [emptyCopy, error, hasActiveFilters, isLoading, query],
   );
 
   const contentContainerStyle = useMemo(
@@ -391,7 +368,7 @@ export function AppointmentSearchScreen() {
       paddingBottom: semantic.space.page,
       minHeight: listViewportHeight + collapseScrollDistance,
     }),
-    [collapseScrollDistance, listViewportHeight, semantic.space.page],
+    [collapseScrollDistance, listViewportHeight],
   );
 
   return (

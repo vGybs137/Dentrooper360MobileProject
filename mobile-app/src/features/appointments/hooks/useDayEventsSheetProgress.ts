@@ -58,16 +58,13 @@ export function useDayEventsSheetProgress({
   const snapHeightSV = useSharedValue(0);
   const dragStartProgress = useSharedValue(0);
 
-  const setSnapHeight = useCallback(
-    (height: number) => {
-      snapHeightSV.value = Math.max(0, height);
-    },
-    [snapHeightSV],
-  );
+  const setSnapHeight = useCallback((height: number) => {
+    snapHeightSV.set(Math.max(0, height));
+  }, [snapHeightSV]);
 
   const sheetAnimatedStyle = useAnimatedStyle(() => {
-    const snap = Math.max(snapHeightSV.value, 1);
-    const progress = openProgress.value;
+    const snap = Math.max(snapHeightSV.get(), 1);
+    const progress = openProgress.get();
     return {
       // Fully closed: hide so a 1px edge can't sit on the host/Quick Add boundary.
       opacity: progress <= 0 ? 0 : 1,
@@ -77,84 +74,75 @@ export function useDayEventsSheetProgress({
 
   // Drop hits as soon as the sheet is visually closed — don't wait for React settle.
   const sheetAnimatedProps = useAnimatedProps(() => ({
-    pointerEvents:
-      openProgress.value > 0.02 ? ("auto" as const) : ("none" as const),
+    pointerEvents: openProgress.get() > 0.02 ? ("auto" as const) : ("none" as const),
   }));
 
   const beginDrag = useCallback(() => {
     "worklet";
-    dragStartProgress.value = openProgress.value;
+    dragStartProgress.set(openProgress.get());
     scheduleOnRN(onMotionStart);
   }, [dragStartProgress, onMotionStart, openProgress]);
 
-  const applyDragTranslation = useCallback(
-    (translationY: number) => {
-      "worklet";
-      const snap = snapHeightSV.value;
-      if (snap <= 0) return;
-      const next = dragStartProgress.value - translationY / snap;
-      openProgress.value = Math.min(1, Math.max(0, next));
-    },
-    [dragStartProgress, openProgress, snapHeightSV],
-  );
+  const applyDragTranslation = useCallback((translationY: number) => {
+    "worklet";
+    const snap = snapHeightSV.get();
+    if (snap <= 0) return;
+    const next = dragStartProgress.get() - translationY / snap;
+    openProgress.set(Math.min(1, Math.max(0, next)));
+  }, [dragStartProgress, openProgress, snapHeightSV]);
 
   const settleOpen = useCallback(() => {
     "worklet";
     scheduleOnRN(onMotionStart);
-    openProgress.value = withSpring(1, SETTLE_SPRING, (finished) => {
+    openProgress.set(withSpring(1, SETTLE_SPRING, (finished) => {
       if (finished) scheduleOnRN(onSettledOpen);
-    });
+    }));
   }, [onMotionStart, onSettledOpen, openProgress]);
 
   const settleClosed = useCallback(() => {
     "worklet";
     scheduleOnRN(onMotionStart);
-    openProgress.value = withSpring(0, SETTLE_SPRING, (finished) => {
+    openProgress.set(withSpring(0, SETTLE_SPRING, (finished) => {
       if (finished) scheduleOnRN(onSettledClosed);
-    });
+    }));
   }, [onMotionStart, onSettledClosed, openProgress]);
 
-  const endDrag = useCallback(
-    (velocityY: number) => {
-      "worklet";
-      const flingOpen = velocityY < OPEN_VELOCITY_Y;
-      const flingClose = velocityY > CLOSE_VELOCITY_Y;
+  const endDrag = useCallback((velocityY: number) => {
+    "worklet";
+    const flingOpen = velocityY < OPEN_VELOCITY_Y;
+    const flingClose = velocityY > CLOSE_VELOCITY_Y;
 
-      let shouldOpen: boolean;
-      if (flingOpen) {
-        shouldOpen = true;
-      } else if (flingClose) {
-        shouldOpen = false;
-      } else if (dragStartProgress.value < 0.5) {
-        // Opening from the calendar — keep the low threshold.
-        shouldOpen = openProgress.value > OPEN_PROGRESS_THRESHOLD;
-      } else {
-        // Dismissing an open sheet — close past midpoint.
-        shouldOpen = openProgress.value >= CLOSE_PROGRESS_THRESHOLD;
-      }
+    let shouldOpen: boolean;
+    if (flingOpen) {
+      shouldOpen = true;
+    } else if (flingClose) {
+      shouldOpen = false;
+    } else if (dragStartProgress.get() < 0.5) {
+      shouldOpen = openProgress.get() > OPEN_PROGRESS_THRESHOLD;
+    } else {
+      shouldOpen = openProgress.get() >= CLOSE_PROGRESS_THRESHOLD;
+    }
 
-      if (shouldOpen) {
-        settleOpen();
-      } else {
-        settleClosed();
-      }
-    },
-    [dragStartProgress, openProgress, settleClosed, settleOpen],
-  );
+    if (shouldOpen) {
+      settleOpen();
+    } else {
+      settleClosed();
+    }
+  }, [dragStartProgress, openProgress, settleClosed, settleOpen]);
 
   /** JS-callable open/close for imperative handle (tap to open). */
   const openFromJS = useCallback(() => {
     onMotionStart();
-    openProgress.value = withSpring(1, SETTLE_SPRING, (finished) => {
+    openProgress.set(withSpring(1, SETTLE_SPRING, (finished) => {
       if (finished) scheduleOnRN(onSettledOpen);
-    });
+    }));
   }, [onMotionStart, onSettledOpen, openProgress]);
 
   const closeFromJS = useCallback(() => {
     onMotionStart();
-    openProgress.value = withSpring(0, SETTLE_SPRING, (finished) => {
+    openProgress.set(withSpring(0, SETTLE_SPRING, (finished) => {
       if (finished) scheduleOnRN(onSettledClosed);
-    });
+    }));
   }, [onMotionStart, onSettledClosed, openProgress]);
 
   return {

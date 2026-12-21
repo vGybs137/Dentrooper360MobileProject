@@ -10,8 +10,8 @@ import {
   BRAND_WORDMARK_WIDTH,
 } from "./brandLogo.constants";
 
-const markLogo = require("../../assets/no-text-logo.svg");
-const wordmarkLogo = require("../../assets/text-logo.svg");
+const markLogo = require("../../../assets/brand/no-text-logo.svg");
+const wordmarkLogo = require("../../../assets/brand/text-logo.svg");
 
 type BrandLogoProps = {
   showWordmark?: boolean;

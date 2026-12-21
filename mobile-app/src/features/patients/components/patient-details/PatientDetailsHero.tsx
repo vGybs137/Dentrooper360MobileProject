@@ -4,24 +4,21 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  ThemedIcon,
-  ThemedText,
   addAppointmentIcon,
+  DetailsHeroAvatar,
+  DetailsHeroCta,
   messageIcon,
   phoneIcon,
-  starIcon,
   semantic,
+  starIcon,
+  ThemedIcon,
+  ThemedText,
 } from "@/design-system";
-import { DetailsHeroAvatar, DetailsHeroCta } from "@/components/ui";
-import {
-  formatPatientName,
-  type PatientCardData,
-} from "../../utils/patientDisplay";
-import {
-  openPatientPhoneCall,
-  openPatientWhatsApp,
-  patientPhoneDigits,
-} from "../../utils/patientContact";
+import { formatPatientName } from "../../utils/formatPatientName";
+import { openPatientPhoneCall } from "../../utils/openPatientPhoneCall";
+import { openPatientWhatsApp } from "../../utils/openPatientWhatsApp";
+import type { PatientCardData } from "../../utils/patientCardData.types";
+import { patientPhoneDigits } from "../../utils/patientPhoneDigits";
 import type { PatientDetailsData } from "../../hooks/usePatientDetails";
 import { patientScheduleBinding } from "../../services/patientScheduleBinding";
 

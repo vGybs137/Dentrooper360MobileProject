@@ -1,18 +1,20 @@
 import { Q } from "@nozbe/watermelondb";
 
-import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
-import type Appointment from "@/core/database/models/Appointment";
-import type AppointmentType from "@/core/database/models/AppointmentType";
 import {
-  buildAppointmentTypesMap,
-  buildMonthDayMap,
-  buildWeekDayMap,
-  type AppointmentTypeLookup,
-  type MonthAppointmentsCache,
-  type WeekAppointmentsCache,
-} from "../utils/scheduleAppointmentPreview";
-import { useAuthStore } from "@/core/security/state/authStore";
+  clinicDatabaseManager,
+  type Appointment,
+  type AppointmentType,
+} from "@/core/database";
+
 import { useSchedulePreferencesStore } from "../state/schedulePreferencesStore";
+import { buildAppointmentTypesMap } from "../utils/buildAppointmentTypesMap";
+import { buildMonthDayMap } from "../utils/buildMonthDayMap";
+import { buildWeekDayMap } from "../utils/buildWeekDayMap";
+import type {
+  AppointmentTypeLookup,
+  MonthAppointmentsCache,
+  WeekAppointmentsCache,
+} from "../utils/scheduleAppointmentPreview.types";
 import {
   addMonths,
   addWeeks,
@@ -32,29 +34,6 @@ import {
 
 /** Matches {@link useMonthAppointmentsCache} subscribe window. */
 const PREFETCH_MONTH_RADIUS = 1;
-/** Don't block splash if preferences persist is slow. */
-const PREFS_HYDRATE_TIMEOUT_MS = 400;
-
-function waitForSchedulePreferencesHydrated(): Promise<void> {
-  if (useSchedulePreferencesStore.getState().hasHydrated) {
-    return Promise.resolve();
-  }
-
-  return new Promise((resolve) => {
-    let unsubscribe = () => {};
-    const timeout = setTimeout(() => {
-      unsubscribe();
-      resolve();
-    }, PREFS_HYDRATE_TIMEOUT_MS);
-
-    unsubscribe = useSchedulePreferencesStore.subscribe((state) => {
-      if (!state.hasHydrated) return;
-      clearTimeout(timeout);
-      unsubscribe();
-      resolve();
-    });
-  });
-}
 
 export type ScheduleAppointmentsPrefetchSnapshot = {
   providerId: string;
@@ -250,17 +229,5 @@ export async function prefetchScheduleAppointments(
   } finally {
     inflight = null;
     inflightProviderId = null;
-  }
-}
-
-/** Prefetch the signed-in provider's visible schedule windows, if any. */
-export async function prepareScheduleAppointments(): Promise<void> {
-  const providerId = useAuthStore.getState().user?.id;
-  if (!providerId) return;
-  await waitForSchedulePreferencesHydrated();
-  try {
-    await prefetchScheduleAppointments(providerId);
-  } catch {
-    // Calendar observers still load after mount if the snapshot fails.
   }
 }

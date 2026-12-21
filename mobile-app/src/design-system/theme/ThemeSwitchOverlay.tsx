@@ -13,7 +13,7 @@ import { useNativeColors } from "./useNativeColors";
 import {
   useIsSwitchingTheme,
   useResolvedTheme,
-} from "@/stores/themePreferencesStore";
+} from "./themePreferencesStore";
 import { semantic } from "../tokens";
 
 export function ThemeSwitchOverlay({

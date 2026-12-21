@@ -20,7 +20,7 @@ import {
   WEEK_VIEW_HOUR_HEIGHT,
   WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT,
   WEEK_VIEW_SCROLL_PADDING_MINUTES,
-} from "../../constants/schedule";
+} from "../../constants/schedule.constants";
 import { withOpacity } from "@/shared";
 import { useUserScheduleHours } from "../../hooks/useUserScheduleHours";
 import type { WeekEventsByDay } from "../../hooks/useWeekAppointmentsCache";

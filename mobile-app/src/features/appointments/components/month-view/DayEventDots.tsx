@@ -6,7 +6,7 @@ import {
   MONTH_VIEW_EVENT_DOT_SIZE,
   MONTH_VIEW_MAX_VISIBLE_DOTS,
   MONTH_VIEW_UNTYPED_OPACITY,
-} from "../../constants/schedule";
+} from "../../constants/schedule.constants";
 import type { MonthDayEventPreview } from "../../types";
 
 export type DayEventDotsProps = {
@@ -31,7 +31,7 @@ function DayEventDotsComponent({ events }: DayEventDotsProps) {
       gap: primitives.space[2],
       paddingHorizontal: primitives.space[2] / 2,
     }),
-    [native],
+    [],
   );
 
   const untypedDotStyle = useMemo(

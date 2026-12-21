@@ -8,9 +8,9 @@ import {
   type SharedValue,
 } from "react-native-reanimated";
 
-import { MONTH_VIEW_SHEET_SWAP_PROGRESS } from "../constants/schedule";
-import { weekRowForDay } from "../utils/scheduleCalendar";
-import { monthViewSheetSnapHeight } from "../utils/monthViewLayout";
+import { MONTH_VIEW_SHEET_SWAP_PROGRESS } from "../constants/schedule.constants";
+import { weekRowForDay } from "../utils/weekRowForDay";
+import { monthViewSheetSnapHeight } from "../utils/monthViewSheetSnapHeight";
 import { useMonthViewLayout } from "./useMonthViewLayout";
 import {
   MONTH_GRID_ROWS,
@@ -69,10 +69,8 @@ export function useMonthSheetGeometry({
   }, [setSnapHeight, sheetSnapHeight]);
 
   useEffect(() => {
-    selectedRowSV.value = weekRowForDay(
-      visibleMonth,
-      weekStartsOn,
-      selectedDayKey,
+    selectedRowSV.set(
+      weekRowForDay(visibleMonth, weekStartsOn, selectedDayKey),
     );
   }, [selectedDayKey, selectedRowSV, visibleMonth, weekStartsOn]);
 
@@ -90,7 +88,7 @@ export function useMonthSheetGeometry({
     (event: LayoutChangeEvent) => {
       const next = event.nativeEvent.layout.height;
       if (next <= 0) return;
-      pagerHeightSV.value = next;
+      pagerHeightSV.set(next);
       setPagerHeight(next);
     },
     [pagerHeightSV],

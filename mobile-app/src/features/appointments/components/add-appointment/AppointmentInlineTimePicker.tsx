@@ -2,8 +2,8 @@ import { View } from "react-native";
 import DatePicker from "react-native-date-picker";
 import Animated from "react-native-reanimated";
 
-import { combineDateAndTime } from "../../utils/appointmentDate";
-import { hourFormatLocale } from "@/helpers/ui/timeFormat";
+import { combineDateAndTime } from "../../utils/combineDateAndTime";
+import { hourFormatLocale } from "../../utils/hourFormatLocale";
 import { useInlineCollapse, useNativeColors, useResolvedTheme } from "@/design-system";
 import { useHourFormat } from "../../state/schedulePreferencesStore";
 

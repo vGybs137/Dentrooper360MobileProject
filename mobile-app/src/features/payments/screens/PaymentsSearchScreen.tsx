@@ -3,13 +3,14 @@ import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { EntitySearchScreen } from "@/design-system";
+
 import { PaymentListItem } from "../components/PaymentListItem";
-import { EntitySearchScreen } from "@/components/search";
 import {
-  filterProviderPayments,
   useProviderPayments,
   type ProviderPaymentItem,
 } from "../hooks/useProviderPayments";
+import { filterProviderPayments } from "../utils/filterProviderPayments";
 
 export function PaymentsSearchScreen() {
   const { t } = useTranslation(["payments", "a11y"]);

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { GestureResponderEvent } from "react-native";
 
-import { WEEK_VIEW_PAGER_DIRECTION_LOCK_SLOP } from "../constants/schedule";
+import { WEEK_VIEW_PAGER_DIRECTION_LOCK_SLOP } from "../constants/schedule.constants";
 
 type AxisLock = "undecided" | "horizontal" | "vertical";
 

@@ -9,7 +9,7 @@ import {
 } from "@/design-system";
 
 import { timedGridAbsoluteStyle } from "./timedGridPositionStyle";
-import { TIMED_GRID_OVERFLOW_MIN_HEIGHT } from "../../constants/schedule";
+import { TIMED_GRID_OVERFLOW_MIN_HEIGHT } from "../../constants/schedule.constants";
 
 export type TimedGridOverflowChipProps = {
   count: number;

@@ -4,7 +4,7 @@ import {
   WEEK_VIEW_NOW_INDICATOR_ARROW_HEIGHT,
   WEEK_VIEW_NOW_INDICATOR_ARROW_WIDTH,
   WEEK_VIEW_NOW_INDICATOR_HEIGHT,
-} from "../../constants/schedule";
+} from "../../constants/schedule.constants";
 
 type NowIndicatorArrowProps = {
   color: string;

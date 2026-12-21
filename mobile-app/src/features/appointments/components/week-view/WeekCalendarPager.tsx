@@ -3,7 +3,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 import PagerView from "react-native-pager-view";
 import { useNativeColors, semantic } from "@/design-system";
 
-import { WEEK_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule";
+import { WEEK_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
 import type { WeekEventsByDay } from "../../hooks/useWeekAppointmentsCache";
 import { useWeekViewAxisLock } from "../../hooks/useWeekViewAxisLock";
 import { useAddAppointmentStore } from "../../state/addAppointmentStore";

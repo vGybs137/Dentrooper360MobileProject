@@ -1,7 +1,7 @@
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useEffect, type ReactNode } from "react";
 
-import { useAuthUser } from "@/stores";
+import { useAuthUser } from "@/core/security";
 
 import { retainActivePatients } from "./activePatientsStore";
 

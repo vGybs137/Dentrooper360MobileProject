@@ -2,7 +2,8 @@ import { displayOrEmpty } from "@/localization";
 
 import type { PatientOverviewField } from "../components/patient-details/PatientOverviewTab";
 import type { PatientDetailsData } from "../hooks/usePatientDetails";
-import { formatPatientBalance, formatPatientPhone } from "./patientDisplay";
+import { formatPatientBalance } from "./formatPatientBalance";
+import { formatPatientPhone } from "./formatPatientPhone";
 
 export function patientInformationFields(
   patient: PatientDetailsData,

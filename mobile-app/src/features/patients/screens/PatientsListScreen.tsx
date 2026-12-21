@@ -2,12 +2,14 @@ import { type Href, useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useAuthUser } from "@/core/security";
 import { EntityListScreen, personAddIcon, personsIcon } from "@/design-system";
+
 import { PatientCard } from "../components/PatientCard";
 import { PatientsListKpis } from "../components/PatientsListKpis";
-import type { PatientCardData } from "../utils/patientDisplay";
 import { useActivePatients } from "../hooks/useActivePatients";
-import { useAddPatientStore, useAuthUser } from "@/stores";
+import { useAddPatientStore } from "../state/addPatientStore";
+import type { PatientCardData } from "../utils/patientCardData.types";
 
 export function PatientsListScreen() {
   const { t } = useTranslation(["patients", "a11y"]);

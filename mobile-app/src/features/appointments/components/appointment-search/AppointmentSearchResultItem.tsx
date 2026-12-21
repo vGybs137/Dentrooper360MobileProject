@@ -4,8 +4,8 @@ import { Text, View } from "react-native";
 
 import { Button, useNativeColors, primitives } from "@/design-system";
 
-import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "../../constants/schedule";
-import { formatTimeRange } from "@/helpers/ui/timeFormat";
+import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "../../constants/schedule.constants";
+import { formatTimeRange } from "../../utils/formatTimeRange";
 import { useHourFormat } from "../../state/schedulePreferencesStore";
 import type { MonthDayEventPreview } from "../../types";
 

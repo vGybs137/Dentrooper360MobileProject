@@ -2,14 +2,14 @@ import { Q } from "@nozbe/watermelondb";
 import type { Database } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type Appointment from "@/core/database/models/Appointment";
-import type AppointmentType from "@/core/database/models/AppointmentType";
-import { pickLocalizedName, t } from "@/localization";
-import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
-import { useObservedQuery } from "@/core/database/query/useObservedQuery";
-
-import { useAuthUser } from "@/core/security/state/authStore";
-import { useResolvedLocale } from "@/stores";
+import {
+  fetchRecordsByIds,
+  useObservedQuery,
+  type Appointment,
+  type AppointmentType,
+} from "@/core/database";
+import { useAuthUser } from "@/core/security";
+import { pickLocalizedName, t, useResolvedLocale } from "@/localization";
 
 const APPOINTMENT_COLUMNS = [
   "subject",
@@ -88,16 +88,4 @@ export function usePatientAppointments(
   });
 
   return { appointments: data, isLoading, error };
-}
-
-/** Next upcoming appointment start time for hero KPIs. */
-export function findNextPatientVisit(
-  appointments: readonly PatientAppointmentItem[],
-): Date | null {
-  const now = Date.now();
-  const upcoming = appointments
-    .filter((item) => item.startTime.getTime() >= now)
-    .sort((left, right) => left.startTime.getTime() - right.startTime.getTime());
-
-  return upcoming[0]?.startTime ?? null;
 }

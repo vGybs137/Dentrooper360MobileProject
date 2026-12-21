@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { NativeSyntheticEvent } from "react-native";
 import type { PagerViewOnPageSelectedEventData } from "react-native-pager-view";
+
+import { useLatestRef } from "@/shared";
 
 import { usePagerPageState } from "./usePagerPageState";
 import { useCalendarSelectionStore } from "../state/calendarSelectionStore";
@@ -12,11 +14,9 @@ import {
   todayCalendarDate,
   type DayKey,
 } from "../utils/calendar";
-import {
-  PAGER_RECENTER_IGNORE_MS,
-  shouldIgnoreStalePagerSelection,
-  shouldRecenterPagerWindow,
-} from "../utils/calendar/pagerWindow";
+import { PAGER_RECENTER_IGNORE_MS } from "../utils/calendar/pagerWindow.constants";
+import { shouldIgnoreStalePagerSelection } from "../utils/calendar/shouldIgnoreStalePagerSelection";
+import { shouldRecenterPagerWindow } from "../utils/calendar/shouldRecenterPagerWindow";
 
 export type UseVisibleDayResult = {
   days: DayKey[];
@@ -47,24 +47,17 @@ export function useVisibleDay(centerDayKey?: DayKey): UseVisibleDayResult {
     ),
   );
   const centerRef = useRef(center);
-  centerRef.current = center;
   const ignoreNonCenterUntilRef = useRef(0);
 
-  const days = useMemo(
-    () => buildDayViewWindow(center, DAY_PAGER_RADIUS),
-    [center],
-  );
-  const daysRef = useRef(days);
-  daysRef.current = days;
+  const days = useMemo(() => buildDayViewWindow(center, DAY_PAGER_RADIUS), [center]);
+  const daysRef = useLatestRef(days);
+  useLayoutEffect(() => {
+    centerRef.current = center;
+  }, [center]);
 
   const initialIndex = DAY_PAGER_RADIUS;
-  const {
-    pageIndex,
-    isDragging,
-    onPageSelected: setSelectedPage,
-    onPageScrollStateChanged,
-    setPageIndex,
-  } = usePagerPageState(initialIndex);
+  const { pageIndex, isDragging, onPageSelected: setSelectedPage, onPageScrollStateChanged, setPageIndex } =
+    usePagerPageState(initialIndex);
 
   const recenterOn = useCallback(
     (dayKey: DayKey) => {
@@ -88,7 +81,7 @@ export function useVisibleDay(centerDayKey?: DayKey): UseVisibleDayResult {
     }
 
     recenterOn(coerced);
-  }, [centerDayKey, recenterOn]);
+  }, [centerDayKey, daysRef, recenterOn]);
 
   const onPageSelected = useCallback(
     (event: NativeSyntheticEvent<PagerViewOnPageSelectedEventData>) => {
@@ -117,7 +110,7 @@ export function useVisibleDay(centerDayKey?: DayKey): UseVisibleDayResult {
 
       setSelectedPage(event);
     },
-    [recenterOn, setSelectedPage],
+    [daysRef, recenterOn, setSelectedPage],
   );
 
   const visibleDayKey = days[pageIndex] ?? center;

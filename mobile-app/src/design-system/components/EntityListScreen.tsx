@@ -23,7 +23,7 @@ import { ScrollToTopButton } from "./ScrollToTopButton";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
 import type { ThemedIconProps } from "./ThemedIcon";
-import { SCROLL_TO_TOP_THRESHOLD } from "../accents";
+import { SCROLL_TO_TOP_THRESHOLD } from "../layout.constants";
 import { useNativeColors } from "../theme";
 import { semantic } from "../tokens";
 

@@ -1,4 +1,4 @@
-import { buildAppointmentSubjectFromPatient } from "../utils/appointmentSubject";
+import { buildAppointmentSubjectFromPatient } from "../utils/buildAppointmentSubjectFromPatient";
 
 import { collapseWhitespace } from "./collapseWhitespace";
 import type {

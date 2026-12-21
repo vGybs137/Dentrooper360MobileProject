@@ -1,16 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { refreshSession } from "@/core/session";
-import { queryKeys } from "@/constants/queryKeys";
-import { isTerminalRefreshFailure } from "@/core/session/refresh/refreshFailure";
+import { ApiError } from "@/core/api";
 import {
   useAuthStore,
   useCustomerId,
   useHasHydrated,
   useIsAuthenticated,
-} from "@/stores";
-import { ApiError } from "@/core/api/types";
-import type { AuthUser } from "@/core/session/types";
+  type AuthUser,
+} from "@/core/security";
+import {
+  AUTH_ME_QUERY_KEY,
+  isTerminalRefreshFailure,
+  refreshSession,
+} from "@/core/session";
 
 function cachedUserOrThrow(error: unknown): AuthUser {
   const cached = useAuthStore.getState().user;
@@ -30,7 +32,7 @@ async function validateSession(): Promise<AuthUser> {
     const session = await refreshSession();
     const user = session.user ?? useAuthStore.getState().user;
     if (!user) {
-      throw new ApiError("No provider is stored for this device session.", 401);
+      throw new ApiError("Session has no user profile.", 401);
     }
 
     return user;
@@ -50,7 +52,7 @@ export function useStartupSessionCheck() {
   const shouldValidate = hasHydrated && Boolean(customerId) && isAuthenticated;
 
   return useQuery({
-    queryKey: queryKeys.auth.me,
+    queryKey: AUTH_ME_QUERY_KEY,
     queryFn: validateSession,
     enabled: shouldValidate,
     retry: (failureCount, error) =>

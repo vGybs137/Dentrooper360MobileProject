@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { t } from "@/localization";
 
-import type { PatientCardData } from "../utils/patientDisplay";
+import type { PatientCardData } from "../utils/patientCardData.types";
 
 type DraftPatientCardInput = {
   editingPatientId: string | null;

@@ -1,4 +1,4 @@
-import type { ClinicMembership } from "@/features/clinics";
+import type { ClinicMembership } from "@/core/session";
 
 import type { ClinicLabelTranslate } from "./listedClinic.types";
 

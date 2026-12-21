@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import {
   PAGER_RECENTER_EDGE,
   PAGER_WINDOW_RADIUS,
-  pagerWindowLength,
-  shouldIgnoreStalePagerSelection,
-  shouldRecenterPagerWindow,
-} from "./pagerWindow";
+} from "./pagerWindow.constants";
+import { pagerWindowLength } from "./pagerWindowLength";
+import { shouldIgnoreStalePagerSelection } from "./shouldIgnoreStalePagerSelection";
+import { shouldRecenterPagerWindow } from "./shouldRecenterPagerWindow";
 
 const length = pagerWindowLength();
 assert.equal(PAGER_WINDOW_RADIUS, 12);

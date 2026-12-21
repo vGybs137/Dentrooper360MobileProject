@@ -18,7 +18,8 @@ import {
   useAppLockStore,
 } from "@/core/security";
 
-import { SettingsSection, SettingsRow } from "./SettingsSection";
+import { SettingsRow } from "./SettingsRow";
+import { SettingsSection } from "./SettingsSection";
 import { SettingsSelectRow } from "./SettingsSelectRow";
 
 export function SettingsSecuritySection() {

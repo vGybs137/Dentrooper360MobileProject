@@ -3,13 +3,14 @@ import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
+import { EntitySearchScreen } from "@/design-system";
+
 import { RecallListItem } from "../components/RecallListItem";
-import { EntitySearchScreen } from "@/components/search";
 import {
-  filterProviderRecalls,
   useProviderRecalls,
   type ProviderRecallItem,
 } from "../hooks/useProviderRecalls";
+import { filterProviderRecalls } from "../utils/filterProviderRecalls";
 
 export function RecallsSearchScreen() {
   const { t } = useTranslation(["recalls", "a11y"]);

@@ -10,5 +10,6 @@ export { initializeApplication } from "./initializeApplication";
 export { useAppLifecycle } from "./lifecycle/useAppLifecycle";
 export { AppProviders } from "./providers/AppProviders";
 export { ClinicDatabaseBoundary } from "./providers/ClinicDatabaseBoundary";
-export { hideNativeSplash } from "./startup/nativeSplash";
+export { ClinicSheetDatabaseProvider } from "./providers/ClinicSheetDatabaseProvider";
+export { hideNativeSplash } from "./startup/hideNativeSplash";
 export { StartupScreen } from "./startup/StartupScreen";

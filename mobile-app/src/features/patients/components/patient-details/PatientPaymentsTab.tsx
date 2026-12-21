@@ -14,9 +14,10 @@ import {
   useNativeColors,
   semantic,
 } from "@/design-system";
-import { groupByDayKey } from "@/helpers/ui/dayGroups";
+import { groupByDayKey } from "@/shared";
+
 import type { PatientPaymentItem } from "../../hooks/usePatientPayments";
-import { useScrollToClosestDay } from "@/hooks/ui/useScrollToClosestDay";
+import { useScrollToClosestDay } from "../../hooks/useScrollToClosestDay";
 import { patientScheduleBinding } from "../../services/patientScheduleBinding";
 
 import { PatientPaymentResultItem } from "./PatientPaymentResultItem";

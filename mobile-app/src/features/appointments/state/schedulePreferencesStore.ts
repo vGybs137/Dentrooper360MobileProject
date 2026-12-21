@@ -5,16 +5,14 @@ import {
   type PersistStorage,
 } from "zustand/middleware";
 
-import { SCHEDULE_PREFERENCES_STORE_KEY } from "@/constants/storage";
-import { getItem, setItem } from "@/core/security/vault/secureStorage";
+import { getItem, setItem, useAuthStore } from "@/core/security";
+import { canonicalCustomerId } from "@/shared";
+
+import { SCHEDULE_PREFERENCES_STORE_KEY } from "../constants/scheduleStorage.constants";
 import type { WeekdayIndex } from "../utils/calendar";
-import {
-  readScopedDefaultLocationId,
-  scopeDefaultLocationId,
-  type LocationByCustomer,
-} from "../utils/scopeDefaultLocation";
-import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { useAuthStore } from "@/core/security/state/authStore";
+import { readScopedDefaultLocationId } from "../utils/readScopedDefaultLocationId";
+import type { LocationByCustomer } from "../utils/scopeDefaultLocation.types";
+import { scopeDefaultLocationId } from "../utils/scopeDefaultLocationId";
 
 export type ScheduleViewMode = "month" | "week" | "day";
 

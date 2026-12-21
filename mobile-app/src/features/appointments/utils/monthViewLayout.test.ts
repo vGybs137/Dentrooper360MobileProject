@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
 
-import {
-  chipCapacityForEventsHeight,
-  estimateMonthViewLayout,
-  eventsAvailableHeightForCell,
-  monthViewCellChromeHeight,
-  monthViewChromeHeight,
-  monthViewChipRowHeight,
-  monthViewSheetSnapHeight,
-  visibleChipCount,
-} from "./monthViewLayout";
+import { chipCapacityForEventsHeight } from "./chipCapacityForEventsHeight";
+import { estimateMonthViewLayout } from "./estimateMonthViewLayout";
+import { eventsAvailableHeightForCell } from "./eventsAvailableHeightForCell";
+import { monthViewCellChromeHeight } from "./monthViewCellChromeHeight";
+import { monthViewChromeHeight } from "./monthViewChromeHeight";
+import { monthViewChipRowHeight } from "./monthViewChipRowHeight";
+import { monthViewSheetSnapHeight } from "./monthViewSheetSnapHeight";
+import { visibleChipCount } from "./visibleChipCount";
 
 const chipRow = monthViewChipRowHeight();
 

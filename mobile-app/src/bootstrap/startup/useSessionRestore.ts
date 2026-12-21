@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { hideNativeSplash } from "./nativeSplash";
+import { hideNativeSplash } from "./hideNativeSplash";
 import { restoreStartupSession } from "./restoreStartupSession";
 
 /** Tracks the one-shot saved-session restore attempted during startup. */

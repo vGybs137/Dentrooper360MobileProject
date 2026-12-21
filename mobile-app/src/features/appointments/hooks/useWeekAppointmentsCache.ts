@@ -2,23 +2,24 @@ import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { MonthDayEventPreview } from "../types";
-import type Appointment from "@/core/database/models/Appointment";
-import type AppointmentType from "@/core/database/models/AppointmentType";
+import type { Appointment, AppointmentType } from "@/core/database";
+import { useAuthUser } from "@/core/security";
+import { useResolvedLocale } from "@/localization";
+
 import { getScheduleAppointmentsPrefetch } from "../services/prefetchScheduleAppointments";
-import {
-  buildAppointmentTypesMap,
-  buildWeekDayMap,
-  type AppointmentTypeLookup,
-  type MonthEventsByDay,
-  type WeekAppointmentsCache,
-} from "../utils/scheduleAppointmentPreview";
+import type { MonthDayEventPreview } from "../types";
+import { buildAppointmentTypesMap } from "../utils/buildAppointmentTypesMap";
+import { buildWeekDayMap } from "../utils/buildWeekDayMap";
+import type {
+  AppointmentTypeLookup,
+  MonthEventsByDay,
+  WeekAppointmentsCache,
+} from "../utils/scheduleAppointmentPreview.types";
+
 import {
   APPOINTMENT_WINDOW_OBSERVE_COLUMNS,
   APPOINTMENTS_CACHE_LOADER_DELAY_MS,
-} from "./appointmentsWindowCacheShared";
-import { useAuthUser } from "@/core/security/state/authStore";
-import { useResolvedLocale } from "@/stores";
+} from "./appointmentsWindowCache.constants";
 import {
   addWeeks,
   parseDayKey,
@@ -83,19 +84,16 @@ export function useWeekAppointmentsCache({
   const database = useDatabase();
   const locale = useResolvedLocale();
   const providerId = useAuthUser()?.id ?? null;
-  const initialSeedRef = useRef<ReturnType<typeof seedFromPrefetch> | null>(
-    null,
-  );
-  if (initialSeedRef.current === null) {
-    initialSeedRef.current = seedFromPrefetch(providerId);
+  const scope = [database, providerId];
+  const [activeScope, setActiveScope] = useState(scope);
+  const [cache, setCache] = useState<WeekAppointmentsCache>(() => seedFromPrefetch(providerId).cache);
+  if (scope.some((val, idx) => !Object.is(val, activeScope[idx]))) {
+    setActiveScope(scope);
+    setCache(seedFromPrefetch(providerId).cache);
   }
-  const initialSeed = initialSeedRef.current;
-  const [cache, setCache] = useState<WeekAppointmentsCache>(initialSeed.cache);
-  const typesRef = useRef<AppointmentTypeLookup>(initialSeed.types);
-  const appointmentsByWeekRef = useRef(initialSeed.appointments);
-  const subscriptionsRef = useRef(
-    new Map<WeekStartDayKey, SubscriptionLike>(),
-  );
+  const typesRef = useRef<AppointmentTypeLookup>(new Map());
+  const appointmentsByWeekRef = useRef(new Map<WeekStartDayKey, Appointment[]>());
+  const subscriptionsRef = useRef(new Map<WeekStartDayKey, SubscriptionLike>());
   const pendingKeysRef = useRef(new Set<WeekStartDayKey>());
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -170,7 +168,7 @@ export function useWeekAppointmentsCache({
 
       subscriptionsRef.current.set(weekStartKey, subscription);
     },
-    [providerId, publishWeek],
+    [database, providerId, publishWeek],
   );
 
   const flushPending = useCallback(() => {
@@ -247,20 +245,14 @@ export function useWeekAppointmentsCache({
       }
 
       const softCacheKeys = new Set<WeekStartDayKey>();
-      for (
-        let offset = -SOFT_CACHE_RADIUS;
-        offset <= SOFT_CACHE_RADIUS;
-        offset++
-      ) {
+      for (let offset = -SOFT_CACHE_RADIUS; offset <= SOFT_CACHE_RADIUS; offset++) {
         softCacheKeys.add(addWeeks(visibleWeekStart, offset));
       }
 
       ensureWeeksLoaded([...subscribeKeys]);
 
       for (const weekStartKey of [...pendingKeysRef.current]) {
-        if (!subscribeKeys.has(weekStartKey)) {
-          pendingKeysRef.current.delete(weekStartKey);
-        }
+        if (!subscribeKeys.has(weekStartKey)) pendingKeysRef.current.delete(weekStartKey);
       }
 
       if (isDragging) return;
@@ -268,12 +260,7 @@ export function useWeekAppointmentsCache({
       pruneSubscriptionsOutside(subscribeKeys);
       pruneSoftCacheOutside(softCacheKeys);
     },
-    [
-      ensureWeeksLoaded,
-      isDragging,
-      pruneSoftCacheOutside,
-      pruneSubscriptionsOutside,
-    ],
+    [ensureWeeksLoaded, isDragging, pruneSoftCacheOutside, pruneSubscriptionsOutside],
   );
 
   useEffect(() => {
@@ -309,25 +296,27 @@ export function useWeekAppointmentsCache({
 
   // Tear down observers when the signed-in provider changes; keep prefetch.
   useEffect(() => {
+    const subscriptions = subscriptionsRef.current;
+    const pendingKeys = pendingKeysRef.current;
+
     clearTimer();
-    for (const subscription of subscriptionsRef.current.values()) {
+    for (const subscription of subscriptions.values()) {
       subscription.unsubscribe();
     }
-    subscriptionsRef.current.clear();
-    pendingKeysRef.current.clear();
+    subscriptions.clear();
+    pendingKeys.clear();
 
     const nextSeed = seedFromPrefetch(providerId);
     typesRef.current = nextSeed.types;
     appointmentsByWeekRef.current = nextSeed.appointments;
-    setCache(nextSeed.cache);
 
     return () => {
       clearTimer();
-      for (const subscription of subscriptionsRef.current.values()) {
+      for (const subscription of subscriptions.values()) {
         subscription.unsubscribe();
       }
-      subscriptionsRef.current.clear();
-      pendingKeysRef.current.clear();
+      subscriptions.clear();
+      pendingKeys.clear();
     };
   }, [database, providerId]);
 

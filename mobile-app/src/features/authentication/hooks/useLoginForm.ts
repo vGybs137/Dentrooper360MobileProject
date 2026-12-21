@@ -3,22 +3,27 @@ import { useForm } from "react-hook-form";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { queryKeys } from "@/constants/queryKeys";
-import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
-import { isTerminalRefreshFailure } from "@/core/session/refresh/refreshFailure";
-import { useIsOnline } from "@/core/sync/hooks/useIsOnline";
-import { useLoginMutation } from "./useLoginMutation";
-import { loginWorkflowBinding } from "../services/loginWorkflowBinding";
-import { useStartupSync } from "@/core/sync/hooks/useStartupSync";
-import { t } from "@/localization";
-import { loginWithBiometrics, offerBiometricLogin } from "@/core/session";
+import { ApiError } from "@/core/api";
 import {
   markAppUnlocked,
   useAppLockStore,
   useAuthStore,
   useCustomerId,
 } from "@/core/security";
-import { ApiError } from "@/core/api/types";
+import {
+  AUTH_CLINIC_REGISTRY_QUERY_KEY,
+  AUTH_CLINICS_QUERY_KEY,
+  isTerminalRefreshFailure,
+  loginWithBiometrics,
+  offerBiometricLogin,
+} from "@/core/session";
+import { useIsOnline, useStartupSync } from "@/core/sync";
+import { t } from "@/localization";
+import { canonicalCustomerId, sameCustomerId } from "@/shared";
+
+import { loginWorkflowBinding } from "../services/loginWorkflowBinding";
+
+import { useLoginMutation } from "./useLoginMutation";
 
 type LoginFields = {
   username: string;
@@ -86,9 +91,7 @@ export function useLoginForm(options?: { customerId?: string | null }) {
         return;
       }
 
-      const { reconcilePairedClinicBinding } = await import(
-        "@/core/session/reconcilePairedClinicBinding"
-      );
+      const { reconcilePairedClinicBinding } = await import("@/core/session");
       await reconcilePairedClinicBinding();
     })();
   }, [hasHydrated, router]);
@@ -125,10 +128,10 @@ export function useLoginForm(options?: { customerId?: string | null }) {
         {
           onSuccess: () => {
             void queryClient.invalidateQueries({
-              queryKey: queryKeys.auth.clinics,
+              queryKey: AUTH_CLINICS_QUERY_KEY,
             });
             void queryClient.invalidateQueries({
-              queryKey: queryKeys.auth.clinicRegistry,
+              queryKey: AUTH_CLINIC_REGISTRY_QUERY_KEY,
             });
             void offerBiometricLogin().finally(() => {
               setHasSignedIn(true);
@@ -154,10 +157,10 @@ export function useLoginForm(options?: { customerId?: string | null }) {
           if (result.status === "signed_in") {
             useAppLockStore.getState().setBiometricLoginEnabled(true);
             void queryClient.invalidateQueries({
-              queryKey: queryKeys.auth.clinics,
+              queryKey: AUTH_CLINICS_QUERY_KEY,
             });
             void queryClient.invalidateQueries({
-              queryKey: queryKeys.auth.clinicRegistry,
+              queryKey: AUTH_CLINIC_REGISTRY_QUERY_KEY,
             });
             setHasSignedIn(true);
             return;
@@ -207,10 +210,10 @@ export function useLoginForm(options?: { customerId?: string | null }) {
       void (async () => {
         markAppUnlocked();
         await queryClient.invalidateQueries({
-          queryKey: queryKeys.auth.clinics,
+          queryKey: AUTH_CLINICS_QUERY_KEY,
         });
         await queryClient.invalidateQueries({
-          queryKey: queryKeys.auth.clinicRegistry,
+          queryKey: AUTH_CLINIC_REGISTRY_QUERY_KEY,
         });
         await loginWorkflowBinding.require().prepareScheduleEntry();
         router.replace("/(tabs)/schedule" as Href);

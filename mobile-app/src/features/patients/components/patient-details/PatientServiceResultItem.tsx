@@ -10,17 +10,17 @@ import Animated, {
 } from "react-native-reanimated";
 
 import {
-  Button,
-  MetricColumn,
-  ThemedText,
+  AUTH_SLIDE_EASING,
   balanceIcon,
+  Button,
   calendarIcon,
   checkCircleIcon,
-  AUTH_SLIDE_EASING,
-  useNativeColors,
+  EventRail,
+  MetricColumn,
   primitives,
+  ThemedText,
+  useNativeColors,
 } from "@/design-system";
-import { EventRail } from "@/components/ui";
 import { formatMoneyAmount } from "@/localization";
 import type { PatientServiceItem } from "../../hooks/usePatientServices";
 
@@ -37,6 +37,14 @@ export type PatientServiceResultItemProps = {
   currency: string | null | undefined;
 };
 
+function resolveServicePostedLabel(
+  item: PatientServiceItem,
+  t: (key: string) => string,
+): string {
+  if (item.isPosted && item.postedDate) return dayjs(item.postedDate).format("D MMM, YYYY");
+  return item.isPosted ? t("patients:service.posted") : t("patients:service.notPosted");
+}
+
 function PatientServiceResultItemComponent({
   item,
   currency,
@@ -52,24 +60,20 @@ function PatientServiceResultItemComponent({
   const codeLabel = item.code?.trim() || null;
   const statusLabel = item.status?.trim() || null;
   const noteLabel = item.note?.trim() || null;
-  const postedLabel =
-    item.isPosted && item.postedDate
-      ? dayjs(item.postedDate).format("D MMM, YYYY")
-      : item.isPosted
-        ? t("patients:service.posted")
-        : t("patients:service.notPosted");
+  const [prevNoteLabel, setPrevNoteLabel] = useState(noteLabel);
+  if (prevNoteLabel !== noteLabel) {
+    setPrevNoteLabel(noteLabel);
+    setMeasuredNoteHeight(0);
+  }
+  const postedLabel = resolveServicePostedLabel(item, t);
   const postedIcon = item.isPosted ? checkCircleIcon : calendarIcon;
 
   useEffect(() => {
-    setMeasuredNoteHeight(0);
-  }, [noteLabel]);
-
-  useEffect(() => {
-    expandProgress.value = withTiming(expanded ? 1 : 0, NOTE_EXPAND_TIMING);
+    expandProgress.set(withTiming(expanded ? 1 : 0, NOTE_EXPAND_TIMING));
   }, [expandProgress, expanded]);
 
   useEffect(() => {
-    noteHeight.value = measuredNoteHeight;
+    noteHeight.set(measuredNoteHeight);
   }, [measuredNoteHeight, noteHeight]);
 
   const toggleExpanded = useCallback(() => {

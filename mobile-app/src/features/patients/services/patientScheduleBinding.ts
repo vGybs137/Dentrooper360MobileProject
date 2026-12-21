@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 
-import type { PatientCardData } from "../utils/patientDisplay";
+import type { PatientCardData } from "../utils/patientCardData.types";
 
 export type PatientScheduleDayGroupProps<T extends { id: string }> = {
   dayKey: string;
@@ -22,6 +22,7 @@ export type PatientScheduleAppointmentPreview = {
 export type PatientSchedulePort = {
   openAddAppointment: (patient: PatientCardData) => void;
   toDayKey: (date: Date) => string;
+  dayjsDateTimePattern: (hourFormat?: "12h" | "24h") => string;
   DayGroup: <T extends { id: string }>(
     props: PatientScheduleDayGroupProps<T>,
   ) => ReactNode;

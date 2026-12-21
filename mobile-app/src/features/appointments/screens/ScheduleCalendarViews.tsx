@@ -67,6 +67,9 @@ function ScheduleCalendarViewsComponent() {
   const [mounted, setMounted] = useState<MountedViews>(() =>
     mountedFor(useScheduleViewModeStore.getState().viewMode),
   );
+  if (!mounted[viewMode]) {
+    setMounted((prev) => rememberMode(prev, viewMode));
+  }
 
   useLayoutEffect(() => {
     if (!preferencesHydrated) {
@@ -74,10 +77,6 @@ function ScheduleCalendarViewsComponent() {
     }
     applyScheduleViewPreference();
   }, [preferencesHydrated]);
-
-  useLayoutEffect(() => {
-    setMounted((prev) => rememberMode(prev, viewMode));
-  }, [viewMode]);
 
   return (
     <ScheduleScreenLayout>

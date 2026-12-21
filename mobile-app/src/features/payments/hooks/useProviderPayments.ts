@@ -2,18 +2,16 @@ import { Q } from "@nozbe/watermelondb";
 import type { Database } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type Patient from "@/core/database/models/Patient";
-import type Payment from "@/core/database/models/Payment";
 import {
-  formatPatientName,
-  patientMatchesSearch,
-} from "@/features/patients";
-import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
-import { rawColumnId } from "@/core/database/query/idLookup";
-import { useObservedQuery } from "@/core/database/query/useObservedQuery";
-import { t } from "@/localization";
+  fetchRecordsByIds,
+  rawColumnId,
+  useObservedQuery,
+  type Patient,
+  type Payment,
+} from "@/core/database";
 import { useAuthUser } from "@/core/security";
-import { useResolvedLocale } from "@/stores";
+import { formatPatientName } from "@/features/patients";
+import { t, useResolvedLocale } from "@/localization";
 
 const PAYMENT_COLUMNS = [
   "patient_id",
@@ -111,26 +109,4 @@ export function useProviderPayments(
   });
 
   return { payments: data, isLoading, error };
-}
-
-/** Filter provider payments by patient name or phone. */
-export function filterProviderPayments(
-  payments: readonly ProviderPaymentItem[],
-  search: string,
-): ProviderPaymentItem[] {
-  const query = search.trim();
-  if (!query) {
-    return [...payments];
-  }
-
-  return payments.filter((payment) =>
-    patientMatchesSearch(
-      {
-        displayName: payment.patientName,
-        countryCode: payment.countryCode,
-        phoneNumber: payment.phoneNumber,
-      },
-      query,
-    ),
-  );
 }

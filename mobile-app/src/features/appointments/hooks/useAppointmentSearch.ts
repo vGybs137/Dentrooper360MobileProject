@@ -2,19 +2,17 @@ import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useEffect, useMemo, useState } from "react";
 
-import {
-  DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW,
-  resolveAppointmentSearchTimeRange,
-  type AppointmentSearchCustomRange,
-  type AppointmentSearchTimeWindow,
-} from "../constants/appointmentSearch";
-import type Appointment from "@/core/database/models/Appointment";
-import type AppointmentType from "@/core/database/models/AppointmentType";
-import { pickLocalizedName, t } from "@/localization";
+import type { Appointment, AppointmentType } from "@/core/database";
+import { useAuthUser } from "@/core/security";
+import { pickLocalizedName, t, useResolvedLocale } from "@/localization";
 
-import { useAuthUser } from "@/core/security/state/authStore";
-import { useResolvedLocale } from "@/stores";
+import { DEFAULT_APPOINTMENT_SEARCH_TIME_WINDOW } from "../constants/appointmentSearch.constants";
+import type {
+  AppointmentSearchCustomRange,
+  AppointmentSearchTimeWindow,
+} from "../constants/appointmentSearch.types";
 import type { MonthDayEventPreview } from "../types";
+import { resolveAppointmentSearchTimeRange } from "../utils/resolveAppointmentSearchTimeRange";
 
 function matchesSubjectSearch(subject: string, query: string): boolean {
   const normalizedQuery = query.trim().toLowerCase();
@@ -55,6 +53,53 @@ export type UseAppointmentSearchResult = {
   error: Error | null;
 };
 
+function buildSearchAppointmentsQuery(
+  database: ReturnType<typeof useDatabase>,
+  providerId: string,
+  rangeStartMs: number | null,
+  rangeEndMs: number | null,
+) {
+  const providerClause = Q.where("provider_id", providerId);
+  if (rangeStartMs != null && rangeEndMs != null) {
+    return database.get<Appointment>("appointments").query(
+      providerClause,
+      Q.where("start_time", Q.gte(rangeStartMs)),
+      Q.where("start_time", Q.lt(rangeEndMs)),
+      Q.sortBy("start_time", Q.desc),
+    );
+  }
+  return database.get<Appointment>("appointments").query(providerClause, Q.sortBy("start_time", Q.desc));
+}
+
+function buildSearchTypeOptions(
+  types: Map<string, { color: string | null; name: string }>,
+): AppointmentSearchTypeOption[] {
+  return Array.from(types.entries())
+    .map(([id, type]) => ({ id, name: type.name, color: type.color }))
+    .filter((type) => type.name.length > 0)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function filterSearchResults(
+  appointments: Appointment[],
+  query: string,
+  selectedTypeIds: readonly string[],
+  types: Map<string, { color: string | null; name: string }>,
+): MonthDayEventPreview[] {
+  const trimmedQuery = query.trim();
+  const hasQuery = trimmedQuery.length > 0;
+  const hasTypeFilter = selectedTypeIds.length > 0;
+  if (!hasQuery && !hasTypeFilter) return [];
+  const selectedTypeIdSet = new Set(selectedTypeIds);
+  return appointments
+    .filter((appointment) => {
+      if (hasTypeFilter && (!appointment.typeId || !selectedTypeIdSet.has(appointment.typeId))) return false;
+      if (hasQuery && !matchesSubjectSearch(appointment.subject ?? "", trimmedQuery)) return false;
+      return true;
+    })
+    .map((appointment) => toPreview(appointment, types));
+}
+
 /** Live appointment search filtered by subject, types, and optional time window. */
 export function useAppointmentSearch(
   query: string,
@@ -66,10 +111,8 @@ export function useAppointmentSearch(
   const locale = useResolvedLocale();
   const providerId = useAuthUser()?.id ?? null;
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [types, setTypes] = useState(
-    new Map<string, { color: string | null; name: string }>(),
-  );
-  const [isLoading, setIsLoading] = useState(true);
+  const [types, setTypes] = useState(new Map<string, { color: string | null; name: string }>());
+  const [isLoading, setIsLoading] = useState(Boolean(providerId));
   const [error, setError] = useState<Error | null>(null);
 
   const timeRange = useMemo(
@@ -78,44 +121,19 @@ export function useAppointmentSearch(
   );
   const rangeStartMs = timeRange?.startMs ?? null;
   const rangeEndMs = timeRange?.endMs ?? null;
+  const searchScope = [database, locale, providerId, rangeStartMs, rangeEndMs];
+  const [prevScope, setPrevScope] = useState(searchScope);
+  if (searchScope.some((val, idx) => !Object.is(val, prevScope[idx]))) {
+    setPrevScope(searchScope);
+    if (!providerId) setAppointments([]);
+    setIsLoading(Boolean(providerId));
+    setError(null);
+  }
 
   useEffect(() => {
-    if (!providerId) {
-      setAppointments([]);
-      setIsLoading(false);
-      setError(null);
-      return;
-    }
-
-    setIsLoading(true);
-    setError(null);
-
-    const providerClause = Q.where("provider_id", providerId);
-    const appointmentsQuery =
-      rangeStartMs != null && rangeEndMs != null
-        ? database
-            .get<Appointment>("appointments")
-            .query(
-              providerClause,
-              Q.where("start_time", Q.gte(rangeStartMs)),
-              Q.where("start_time", Q.lt(rangeEndMs)),
-              Q.sortBy("start_time", Q.desc),
-            )
-        : database
-            .get<Appointment>("appointments")
-            .query(providerClause, Q.sortBy("start_time", Q.desc));
-
-    const appointmentsSubscription = appointmentsQuery
-      .observeWithColumns([
-        "patient_id",
-        "type_id",
-        "location_id",
-        "subject",
-        "status",
-        "description",
-        "start_time",
-        "end_time",
-      ])
+    if (!providerId) return;
+    const appointmentsSubscription = buildSearchAppointmentsQuery(database, providerId, rangeStartMs, rangeEndMs)
+      .observeWithColumns(["patient_id", "type_id", "location_id", "subject", "status", "description", "start_time", "end_time"])
       .subscribe({
         next: (records) => {
           setAppointments(records);
@@ -135,10 +153,7 @@ export function useAppointmentSearch(
         next: (records) => {
           const next = new Map<string, { color: string | null; name: string }>();
           for (const type of records) {
-            next.set(type.id, {
-              color: type.color ?? null,
-              name: pickLocalizedName(type, locale),
-            });
+            next.set(type.id, { color: type.color ?? null, name: pickLocalizedName(type, locale) });
           }
           setTypes(next);
         },
@@ -154,47 +169,11 @@ export function useAppointmentSearch(
     };
   }, [database, locale, providerId, rangeEndMs, rangeStartMs]);
 
-  const typeOptions = useMemo<AppointmentSearchTypeOption[]>(
-    () =>
-      Array.from(types.entries())
-        .map(([id, type]) => ({
-          id,
-          name: type.name,
-          color: type.color,
-        }))
-        .filter((type) => type.name.length > 0)
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [types],
+  const typeOptions = useMemo(() => buildSearchTypeOptions(types), [types]);
+  const results = useMemo(
+    () => filterSearchResults(appointments, query, selectedTypeIds, types),
+    [appointments, query, selectedTypeIds, types],
   );
-
-  const results = useMemo(() => {
-    const trimmedQuery = query.trim();
-    const hasQuery = trimmedQuery.length > 0;
-    const hasTypeFilter = selectedTypeIds.length > 0;
-
-    if (!hasQuery && !hasTypeFilter) {
-      return [];
-    }
-
-    const selectedTypeIdSet = new Set(selectedTypeIds);
-
-    return appointments
-      .filter((appointment) => {
-        if (
-          hasTypeFilter &&
-          (!appointment.typeId || !selectedTypeIdSet.has(appointment.typeId))
-        ) {
-          return false;
-        }
-
-        if (hasQuery && !matchesSubjectSearch(appointment.subject ?? "", trimmedQuery)) {
-          return false;
-        }
-
-        return true;
-      })
-      .map((appointment) => toPreview(appointment, types));
-  }, [appointments, query, selectedTypeIds, types]);
 
   return { results, typeOptions, isLoading, error };
 }

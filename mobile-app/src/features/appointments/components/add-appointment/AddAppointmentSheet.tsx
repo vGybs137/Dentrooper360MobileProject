@@ -5,9 +5,9 @@ import {
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
   type BottomSheetFooterProps,
-  type BottomSheetScrollViewMethods,
 } from "@gorhom/bottom-sheet";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -15,6 +15,8 @@ import {
   useRef,
   useState,
   type ComponentRef,
+  type ComponentType,
+  type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -30,11 +32,10 @@ import { FormProvider } from "react-hook-form";
 import { Button, ThemedIcon, ThemedText, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic } from "@/design-system";
 
 import { useAddAppointmentForm } from "../../hooks/useAddAppointmentForm";
-import { ClinicSheetDatabaseProvider } from "@/bootstrap/providers/ClinicDatabaseBoundary";
 import {
   useAddAppointmentIsPresented,
   useAddAppointmentStore,
-} from "@/stores";
+} from "../../state/addAppointmentStore";
 
 
 
@@ -46,11 +47,16 @@ const SHEET_MAX_HEIGHT = 620;
 
 type SheetModalRef = ComponentRef<typeof BottomSheetModal>;
 type ScrollRef = ComponentRef<typeof BottomSheetScrollView>;
-type StepDirection = "forward" | "back";
 
 const FOOTER_ESTIMATED_HEIGHT = 76;
 
-export function AddAppointmentSheet() {
+export type AddAppointmentSheetProps = {
+  SheetProviders?: ComponentType<{ children: ReactNode }>;
+};
+
+export function AddAppointmentSheet({
+  SheetProviders = Fragment,
+}: AddAppointmentSheetProps) {
   const { t } = useTranslation(["schedule", "common", "a11y"]);
   const native = useNativeColors();
   const insets = useSafeAreaInsets();
@@ -59,15 +65,21 @@ export function AddAppointmentSheet() {
   const scrollRef = useRef<ScrollRef>(null);
   const notesFocusedRef = useRef(false);
   const wasPresentedRef = useRef(false);
-  const stepDirectionRef = useRef<StepDirection>("forward");
-  const hasStepTransitionedRef = useRef(false);
-  const [pendingStepChange, setPendingStepChange] = useState<StepDirection | null>(
-    null,
-  );
+  const [hasStepTransitioned, setHasStepTransitioned] = useState(false);
   const [notesFocused, setNotesFocused] = useState(false);
   const [notesKeyboardInset, setNotesKeyboardInset] = useState(0);
 
   const isPresented = useAddAppointmentIsPresented();
+  const [prevPresented, setPrevPresented] = useState(isPresented);
+  if (prevPresented !== isPresented) {
+    setPrevPresented(isPresented);
+    if (isPresented) {
+      setHasStepTransitioned(false);
+    } else {
+      setNotesFocused(false);
+      setNotesKeyboardInset(0);
+    }
+  }
   const finishClose = useAddAppointmentStore((state) => state.finishClose);
   const requestClose = useAddAppointmentStore((state) => state.requestClose);
 
@@ -93,35 +105,16 @@ export function AddAppointmentSheet() {
   useEffect(() => {
     if (isPresented) {
       wasPresentedRef.current = true;
-      hasStepTransitionedRef.current = false;
-      stepDirectionRef.current = "forward";
-      setPendingStepChange(null);
       sheetRef.current?.present();
       return;
     }
 
     if (wasPresentedRef.current) {
       wasPresentedRef.current = false;
-      setNotesFocused(false);
-      setNotesKeyboardInset(0);
       notesFocusedRef.current = false;
       sheetRef.current?.dismiss();
     }
   }, [isPresented]);
-
-  // Apply direction on the current step first, then change step so exiting animates correctly.
-  useLayoutEffect(() => {
-    if (!pendingStepChange) {
-      return;
-    }
-
-    if (pendingStepChange === "forward") {
-      goNext();
-    } else {
-      goBack();
-    }
-    setPendingStepChange(null);
-  }, [pendingStepChange, goBack, goNext]);
 
   const handleDismiss = useCallback(() => {
     wasPresentedRef.current = false;
@@ -130,17 +123,15 @@ export function AddAppointmentSheet() {
 
   const handleNext = useCallback(() => {
     Keyboard.dismiss();
-    stepDirectionRef.current = "forward";
-    hasStepTransitionedRef.current = true;
-    setPendingStepChange("forward");
-  }, []);
+    setHasStepTransitioned(true);
+    goNext();
+  }, [goNext]);
 
   const handleBack = useCallback(() => {
     Keyboard.dismiss();
-    stepDirectionRef.current = "back";
-    hasStepTransitionedRef.current = true;
-    setPendingStepChange("back");
-  }, []);
+    setHasStepTransitioned(true);
+    goBack();
+  }, [goBack]);
 
   const handleSubmit = useCallback(() => {
     Keyboard.dismiss();
@@ -306,6 +297,7 @@ export function AddAppointmentSheet() {
       native,
       step,
       submitError,
+      t,
     ],
   );
 
@@ -338,7 +330,6 @@ export function AddAppointmentSheet() {
     [insets.bottom, notesFocused, notesKeyboardInset],
   );
 
-  const hasStepTransitioned = hasStepTransitionedRef.current;
   const entering = hasStepTransitioned
     ? FadeIn.duration(slideDuration).easing(AUTH_SLIDE_EASING)
     : undefined;
@@ -366,7 +357,7 @@ export function AddAppointmentSheet() {
         the modal portals children out of the React parent that wraps
         BottomSheetModal (Context.Provider does not add a native view).
       */}
-      <ClinicSheetDatabaseProvider>
+      <SheetProviders>
         <BottomSheetScrollView
           ref={scrollRef}
           contentContainerStyle={contentPadding}
@@ -417,7 +408,7 @@ export function AddAppointmentSheet() {
             </Animated.View>
           </FormProvider>
         </BottomSheetScrollView>
-      </ClinicSheetDatabaseProvider>
+      </SheetProviders>
     </BottomSheetModal>
   );
 }

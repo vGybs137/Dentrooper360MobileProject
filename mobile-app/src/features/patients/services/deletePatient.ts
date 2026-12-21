@@ -1,19 +1,14 @@
 import { Q } from "@nozbe/watermelondb";
 
-import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
-import type Appointment from "@/core/database/models/Appointment";
-import type Patient from "@/core/database/models/Patient";
-import type Payment from "@/core/database/models/Payment";
-import type Recall from "@/core/database/models/Recall";
-import type Service from "@/core/database/models/Service";
-import { t } from "@/localization";
-
-export class PatientHasOutstandingBalanceError extends Error {
-  constructor() {
-    super(t("patients:delete.outstandingBalance"));
-    this.name = "PatientHasOutstandingBalanceError";
-  }
-}
+import {
+  clinicDatabaseManager,
+  type Appointment,
+  type Patient,
+  type Payment,
+  type Recall,
+  type Service,
+} from "@/core/database";
+import { PatientHasOutstandingBalanceError } from "./PatientHasOutstandingBalanceError";
 
 /**
  * Soft-deletes the patient and all linked records (appointments, payments,

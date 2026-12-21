@@ -11,12 +11,13 @@ import {
   useNativeColors,
   semantic,
 } from "@/design-system";
-import { authenticateDeviceOwner } from "@/core/security/biometric/deviceAuth";
 import {
+  authenticateDeviceOwner,
   useAppLockHasHydrated,
   useAppLockStore,
-} from "@/core/security/state/appLockStore";
-import { useAuthStore } from "@/core/security/state/authStore";
+  useAuthStore,
+} from "@/core/security";
+import { useLatestRef } from "@/shared";
 
 function hasRestorableSession(
   accessToken: string | null,
@@ -84,8 +85,7 @@ export function AppLockOverlay() {
     }
   }, [t]);
 
-  const promptRef = useRef(prompt);
-  promptRef.current = prompt;
+  const promptRef = useLatestRef(prompt);
 
   useEffect(() => {
     if (!visible) {
@@ -93,7 +93,7 @@ export function AppLockOverlay() {
     }
 
     void promptRef.current();
-  }, [visible]);
+  }, [promptRef, visible]);
 
   if (!visible) {
     return null;

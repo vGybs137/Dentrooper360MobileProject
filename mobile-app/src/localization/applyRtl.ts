@@ -1,6 +1,7 @@
 import { I18nManager, Platform } from "react-native";
 
-import { isRtlLocale, type AppLocale } from "./locales";
+import { isRtlLocale } from "./isRtlLocale";
+import type { AppLocale } from "./locales.types";
 
 /**
  * Aligns React Native layout direction with the active locale.

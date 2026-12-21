@@ -3,13 +3,13 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import {
-  MetricColumn,
-  ThemedText,
   balanceIcon,
+  EventRail,
+  MetricColumn,
   notesIcon,
+  ThemedText,
   useNativeColors,
 } from "@/design-system";
-import { EventRail } from "@/components/ui";
 import { formatMoneyAmount } from "@/localization";
 import type { PatientPaymentItem } from "../../hooks/usePatientPayments";
 

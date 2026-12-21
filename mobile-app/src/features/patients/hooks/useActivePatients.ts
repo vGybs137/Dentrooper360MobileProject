@@ -1,21 +1,17 @@
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useCallback, useDeferredValue, useMemo, useSyncExternalStore } from "react";
 
-import {
-  patientMatchesSearch,
-  type PatientCardData,
-} from "../utils/patientDisplay";
-import {
-  EMPTY_PATIENT_LIST_KPIS,
-  type PatientListKpis,
-} from "../utils/patientKpis";
+import type { PatientCardData } from "../utils/patientCardData.types";
+import { patientMatchesSearch } from "../utils/patientMatchesSearch";
+import type { PatientListKpis } from "../utils/patientKpis";
+import { EMPTY_PATIENT_LIST_KPIS } from "../utils/patientKpis.constants";
 
+import { EMPTY_ACTIVE_PATIENTS_SNAPSHOT } from "../state/activePatientsSnapshot.constants";
 import {
-  EMPTY_ACTIVE_PATIENTS_SNAPSHOT,
   getActivePatientsSnapshot,
   subscribeActivePatients,
 } from "../state/activePatientsStore";
-import { sortPatients, type PatientSort } from "../state/patientListSnapshot";
+import { sortPatients, type PatientSort } from "../state/sortPatients";
 
 const EMPTY_PATIENTS: PatientCardData[] = [];
 

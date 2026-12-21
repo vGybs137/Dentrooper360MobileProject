@@ -1,33 +1,18 @@
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-  type SharedValue,
-} from "react-native-reanimated";
+import type { SharedValue } from "react-native-reanimated";
 
 import {
   Button,
   ColorSwatch,
+  EntitySearchBackButton,
   ThemedIcon,
   ThemedText,
+  closeIcon,
   semantic,
 } from "@/design-system";
 import type { AppointmentSearchTypeOption } from "../../hooks/useAppointmentSearch";
-
-const CHEVRON_LEFT_ICON = {
-  ios: "chevron.left",
-  android: "chevron_left",
-  web: "chevron_left",
-} as const;
-
-const CLEAR_ICON = {
-  ios: "xmark",
-  android: "close",
-  web: "close",
-} as const;
 
 export type AppointmentSearchBackButtonProps = {
   scrollY: SharedValue<number>;
@@ -58,63 +43,8 @@ function AppointmentSearchBackButtonComponent({
   onClearType,
   onClearTimeWindow,
 }: AppointmentSearchBackButtonProps) {
-  const { t } = useTranslation(["common", "a11y"]);
-  const touchSize = semantic.size.touch;
-  const pageInset = semantic.space.page;
+  const { t } = useTranslation("a11y");
   const hasFilterChips = selectedTypes.length > 0 || timeWindowLabel != null;
-
-  const containerAnimatedStyle = useAnimatedStyle(() => ({
-    top: Math.max(
-      safeAreaTop + pinnedTop,
-      safeAreaTop + initialTop - scrollY.value,
-    ),
-  }));
-
-  const circleAnimatedStyle = useAnimatedStyle(() => {
-    const progress = interpolate(
-      scrollY.value,
-      [collapseScrollDistance, collapseScrollDistance + 1],
-      [0, 1],
-      Extrapolation.CLAMP,
-    );
-
-    return {
-      opacity: progress,
-    };
-  });
-
-  const hitStyle = useMemo(
-    () => ({
-      width: touchSize,
-      height: touchSize,
-      alignItems: "center" as const,
-      justifyContent: "center" as const,
-    }),
-    [touchSize],
-  );
-
-  const circleStyle = useMemo(
-    () => ({
-      ...hitStyle,
-      position: "absolute" as const,
-      borderRadius: touchSize / 2,
-    }),
-    [hitStyle, touchSize],
-  );
-
-  const slotStyle = useMemo(
-    () => ({
-      position: "absolute" as const,
-      left: safeAreaLeft + pageInset,
-      right: safeAreaRight + pageInset,
-      zIndex: semantic.zIndex.sticky,
-      flexDirection: "row" as const,
-      alignItems: "center" as const,
-      justifyContent: "space-between" as const,
-      gap: semantic.space.gap.compact,
-    }),
-    [pageInset, safeAreaLeft, safeAreaRight],
-  );
 
   const clearHitStyle = useMemo(
     () => ({
@@ -127,27 +57,16 @@ function AppointmentSearchBackButtonComponent({
   );
 
   return (
-    <Animated.View
-      pointerEvents="box-none"
-      style={[slotStyle, containerAnimatedStyle]}
+    <EntitySearchBackButton
+      collapseScrollDistance={collapseScrollDistance}
+      initialTop={initialTop}
+      onPress={onPress}
+      pinnedTop={pinnedTop}
+      safeAreaLeft={safeAreaLeft}
+      safeAreaRight={safeAreaRight}
+      safeAreaTop={safeAreaTop}
+      scrollY={scrollY}
     >
-      <Button
-        accessibilityLabel={t("common:actions.back")}
-        hitSlop={8}
-        onPress={onPress}
-        size="none"
-        style={hitStyle}
-        tone="neutral"
-        variant="ghost"
-      >
-        <Animated.View
-          className="absolute rounded-full border-subtle border-border-strong bg-surface-raised"
-          pointerEvents="none"
-          style={[circleStyle, circleAnimatedStyle]}
-        />
-        <ThemedIcon name={CHEVRON_LEFT_ICON} />
-      </Button>
-
       {hasFilterChips ? (
         <ScrollView
           horizontal
@@ -167,7 +86,9 @@ function AppointmentSearchBackButtonComponent({
                 {timeWindowLabel}
               </ThemedText>
               <Button
-                accessibilityLabel={t("a11y:clearFilter", { label: timeWindowLabel })}
+                accessibilityLabel={t("clearFilter", {
+                  label: timeWindowLabel,
+                })}
                 hitSlop={8}
                 onPress={onClearTimeWindow}
                 ripple={false}
@@ -178,7 +99,7 @@ function AppointmentSearchBackButtonComponent({
               >
                 <ThemedIcon
                   dimension={12}
-                  name={CLEAR_ICON}
+                  name={closeIcon}
                   tone="muted"
                 />
               </Button>
@@ -196,7 +117,7 @@ function AppointmentSearchBackButtonComponent({
                 {type.name}
               </ThemedText>
               <Button
-                accessibilityLabel={t("a11y:clearFilter", { label: type.name })}
+                accessibilityLabel={t("clearFilter", { label: type.name })}
                 hitSlop={8}
                 onPress={() => onClearType(type.id)}
                 ripple={false}
@@ -207,7 +128,7 @@ function AppointmentSearchBackButtonComponent({
               >
                 <ThemedIcon
                   dimension={12}
-                  name={CLEAR_ICON}
+                  name={closeIcon}
                   tone="muted"
                 />
               </Button>
@@ -215,7 +136,7 @@ function AppointmentSearchBackButtonComponent({
           ))}
         </ScrollView>
       ) : null}
-    </Animated.View>
+    </EntitySearchBackButton>
   );
 }
 

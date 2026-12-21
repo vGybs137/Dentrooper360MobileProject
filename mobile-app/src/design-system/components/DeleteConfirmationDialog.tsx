@@ -1,19 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, View } from "react-native";
 
-import { t as translate } from "@/localization/i18n";
 import { semantic } from "../tokens";
 
 import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
 import { ThemedText } from "./ThemedText";
 import { ThemedView } from "./ThemedView";
-
-export const DELETE_CONFIRMATION_TITLE = translate("common:confirm.deleteTitle");
-export const DELETE_CONFIRMATION_MESSAGE = translate(
-  "common:confirm.deleteMessage",
-);
 
 export type DeleteConfirmationDialogProps = {
   visible: boolean;
@@ -51,11 +45,9 @@ export function DeleteConfirmationDialog({
   const resolvedConfirmingLabel =
     confirmingLabel ?? t("common:confirm.deleting");
 
-  useEffect(() => {
-    if (visible) {
-      setMounted(true);
-    }
-  }, [visible]);
+  if (visible && !mounted) {
+    setMounted(true);
+  }
 
   const handleExitComplete = useCallback(() => {
     setMounted(false);

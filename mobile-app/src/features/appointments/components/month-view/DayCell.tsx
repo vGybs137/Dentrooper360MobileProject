@@ -17,9 +17,9 @@ import {
   MONTH_VIEW_DOT_FADE_END,
   MONTH_VIEW_DOT_FADE_START,
   MONTH_VIEW_MUTED_DAY_OPACITY,
-} from "../../constants/schedule";
+} from "../../constants/schedule.constants";
 import { useSheetOpenProgress } from "../../state/SheetOpenProgressContext";
-import { visibleChipCount } from "../../utils/monthViewLayout";
+import { visibleChipCount } from "../../utils/visibleChipCount";
 import {
   selectCalendarDay,
   useCalendarSelectionStore,

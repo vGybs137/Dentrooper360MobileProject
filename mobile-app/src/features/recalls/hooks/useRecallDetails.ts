@@ -1,17 +1,20 @@
 import { useDatabase } from "@nozbe/watermelondb/react";
-import type Appointment from "@/core/database/models/Appointment";
-import type Patient from "@/core/database/models/Patient";
-import type Recall from "@/core/database/models/Recall";
-import { pickLocalizedServiceName, t } from "@/localization";
 import {
-  formatPatientName,
+  useObservedRecord,
+  type Appointment,
+  type Patient,
+  type Recall,
+} from "@/core/database";
+import {
   snapshotPatient,
-  type PatientCardData,
   type PatientDetailsData,
 } from "@/features/patients";
-import { useObservedRecord } from "@/core/database/query/useObservedQuery";
-
-import { getResolvedLocale, useResolvedLocale } from "@/stores";
+import {
+  getResolvedLocale,
+  pickLocalizedServiceName,
+  t,
+  useResolvedLocale,
+} from "@/localization";
 
 export type RecallDetailsData = {
   id: string;
@@ -69,23 +72,6 @@ function snapshotRecall(
     appointmentEndTime: appointment?.endTime ?? null,
     appointmentSubject: appointment?.subject?.trim() || null,
     appointmentStatus: appointment?.status?.trim() || null,
-  };
-}
-
-export function toAppointmentPatientDraft(
-  patient: PatientDetailsData,
-): PatientCardData {
-  return {
-    id: patient.id,
-    displayName: formatPatientName(patient) || t("common:patient.unnamed"),
-    countryCode: patient.countryCode?.trim() || null,
-    phoneNumber: patient.phoneNumber?.trim() || null,
-    isVip: patient.isVip,
-    balance: patient.balance,
-    currency: patient.currency,
-    profilePhoto: patient.profilePhoto,
-    fileDate: patient.fileDate,
-    nextVisit: null,
   };
 }
 

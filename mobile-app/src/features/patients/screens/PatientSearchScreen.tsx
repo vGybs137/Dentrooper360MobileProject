@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
 import { PatientCard } from "../components/PatientCard";
-import { EntitySearchScreen } from "@/components/search";
-import type { PatientCardData } from "../utils/patientDisplay";
+import { EntitySearchScreen } from "@/design-system";
+import type { PatientCardData } from "../utils/patientCardData.types";
 import { useActivePatients } from "../hooks/useActivePatients";
 
 export function PatientSearchScreen() {

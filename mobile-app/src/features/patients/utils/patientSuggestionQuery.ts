@@ -1,6 +1,3 @@
-/** How many SQL candidates to load before the in-memory name/phone filter. */
-export const PATIENT_SUGGESTION_CANDIDATE_LIMIT = 40;
-
 /**
  * LIKE patterns for a quick-add name fragment.
  * The full string and each token are included so "Jane Doe" can match

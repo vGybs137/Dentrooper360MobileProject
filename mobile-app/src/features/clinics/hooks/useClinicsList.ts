@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { listClinics } from "@/core/session";
-import { queryKeys } from "@/constants/queryKeys";
-import { useAccessToken, useCustomerId } from "@/stores";
+import { useAccessToken, useCustomerId } from "@/core/security";
+import { AUTH_CLINICS_QUERY_KEY, listClinics } from "@/core/session";
 
 /**
  * Device-session clinic list. A 404 means an older API; callers keep the
@@ -13,7 +12,7 @@ export function useClinicsList() {
   const customerId = useCustomerId();
 
   return useQuery({
-    queryKey: [...queryKeys.auth.clinics, customerId],
+    queryKey: [...AUTH_CLINICS_QUERY_KEY, customerId],
     queryFn: listClinics,
     enabled: Boolean(accessToken),
   });

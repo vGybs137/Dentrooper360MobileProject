@@ -1,4 +1,11 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, Platform, View, type View as RNView } from "react-native";
 import Animated, {
@@ -10,6 +17,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useLatestRef } from "@/shared";
+
 import { Button } from "./Button";
 import { ThemedIcon } from "./ThemedIcon";
 import { ThemedText } from "./ThemedText";
@@ -17,7 +26,7 @@ import { searchIcon } from "../icons";
 import {
   SEARCH_BAR_COLLAPSED_HEIGHT,
   SEARCH_BAR_EXPANDED_HEIGHT,
-} from "@/helpers/ui/searchBarLayout";
+} from "./searchBarLayout.constants";
 import { useNativeColors } from "../theme";
 import { semantic } from "../tokens";
 
@@ -51,20 +60,16 @@ function SearchBarComponent({
   const native = useNativeColors();
   const insets = useSafeAreaInsets();
   const reservedRef = useRef<RNView>(null);
-  const bottomPadRef = useRef(0);
-  const keyboardGapRef = useRef(0);
   const [focused, setFocused] = useState(autoFocus);
   const focusProgress = useSharedValue(0);
   const liftSV = useSharedValue(0);
   const resolvedPlaceholder = placeholder ?? t("common:search.placeholder");
-  const resolvedAccessibilityLabel =
-    accessibilityLabel ?? t("a11y:search");
+  const resolvedAccessibilityLabel = accessibilityLabel ?? t("a11y:search");
 
   const verticalPad = semantic.space.stack.compact;
   const bottomPad = verticalPad + insets.bottom;
   const keyboardGap = semantic.space.stack.default;
-  bottomPadRef.current = bottomPad;
-  keyboardGapRef.current = keyboardGap;
+  const insetsRef = useLatestRef({ bottomPad, keyboardGap });
   const sideInset = semantic.space.page;
   const canClear = value.length > 0;
 
@@ -97,8 +102,8 @@ function SearchBarComponent({
         event.duration > 0 ? event.duration : FOCUS_ANIMATION.duration;
       const keyboardTop = event.endCoordinates.screenY;
       reservedRef.current?.measureInWindow((_x, y, _width, height) => {
-        const pillBottom = y + height - bottomPadRef.current;
-        const lift = pillBottom - keyboardTop + keyboardGapRef.current;
+        const pillBottom = y + height - insetsRef.current.bottomPad;
+        const lift = pillBottom - keyboardTop + insetsRef.current.keyboardGap;
         animateLift(lift, duration);
       });
     });
@@ -116,7 +121,7 @@ function SearchBarComponent({
       showSub.remove();
       hideSub.remove();
     };
-  }, [liftSV]);
+  }, [insetsRef, liftSV]);
 
   const reservedStyle = useMemo(
     () => ({

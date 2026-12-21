@@ -3,20 +3,24 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import {
+  balanceIcon,
   Button,
+  calendarIcon,
+  EventRail,
   MetricColumn,
+  notesIcon,
   SearchHighlightText,
   ThemedText,
-  balanceIcon,
-  calendarIcon,
-  notesIcon,
   useNativeColors,
 } from "@/design-system";
-import { EventRail } from "@/components/ui";
-import { formatDisplayDate, formatMoneyAmount } from "@/localization";
 import { formatPatientPhone } from "@/features/patients";
+import {
+  formatDisplayDate,
+  formatMoneyAmount,
+  useResolvedLocale,
+} from "@/localization";
+
 import type { ProviderPaymentItem } from "../hooks/useProviderPayments";
-import { useResolvedLocale } from "@/stores";
 
 export type PaymentListItemProps = {
   item: ProviderPaymentItem;

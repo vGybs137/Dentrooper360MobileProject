@@ -6,23 +6,23 @@ import { useTranslation } from "react-i18next";
 import { ApiError } from "@/core/api";
 import { useCustomerId } from "@/core/security";
 import { logout, RemoveClinicError } from "@/core/session";
+import { useSyncStatus } from "@/core/sync";
 import {
   Button,
   DeleteConfirmationDialog,
-  ThemedText,
   deleteIcon,
   logoutIcon,
+  ThemedText,
 } from "@/design-system";
-import { sameCustomerId } from "@/helpers/auth/customerId";
 import {
   removeClinicErrorMessage,
   useClinicsList,
   useRemoveClinicMutation,
 } from "@/features/clinics";
+import { sameCustomerId } from "@/shared";
 
-import { useSyncStatus } from "@/core/sync/hooks/useSyncStatus";
-
-import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { SettingsRow } from "./SettingsRow";
+import { SettingsSection } from "./SettingsSection";
 
 export function SettingsAccountSection() {
   const { t } = useTranslation(["settings", "a11y"]);

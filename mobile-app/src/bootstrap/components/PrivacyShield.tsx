@@ -9,11 +9,39 @@ import {
   View,
 } from "react-native";
 
-import { useNativeColors, semantic } from "@/design-system";
-import { useHideInAppSwitcher } from "@/stores/privacyPreferencesStore";
-import { useResolvedTheme } from "@/stores/themePreferencesStore";
+import {
+  semantic,
+  useNativeColors,
+  useResolvedTheme,
+} from "@/design-system";
+import { useHideInAppSwitcher } from "@/features/settings";
 
 const ANDROID_CAPTURE_KEY = "privacy-shield";
+
+async function enableNativeScreenCaptureProtection(isCancelled: () => boolean): Promise<void> {
+  try {
+    if (!(await ScreenCapture.isAvailableAsync()) || isCancelled()) {
+      return;
+    }
+    if (Platform.OS === "ios") {
+      await ScreenCapture.enableAppSwitcherProtectionAsync(0.85);
+      return;
+    }
+    if (Platform.OS === "android") {
+      await ScreenCapture.preventScreenCaptureAsync(ANDROID_CAPTURE_KEY);
+    }
+  } catch {
+    // Web / unsupported builds skip native protection.
+  }
+}
+
+function disableNativeScreenCaptureProtection(): void {
+  if (Platform.OS === "ios") {
+    void ScreenCapture.disableAppSwitcherProtectionAsync();
+  } else if (Platform.OS === "android") {
+    void ScreenCapture.allowScreenCaptureAsync(ANDROID_CAPTURE_KEY);
+  }
+}
 
 /**
  * Hides app content in the app switcher and while backgrounded.
@@ -25,65 +53,36 @@ export function PrivacyShield() {
   const native = useNativeColors();
   const resolved = useResolvedTheme();
   const hideInAppSwitcher = useHideInAppSwitcher();
-  const [obscured, setObscured] = useState(
-    AppState.currentState === "background",
+  const [isBackgrounded, setIsBackgrounded] = useState(
+    () => AppState.currentState === "background",
   );
 
   useEffect(() => {
     if (!hideInAppSwitcher) {
       return;
     }
-
     let cancelled = false;
-
-    void (async () => {
-      try {
-        if (!(await ScreenCapture.isAvailableAsync()) || cancelled) {
-          return;
-        }
-
-        if (Platform.OS === "ios") {
-          await ScreenCapture.enableAppSwitcherProtectionAsync(0.85);
-          return;
-        }
-
-        if (Platform.OS === "android") {
-          await ScreenCapture.preventScreenCaptureAsync(ANDROID_CAPTURE_KEY);
-        }
-      } catch {
-        // Web / unsupported builds skip native protection.
-      }
-    })();
-
+    void enableNativeScreenCaptureProtection(() => cancelled);
     return () => {
       cancelled = true;
-      if (Platform.OS === "ios") {
-        void ScreenCapture.disableAppSwitcherProtectionAsync();
-      } else if (Platform.OS === "android") {
-        void ScreenCapture.allowScreenCaptureAsync(ANDROID_CAPTURE_KEY);
-      }
+      disableNativeScreenCaptureProtection();
     };
   }, [hideInAppSwitcher]);
 
   useEffect(() => {
-    if (!hideInAppSwitcher) {
-      setObscured(false);
-      return;
-    }
-
-    // inactive also covers Face ID / system sheets; only background the Modal.
-    // Native ScreenCapture still blurs the app-switcher snapshot on resign-active.
     const subscription = AppState.addEventListener("change", (nextState) => {
-      setObscured(nextState === "background");
+      setIsBackgrounded(nextState === "background");
     });
     return () => {
       subscription.remove();
     };
-  }, [hideInAppSwitcher]);
+  }, []);
 
   if (!hideInAppSwitcher) {
     return null;
   }
+
+  const obscured = isBackgrounded;
 
   return (
     <Modal

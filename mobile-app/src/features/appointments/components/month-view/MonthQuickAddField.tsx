@@ -22,7 +22,7 @@ import Animated from "react-native-reanimated";
 import {
   MONTH_QUICK_ADD_COLLAPSED_HEIGHT,
   MONTH_QUICK_ADD_EXPANDED_HEIGHT,
-} from "../../constants/schedule";
+} from "../../constants/schedule.constants";
 import { createMonthQuickAddAppointment } from "../../quick-add/createMonthQuickAddAppointment";
 import {
   applyPatientNameToQuickAdd,
@@ -34,7 +34,8 @@ import {
 import { useMonthQuickAddFocus } from "../../hooks/useMonthQuickAddFocus";
 import { useMonthQuickAddMotion } from "../../hooks/useMonthQuickAddMotion";
 import { useUserScheduleHours } from "../../hooks/useUserScheduleHours";
-import { useAuthUser } from "@/stores";
+import { useAuthUser } from "@/core/security";
+import { useLatestRef } from "@/shared";
 import type { MonthDayEventPreview } from "../../types";
 import type { DayKey } from "../../utils/calendar";
 import { monthQuickAddLayoutStyles } from "../../utils/monthQuickAddLayoutStyles";
@@ -68,7 +69,6 @@ function MonthQuickAddFieldComponent({
     [dayKey, hoursForDayKey],
   );
   const reservedRef = useRef<RNView>(null);
-  const verticalPadRef = useRef(0);
   const submittingRef = useRef(false);
   const [text, setText] = useState("");
   const { focused, setFocused, clearBlurTimeout, handleFocus, handleBlur } =
@@ -106,7 +106,7 @@ function MonthQuickAddFieldComponent({
         onDismiss: dismissFeedback,
       });
     },
-    [dismissFeedback],
+    [dismissFeedback, t],
   );
 
   const handleChangeText = useCallback((next: string) => {
@@ -138,15 +138,10 @@ function MonthQuickAddFieldComponent({
   // Equal inset above/below the pill. Do not use safe-area bottom — NativeTabs
   // already sit under this screen, so insets.bottom would leave a large empty gap.
   const verticalPad = semantic.space.stack.compact;
-  verticalPadRef.current = verticalPad;
+  const verticalPadRef = useLatestRef(verticalPad);
   const sideInset = semantic.space.page;
   const canSubmit = text.trim().length > 0 && !isSubmitting;
-  const { liftStyle, pillChromeStyle } = useMonthQuickAddMotion({
-    focused,
-    sideInset,
-    reservedRef,
-    verticalPadRef,
-  });
+  const { liftStyle, pillChromeStyle } = useMonthQuickAddMotion({ focused, sideInset, reservedRef, verticalPadRef });
 
   const handleSubmit = useCallback(async () => {
     const trimmed = text.trim();
@@ -187,17 +182,8 @@ function MonthQuickAddFieldComponent({
       setIsSubmitting(false);
     }
   }, [
-    dayHours?.endHour,
-    dayHours?.startHour,
-    dayKey,
-    envelope.endHour,
-    envelope.startHour,
-    events,
-    hoursForDayKey,
-    selectedPatient?.id,
-    showErrorFeedback,
-    text,
-    user?.id,
+    dayHours?.endHour, dayHours?.startHour, dayKey, envelope.endHour, envelope.startHour,
+    events, hoursForDayKey, selectedPatient?.id, showErrorFeedback, t, text, user?.id,
   ]);
 
   const { reservedStyle, slotStyle, suggestionsStyle } = useMemo(

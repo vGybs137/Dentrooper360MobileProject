@@ -15,7 +15,7 @@ import {
   semantic,
 } from "@/design-system";
 import type { PatientAppointmentItem } from "../../hooks/usePatientAppointments";
-import { useScrollToClosestDay } from "@/hooks/ui/useScrollToClosestDay";
+import { useScrollToClosestDay } from "../../hooks/useScrollToClosestDay";
 import {
   patientScheduleBinding,
   type PatientScheduleAppointmentPreview,

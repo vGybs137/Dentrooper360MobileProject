@@ -1,7 +1,11 @@
 /**
  * Public settings feature surface: the settings screen composed by the settings
- * tab route. Settings owns composition and presentation only; preferences,
- * session, security and sync behaviour stay with their owners.
+ * tab route and privacy preferences owned by settings.
  */
 
 export { SettingsScreen } from "./screens/SettingsScreen";
+export {
+  useHideInAppSwitcher,
+  usePrivacyPreferencesHasHydrated,
+  usePrivacyPreferencesStore,
+} from "./state/privacyPreferencesStore";

@@ -7,17 +7,18 @@ import {
   type FlatList as FlatListType,
 } from "react-native";
 
+import { useAuthUser } from "@/core/security";
 import {
   EmptyState,
-  ThemedText,
   notesIcon,
-  useNativeColors,
   semantic,
+  ThemedText,
+  useNativeColors,
 } from "@/design-system";
-import { groupByDayKey } from "@/helpers/ui/dayGroups";
+import { groupByDayKey } from "@/shared";
+
 import type { PatientServiceItem } from "../../hooks/usePatientServices";
-import { useScrollToClosestDay } from "@/hooks/ui/useScrollToClosestDay";
-import { useAuthUser } from "@/stores";
+import { useScrollToClosestDay } from "../../hooks/useScrollToClosestDay";
 import { patientScheduleBinding } from "../../services/patientScheduleBinding";
 
 import { PatientServiceResultItem } from "./PatientServiceResultItem";

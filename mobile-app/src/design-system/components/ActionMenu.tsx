@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, useWindowDimensions, View, type LayoutRectangle } from "react-native";
 
@@ -193,13 +193,13 @@ export function ActionMenu({
     onOpenChange?.(next);
   };
 
-  const measureAndPlace = () => {
+  const measureAndPlace = useCallback(() => {
     triggerRef.current?.measureInWindow((x, y, width, height) => {
       setMenuPlacement(
         computeMenuPlacement(x, y, width, height, align, windowWidth),
       );
     });
-  };
+  }, [align, windowWidth]);
 
   const openMenu = () => {
     measureAndPlace();
@@ -207,17 +207,17 @@ export function ActionMenu({
   };
 
   const closeMenu = () => {
+    setMenuPlacement(null);
     setOpen(false);
   };
 
   useEffect(() => {
-    if (open) {
-      measureAndPlace();
+    if (!open) {
       return;
     }
 
-    setMenuPlacement(null);
-  }, [align, open, windowWidth]);
+    measureAndPlace();
+  }, [measureAndPlace, open]);
 
   const triggerContent =
     typeof trigger === "function" ? trigger({ open }) : trigger;

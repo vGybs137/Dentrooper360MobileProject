@@ -28,11 +28,7 @@ type UseQrScannerMotionOptions = {
 };
 
 export function useQrScannerMotion({
-  windowWidth,
-  viewfinderSize,
-  scanInset,
-  onRestoreOnboarding,
-  onLeaveScanner,
+  windowWidth, viewfinderSize, scanInset, onRestoreOnboarding, onLeaveScanner,
 }: UseQrScannerMotionOptions) {
   const slideTiming = useAuthSlideTiming();
   const [status, setStatus] = useState<QrScanStatus>("ready");
@@ -41,7 +37,7 @@ export function useQrScannerMotion({
   const handoff = useSharedValue(0);
 
   useEffect(() => {
-    enter.value = withTiming(1, slideTiming);
+    enter.set(withTiming(1, slideTiming));
   }, [enter, slideTiming]);
 
   useEffect(() => {
@@ -58,72 +54,51 @@ export function useQrScannerMotion({
       return;
     }
 
-    scanLine.value = 0;
-    scanLine.value = withRepeat(
-      withTiming(1, {
-        duration: semantic.motion.overlay.duration * 4,
-        easing: Easing.inOut(Easing.quad),
-      }),
-      -1,
-      true,
+    scanLine.set(0);
+    scanLine.set(
+      withRepeat(
+        withTiming(1, {
+          duration: semantic.motion.overlay.duration * 4,
+          easing: Easing.inOut(Easing.quad),
+        }),
+        -1,
+        true,
+      ),
     );
 
     return () => {
       cancelAnimation(scanLine);
     };
-  }, [scanLine, status, semantic.motion.overlay.duration]);
+  }, [scanLine, status]);
 
   useEffect(() => {
     if (status !== "paired") {
       return;
     }
 
-    handoff.value = withTiming(1, slideTiming);
+    handoff.set(withTiming(1, slideTiming));
 
     return () => {
       cancelAnimation(handoff);
     };
   }, [handoff, slideTiming, status]);
 
-  const cameraStyle = useSlideFromRightToLeftStyle(
-    enter,
-    handoff,
-    windowWidth,
-  );
-
+  const cameraStyle = useSlideFromRightToLeftStyle(enter, handoff, windowWidth);
   const loginStyle = useSlideFromRightStyle(handoff, windowWidth);
-
   const scanLineStyle = useAnimatedStyle(() => ({
     opacity: interpolate(scanLine.value, [0, 0.1, 0.9, 1], [0, 1, 1, 0]),
-    transform: [
-      {
-        translateY: interpolate(
-          scanLine.value,
-          [0, 1],
-          [scanInset, viewfinderSize - scanInset - 2],
-        ),
-      },
-    ],
+    transform: [{ translateY: interpolate(scanLine.value, [0, 1], [scanInset, viewfinderSize - scanInset - 2]) }],
   }));
 
   const cancelScan = useCallback(() => {
-    if (status !== "ready") {
-      return;
-    }
-
+    if (status !== "ready") return;
     onRestoreOnboarding();
-    enter.value = withTiming(0, slideTiming, (finished) => {
-      if (finished) {
-        runOnJS(onLeaveScanner)();
-      }
-    });
-  }, [
-    enter,
-    onLeaveScanner,
-    onRestoreOnboarding,
-    slideTiming,
-    status,
-  ]);
+    enter.set(
+      withTiming(0, slideTiming, (finished) => {
+        if (finished) runOnJS(onLeaveScanner)();
+      }),
+    );
+  }, [enter, onLeaveScanner, onRestoreOnboarding, slideTiming, status]);
 
   const simulateScan = useCallback(() => {
     if (status !== "ready") {

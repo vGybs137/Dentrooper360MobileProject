@@ -1,37 +1,18 @@
 import { DatabaseProvider } from "@nozbe/watermelondb/react";
-import { useSegments } from "expo-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
+import { useIsSwitchingClinic } from "@/core/session";
 import {
   Button,
+  semantic,
   ThemedText,
   useNativeColors,
-  semantic,
 } from "@/design-system";
-import { ActivePatientsProvider } from "@/features/patients/state/ActivePatientsProvider";
+import { ActivePatientsProvider } from "@/features/patients";
+
 import { useClinicSession } from "./ClinicSessionProvider";
-import { useIsSwitchingClinic } from "@/stores";
-
-const CLINIC_APP_SEGMENTS = new Set([
-  "(tabs)",
-  "appointments",
-  "patients",
-  "payments",
-  "recalls",
-]);
-
-export function isClinicAppSegment(
-  segment: string | undefined,
-): segment is string {
-  return Boolean(segment && CLINIC_APP_SEGMENTS.has(segment));
-}
-
-export function useIsOnClinicAppRoute(): boolean {
-  const segments = useSegments();
-  return segments.some((segment) => isClinicAppSegment(segment));
-}
 
 /**
  * Watermelon DatabaseProvider for clinic UI.
@@ -55,29 +36,6 @@ export function ClinicDatabaseBoundary({ children }: { children: ReactNode }) {
   return (
     <DatabaseProvider database={database}>
       <ClinicSessionSubtree key={customerId}>{children}</ClinicSessionSubtree>
-    </DatabaseProvider>
-  );
-}
-
-/**
- * Re-provides WatermelonDB inside BottomSheetModal content.
- * Gorhom portals modal children under BottomSheetModalProvider, so they lose
- * any DatabaseProvider that only wraps the BottomSheetModal host component.
- */
-export function ClinicSheetDatabaseProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const { customerId, database, isDatabaseReady } = useClinicSession();
-
-  if (!isDatabaseReady || !database || !customerId) {
-    return null;
-  }
-
-  return (
-    <DatabaseProvider database={database}>
-      <ActivePatientsProvider>{children}</ActivePatientsProvider>
     </DatabaseProvider>
   );
 }

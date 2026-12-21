@@ -2,27 +2,28 @@ import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { MonthDayEventPreview } from "../types";
-import type Appointment from "@/core/database/models/Appointment";
-import type AppointmentType from "@/core/database/models/AppointmentType";
+import type { Appointment, AppointmentType } from "@/core/database";
+import { useAuthUser } from "@/core/security";
+import { useResolvedLocale } from "@/localization";
+
 import { getScheduleAppointmentsPrefetch } from "../services/prefetchScheduleAppointments";
-import {
-  buildAppointmentTypesMap,
-  buildMonthDayMap,
-  type AppointmentTypeLookup,
-  type MonthAppointmentsCache,
-  type MonthEventsByDay,
-} from "../utils/scheduleAppointmentPreview";
+import type { MonthDayEventPreview } from "../types";
+import { buildAppointmentTypesMap } from "../utils/buildAppointmentTypesMap";
+import { buildMonthDayMap } from "../utils/buildMonthDayMap";
+import type {
+  AppointmentTypeLookup,
+  MonthAppointmentsCache,
+  MonthEventsByDay,
+} from "../utils/scheduleAppointmentPreview.types";
 import {
   EMPTY_DAY_EVENTS,
   EMPTY_MONTH_EVENTS,
-} from "../utils/scheduleEvents";
+} from "../utils/scheduleEvents.constants";
+
 import {
   APPOINTMENT_WINDOW_OBSERVE_COLUMNS,
   APPOINTMENTS_CACHE_LOADER_DELAY_MS,
-} from "./appointmentsWindowCacheShared";
-import { useAuthUser } from "@/core/security/state/authStore";
-import { useResolvedLocale } from "@/stores";
+} from "./appointmentsWindowCache.constants";
 import {
   addMonths,
   parseMonthKey,
@@ -101,19 +102,18 @@ export function useMonthAppointmentsCache({
   const database = useDatabase();
   const locale = useResolvedLocale();
   const providerId = useAuthUser()?.id ?? null;
-  const initialSeedRef = useRef<ReturnType<typeof seedFromPrefetch> | null>(
-    null,
-  );
-  if (initialSeedRef.current === null) {
-    initialSeedRef.current = seedFromPrefetch(providerId);
+  const scope = [database, providerId];
+  const [activeScope, setActiveScope] = useState(scope);
+  const [cache, setCache] = useState<MonthAppointmentsCache>(() => seedFromPrefetch(providerId).cache);
+  if (scope.some((val, idx) => !Object.is(val, activeScope[idx]))) {
+    setActiveScope(scope);
+    setCache(seedFromPrefetch(providerId).cache);
   }
-  const initialSeed = initialSeedRef.current;
-  const [cache, setCache] = useState<MonthAppointmentsCache>(initialSeed.cache);
-  const typesRef = useRef<AppointmentTypeLookup>(initialSeed.types);
-  const appointmentsByMonthRef = useRef(initialSeed.appointments);
+  const typesRef = useRef<AppointmentTypeLookup>(new Map());
+  const appointmentsByMonthRef = useRef(new Map<MonthKey, Appointment[]>());
   const subscriptionsRef = useRef(new Map<MonthKey, SubscriptionLike>());
   const pendingKeysRef = useRef(new Set<MonthKey>());
-  const monthByKeyRef = useRef(monthByKeyFromCache(initialSeed.cache));
+  const monthByKeyRef = useRef(new Map<MonthKey, YearMonth>());
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearTimer = () => {
@@ -177,7 +177,7 @@ export function useMonthAppointmentsCache({
 
       subscriptionsRef.current.set(monthKey, subscription);
     },
-    [providerId, publishMonth],
+    [database, providerId, publishMonth],
   );
 
   const flushPending = useCallback(() => {
@@ -276,12 +276,7 @@ export function useMonthAppointmentsCache({
       pruneSubscriptionsOutside(subscribeKeys);
       pruneSoftCacheOutside(softCacheKeys);
     },
-    [
-      ensureMonthsLoaded,
-      isDragging,
-      pruneSoftCacheOutside,
-      pruneSubscriptionsOutside,
-    ],
+    [ensureMonthsLoaded, isDragging, pruneSoftCacheOutside, pruneSubscriptionsOutside],
   );
 
   useEffect(() => {
@@ -317,26 +312,28 @@ export function useMonthAppointmentsCache({
 
   // Tear down observers when the signed-in provider changes; keep prefetch.
   useEffect(() => {
+    const subscriptions = subscriptionsRef.current;
+    const pendingKeys = pendingKeysRef.current;
+
     clearTimer();
-    for (const subscription of subscriptionsRef.current.values()) {
+    for (const subscription of subscriptions.values()) {
       subscription.unsubscribe();
     }
-    subscriptionsRef.current.clear();
-    pendingKeysRef.current.clear();
+    subscriptions.clear();
+    pendingKeys.clear();
 
     const nextSeed = seedFromPrefetch(providerId);
     typesRef.current = nextSeed.types;
     appointmentsByMonthRef.current = nextSeed.appointments;
     monthByKeyRef.current = monthByKeyFromCache(nextSeed.cache);
-    setCache(nextSeed.cache);
 
     return () => {
       clearTimer();
-      for (const subscription of subscriptionsRef.current.values()) {
+      for (const subscription of subscriptions.values()) {
         subscription.unsubscribe();
       }
-      subscriptionsRef.current.clear();
-      pendingKeysRef.current.clear();
+      subscriptions.clear();
+      pendingKeys.clear();
     };
   }, [database, providerId]);
 

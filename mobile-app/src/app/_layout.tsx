@@ -8,6 +8,7 @@ import { AddAppointmentSheet } from "@/features/appointments";
 import { AddPatientSheet } from "@/features/patients";
 import {
   AppProviders,
+  ClinicSheetDatabaseProvider,
   initializeApplication,
   RouteErrorBoundary,
   useAppLifecycle,
@@ -21,8 +22,8 @@ function RootLayout() {
     <AppProviders
       clinicSheets={
         <>
-          <AddAppointmentSheet />
-          <AddPatientSheet />
+          <AddAppointmentSheet SheetProviders={ClinicSheetDatabaseProvider} />
+          <AddPatientSheet SheetProviders={ClinicSheetDatabaseProvider} />
         </>
       }
     >

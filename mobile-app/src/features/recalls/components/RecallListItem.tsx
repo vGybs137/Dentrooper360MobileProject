@@ -4,28 +4,26 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import {
-  Button,
-  SearchHighlightText,
-  ThemedIcon,
-  ThemedText,
   accentBlue,
   accentOrange,
   accentRed,
   accentSlate,
   accentTeal,
+  Button,
+  EventRail,
   notesIcon,
+  SearchHighlightText,
+  ThemedIcon,
+  ThemedText,
   useNativeColors,
 } from "@/design-system";
-import { EventRail } from "@/components/ui";
 import { withOpacity } from "@/shared";
 import { formatPatientPhone } from "@/features/patients";
-import { daysFromToday } from "../utils/recallDisplay";
-import {
-  classifyRecallDueDate,
-  getRecallDueBounds,
-  hasRecallAppointment,
-  type RecallDueBucket,
-} from "../utils/recallKpis";
+import { daysFromToday } from "../utils/daysFromToday";
+import { classifyRecallDueDate } from "../utils/classifyRecallDueDate";
+import { getRecallDueBounds } from "../utils/getRecallDueBounds";
+import { hasRecallAppointment } from "../utils/hasRecallAppointment";
+import type { RecallDueBucket } from "../utils/recallKpis.types";
 import type { ProviderRecallItem } from "../hooks/useProviderRecalls";
 import { t as translate } from "@/localization";
 import { useWeekStartsOn } from "@/features/appointments";

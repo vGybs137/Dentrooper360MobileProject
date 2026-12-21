@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 
-import {
-  readScopedDefaultLocationId,
-  scopeDefaultLocationId,
-} from "./scopeDefaultLocation";
+import { readScopedDefaultLocationId } from "./readScopedDefaultLocationId";
+import { scopeDefaultLocationId } from "./scopeDefaultLocationId";
 
 const assigned = scopeDefaultLocationId({
   storedLocationId: "loc-a",

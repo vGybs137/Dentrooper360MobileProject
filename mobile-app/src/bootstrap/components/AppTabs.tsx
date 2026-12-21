@@ -2,8 +2,9 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { Platform } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { APP_TABS } from "@/constants/navigation";
 import { useNativeColors } from "@/design-system";
+
+import { APP_TABS } from "./appTabs.constants";
 
 export function AppTabs() {
   const native = useNativeColors();

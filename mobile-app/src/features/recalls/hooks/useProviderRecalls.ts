@@ -4,28 +4,29 @@ import { useDatabase } from "@nozbe/watermelondb/react";
 import dayjs from "dayjs";
 import { useMemo } from "react";
 
-import type Appointment from "@/core/database/models/Appointment";
-import type Patient from "@/core/database/models/Patient";
-import type Recall from "@/core/database/models/Recall";
-import { pickLocalizedServiceName, t } from "@/localization";
 import {
-  formatPatientName,
-  patientMatchesSearch,
-} from "@/features/patients";
-import {
-  compareRecallsByUrgency,
-  computeRecallListKpis,
-  EMPTY_RECALL_LIST_KPIS,
-  getRecallDueBounds,
-  type RecallListKpis,
-} from "../utils/recallKpis";
-import { fetchRecordsByIds } from "@/core/database/query/fetchRecordsByIds";
-import { rawColumnId } from "@/core/database/query/idLookup";
-import { useObservedQuery } from "@/core/database/query/useObservedQuery";
-
+  fetchRecordsByIds,
+  rawColumnId,
+  useObservedQuery,
+  type Appointment,
+  type Patient,
+  type Recall,
+} from "@/core/database";
 import { useAuthUser } from "@/core/security";
-import { getResolvedLocale, useResolvedLocale } from "@/stores";
 import { useWeekStartsOn } from "@/features/appointments";
+import { formatPatientName } from "@/features/patients";
+import {
+  getResolvedLocale,
+  pickLocalizedServiceName,
+  t,
+  useResolvedLocale,
+} from "@/localization";
+
+import { compareRecallsByUrgency } from "../utils/compareRecallsByUrgency";
+import { computeRecallListKpis } from "../utils/computeRecallListKpis";
+import { getRecallDueBounds } from "../utils/getRecallDueBounds";
+import { EMPTY_RECALL_LIST_KPIS } from "../utils/recallKpis.constants";
+import type { RecallListKpis } from "../utils/recallKpis.types";
 
 const RECALL_COLUMNS = [
   "patient_id",
@@ -167,34 +168,4 @@ export function useProviderRecalls(
     isLoading,
     error,
   };
-}
-
-/** Filter provider recalls by patient name, phone, or service. */
-export function filterProviderRecalls(
-  recalls: readonly ProviderRecallItem[],
-  search: string,
-): ProviderRecallItem[] {
-  const query = search.trim();
-  if (!query) {
-    return [...recalls];
-  }
-
-  const lowerQuery = query.toLowerCase();
-
-  return recalls.filter((recall) => {
-    if (
-      patientMatchesSearch(
-        {
-          displayName: recall.patientName,
-          countryCode: recall.countryCode,
-          phoneNumber: recall.phoneNumber,
-        },
-        query,
-      )
-    ) {
-      return true;
-    }
-
-    return recall.serviceName.toLowerCase().includes(lowerQuery);
-  });
 }

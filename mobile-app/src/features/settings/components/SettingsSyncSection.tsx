@@ -2,24 +2,30 @@ import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Switch } from "react-native";
 
+import { ApiError } from "@/core/api";
+import { useCustomerId } from "@/core/security";
+import {
+  synchronize,
+  useIsOnCellular,
+  useSyncStatus,
+  useSyncStatusStore,
+  useSyncWifiOnly,
+} from "@/core/sync";
 import {
   Button,
-  ThemedText,
   clockIcon,
   pendingChangesIcon,
   syncIcon,
-  wifiIcon,
+  ThemedText,
   useNativeColors,
+  wifiIcon,
 } from "@/design-system";
-import { ApiError } from "@/core/api";
-import { synchronize } from "@/core/sync";
-import { formatLastSyncedAt } from "@/helpers/sync/formatLastSyncedAt";
-import { useIsOnCellular } from "@/core/sync/hooks/useIsOnCellular";
-import { useSyncStatus } from "@/core/sync/hooks/useSyncStatus";
 import { t as translate } from "@/localization";
-import { useCustomerId, useSyncStatusStore, useSyncWifiOnly } from "@/stores";
 
-import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { formatLastSyncedAt } from "../utils/formatLastSyncedAt";
+
+import { SettingsRow } from "./SettingsRow";
+import { SettingsSection } from "./SettingsSection";
 
 export function SettingsSyncSection() {
   const { t } = useTranslation(["settings", "sync", "a11y"]);

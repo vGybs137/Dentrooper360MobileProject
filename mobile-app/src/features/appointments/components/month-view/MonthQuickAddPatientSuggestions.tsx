@@ -15,7 +15,7 @@ import {
 import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
-} from "@/helpers/patients/patientInitials";
+} from "@/shared";
 
 const AVATAR_SIZE = 36;
 const ROW_MIN_HEIGHT = 64;

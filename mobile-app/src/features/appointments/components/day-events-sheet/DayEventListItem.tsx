@@ -9,10 +9,10 @@ import {
   Button,
 } from "@/design-system";
 
-import { formatAppointmentEventTitle } from "../../utils/appointmentSubject";
-import { formatTimeRange } from "@/helpers/ui/timeFormat";
+import { formatAppointmentEventTitle } from "../../utils/formatAppointmentEventTitle";
+import { formatTimeRange } from "../../utils/formatTimeRange";
 import { useHourFormat } from "../../state/schedulePreferencesStore";
-import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "../../constants/schedule";
+import { MONTH_VIEW_EVENT_LIST_RAIL_WIDTH } from "../../constants/schedule.constants";
 import type { MonthDayEventPreview } from "../../types";
 
 export type DayEventListItemProps = {
@@ -50,7 +50,7 @@ function DayEventListItemComponent({ event }: DayEventListItemProps) {
       borderRadius: primitives.radius.xs,
       backgroundColor: typeColor,
     }),
-    [native, typeColor],
+    [typeColor],
   );
 
   const titleStyle = useMemo(
@@ -59,7 +59,7 @@ function DayEventListItemComponent({ event }: DayEventListItemProps) {
       lineHeight: primitives.lineHeight.sm,
       fontWeight: primitives.fontWeight.semibold,
     }),
-    [native],
+    [],
   );
 
   const timeStyle = useMemo(

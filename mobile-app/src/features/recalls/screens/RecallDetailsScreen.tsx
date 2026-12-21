@@ -1,5 +1,5 @@
 import { useRouter, type Href } from "expo-router";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
@@ -18,16 +18,19 @@ import { RecallDetailsHero } from "../components/RecallDetailsHero";
 import { EmptyState, ThemedView, clockIcon, AUTH_SLIDE_EASING, getAuthSlideDuration, useNativeColors, semantic } from "@/design-system";
 
 
-import { displayOrEmpty, formatDisplayDate, t as translate } from "@/localization";
-import { recallStatusLabel } from "../utils/recallDisplay";
-import { hasRecallAppointment } from "../utils/recallKpis";
 import {
-  toAppointmentPatientDraft,
+  displayOrEmpty,
+  formatDisplayDate,
+  t as translate,
+  useResolvedLocale,
+} from "@/localization";
+import { recallStatusLabel } from "../utils/recallStatusLabel";
+import { hasRecallAppointment } from "../utils/hasRecallAppointment";
+import {
   useRecallDetails,
   type RecallDetailsData,
 } from "../hooks/useRecallDetails";
-
-import { useResolvedLocale } from "@/stores";
+import { toAppointmentPatientDraft } from "../utils/toAppointmentPatientDraft";
 
 
 
@@ -150,27 +153,12 @@ export function RecallDetailsScreen({ recallId }: RecallDetailsScreenProps) {
     (state) => state.openWithPatient,
   );
   const { recall, patient, isLoading, error } = useRecallDetails(recallId);
-  const locale = useResolvedLocale();
+  useResolvedLocale();
 
-  const recallInformation = useMemo(
-    () => (recall ? buildRecallInformationFields(recall) : []),
-    [locale, recall],
-  );
-
-  const recallNote = useMemo(
-    () => (recall ? buildRecallNote(recall) : null),
-    [locale, recall],
-  );
-
-  const recallTimeline = useMemo(
-    () => (recall ? buildRecallTimelineFields(recall) : []),
-    [locale, recall],
-  );
-
-  const patientContact = useMemo(
-    () => (patient ? buildPatientContactFields(patient) : []),
-    [locale, patient],
-  );
+  const recallInformation = recall ? buildRecallInformationFields(recall) : [];
+  const recallNote = recall ? buildRecallNote(recall) : null;
+  const recallTimeline = recall ? buildRecallTimelineFields(recall) : [];
+  const patientContact = patient ? buildPatientContactFields(patient) : [];
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) {

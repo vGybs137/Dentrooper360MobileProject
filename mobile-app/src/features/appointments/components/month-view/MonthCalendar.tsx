@@ -22,17 +22,19 @@ export type MonthCalendarProps = {
 /** Full-screen month calendar with horizontal paging and day-events sheet. */
 export function MonthCalendar({ weekStartsOn = 0 }: MonthCalendarProps) {
   const native = useNativeColors();
-  const session = useMonthCalendarSession({ weekStartsOn });
-  const geometry = useMonthSheetGeometry({
-    openProgress: session.openProgress,
-    setSnapHeight: session.setSnapHeight,
-    visibleMonth: session.visibleMonth,
-    weekStartsOn,
-    selectedDayKey: session.selectedDayKey,
-  });
+  const {
+    months, monthWindowKey, initialIndex, pageIndex, visibleMonth, headerMonth,
+    pageScrollHandler, onPageSelected, onPageScrollStateChanged, weeks, weekWindowKey,
+    weekInitialIndex, weekPageIndex, onWeekPageScrollStateChanged, cache, monthPagerCache,
+    selectedDayKey, events, sheetOpen, pagerRef, weekPagerRef, openProgress, setSnapHeight,
+    sheetAnimatedStyle, sheetAnimatedProps, beginDrag, applyDragTranslation, endDrag,
+    openSheet, closeSheet, handleDayPress, handleWeekDayPress, handleWeekPageSelected,
+    monthEventIndicators, openSwipeGesture,
+  } = useMonthCalendarSession({ weekStartsOn });
+  const geometry = useMonthSheetGeometry({ openProgress, setSnapHeight, visibleMonth, weekStartsOn, selectedDayKey });
 
   return (
-    <SheetOpenProgressContext.Provider value={session.openProgress}>
+    <SheetOpenProgressContext.Provider value={openProgress}>
       <View className="w-full flex-1 self-stretch">
         {/* Clip the closed sheet so its chrome can't paint under Quick Add / tabs. */}
         <View
@@ -40,7 +42,7 @@ export function MonthCalendar({ weekStartsOn = 0 }: MonthCalendarProps) {
           onLayout={geometry.onHostLayout}
         >
           <View onLayout={geometry.onChromeLayout}>
-            <MonthCalendarHeader yearMonth={session.headerMonth} />
+            <MonthCalendarHeader yearMonth={headerMonth} />
             <WeekdayHeader weekStartsOn={weekStartsOn} />
           </View>
 
@@ -48,7 +50,7 @@ export function MonthCalendar({ weekStartsOn = 0 }: MonthCalendarProps) {
             className="flex-1 overflow-hidden"
             onLayout={geometry.onPagerSlotLayout}
           >
-            <GestureDetector gesture={session.openSwipeGesture}>
+            <GestureDetector gesture={openSwipeGesture}>
               <Animated.View style={geometry.weekClipStyle}>
                 <Animated.View
                   animatedProps={geometry.monthTouchProps}
@@ -58,19 +60,19 @@ export function MonthCalendar({ weekStartsOn = 0 }: MonthCalendarProps) {
                   ]}
                 >
                   <MonthPager
-                    key={session.monthWindowKey}
-                    ref={session.pagerRef}
-                    months={session.months}
-                    initialIndex={session.initialIndex}
-                    pageIndex={session.pageIndex}
+                    key={monthWindowKey}
+                    ref={pagerRef}
+                    months={months}
+                    initialIndex={initialIndex}
+                    pageIndex={pageIndex}
                     weekStartsOn={weekStartsOn}
-                    appointmentsCache={session.monthPagerCache}
-                    eventIndicators={session.monthEventIndicators}
-                    scrollEnabled={!session.sheetOpen}
-                    onDayPress={session.handleDayPress}
-                    pageScrollHandler={session.pageScrollHandler}
-                    onPageSelected={session.onPageSelected}
-                    onPageScrollStateChanged={session.onPageScrollStateChanged}
+                    appointmentsCache={monthPagerCache}
+                    eventIndicators={monthEventIndicators}
+                    scrollEnabled={!sheetOpen}
+                    onDayPress={handleDayPress}
+                    pageScrollHandler={pageScrollHandler}
+                    onPageSelected={onPageSelected}
+                    onPageScrollStateChanged={onPageScrollStateChanged}
                   />
                 </Animated.View>
 
@@ -84,43 +86,38 @@ export function MonthCalendar({ weekStartsOn = 0 }: MonthCalendarProps) {
                   ]}
                 >
                   <MonthWeekPager
-                    key={session.weekWindowKey}
-                    ref={session.weekPagerRef}
-                    weeks={session.weeks}
-                    initialIndex={session.weekInitialIndex}
-                    pageIndex={session.weekPageIndex}
-                    appointmentsCache={session.cache}
+                    key={weekWindowKey}
+                    ref={weekPagerRef}
+                    weeks={weeks}
+                    initialIndex={weekInitialIndex}
+                    pageIndex={weekPageIndex}
+                    appointmentsCache={cache}
                     eventIndicators="dots"
-                    scrollEnabled={session.sheetOpen}
-                    onDayPress={session.handleWeekDayPress}
-                    onPageSelected={session.handleWeekPageSelected}
-                    onPageScrollStateChanged={
-                      session.onWeekPageScrollStateChanged
-                    }
+                    scrollEnabled={sheetOpen}
+                    onDayPress={handleWeekDayPress}
+                    onPageSelected={handleWeekPageSelected}
+                    onPageScrollStateChanged={onWeekPageScrollStateChanged}
                   />
                 </Animated.View>
               </Animated.View>
             </GestureDetector>
 
             <DayEventsSheet
-              dayKey={session.selectedDayKey}
-              events={session.events}
+              dayKey={selectedDayKey}
+              events={events}
               snapHeight={geometry.sheetSnapHeight}
-              sheetAnimatedStyle={session.sheetAnimatedStyle}
-              sheetAnimatedProps={session.sheetAnimatedProps}
-              beginDrag={session.beginDrag}
-              applyDragTranslation={session.applyDragTranslation}
-              endDrag={session.endDrag}
-              open={session.openSheet}
-              close={session.closeSheet}
+              sheetAnimatedStyle={sheetAnimatedStyle}
+              sheetAnimatedProps={sheetAnimatedProps}
+              beginDrag={beginDrag}
+              applyDragTranslation={applyDragTranslation}
+              endDrag={endDrag}
+              open={openSheet}
+              close={closeSheet}
             />
           </View>
         </View>
 
-        <MonthQuickAddField
-          dayKey={session.selectedDayKey}
-          events={session.events}
-        />
+        <MonthQuickAddField dayKey={selectedDayKey} events={events} />
       </View>
     </SheetOpenProgressContext.Provider>
   );

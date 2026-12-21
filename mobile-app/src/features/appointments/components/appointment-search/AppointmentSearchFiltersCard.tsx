@@ -9,11 +9,11 @@ import {
   ThemedView,
   semantic,
 } from "@/design-system";
-import {
-  APPOINTMENT_SEARCH_TIME_WINDOWS,
-  type AppointmentSearchCustomRange,
-  type AppointmentSearchTimeWindow,
-} from "../../constants/appointmentSearch";
+import { APPOINTMENT_SEARCH_TIME_WINDOWS } from "../../constants/appointmentSearch.constants";
+import type {
+  AppointmentSearchCustomRange,
+  AppointmentSearchTimeWindow,
+} from "../../constants/appointmentSearch.types";
 import type { AppointmentSearchTypeOption } from "../../hooks/useAppointmentSearch";
 import { cn } from "@/shared";
 import type { DayKey } from "../../utils/calendar";

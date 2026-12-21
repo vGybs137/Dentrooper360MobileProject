@@ -1,12 +1,12 @@
-import type { SessionUiPort } from "@/core/session";
-import { clearScheduleAppointmentsPrefetch } from "@/features/appointments";
-import { getQueryClient } from "./providers/QueryProvider";
+import { useClinicSwitchStore, type SessionUiPort } from "@/core/session";
 import {
+  clearScheduleAppointmentsPrefetch,
   useAddAppointmentStore,
-  useAddPatientStore,
   useCalendarSelectionStore,
-  useClinicSwitchStore,
-} from "@/stores";
+} from "@/features/appointments";
+import { useAddPatientStore } from "@/features/patients";
+
+import { getQueryClient } from "./providers/queryClient";
 
 /** Feature UI state that core/session resets on logout and clinic switch. */
 export const sessionUiTeardown: SessionUiPort = {

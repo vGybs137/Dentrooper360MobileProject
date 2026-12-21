@@ -15,7 +15,7 @@ import { addPatientFieldsFromRecord } from "../utils/addPatientFieldsFromRecord"
 import { addPatientFormGates } from "../utils/addPatientFormGates";
 import type { AddPatientFields } from "../utils/addPatientForm.types";
 import { buildAddPatientDefaultValues } from "../utils/buildAddPatientDefaultValues";
-import { formatPatientName } from "../utils/patientDisplay";
+import { formatPatientName } from "../utils/formatPatientName";
 import { useAddPatientAppointmentStep } from "./useAddPatientAppointmentStep";
 import { useAddPatientEssentialsNavigation } from "./useAddPatientEssentialsNavigation";
 import { useAddPatientSubmit } from "./useAddPatientSubmit";
@@ -37,20 +37,28 @@ function useAddPatientSheetStatus({ form, fields, isPresented, isEditing, editin
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [duplicatePatient, setDuplicatePatient] = useState<Patient | null>(null);
-  const [essentialsValidationAttempted, setEssentialsValidationAttempted] =
-    useState(false);
+  const [essentialsValidationAttempted, setEssentialsValidationAttempted] = useState(false);
+  const sessionScope = [database, editingPatientId, isPresented];
+  const [prevSession, setPrevSession] = useState(sessionScope);
+  if (sessionScope.some((val, idx) => !Object.is(val, prevSession[idx]))) {
+    setPrevSession(sessionScope);
+    if (!isPresented) {
+      setIsSubmitting(false);
+      setIsLoadingPatient(false);
+    } else {
+      setSubmitError(null);
+      setEssentialsValidationAttempted(false);
+      setDuplicatePatient(null);
+      setIsLoadingPatient(Boolean(editingPatientId));
+    }
+  }
 
   useDuplicatePatientLookup({ ...fields, isPresented, isEditing, setDuplicatePatient });
 
   useEffect(() => {
     if (!isPresented) {
-      setIsSubmitting(false);
       return;
     }
-
-    setSubmitError(null);
-    setEssentialsValidationAttempted(false);
-    setDuplicatePatient(null);
 
     if (!editingPatientId) {
       form.reset(buildAddPatientDefaultValues());
@@ -58,7 +66,6 @@ function useAddPatientSheetStatus({ form, fields, isPresented, isEditing, editin
     }
 
     let cancelled = false;
-    setIsLoadingPatient(true);
 
     void (async () => {
       try {
@@ -80,7 +87,7 @@ function useAddPatientSheetStatus({ form, fields, isPresented, isEditing, editin
     return () => {
       cancelled = true;
     };
-  }, [editingPatientId, form, isPresented]);
+  }, [database, editingPatientId, form, isPresented]);
 
   return {
     status: { isLoadingPatient, duplicatePatient, essentialsValidationAttempted, isSubmitting, submitError },

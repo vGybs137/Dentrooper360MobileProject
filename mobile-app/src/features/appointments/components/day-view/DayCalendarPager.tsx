@@ -3,7 +3,7 @@ import { View } from "react-native";
 import PagerView from "react-native-pager-view";
 import { semantic } from "@/design-system";
 
-import { DAY_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule";
+import { DAY_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
 import { useWeekViewAxisLock } from "../../hooks/useWeekViewAxisLock";
 import { useAddAppointmentStore } from "../../state/addAppointmentStore";
 import type { MonthDayEventPreview } from "../../types";

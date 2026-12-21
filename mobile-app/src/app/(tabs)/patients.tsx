@@ -2,8 +2,7 @@ import { useSegments } from "expo-router";
 
 import { PatientsListScreen } from "@/features/patients";
 import { ThemedView } from "@/design-system";
-import { getWebTabBarInset } from "@/constants/navigation";
-import { useStableSafeAreaInsets } from "@/shared";
+import { getWebTabBarInset, useStableSafeAreaInsets } from "@/shared";
 
 export default function PatientsScreen() {
   const segments = useSegments();

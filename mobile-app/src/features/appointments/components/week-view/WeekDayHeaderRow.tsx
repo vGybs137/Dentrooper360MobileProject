@@ -7,7 +7,7 @@ import {
   Button,
   ThemedText,
 } from "@/design-system";
-import { MONTH_VIEW_DAY_NUMBER_SIZE } from "../../constants/schedule";
+import { MONTH_VIEW_DAY_NUMBER_SIZE } from "../../constants/schedule.constants";
 import { useWeekHighlightDayKey } from "../../state/WeekHighlightDayContext";
 import { weekdayLabels } from "../../utils/weekdayLabels";
 import {
@@ -15,7 +15,7 @@ import {
   useCalendarSelectionStore,
   useIsCalendarDaySelected,
 } from "../../state/calendarSelectionStore";
-import { useResolvedLocale } from "@/stores";
+import { useResolvedLocale } from "@/localization";
 import type { DayPressCallback } from "../../types";
 import {
   buildWeekCells,

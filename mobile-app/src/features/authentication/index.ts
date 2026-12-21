@@ -6,12 +6,10 @@
 export { AuthFlowSplashBridge } from "./components/AuthFlowSplashBridge";
 export { LoginForm } from "./components/LoginForm";
 export { SplashIntroLayout } from "./components/SplashIntroLayout";
-export {
-  useAuthSlideTiming,
-  useSlideFromRightStyle,
-  useSlideFromRightToLeftStyle,
-} from "./hooks/useAuthMotion";
-export { useLoginLogoRestLayout } from "./hooks/useAuthLogoRestOffset";
+export { useAuthSlideTiming } from "./hooks/useAuthSlideTiming";
+export { useLoginLogoRestLayout } from "./hooks/useLoginLogoRestLayout";
+export { useSlideFromRightStyle } from "./hooks/useSlideFromRightStyle";
+export { useSlideFromRightToLeftStyle } from "./hooks/useSlideFromRightToLeftStyle";
 export { LoginScreen } from "./screens/LoginScreen";
 export {
   loginWorkflowBinding,

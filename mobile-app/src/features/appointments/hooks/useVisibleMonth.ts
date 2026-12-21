@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { NativeSyntheticEvent } from "react-native";
 import type {
   PageScrollStateChangedNativeEventData,
@@ -15,24 +15,24 @@ import {
 import {
   PAGER_RECENTER_IGNORE_MS,
   PAGER_WINDOW_RADIUS,
-  shouldIgnoreStalePagerSelection,
-  shouldRecenterPagerWindow,
-} from "../utils/calendar/pagerWindow";
+} from "../utils/calendar/pagerWindow.constants";
+import { shouldIgnoreStalePagerSelection } from "../utils/calendar/shouldIgnoreStalePagerSelection";
+import { shouldRecenterPagerWindow } from "../utils/calendar/shouldRecenterPagerWindow";
 
 import { useAnimatedPagerScroll } from "./useAnimatedPagerScroll";
 
 /** Months before/after the center month in the pager window. */
-export const MONTH_PAGER_RADIUS = PAGER_WINDOW_RADIUS;
+const MONTH_PAGER_RADIUS = PAGER_WINDOW_RADIUS;
 
 /** Rounded pager progress → month window index. */
-export function pageIndexFromScrollProgress(
+function pageIndexFromScrollProgress(
   position: number,
   offset: number,
 ): number {
   return Math.round(position + offset);
 }
 
-export function buildMonthWindow(
+function buildMonthWindow(
   center: YearMonth,
   radius: number = MONTH_PAGER_RADIUS,
 ): YearMonth[] {
@@ -82,26 +82,21 @@ export type UseVisibleMonthResult = {
 export function useVisibleMonth(
   centerMonth?: YearMonth,
 ): UseVisibleMonthResult {
-  const [center, setCenter] = useState(
-    () => centerMonth ?? toYearMonth(new Date()),
-  );
+  const [center, setCenter] = useState(() => centerMonth ?? toYearMonth(new Date()));
   const centerRef = useRef(center);
-  centerRef.current = center;
   const ignoreNonCenterUntilRef = useRef(0);
 
-  const months = useMemo(
-    () => buildMonthWindow(center, MONTH_PAGER_RADIUS),
-    [center],
-  );
+  const months = useMemo(() => buildMonthWindow(center, MONTH_PAGER_RADIUS), [center]);
   const monthsRef = useRef(months);
-  monthsRef.current = months;
+  useLayoutEffect(() => {
+    centerRef.current = center;
+    monthsRef.current = months;
+  }, [center, months]);
 
   const initialIndex = MONTH_PAGER_RADIUS;
   const [headerPageIndex, setHeaderPageIndexState] = useState(initialIndex);
   const [mountPageIndex, setMountPageIndexState] = useState(initialIndex);
-  const [headerOverrideIndex, setHeaderOverrideIndex] = useState<number | null>(
-    null,
-  );
+  const [headerOverrideIndex, setHeaderOverrideIndex] = useState<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const headerPageIndexRef = useRef(initialIndex);
@@ -123,8 +118,9 @@ export function useVisibleMonth(
   const setPageIndex = useCallback(
     (next: number) => {
       clearHeaderOverride();
-      scrollEventId.value += 1;
-      lastScrollEventIdRef.current = scrollEventId.value;
+      const nextEventId = scrollEventId.get() + 1;
+      scrollEventId.set(nextEventId);
+      lastScrollEventIdRef.current = nextEventId;
       headerPageIndexRef.current = next;
       mountPageIndexRef.current = next;
       setHeaderPageIndexState(next);
@@ -189,12 +185,9 @@ export function useVisibleMonth(
     {
       onPageScroll: (event) => {
         "worklet";
-        scrollEventId.value += 1;
-        runOnJS(syncScrollProgress)(
-          event.position,
-          event.offset,
-          scrollEventId.value,
-        );
+        const nextEventId = scrollEventId.get() + 1;
+        scrollEventId.set(nextEventId);
+        runOnJS(syncScrollProgress)(event.position, event.offset, nextEventId);
       },
     },
     [scrollEventId, syncScrollProgress],

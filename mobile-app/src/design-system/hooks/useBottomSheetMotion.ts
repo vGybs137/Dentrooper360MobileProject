@@ -8,10 +8,8 @@ import {
   type SharedValue,
 } from "react-native-reanimated";
 
-import {
-  AUTH_SLIDE_EASING,
-  getAuthSlideDuration,
-} from "../motion";
+import { AUTH_SLIDE_EASING } from "../authMotion.constants";
+import { getAuthSlideDuration } from "../getAuthSlideDuration";
 
 export type UseBottomSheetMotionOptions = {
   enabled?: boolean;
@@ -42,17 +40,19 @@ export function useBottomSheetMotion({
   const ownsProgress = externalProgress === undefined;
 
   const enter = useCallback(() => {
-    if (!enabled || !ownsProgress || started.value) {
+    if (!enabled || !ownsProgress || started.get()) {
       return;
     }
 
-    started.value = true;
-    internalProgress.value = withDelay(
-      enterDelay,
-      withTiming(1, {
-        duration: moveMs,
-        easing: moveEasing,
-      }),
+    started.set(true);
+    internalProgress.set(
+      withDelay(
+        enterDelay,
+        withTiming(1, {
+          duration: moveMs,
+          easing: moveEasing,
+        }),
+      ),
     );
   }, [enabled, enterDelay, internalProgress, moveEasing, moveMs, ownsProgress, started]);
 
@@ -62,7 +62,7 @@ export function useBottomSheetMotion({
         return;
       }
 
-      sheetHeight.value = height;
+      sheetHeight.set(height);
       onMeasured?.(height);
       enter();
     },
@@ -70,51 +70,31 @@ export function useBottomSheetMotion({
   );
 
   const restore = useCallback(() => {
-    if (!enabled || !ownsProgress || exitProgress.value === 0) {
+    if (!enabled || !ownsProgress || exitProgress.get() === 0) {
       return;
     }
 
-    internalExitProgress.value = withTiming(0, {
-      duration: moveMs,
-      easing: moveEasing,
-    });
-  }, [
-    enabled,
-    exitProgress,
-    internalExitProgress,
-    moveEasing,
-    moveMs,
-    ownsProgress,
-  ]);
+    internalExitProgress.set(
+      withTiming(0, { duration: moveMs, easing: moveEasing }),
+    );
+  }, [enabled, exitProgress, internalExitProgress, moveEasing, moveMs, ownsProgress]);
 
   const dismiss = useCallback(
     (onFinished?: () => void) => {
-      if (!enabled || !ownsProgress || exitProgress.value !== 0) {
+      if (!enabled || !ownsProgress || exitProgress.get() !== 0) {
         onFinished?.();
         return;
       }
 
-      internalExitProgress.value = withTiming(
-        1,
-        {
-          duration: moveMs,
-          easing: moveEasing,
-        },
-        (finished) => {
+      internalExitProgress.set(
+        withTiming(1, { duration: moveMs, easing: moveEasing }, (finished) => {
           if (finished && onFinished) {
             runOnJS(onFinished)();
           }
-        },
+        }),
       );
     },
-    [
-      enabled,
-      exitProgress,
-      internalExitProgress,
-      moveEasing,
-      moveMs,
-      ownsProgress,
-    ],
+    [enabled, exitProgress, internalExitProgress, moveEasing, moveMs, ownsProgress],
   );
 
   const animatedStyle = useAnimatedStyle(() => {

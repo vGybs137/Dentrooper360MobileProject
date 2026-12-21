@@ -7,7 +7,8 @@ import {
   withTiming,
 } from "react-native-reanimated";
 
-import { AUTH_SLIDE_EASING, getAuthSlideDuration } from "../motion";
+import { AUTH_SLIDE_EASING } from "../authMotion.constants";
+import { getAuthSlideDuration } from "../getAuthSlideDuration";
 
 /**
  * Shared height/opacity collapse used by inline calendar, time, and select panels.
@@ -21,23 +22,29 @@ export function useInlineCollapse(
   const duration = getAuthSlideDuration();
   const progress = useSharedValue(visible ? 1 : 0);
   const [mounted, setMounted] = useState(visible);
+  const [prevVisible, setPrevVisible] = useState(visible);
   const instant = options?.instant === true;
-
-  useEffect(() => {
+  if (prevVisible !== visible) {
+    setPrevVisible(visible);
     if (visible) {
       setMounted(true);
-    }
-
-    if (!visible && instant) {
-      progress.value = 0;
+    } else if (instant) {
       setMounted(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!visible && instant) {
+      progress.set(0);
       return;
     }
 
-    progress.value = withTiming(visible ? 1 : 0, {
-      duration,
-      easing: AUTH_SLIDE_EASING,
-    });
+    progress.set(
+      withTiming(visible ? 1 : 0, {
+        duration,
+        easing: AUTH_SLIDE_EASING,
+      }),
+    );
   }, [duration, instant, progress, visible]);
 
   useAnimatedReaction(

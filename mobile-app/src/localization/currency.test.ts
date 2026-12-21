@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 
-import {
-  formatMoneyAmount,
-  formatProviderCurrency,
-  formatProviderCurrencyAmount,
-  resolveProviderCurrencySymbol,
-} from "./currency";
+import { formatMoneyAmount } from "./formatMoneyAmount";
+import { formatProviderCurrency } from "./formatProviderCurrency";
+import { formatProviderCurrencyAmount } from "./formatProviderCurrencyAmount";
+import { resolveProviderCurrencySymbol } from "./resolveProviderCurrencySymbol";
 
 /**
  * Phase 6 moved the currency helpers from helpers/payments to localization

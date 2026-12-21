@@ -3,8 +3,8 @@ import type { Patient } from "@/core/database";
 import { getDefaultPatientCountryCode } from "../state/patientPreferencesStore";
 import type { AddPatientFields } from "./addPatientForm.types";
 import { buildAddPatientDefaultValues } from "./buildAddPatientDefaultValues";
-import { formatAgeInput } from "./patientAge";
-import { formatPatientName } from "./patientDisplay";
+import { formatAgeInput } from "./formatAgeInput";
+import { formatPatientName } from "./formatPatientName";
 
 /** Edit-mode form values: the stored patient over fresh appointment defaults. */
 export function addPatientFieldsFromRecord(record: Patient): AddPatientFields {

@@ -4,14 +4,12 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { Calendar, type DateData } from "react-native-calendars";
 import Animated from "react-native-reanimated";
 
-import {
-  parseCalendarDateString,
-  toCalendarDateString,
-} from "../../utils/appointmentDate";
-import { closedWeekdayIndexes } from "../../utils/scheduleHours";
+import { parseCalendarDateString } from "../../utils/parseCalendarDateString";
+import { toCalendarDateString } from "../../utils/toCalendarDateString";
+import { closedWeekdayIndexes } from "../../utils/closedWeekdayIndexes";
 import { useUserScheduleHours } from "../../hooks/useUserScheduleHours";
 import { useInlineCollapse, useNativeColors } from "@/design-system";
-import { useWeekStartsOn } from "@/stores";
+import { useWeekStartsOn } from "../../state/schedulePreferencesStore";
 import type { WeekdayIndex } from "../../utils/calendar";
 
 const FALLBACK_CALENDAR_HEIGHT = 300;

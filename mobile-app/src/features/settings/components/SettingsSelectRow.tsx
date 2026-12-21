@@ -12,12 +12,12 @@ import {
 } from "@/design-system";
 import { cn } from "@/shared";
 
-import {
-  SettingsRowLabel,
-  settingsRowContentStyle,
-  type SettingsSelectOption,
-  type SettingsSymbolName,
-} from "./SettingsSection";
+import { SETTINGS_ROW_CONTENT_STYLE } from "./settingsRow.constants";
+import type {
+  SettingsSelectOption,
+  SettingsSymbolName,
+} from "./settingsRow.types";
+import { SettingsRowLabel } from "./SettingsRowLabel";
 
 const OPTION_ROW_HEIGHT = 44;
 
@@ -73,7 +73,7 @@ export function SettingsSelectRow<T extends string | number>({
         <View
           style={{
             width: "100%",
-            ...settingsRowContentStyle,
+            ...SETTINGS_ROW_CONTENT_STYLE,
           }}
         >
           <SettingsRowLabel

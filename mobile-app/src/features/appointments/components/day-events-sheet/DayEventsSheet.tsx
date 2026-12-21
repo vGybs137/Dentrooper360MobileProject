@@ -27,7 +27,7 @@ import {
   toLocalDate,
   type DayKey,
 } from "../../utils/calendar";
-import { useAddAppointmentStore } from "@/stores";
+import { useAddAppointmentStore } from "../../state/addAppointmentStore";
 
 import type {
   DayEventsSheetHandle,

@@ -5,11 +5,9 @@ import { View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 
 import { DeleteConfirmationDialog, FeedbackOverlayModal, ThemedView, AUTH_SLIDE_EASING, getAuthSlideDuration, semantic } from "@/design-system";
-import { formatPatientName } from "../utils/patientDisplay";
-import {
-  findNextPatientVisit,
-  usePatientAppointments,
-} from "../hooks/usePatientAppointments";
+import { formatPatientName } from "../utils/formatPatientName";
+import { usePatientAppointments } from "../hooks/usePatientAppointments";
+import { findNextPatientVisit } from "../utils/findNextPatientVisit";
 import { useDeletePatient } from "../hooks/useDeletePatient";
 import { usePatientDetails } from "../hooks/usePatientDetails";
 import { usePatientPayments } from "../hooks/usePatientPayments";
@@ -19,7 +17,7 @@ import { useAddPatientStore } from "../state/addPatientStore";
 import { patientAppointmentDraft } from "../utils/patientAppointmentDraft";
 import { patientInformationFields } from "../utils/patientInformationFields";
 import { patientTimelineFields } from "../utils/patientTimelineFields";
-import { useAuthUser } from "@/stores";
+import { useAuthUser } from "@/core/security";
 
 import { PatientDetailsActionBar } from "../components/patient-details/PatientDetailsActionBar";
 import { PatientDetailsHero } from "../components/patient-details/PatientDetailsHero";

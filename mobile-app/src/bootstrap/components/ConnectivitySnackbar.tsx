@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next";
 import {
   Snackbar,
   type ConnectivitySnackbarVariant,
-} from "@/components/ui/Snackbar";
-import { isNetInfoOnline } from "@/core/sync/connectivity";
+} from "@/design-system";
+import { isNetInfoOnline } from "@/core/sync";
 
 /** Longer than a typical toast so connectivity status can be read. */
 const SNACKBAR_VISIBLE_MS = 7000;

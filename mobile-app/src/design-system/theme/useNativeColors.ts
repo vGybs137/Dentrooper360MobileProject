@@ -1,4 +1,4 @@
-import { useResolvedTheme } from "@/stores/themePreferencesStore";
+import { useResolvedTheme } from "./themePreferencesStore";
 import { getNativeColors, type ThemePalette } from "../tokens";
 
 export function useNativeColors(): ThemePalette {

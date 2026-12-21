@@ -1,9 +1,9 @@
-import { assignColumnsInCluster } from "./assignColumns";
-import { buildOverlapClusters } from "./overlap";
-import { needsVisibilityCap, selectVisibleInCluster } from "./selectVisible";
+import { assignColumnsInCluster } from "./assignColumnsInCluster";
+import { buildOverlapClusters } from "./buildOverlapClusters";
+import { needsVisibilityCap } from "./needsVisibilityCap";
+import { selectVisibleInCluster } from "./selectVisibleInCluster";
+import { DEFAULT_TIMED_GRID_MAX_OVERLAP } from "./timedEventLayout.constants";
 import type { TimedDayLayout, TimedEventInput } from "./timedEventLayout.types";
-
-export const DEFAULT_TIMED_GRID_MAX_OVERLAP = 3;
 
 export type LayoutTimedDayColumnOptions = {
   maxVisible?: number;

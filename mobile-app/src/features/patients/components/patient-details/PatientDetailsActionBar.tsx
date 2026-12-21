@@ -1,7 +1,12 @@
 import { useTranslation } from "react-i18next";
 
-import { DetailsActionBar, deleteIcon, editIcon } from "@/design-system";
-import { navBackChevronIcon } from "@/helpers/i18n/navBackChevron";
+import {
+  deleteIcon,
+  DetailsActionBar,
+  editIcon,
+  navBackChevronIcon,
+} from "@/design-system";
+import { isAppRtl } from "@/localization";
 
 type PatientDetailsActionBarProps = {
   onBack: () => void;
@@ -20,7 +25,7 @@ export function PatientDetailsActionBar({
     <DetailsActionBar
       items={[
         {
-          icon: navBackChevronIcon(),
+          icon: navBackChevronIcon(isAppRtl()),
           label: t("actions.back"),
           onPress: onBack,
         },
@@ -35,5 +40,3 @@ export function PatientDetailsActionBar({
     />
   );
 }
-
-export { DETAILS_ACTION_BAR_HEIGHT as PATIENT_DETAILS_ACTION_BAR_HEIGHT } from "@/design-system";

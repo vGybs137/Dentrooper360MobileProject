@@ -3,16 +3,17 @@ import { useRouter, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ThemedView, useInlineCollapse, useResolvedTheme } from "@/design-system";
-import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
-import { queryKeys } from "@/constants/queryKeys";
 import { loadClinicRegistry, type ClinicRegistryEntry } from "@/core/database";
-import { rememberActiveClinicSession } from "@/core/session";
-import { sameCustomerId } from "@/helpers/auth/customerId";
+import { useAuthUser, useCustomerId } from "@/core/security";
 import {
-  initialsFromPatientName,
-  patientInitialsColorsFromName,
-} from "@/helpers/patients/patientInitials";
+  AUTH_CLINIC_REGISTRY_QUERY_KEY,
+  rememberActiveClinicSession,
+  useClinicSwitchError,
+  useClinicSwitchStore,
+  useIsSwitchingClinic,
+  type ClinicMembership,
+} from "@/core/session";
+import { ThemedView, useInlineCollapse, useResolvedTheme } from "@/design-system";
 import {
   mergeClinicSwitcherRows,
   switchClinicErrorMessage,
@@ -20,13 +21,11 @@ import {
   useSwitchClinicMutation,
 } from "@/features/clinics";
 import {
-  useAuthUser,
-  useClinicSwitchError,
-  useClinicSwitchStore,
-  useCustomerId,
-  useIsSwitchingClinic,
-} from "@/stores";
-import type { ClinicMembership } from "@/core/session/types";
+  initialsFromPatientName,
+  isClinicSwitchEnabled,
+  patientInitialsColorsFromName,
+  sameCustomerId,
+} from "@/shared";
 
 import { useRemoveClinicConfirmation } from "../hooks/useRemoveClinicConfirmation";
 import { clinicFallbackLabel } from "../utils/clinicFallbackLabel";
@@ -94,7 +93,7 @@ export function SettingsProfileCard() {
   const activeCustomerId = useCustomerId();
   const clinicsQuery = useClinicsList();
   const registryQuery = useQuery({
-    queryKey: queryKeys.auth.clinicRegistry,
+    queryKey: AUTH_CLINIC_REGISTRY_QUERY_KEY,
     queryFn: loadClinicRegistry,
     enabled: clinicSwitchEnabled,
   });
@@ -143,7 +142,7 @@ export function SettingsProfileCard() {
         email: user.email,
       });
       await queryClient.invalidateQueries({
-        queryKey: queryKeys.auth.clinicRegistry,
+        queryKey: AUTH_CLINIC_REGISTRY_QUERY_KEY,
       });
     })();
   }, [activeCustomerId, queryClient, user]);
@@ -192,7 +191,7 @@ export function SettingsProfileCard() {
   function handleAddAccount() {
     setExpanded(false);
     void queryClient.invalidateQueries({
-      queryKey: queryKeys.auth.clinicRegistry,
+      queryKey: AUTH_CLINIC_REGISTRY_QUERY_KEY,
     });
     router.push({
       pathname: "/(auth)/qr-scanner",
@@ -203,7 +202,7 @@ export function SettingsProfileCard() {
   function toggleSwitcher() {
     if (!expanded) {
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.auth.clinicRegistry,
+        queryKey: AUTH_CLINIC_REGISTRY_QUERY_KEY,
       });
       void clinicsQuery.refetch();
     }

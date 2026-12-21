@@ -54,6 +54,10 @@ const TABS: readonly TabDefinition[] = [
 ];
 
 const INDICATOR_DURATION_MS = 220;
+const INDICATOR_TIMING = {
+  duration: INDICATOR_DURATION_MS,
+  easing: AUTH_SLIDE_EASING,
+} as const;
 
 type PatientDetailsTabsProps = {
   activeTab: PatientDetailsTab;
@@ -79,19 +83,13 @@ export function PatientDetailsTabs({
       }
 
       if (animated) {
-        indicatorX.value = withTiming(layout.x, {
-          duration: INDICATOR_DURATION_MS,
-          easing: AUTH_SLIDE_EASING,
-        });
-        indicatorWidth.value = withTiming(layout.width, {
-          duration: INDICATOR_DURATION_MS,
-          easing: AUTH_SLIDE_EASING,
-        });
+        indicatorX.set(withTiming(layout.x, INDICATOR_TIMING));
+        indicatorWidth.set(withTiming(layout.width, INDICATOR_TIMING));
         return;
       }
 
-      indicatorX.value = layout.x;
-      indicatorWidth.value = layout.width;
+      indicatorX.set(layout.x);
+      indicatorWidth.set(layout.width);
     },
     [indicatorWidth, indicatorX],
   );

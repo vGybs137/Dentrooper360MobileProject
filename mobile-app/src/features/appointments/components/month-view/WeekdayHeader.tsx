@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { semantic, ThemedText } from "@/design-system";
 import { weekdayLabels } from "../../utils/weekdayLabels";
 import type { WeekdayIndex } from "../../utils/calendar";
-import { useResolvedLocale } from "@/stores";
+import { useResolvedLocale } from "@/localization";
 
 export type WeekdayHeaderProps = {
   weekStartsOn?: WeekdayIndex;

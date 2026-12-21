@@ -6,7 +6,7 @@ import { useNativeColors, primitives, semantic } from "@/design-system";
 import {
   MONTH_VIEW_EVENT_CHIP_RAIL_WIDTH,
   MONTH_VIEW_UNTYPED_OPACITY,
-} from "../../constants/schedule";
+} from "../../constants/schedule.constants";
 import type { MonthDayEventPreview } from "../../types";
 
 export type DayEventChipProps = {
@@ -39,7 +39,7 @@ function DayEventChipComponent({ event }: DayEventChipProps) {
       backgroundColor: railColor,
       opacity: hasType ? 1 : MONTH_VIEW_UNTYPED_OPACITY,
     }),
-    [hasType, railColor, native],
+    [hasType, railColor],
   );
 
   // Compact cell type — avoid ThemedText `text-body` class which overpowers in-cell size.

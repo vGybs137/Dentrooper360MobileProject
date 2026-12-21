@@ -2,7 +2,7 @@ import {
   TIMED_GRID_MAX_OVERLAP,
   TIMED_GRID_OVERFLOW_WIDTH_FRACTION,
   WEEK_VIEW_GRID_EDGE_INSET,
-} from "../../constants/schedule";
+} from "../../constants/schedule.constants";
 import type { MonthDayEventPreview } from "../../types";
 import {
   clipEventToDay,

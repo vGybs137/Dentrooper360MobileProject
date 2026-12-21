@@ -3,9 +3,10 @@ import { type ReactNode, useEffect } from "react";
 
 import {
   resolveAuthGateState,
+  useAuthStore,
+  useHasHydrated,
   type AuthGateState,
-} from "@/core/security/gates/authGate";
-import { useAuthStore, useHasHydrated } from "@/stores";
+} from "@/core/security";
 
 type AuthGateProps = {
   children: ReactNode;

@@ -6,7 +6,7 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 
-import { useIsSwitchingClinic } from "@/stores";
+import { useIsSwitchingClinic } from "@/core/session";
 import { useNativeColors, semantic } from "@/design-system";
 
 /** Survives ClinicSessionProvider remounts during switchClinic. */

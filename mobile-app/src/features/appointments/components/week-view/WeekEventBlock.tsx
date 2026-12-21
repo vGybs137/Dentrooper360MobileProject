@@ -15,10 +15,10 @@ import {
   MONTH_VIEW_EVENT_CHIP_RAIL_WIDTH,
   MONTH_VIEW_EVENT_LIST_RAIL_WIDTH,
   MONTH_VIEW_UNTYPED_OPACITY,
-} from "../../constants/schedule";
-import { formatAppointmentEventTitle } from "../../utils/appointmentSubject";
+} from "../../constants/schedule.constants";
+import { formatAppointmentEventTitle } from "../../utils/formatAppointmentEventTitle";
 import { withOpacity } from "@/shared";
-import { formatTimeRange } from "@/helpers/ui/timeFormat";
+import { formatTimeRange } from "../../utils/formatTimeRange";
 import { useHourFormat } from "../../state/schedulePreferencesStore";
 import type { MonthDayEventPreview } from "../../types";
 
@@ -112,7 +112,7 @@ function WeekEventBlockComponent({
             backgroundColor: typeColor,
             opacity: hasType ? 1 : MONTH_VIEW_UNTYPED_OPACITY,
           },
-    [hasType, isDayVariant, native, typeColor],
+    [hasType, isDayVariant, typeColor],
   );
 
   const bodyStyle = useMemo(
@@ -130,7 +130,7 @@ function WeekEventBlockComponent({
           ? ("flex-start" as const)
           : ("center" as const),
     }),
-    [isCompactDayEvent, isDayVariant, native],
+    [isCompactDayEvent, isDayVariant],
   );
 
   const titleStyle = useMemo(

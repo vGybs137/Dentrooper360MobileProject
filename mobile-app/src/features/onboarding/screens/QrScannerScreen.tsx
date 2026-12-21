@@ -6,22 +6,17 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 
-import { queryKeys } from "@/constants/queryKeys";
 import { getDeviceInfo, getOrCreateDeviceId, useCustomerId } from "@/core/security";
-import { BrandLogo, BRAND_MARK_SIZE, SplashFooter, FeedbackOverlay, type FeedbackOverlayProps, ThemedView, useNativeColors, semantic } from "@/design-system";
+import { AUTH_CLINIC_REGISTRY_QUERY_KEY, AUTH_CLINICS_QUERY_KEY } from "@/core/session";
 import {
-  LoginForm,
-  useLoginLogoRestLayout,
-  useRestoreOnboarding,
-} from "@/features/authentication";
+  BRAND_MARK_SIZE, BrandLogo, FeedbackOverlay, type FeedbackOverlayProps,
+  semantic, SplashFooter, ThemedView, useNativeColors,
+} from "@/design-system";
+import { LoginForm, useLoginLogoRestLayout, useRestoreOnboarding } from "@/features/authentication";
 import { useClinicsList } from "@/features/clinics";
-import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
-import { isFromOnboarding } from "@/helpers/ui/routeParams";
+import { canonicalCustomerId, isFromOnboarding, sameCustomerId } from "@/shared";
 
-import {
-  ClinicSignInSelection,
-  type ClinicSignInOption,
-} from "../components/ClinicSignInSelection";
+import { ClinicSignInSelection, type ClinicSignInOption } from "../components/ClinicSignInSelection";
 import { QrViewfinder } from "../components/QrViewfinder";
 import { usePairMutation } from "../hooks/usePairMutation";
 import { useQrScannerMotion } from "../hooks/useQrScannerMotion";
@@ -106,14 +101,7 @@ export function QrScannerScreen() {
     router.replace("/(auth)/login" as Href);
   }, [fromOnboarding, isAddClinic, router]);
 
-  const {
-    status,
-    cameraStyle,
-    loginStyle,
-    scanLineStyle,
-    cancelScan,
-    simulateScan,
-  } = useQrScannerMotion({
+  const { status, cameraStyle, loginStyle, scanLineStyle, cancelScan, simulateScan } = useQrScannerMotion({
     windowWidth,
     viewfinderSize,
     scanInset,
@@ -238,10 +226,10 @@ export function QrScannerScreen() {
               setPairedCustomerId(pairedId);
               setSelectedLoginCustomerId(null);
               void queryClient.invalidateQueries({
-                queryKey: queryKeys.auth.clinics,
+                queryKey: AUTH_CLINICS_QUERY_KEY,
               });
               void queryClient.invalidateQueries({
-                queryKey: queryKeys.auth.clinicRegistry,
+                queryKey: AUTH_CLINIC_REGISTRY_QUERY_KEY,
               });
             }
             simulateScan();

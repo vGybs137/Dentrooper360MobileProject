@@ -21,18 +21,23 @@ export function useStartupRecovery(
 ): boolean {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const ready = hasHydrated && syncStatusHydrated;
+  const [prevReady, setPrevReady] = useState(ready);
   const [pairingReconciled, setPairingReconciled] = useState(false);
+  if (prevReady !== ready) {
+    setPrevReady(ready);
+    setPairingReconciled(false);
+  }
 
   useEffect(() => {
     let cancelled = false;
 
-    if (!hasHydrated || !syncStatusHydrated) {
+    if (!ready) {
       return () => {
         cancelled = true;
       };
     }
 
-    setPairingReconciled(false);
     void (async () => {
       await flushPendingClinicSqliteDeletes();
 
@@ -60,7 +65,7 @@ export function useStartupRecovery(
     return () => {
       cancelled = true;
     };
-  }, [hasHydrated, queryClient, syncStatusHydrated, router]);
+  }, [queryClient, ready, router]);
 
-  return pairingReconciled;
+  return ready && pairingReconciled;
 }

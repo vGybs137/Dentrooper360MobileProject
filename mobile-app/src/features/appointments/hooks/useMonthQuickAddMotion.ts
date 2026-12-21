@@ -10,7 +10,7 @@ import {
 import {
   MONTH_QUICK_ADD_COLLAPSED_HEIGHT,
   MONTH_QUICK_ADD_EXPANDED_HEIGHT,
-} from "../constants/schedule";
+} from "../constants/schedule.constants";
 import { MONTH_QUICK_ADD_FOCUS_ANIMATION } from "../constants/monthQuickAdd.constants";
 import { subscribeQuickAddKeyboardLift } from "../utils/subscribeQuickAddKeyboardLift";
 

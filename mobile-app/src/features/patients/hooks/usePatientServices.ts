@@ -1,12 +1,9 @@
 import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type Service from "@/core/database/models/Service";
-import { pickLocalizedName, t } from "@/localization";
-import { useObservedQuery } from "@/core/database/query/useObservedQuery";
-
-import { useAuthUser } from "@/core/security/state/authStore";
-import { useResolvedLocale } from "@/stores";
+import { useObservedQuery, type Service } from "@/core/database";
+import { useAuthUser } from "@/core/security";
+import { pickLocalizedName, t, useResolvedLocale } from "@/localization";
 
 const SERVICE_COLUMNS = [
   "name_en",

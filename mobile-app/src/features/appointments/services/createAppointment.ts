@@ -1,14 +1,7 @@
-import dayjs from "dayjs";
-
-import type Appointment from "@/core/database/models/Appointment";
+import type { Appointment } from "@/core/database";
 import { generateGuid } from "@/shared";
 
-export const DEFAULT_APPOINTMENT_STATUS = "New";
-
-/** Next whole hour from now — shared default for new appointment slots. */
-export function defaultAppointmentStart(): Date {
-  return dayjs().add(1, "hour").startOf("hour").toDate();
-}
+const DEFAULT_APPOINTMENT_STATUS = "New";
 
 export type NewAppointmentFields = {
   providerId: string;

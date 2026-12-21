@@ -1,12 +1,12 @@
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useEffect, useState } from "react";
 
-import type AppointmentType from "@/core/database/models/AppointmentType";
-import type Location from "@/core/database/models/Location";
-import { pickLocalizedName } from "@/localization";
-import type { PatientCardData } from "@/features/patients";
-import { useActivePatients } from "@/features/patients";
-import { useResolvedLocale } from "@/stores";
+import type { AppointmentType, Location } from "@/core/database";
+import {
+  useActivePatients,
+  type PatientCardData,
+} from "@/features/patients";
+import { pickLocalizedName, useResolvedLocale } from "@/localization";
 
 export type AppointmentPatientOption = PatientCardData;
 
@@ -28,6 +28,18 @@ type UseAppointmentFormOptionsArgs = {
   enabled?: boolean;
 };
 
+function mapTypeOptions(records: AppointmentType[], locale: ReturnType<typeof useResolvedLocale>): AppointmentTypeOption[] {
+  return records
+    .map((type) => ({ id: type.id, name: pickLocalizedName(type, locale), color: type.color }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function mapLocationOptions(records: Location[], locale: ReturnType<typeof useResolvedLocale>): AppointmentLocationOption[] {
+  return records
+    .map((location) => ({ id: location.id, name: pickLocalizedName(location, locale) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export function useAppointmentFormOptions({
   patientSearch = "",
   loadPatients = true,
@@ -35,12 +47,7 @@ export function useAppointmentFormOptions({
 }: UseAppointmentFormOptionsArgs = {}) {
   const database = useDatabase();
   const locale = useResolvedLocale();
-  const {
-    patients,
-    allPatients,
-    isLoading: patientsLoading,
-    error: patientsError,
-  } = useActivePatients(patientSearch, {
+  const { patients, allPatients, isLoading: patientsLoading, error: patientsError } = useActivePatients(patientSearch, {
     enabled: enabled && loadPatients,
   });
 
@@ -49,34 +56,26 @@ export function useAppointmentFormOptions({
   const [typesLoading, setTypesLoading] = useState(enabled);
   const [locationsLoading, setLocationsLoading] = useState(enabled);
   const [optionsError, setOptionsError] = useState<Error | null>(null);
+  const [prevScope, setPrevScope] = useState({ database, enabled, locale });
+  if (prevScope.database !== database || prevScope.enabled !== enabled || prevScope.locale !== locale) {
+    setPrevScope({ database, enabled, locale });
+    setTypesLoading(enabled);
+    setLocationsLoading(enabled);
+    if (enabled) {
+      setTypes([]);
+      setLocations([]);
+      setOptionsError(null);
+    }
+  }
 
   useEffect(() => {
     if (!enabled) {
-      setTypesLoading(false);
-      setLocationsLoading(false);
       return;
     }
 
-    setTypesLoading(true);
-    setLocationsLoading(true);
-    setTypes([]);
-    setLocations([]);
-    setOptionsError(null);
-
-    const typesQuery = database.get<AppointmentType>("appointment_types").query();
-    const locationsQuery = database.get<Location>("locations").query();
-
-    const typesSub = typesQuery.observe().subscribe({
+    const typesSub = database.get<AppointmentType>("appointment_types").query().observe().subscribe({
       next: (records) => {
-        setTypes(
-          records
-            .map((type) => ({
-              id: type.id,
-              name: pickLocalizedName(type, locale),
-              color: type.color,
-            }))
-            .sort((a, b) => a.name.localeCompare(b.name)),
-        );
+        setTypes(mapTypeOptions(records, locale));
         setTypesLoading(false);
         setOptionsError(null);
       },
@@ -86,16 +85,9 @@ export function useAppointmentFormOptions({
       },
     });
 
-    const locationsSub = locationsQuery.observe().subscribe({
+    const locationsSub = database.get<Location>("locations").query().observe().subscribe({
       next: (records) => {
-        setLocations(
-          records
-            .map((location) => ({
-              id: location.id,
-              name: pickLocalizedName(location, locale),
-            }))
-            .sort((a, b) => a.name.localeCompare(b.name)),
-        );
+        setLocations(mapLocationOptions(records, locale));
         setLocationsLoading(false);
         setOptionsError(null);
       },
@@ -116,8 +108,7 @@ export function useAppointmentFormOptions({
     allPatients,
     types,
     locations,
-    isLoading:
-      (loadPatients && patientsLoading) || typesLoading || locationsLoading,
+    isLoading: (loadPatients && patientsLoading) || typesLoading || locationsLoading,
     patientsLoading,
     error: patientsError ?? optionsError,
   };

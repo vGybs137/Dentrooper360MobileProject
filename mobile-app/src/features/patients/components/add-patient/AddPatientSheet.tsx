@@ -5,16 +5,17 @@ import {
   BottomSheetScrollView,
   type BottomSheetBackdropProps,
   type BottomSheetFooterProps,
-  type BottomSheetScrollViewMethods,
 } from "@gorhom/bottom-sheet";
 import {
+  Fragment,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ComponentRef,
+  type ComponentType,
+  type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -34,8 +35,6 @@ import { Button, FormFocusProvider, ThemedIcon, ThemedText, AUTH_SLIDE_EASING,
   getAuthSlideDuration, useBottomSheetKeyboardAvoidance, useNativeColors, semantic } from "@/design-system";
 
 import { useAddPatientForm } from "../../hooks/useAddPatientForm";
-
-import { ClinicSheetDatabaseProvider } from "@/bootstrap/providers/ClinicDatabaseBoundary";
 import {
   useAddPatientIsPresented,
   useAddPatientPresentKey,
@@ -49,11 +48,16 @@ const SHEET_MAX_HEIGHT = 620;
 
 type SheetModalRef = ComponentRef<typeof BottomSheetModal>;
 type ScrollRef = ComponentRef<typeof BottomSheetScrollView>;
-type StepDirection = "forward" | "back";
 
 const FOOTER_ESTIMATED_HEIGHT = 76;
 
-export function AddPatientSheet() {
+export type AddPatientSheetProps = {
+  SheetProviders?: ComponentType<{ children: ReactNode }>;
+};
+
+export function AddPatientSheet({
+  SheetProviders = Fragment,
+}: AddPatientSheetProps) {
   const { t } = useTranslation(["patients", "common", "a11y"]);
   const native = useNativeColors();
   const insets = useSafeAreaInsets();
@@ -64,10 +68,7 @@ export function AddPatientSheet() {
   const wasPresentedRef = useRef(false);
   /** True when dismiss was triggered by requestClose (X / submit), not a swipe. */
   const programmaticCloseRef = useRef(false);
-  const stepDirectionRef = useRef<StepDirection>("forward");
-  const hasStepTransitionedRef = useRef(false);
-  const [pendingStepChange, setPendingStepChange] =
-    useState<StepDirection | null>(null);
+  const [hasStepTransitioned, setHasStepTransitioned] = useState(false);
   const [panelCollapseKey, setPanelCollapseKey] = useState(0);
 
   const {
@@ -85,6 +86,12 @@ export function AddPatientSheet() {
 
   const isPresented = useAddPatientIsPresented();
   const presentKey = useAddPatientPresentKey();
+  const presentScope = [isPresented, presentKey];
+  const [prevPresentScope, setPrevPresentScope] = useState(presentScope);
+  if (presentScope.some((val, idx) => !Object.is(val, prevPresentScope[idx]))) {
+    setPrevPresentScope(presentScope);
+    if (isPresented) setHasStepTransitioned(false);
+  }
   const finishClose = useAddPatientStore((state) => state.finishClose);
   const requestClose = useAddPatientStore((state) => state.requestClose);
 
@@ -111,9 +118,6 @@ export function AddPatientSheet() {
   useEffect(() => {
     if (isPresented) {
       wasPresentedRef.current = true;
-      hasStepTransitionedRef.current = false;
-      stepDirectionRef.current = "forward";
-      setPendingStepChange(null);
       sheetRef.current?.present();
       return;
     }
@@ -125,19 +129,6 @@ export function AddPatientSheet() {
       sheetRef.current?.dismiss();
     }
   }, [handleInputBlur, isPresented, presentKey]);
-
-  useLayoutEffect(() => {
-    if (!pendingStepChange) {
-      return;
-    }
-
-    if (pendingStepChange === "forward") {
-      goNext();
-    } else {
-      goBack();
-    }
-    setPendingStepChange(null);
-  }, [pendingStepChange, goBack, goNext]);
 
   const handleDismiss = useCallback(() => {
     wasPresentedRef.current = false;
@@ -160,17 +151,15 @@ export function AddPatientSheet() {
 
   const handleNext = useCallback(() => {
     Keyboard.dismiss();
-    stepDirectionRef.current = "forward";
-    hasStepTransitionedRef.current = true;
-    setPendingStepChange("forward");
-  }, []);
+    setHasStepTransitioned(true);
+    goNext();
+  }, [goNext]);
 
   const handleBack = useCallback(() => {
     Keyboard.dismiss();
-    stepDirectionRef.current = "back";
-    hasStepTransitionedRef.current = true;
-    setPendingStepChange("back");
-  }, []);
+    setHasStepTransitioned(true);
+    goBack();
+  }, [goBack]);
 
   const handleSubmit = useCallback(() => {
     Keyboard.dismiss();
@@ -269,6 +258,7 @@ export function AddPatientSheet() {
       native,
       step,
       submitError,
+      t,
     ],
   );
 
@@ -301,7 +291,6 @@ export function AddPatientSheet() {
     [insets.bottom, inputFocused, keyboardInset],
   );
 
-  const hasStepTransitioned = hasStepTransitionedRef.current;
   const entering = hasStepTransitioned
     ? FadeIn.duration(slideDuration).easing(AUTH_SLIDE_EASING)
     : undefined;
@@ -322,7 +311,7 @@ export function AddPatientSheet() {
       onDismiss={handleDismiss}
       snapPoints={snapPoints}
     >
-      <ClinicSheetDatabaseProvider>
+      <SheetProviders>
         <BottomSheetScrollView
           ref={scrollRef}
           contentContainerStyle={contentPadding}
@@ -391,7 +380,7 @@ export function AddPatientSheet() {
             </View>
           </FormProvider>
         </BottomSheetScrollView>
-      </ClinicSheetDatabaseProvider>
+      </SheetProviders>
     </BottomSheetModal>
   );
 }

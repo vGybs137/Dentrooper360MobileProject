@@ -1,39 +1,45 @@
-import { clearDeviceId } from "@/core/security/pairing/deviceId";
-import { toDayKey, todayCalendarDate } from "@/features/appointments";
 import {
   clearClinicRegistry,
+  clinicDatabaseManager,
   loadClinicRegistry,
-} from "@/core/database/clinicRegistry";
-import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
-import { waitForAllClinicSyncsIdle } from "@/core/sync/synchronize";
-import { cancelRequestSync } from "@/core/sync/requestSync";
-import { applyRtlForLocale, changeAppLanguage, DEFAULT_LOCALE } from "@/localization";
-
-
-import { DEFAULT_PATIENT_COUNTRY_CODE } from "@/features/patients";
-import { DEFAULT_APP_LOCK_TIMEOUT_MS } from "@/core/security/biometric/shouldLockSession";
-import { clearClinicRefreshToken } from "@/core/security/vault/clinicRefreshTokenVault";
+  waitForAllClinicSyncsIdle,
+} from "@/core/database";
 import {
-  applyThemeColorScheme,
-  useAddAppointmentStore,
-  useAddPatientStore,
+  clearAllSecurityState,
+  clearClinicRefreshToken,
+  clearDeviceId,
+  DEFAULT_APP_LOCK_TIMEOUT_MS,
   useAppLockStore,
   useAuthStore,
+} from "@/core/security";
+import {
+  cancelRequestSync,
+  useSyncStatusStore,
+} from "@/core/sync";
+import {
+  applyThemeColorScheme,
+  useThemePreferencesStore,
+} from "@/design-system";
+import {
+  toDayKey,
+  todayCalendarDate,
+  useAddAppointmentStore,
   useCalendarSelectionStore,
-  useLocalePreferencesStore,
-  usePatientPreferencesStore,
-  usePrivacyPreferencesStore,
   useSchedulePreferencesStore,
   useScheduleViewModeStore,
-  useSyncStatusStore,
-  useThemePreferencesStore,
-} from "@/stores";
-
-/**
- * Set true to wipe all local app data on the next cold start, then set false.
- * Used when the device is stuck unpaired and Settings is unreachable.
- */
-export const FORCE_CLEAR_APPLICATION_DATA_ON_LAUNCH = false;
+} from "@/features/appointments";
+import {
+  DEFAULT_PATIENT_COUNTRY_CODE,
+  useAddPatientStore,
+  usePatientPreferencesStore,
+} from "@/features/patients";
+import { usePrivacyPreferencesStore } from "@/features/settings";
+import {
+  applyRtlForLocale,
+  changeAppLanguage,
+  DEFAULT_LOCALE,
+  useLocalePreferencesStore,
+} from "@/localization";
 
 /**
  * Local wipe for development / support / recovery.
@@ -68,9 +74,6 @@ export async function clearApplicationData(): Promise<void> {
     await clinicDatabaseManager.resetAll();
     await clearClinicRegistry();
 
-    const { clearAllSecurityState } = await import(
-      "@/core/security/session/sessionVault"
-    );
     await clearAllSecurityState();
     await useAuthStore.persist.clearStorage();
   } finally {

@@ -1,6 +1,6 @@
 import dayjs, { type Dayjs } from "dayjs";
 
-import type Patient from "@/core/database/models/Patient";
+import type { Patient } from "@/core/database";
 
 export type PatientListKpis = {
   totalPatients: number;
@@ -8,14 +8,6 @@ export type PatientListKpis = {
   newPatientsMoMGrowth: number | null;
   upcomingVisits: number;
   totalOutstandingBalance: number;
-};
-
-export const EMPTY_PATIENT_LIST_KPIS: PatientListKpis = {
-  totalPatients: 0,
-  newThisMonth: 0,
-  newPatientsMoMGrowth: null,
-  upcomingVisits: 0,
-  totalOutstandingBalance: 0,
 };
 
 function isInMonth(date: Date | null | undefined, month: Dayjs): boolean {
@@ -27,7 +19,7 @@ function isInMonth(date: Date | null | undefined, month: Dayjs): boolean {
   return value.year() === month.year() && value.month() === month.month();
 }
 
-export function countNewPatientsInMonth(
+function countNewPatientsInMonth(
   patients: Pick<Patient, "fileDate">[],
   month: Dayjs,
 ): number {
@@ -35,7 +27,7 @@ export function countNewPatientsInMonth(
 }
 
 /** Rounded percent change; null when previous month had zero new patients. */
-export function computeMonthOverMonthGrowth(
+function computeMonthOverMonthGrowth(
   current: number,
   previous: number,
 ): number | null {
@@ -46,9 +38,7 @@ export function computeMonthOverMonthGrowth(
   return Math.round(((current - previous) / previous) * 100);
 }
 
-export function sumOutstandingBalance(
-  patients: Pick<Patient, "balance">[],
-): number {
+function sumOutstandingBalance(patients: Pick<Patient, "balance">[]): number {
   return patients.reduce((sum, patient) => {
     const balance = patient.balance ?? 0;
     return balance > 0 ? sum + balance : sum;

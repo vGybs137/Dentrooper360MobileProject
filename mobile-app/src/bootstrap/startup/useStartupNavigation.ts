@@ -4,7 +4,7 @@ import { type RefObject, useEffect } from "react";
 import { clearSession, lockApp } from "@/core/security";
 import { grantOfflineAccess, isTerminalRefreshFailure } from "@/core/session";
 
-import { hideNativeSplash } from "./nativeSplash";
+import { hideNativeSplash } from "./hideNativeSplash";
 import { resolveStartupStep } from "./resolveStartupStep";
 import { runStartupStep } from "./runStartupStep";
 import type { StartupStoreState } from "./useStartupStoreState";

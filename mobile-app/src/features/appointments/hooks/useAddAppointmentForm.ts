@@ -10,38 +10,34 @@ import {
 import { Alert } from "react-native";
 import { useForm, useWatch } from "react-hook-form";
 
-import type Appointment from "@/core/database/models/Appointment";
-import { combineDateAndTime } from "../utils/appointmentDate";
-import { buildAppointmentSubjectFromPatient } from "../utils/appointmentSubject";
-import { applyNewAppointmentFields } from "../services/createAppointment";
-import { requestSync } from "@/core/sync/requestSync";
-import { useDayFreeHours } from "./useDayFreeHours";
+import type { Appointment } from "@/core/database";
+import { useAuthUser } from "@/core/security";
+import { requestSync } from "@/core/sync";
 import { t } from "@/localization";
+
+import { applyNewAppointmentFields } from "../services/createAppointment";
 import {
-  getDefaultAppointmentDurationMinutes,
-  getDefaultLocationId,
-  resolveDefaultLocationId,
   useAddAppointmentIsPresented,
   useAddAppointmentSlot,
   useAddAppointmentStep,
   useAddAppointmentStore,
-  useAuthUser,
-} from "@/stores";
+} from "../state/addAppointmentStore";
+import {
+  getDefaultAppointmentDurationMinutes,
+  resolveDefaultLocationId,
+} from "../state/schedulePreferencesStore";
+import { combineDateAndTime } from "../utils/combineDateAndTime";
+import { buildAppointmentSubjectFromPatient } from "../utils/buildAppointmentSubjectFromPatient";
+import {
+  buildInitialAddAppointmentFields,
+  type AddAppointmentFields,
+} from "../utils/buildInitialAddAppointmentFields";
 
 import {
   useAppointmentFormOptions,
   type AppointmentPatientOption,
 } from "./useAppointmentFormOptions";
-
-export type AddAppointmentFields = {
-  patientId: string | null;
-  subject: string;
-  typeId: string;
-  locationId: string;
-  startTime: Date;
-  endTime: Date;
-  description: string;
-};
+import { useDayFreeHours } from "./useDayFreeHours";
 
 const EMPTY_VALUES: AddAppointmentFields = {
   patientId: null,
@@ -52,6 +48,22 @@ const EMPTY_VALUES: AddAppointmentFields = {
   endTime: new Date(0),
   description: "",
 };
+
+function resolveInitialPatientCache(
+  editingAppointmentId: string | null,
+  editDraft: { patient: AppointmentPatientOption | null } | null,
+  createPatientDraft: AppointmentPatientOption | null,
+): AppointmentPatientOption | null {
+  if (editDraft && editingAppointmentId) return editDraft.patient;
+  return createPatientDraft ?? null;
+}
+
+function showAppointmentSaveError(isEditing: boolean, error: unknown): void {
+  Alert.alert(
+    t(isEditing ? "schedule:form.error.unableUpdate" : "schedule:form.error.unableAdd"),
+    error instanceof Error ? error.message : t("errors:generic.pleaseTryAgain"),
+  );
+}
 
 export function useAddAppointmentForm() {
   const database = useDatabase();
@@ -93,95 +105,36 @@ export function useAddAppointmentForm() {
 
   const { control } = form;
   const patientId = useWatch({ control, name: "patientId" });
-  const locationId = useWatch({ control, name: "locationId" });
-  const subject = useWatch({ control, name: "subject" });
   const startTime = useWatch({ control, name: "startTime" });
   const endTime = useWatch({ control, name: "endTime" });
+  const slotStartMs = slot?.start.getTime() ?? null;
+  const slotEndMs = slot?.end.getTime() ?? null;
+
+  const initScope = [isPresented, slotStartMs, slotEndMs, editingAppointmentId, editDraft, createPatientDraft];
+  const [prevScope, setPrevScope] = useState(initScope);
+  if (initScope.some((val, idx) => !Object.is(val, prevScope[idx]))) {
+    setPrevScope(initScope);
+    if (isPresented && slot) {
+      setPatientSearch("");
+      setSubmitError(null);
+      setDetailsValidationAttempted(false);
+      setSelectedPatientCache(resolveInitialPatientCache(editingAppointmentId, editDraft, createPatientDraft));
+    }
+  }
 
   useEffect(() => {
-    if (!isPresented || !slot) {
-      return;
-    }
-
-    setPatientSearch("");
-    setSubmitError(null);
-    setDetailsValidationAttempted(false);
-
-    if (editDraft && editingAppointmentId) {
-      setSelectedPatientCache(editDraft.patient);
-      form.reset({
-        patientId: editDraft.patientId,
-        subject: editDraft.patient
-          ? buildAppointmentSubjectFromPatient(editDraft.patient)
-          : editDraft.subject,
-        typeId: editDraft.typeId,
-        locationId: editDraft.locationId,
-        startTime: editDraft.start,
-        endTime: editDraft.end,
-        description: editDraft.description,
-      });
-      return;
-    }
-
-    if (createPatientDraft) {
-      setSelectedPatientCache(createPatientDraft);
-      form.reset({
-        patientId: createPatientDraft.id,
-        subject: buildAppointmentSubjectFromPatient(createPatientDraft),
-        typeId: "",
-        locationId: getDefaultLocationId() ?? "",
-        startTime: slot.start,
-        endTime: slot.end,
-        description: "",
-      });
-      return;
-    }
-
-    setSelectedPatientCache(null);
-    form.reset({
-      patientId: null,
-      subject: "",
-      typeId: "",
-      locationId: getDefaultLocationId() ?? "",
-      startTime: slot.start,
-      endTime: slot.end,
-      description: "",
-    });
-  }, [
-    createPatientDraft,
-    editDraft,
-    editingAppointmentId,
-    form,
-    isPresented,
-    slot?.start.getTime(),
-    slot?.end.getTime(),
-  ]);
+    if (!isPresented || !slot) return;
+    form.reset(buildInitialAddAppointmentFields({ slot, editingAppointmentId, editDraft, createPatientDraft }));
+  }, [createPatientDraft, editDraft, editingAppointmentId, form, isPresented, slot, slotEndMs, slotStartMs]);
 
   useEffect(() => {
-    if (!isPresented || !slot || editingAppointmentId) {
-      return;
-    }
-    if (options.locations.length === 0) {
-      return;
-    }
-
+    if (!isPresented || !slot || editingAppointmentId || options.locations.length === 0) return;
     const availableIds = options.locations.map((item) => item.id);
     const current = form.getValues("locationId");
-    if (current && availableIds.includes(current)) {
-      return;
-    }
-
+    if (current && availableIds.includes(current)) return;
     const resolved = resolveDefaultLocationId(availableIds);
-    if (resolved) {
-      form.setValue("locationId", resolved);
-    }
-  }, [
-    editingAppointmentId,
-    form,
-    isPresented,
-    options.locations,
-    slot,
-  ]);
+    if (resolved) form.setValue("locationId", resolved);
+  }, [editingAppointmentId, form, isPresented, options.locations, slot]);
 
   const selectedPatient: AppointmentPatientOption | null = useMemo(() => {
     if (!patientId) {
@@ -294,6 +247,8 @@ export function useAddAppointmentForm() {
     [form],
   );
 
+  const userId = user?.id ?? null;
+
   const submit = useCallback(async () => {
     if (isSubmitting) {
       return;
@@ -305,7 +260,7 @@ export function useAddAppointmentForm() {
     setSubmitError(null);
 
     await form.handleSubmit(async (data) => {
-      if (!user?.id) {
+      if (!userId) {
         setSubmitError(
           isEditing
             ? t("schedule:form.error.signInUpdate")
@@ -349,7 +304,7 @@ export function useAddAppointmentForm() {
             const appointment = await database
               .get<Appointment>("appointments")
               .find(editingAppointmentId);
-            if (appointment.providerId !== user.id) {
+            if (appointment.providerId !== userId) {
               throw new Error(t("schedule:form.error.ownOnly"));
             }
             await appointment.update((record) => {
@@ -366,7 +321,7 @@ export function useAddAppointmentForm() {
 
           await database.get<Appointment>("appointments").create((record) => {
             applyNewAppointmentFields(record, {
-              providerId: user.id,
+              providerId: userId,
               patientId: data.patientId || null,
               typeId: data.typeId || null,
               locationId: data.locationId,
@@ -380,28 +335,12 @@ export function useAddAppointmentForm() {
         requestSync();
         requestClose();
       } catch (error) {
-        Alert.alert(
-          isEditing
-            ? t("schedule:form.error.unableUpdate")
-            : t("schedule:form.error.unableAdd"),
-          error instanceof Error
-            ? error.message
-            : t("errors:generic.pleaseTryAgain"),
-        );
+        showAppointmentSaveError(isEditing, error);
       } finally {
         setIsSubmitting(false);
       }
     })();
-  }, [
-    editingAppointmentId,
-    form,
-    isEditing,
-    isSubmitting,
-    outsideWorkingHours,
-    requestClose,
-    selectedPatient,
-    user?.id,
-  ]);
+  }, [database, editingAppointmentId, form, isEditing, isSubmitting, outsideWorkingHours, requestClose, selectedPatient, userId]);
   return {
     form,
     control: form.control,

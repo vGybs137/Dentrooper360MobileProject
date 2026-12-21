@@ -2,9 +2,11 @@ import { useTranslation } from "react-i18next";
 import { Switch } from "react-native";
 
 import { privacyShieldIcon, useNativeColors } from "@/design-system";
-import { usePrivacyPreferencesStore } from "@/stores";
 
-import { SettingsRow, SettingsSection } from "./SettingsSection";
+import { usePrivacyPreferencesStore } from "../state/privacyPreferencesStore";
+
+import { SettingsRow } from "./SettingsRow";
+import { SettingsSection } from "./SettingsSection";
 
 export function SettingsPrivacySection() {
   const { t } = useTranslation(["settings", "a11y"]);

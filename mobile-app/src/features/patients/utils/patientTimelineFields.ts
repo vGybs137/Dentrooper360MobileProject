@@ -2,7 +2,7 @@ import { formatDisplayDate } from "@/localization";
 
 import type { PatientOverviewField } from "../components/patient-details/PatientOverviewTab";
 import type { PatientDetailsData } from "../hooks/usePatientDetails";
-import { formatNextVisitLabel } from "./patientDisplay";
+import { formatNextVisitLabel } from "./formatNextVisitLabel";
 
 export function patientTimelineFields(
   patient: PatientDetailsData,

@@ -16,12 +16,10 @@ import {
 } from "../../utils/calendar";
 
 import { TimedGridSelectedSlot } from "./TimedGridSelectedSlot";
-import {
-  dateFromDayKeyAndMinutes,
-  minutesFromDate,
-  minutesFromGridY,
-  slotMatchesDay,
-} from "./timedGridSlotMinutes";
+import { dateFromDayKeyAndMinutes } from "./dateFromDayKeyAndMinutes";
+import { minutesFromDate } from "./minutesFromDate";
+import { minutesFromGridY } from "./minutesFromGridY";
+import { slotMatchesDay } from "./slotMatchesDay";
 
 export type TimedGridSlotLayerProps = {
   dayKey: DayKey;

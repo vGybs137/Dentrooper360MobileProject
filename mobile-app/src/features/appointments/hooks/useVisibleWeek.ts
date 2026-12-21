@@ -1,6 +1,8 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { NativeSyntheticEvent } from "react-native";
 import type { PagerViewOnPageSelectedEventData } from "react-native-pager-view";
+
+import { useLatestRef } from "@/shared";
 
 import { usePagerPageState } from "./usePagerPageState";
 import {
@@ -12,11 +14,9 @@ import {
   type DayKey,
   type WeekdayIndex,
 } from "../utils/calendar";
-import {
-  PAGER_RECENTER_IGNORE_MS,
-  shouldIgnoreStalePagerSelection,
-  shouldRecenterPagerWindow,
-} from "../utils/calendar/pagerWindow";
+import { PAGER_RECENTER_IGNORE_MS } from "../utils/calendar/pagerWindow.constants";
+import { shouldIgnoreStalePagerSelection } from "../utils/calendar/shouldIgnoreStalePagerSelection";
+import { shouldRecenterPagerWindow } from "../utils/calendar/shouldRecenterPagerWindow";
 
 export type PagerFocusResult = {
   index: number;
@@ -59,24 +59,17 @@ export function useVisibleWeek(
     ),
   );
   const centerRef = useRef(center);
-  centerRef.current = center;
   const ignoreNonCenterUntilRef = useRef(0);
 
-  const weeks = useMemo(
-    () => buildWeekWindow(center, WEEK_PAGER_RADIUS),
-    [center],
-  );
-  const weeksRef = useRef(weeks);
-  weeksRef.current = weeks;
+  const weeks = useMemo(() => buildWeekWindow(center, WEEK_PAGER_RADIUS), [center]);
+  const weeksRef = useLatestRef(weeks);
+  useLayoutEffect(() => {
+    centerRef.current = center;
+  }, [center]);
 
   const initialIndex = WEEK_PAGER_RADIUS;
-  const {
-    pageIndex,
-    isDragging,
-    onPageSelected: setSelectedPage,
-    onPageScrollStateChanged,
-    setPageIndex,
-  } = usePagerPageState(initialIndex);
+  const { pageIndex, isDragging, onPageSelected: setSelectedPage, onPageScrollStateChanged, setPageIndex } =
+    usePagerPageState(initialIndex);
 
   const beginRecenter = useCallback(() => {
     ignoreNonCenterUntilRef.current = Date.now() + PAGER_RECENTER_IGNORE_MS;
@@ -102,7 +95,7 @@ export function useVisibleWeek(
       recenterOn(weekStart);
       return { index: WEEK_PAGER_RADIUS, recentered: true };
     },
-    [recenterOn],
+    [recenterOn, weeksRef],
   );
 
   const onPageSelected = useCallback(
@@ -132,7 +125,7 @@ export function useVisibleWeek(
 
       setSelectedPage(event);
     },
-    [recenterOn, setSelectedPage],
+    [recenterOn, setSelectedPage, weeksRef],
   );
 
   const visibleWeekStart = weeks[pageIndex] ?? center;

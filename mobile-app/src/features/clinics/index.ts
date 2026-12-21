@@ -4,16 +4,11 @@
  */
 
 export { useClinicsList } from "./hooks/useClinicsList";
-export {
-  removeClinicErrorMessage,
-  useRemoveClinicMutation,
-} from "./hooks/useRemoveClinicMutation";
-export {
-  switchClinicErrorMessage,
-  useSwitchClinicMutation,
-} from "./hooks/useSwitchClinicMutation";
-export type { ClinicMembership } from "./types/clinics";
+export { useRemoveClinicMutation } from "./hooks/useRemoveClinicMutation";
+export { useSwitchClinicMutation } from "./hooks/useSwitchClinicMutation";
 export {
   mergeClinicSwitcherRows,
   type MergedClinicRow,
 } from "./utils/mergeClinicSwitcher";
+export { removeClinicErrorMessage } from "./utils/removeClinicErrorMessage";
+export { switchClinicErrorMessage } from "./utils/switchClinicErrorMessage";

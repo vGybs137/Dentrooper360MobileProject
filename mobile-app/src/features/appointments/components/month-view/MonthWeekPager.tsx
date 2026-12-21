@@ -10,8 +10,8 @@ import { View } from "react-native";
 import PagerView from "react-native-pager-view";
 import { useNativeColors, semantic } from "@/design-system";
 
-import type { MonthAppointmentsCache } from "../../utils/scheduleAppointmentPreview";
-import { monthEventsSlice } from "../../utils/scheduleEvents";
+import type { MonthAppointmentsCache } from "../../utils/scheduleAppointmentPreview.types";
+import { monthEventsSlice } from "../../utils/monthEventsSlice";
 import {
   addMonths,
   focusMonthForWeek,
@@ -19,7 +19,7 @@ import {
   type DayKey,
 } from "../../utils/calendar";
 
-import { MONTH_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule";
+import { MONTH_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
 import type { DayPressCallback, MonthWeekPagerHandle } from "../../types";
 import type { DayCellEventIndicators } from "./DayCell";
 

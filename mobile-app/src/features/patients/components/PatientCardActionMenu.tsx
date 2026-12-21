@@ -12,9 +12,9 @@ import { FeedbackOverlayModal, ActionMenu, DeleteConfirmationDialog, ThemedIcon,
 
 
 
-import type { PatientCardData } from "../utils/patientDisplay";
+import type { PatientCardData } from "../utils/patientCardData.types";
 import { deletePatientAndRelated } from "../services/deletePatient";
-import { requestSync } from "@/core/sync/requestSync";
+import { requestSync } from "@/core/sync";
 import { patientScheduleBinding } from "../services/patientScheduleBinding";
 import { useAddPatientStore } from "../state/addPatientStore";
 

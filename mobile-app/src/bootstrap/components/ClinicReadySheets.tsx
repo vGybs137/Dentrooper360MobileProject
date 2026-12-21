@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 
-import {
-  ClinicDatabaseBoundary,
-  useIsOnClinicAppRoute,
-} from "../providers/ClinicDatabaseBoundary";
+import { ClinicDatabaseBoundary } from "../providers/ClinicDatabaseBoundary";
 import { useClinicSession } from "../providers/ClinicSessionProvider";
+import { useIsOnClinicAppRoute } from "../providers/useIsOnClinicAppRoute";
 
 /** Sheets call useDatabase(); mount only on clinic routes with a ready DB. */
 export function ClinicReadySheets({ children }: { children: ReactNode }) {

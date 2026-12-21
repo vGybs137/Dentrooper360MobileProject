@@ -1,4 +1,4 @@
-import { sameCustomerId } from "@/helpers/auth/customerId";
+import { sameCustomerId } from "@/shared";
 
 export type MergedClinicRow = {
   customerId: string;

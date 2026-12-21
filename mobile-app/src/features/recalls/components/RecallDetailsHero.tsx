@@ -4,16 +4,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import {
-  ThemedIcon,
-  ThemedText,
   addAppointmentIcon,
   calendarIcon,
+  DetailsHeroAvatar,
+  DetailsHeroCta,
   messageIcon,
   personIcon,
-  starIcon,
   semantic,
+  starIcon,
+  ThemedIcon,
+  ThemedText,
 } from "@/design-system";
-import { DetailsHeroAvatar, DetailsHeroCta } from "@/components/ui";
 import {
   formatPatientName,
   patientPhoneDigits,

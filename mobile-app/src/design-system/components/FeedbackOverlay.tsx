@@ -15,8 +15,8 @@ import { cn } from "@/shared";
 import { useNativeColors } from "../theme";
 import { semantic } from "../tokens";
 
-const markLogo = require("../../assets/no-text-logo.svg");
-const wordmarkLogo = require("../../assets/text-logo.svg");
+const markLogo = require("../../../assets/brand/no-text-logo.svg");
+const wordmarkLogo = require("../../../assets/brand/text-logo.svg");
 
 const checkIcon = {
   ios: "checkmark",

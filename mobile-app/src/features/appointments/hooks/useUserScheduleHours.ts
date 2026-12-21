@@ -2,16 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 
-import type ProviderWorkingHours from "@/core/database/models/ProviderWorkingHours";
-import {
-  buildHoursByWeekday,
-  hoursForDayKey as resolveHoursForDayKey,
-  hoursForWeekday as resolveHoursForWeekday,
-  scheduleHoursEnvelope,
-  type ScheduleHourRange,
-} from "../utils/scheduleHours";
-import { useAuthUser } from "@/core/security/state/authStore";
+import type { ProviderWorkingHours } from "@/core/database";
+import { useAuthUser } from "@/core/security";
+
 import type { DayKey, WeekdayIndex } from "../utils/calendar";
+import { buildHoursByWeekday } from "../utils/buildHoursByWeekday";
+import { hoursForDayKey as resolveHoursForDayKey } from "../utils/hoursForDayKey";
+import { hoursForWeekday as resolveHoursForWeekday } from "../utils/hoursForWeekday";
+import type { ScheduleHourRange } from "../utils/scheduleHours.types";
+import { scheduleHoursEnvelope } from "../utils/scheduleHoursEnvelope";
 
 export type UserScheduleHours = ScheduleHourRange;
 
@@ -36,18 +35,28 @@ export function useUserScheduleHours(): UseUserScheduleHoursResult {
   const user = useAuthUser();
   const [rows, setRows] = useState<ProviderWorkingHours[]>([]);
   const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    if (!user?.id) {
+  const providerId = user?.id ?? null;
+  const [prevScope, setPrevScope] = useState({ database, providerId });
+  if (
+    prevScope.database !== database ||
+    prevScope.providerId !== providerId
+  ) {
+    setPrevScope({ database, providerId });
+    if (!providerId) {
       setRows([]);
       setError(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!providerId) {
       return;
     }
 
     const collection = database.collections.get<ProviderWorkingHours>(
       "provider_working_hours",
     );
-    const query = collection.query(Q.where("provider_id", user.id));
+    const query = collection.query(Q.where("provider_id", providerId));
     const subscription = query.observe().subscribe({
       next: (nextRows) => {
         setRows(nextRows);
@@ -59,7 +68,7 @@ export function useUserScheduleHours(): UseUserScheduleHoursResult {
       },
     });
     return () => subscription.unsubscribe();
-  }, [user?.id]);
+  }, [database, providerId]);
 
   return useMemo(() => {
     const hoursByWeekday = buildHoursByWeekday(rows);

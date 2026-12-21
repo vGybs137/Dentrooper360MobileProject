@@ -1,28 +1,22 @@
-import {
-  addDays,
-  daysInMonth,
-  sameDay,
-  startOfMonth,
-  toDayKey,
-  toMonthKey,
-  todayCalendarDate,
-  weekdayOffset,
-} from "./dateKeys";
+import { addDays } from "./addDays";
+import { sameDay } from "./sameDay";
+import { startOfMonth } from "./startOfMonth";
+import { todayCalendarDate } from "./todayCalendarDate";
+import { toDayKey } from "./toDayKey";
+import { toMonthKey } from "./toMonthKey";
+import { weekdayOffset } from "./weekdayOffset";
 import type {
   DayCellModel,
   MonthGrid,
   WeekdayIndex,
   YearMonth,
 } from "./calendar.types";
-
-export const MONTH_GRID_ROWS = 6;
-export const MONTH_GRID_COLS = 7;
-export const MONTH_GRID_CELL_COUNT = MONTH_GRID_ROWS * MONTH_GRID_COLS;
+import { MONTH_GRID_CELL_COUNT } from "./monthGrid.constants";
 
 export type BuildMonthGridOptions = {
   /** 0 = Sunday (default), 1 = Monday, … */
   weekStartsOn?: WeekdayIndex;
-  /** Override “today” for tests / screenshots. */
+  /** Override "today" for tests / screenshots. */
   today?: ReturnType<typeof todayCalendarDate>;
 };
 
@@ -56,26 +50,4 @@ export function buildMonthGrid(
     monthKey: toMonthKey(yearMonth),
     cells,
   };
-}
-
-/** Convenience: assert grid invariants (useful in tests / debug). */
-export function assertMonthGridInvariants(grid: MonthGrid): void {
-  if (grid.cells.length !== MONTH_GRID_CELL_COUNT) {
-    throw new Error(
-      `Month grid must have ${MONTH_GRID_CELL_COUNT} cells, got ${grid.cells.length}`,
-    );
-  }
-
-  const inMonth = grid.cells.filter((c) => c.inCurrentMonth);
-  const expected = daysInMonth(grid.yearMonth);
-  if (inMonth.length !== expected) {
-    throw new Error(
-      `Expected ${expected} in-month cells for ${grid.monthKey}, got ${inMonth.length}`,
-    );
-  }
-
-  const firstInMonth = inMonth[0];
-  if (!firstInMonth || firstInMonth.date.day !== 1) {
-    throw new Error(`First in-month cell must be day 1 for ${grid.monthKey}`);
-  }
 }

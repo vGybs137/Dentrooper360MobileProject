@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Gesture } from "react-native-gesture-handler";
 
-import { yearMonthFromDayKey } from "../utils/scheduleCalendar";
+import { useLatestRef } from "@/shared";
+
+import { yearMonthFromDayKey } from "../utils/yearMonthFromDayKey";
 import { useDayEventsSheetProgress } from "./useDayEventsSheetProgress";
 import { useMonthAppointmentsCache } from "./useMonthAppointmentsCache";
 import { useVisibleMonth } from "./useVisibleMonth";
@@ -86,11 +88,8 @@ export function useMonthCalendarSession({
    * While the sheet is settled open, freeze the month pager on the last cache
    * snapshot so appointment writes don't rebuild its page tree (opacity 0).
    */
-  const frozenMonthCacheRef = useRef(cache);
-  if (!sheetOpen) {
-    frozenMonthCacheRef.current = cache;
-  }
-  const monthPagerCache = sheetOpen ? frozenMonthCacheRef.current : cache;
+  const [frozenMonthCache, setFrozenMonthCache] = useState(cache);
+  const monthPagerCache = sheetOpen ? frozenMonthCache : cache;
   const headerMonth = useMemo(() => {
     if (!sheetOpen) return pagerHeaderMonth;
     return yearMonthFromDayKey(selectedDayKey);
@@ -99,37 +98,28 @@ export function useMonthCalendarSession({
 
   const pagerRef = useRef<MonthPagerHandle>(null);
   const weekPagerRef = useRef<MonthWeekPagerHandle>(null);
-  const isDraggingRef = useRef(isDragging);
-  isDraggingRef.current = isDragging;
-  const selectedDayKeyRef = useRef(selectedDayKey);
-  selectedDayKeyRef.current = selectedDayKey;
+  const latestRef = useLatestRef({ cache, isDragging, selectedDayKey, pageIndex, sheetOpen });
   const weekPageIndexRef = useRef(weekPageIndex);
-  weekPageIndexRef.current = weekPageIndex;
-  const monthPageIndexRef = useRef(pageIndex);
-  monthPageIndexRef.current = pageIndex;
-  const sheetOpenRef = useRef(sheetOpen);
-  sheetOpenRef.current = sheetOpen;
+  useLayoutEffect(() => {
+    weekPageIndexRef.current = weekPageIndex;
+  }, [weekPageIndex]);
 
   const syncMonthPagerToDay = useCallback(
     (dayKey: DayKey) => {
       const targetMonth = yearMonthFromDayKey(dayKey);
       const located = focusMonth(targetMonth);
-      if (located.recentered || located.index === monthPageIndexRef.current) {
-        return;
-      }
+      if (located.recentered || located.index === latestRef.current.pageIndex) return;
       setMonthPageIndex(located.index);
       pagerRef.current?.setPageWithoutAnimation(located.index);
     },
-    [focusMonth, setMonthPageIndex],
+    [focusMonth, latestRef, setMonthPageIndex],
   );
 
   const syncWeekPagerToDay = useCallback(
     (dayKey: DayKey) => {
       const targetWeek = weekStartDayKey(dayKey, weekStartsOn);
       const located = focusWeek(targetWeek);
-      if (located.recentered || located.index === weekPageIndexRef.current) {
-        return;
-      }
+      if (located.recentered || located.index === weekPageIndexRef.current) return;
       weekPageIndexRef.current = located.index;
       setWeekPageIndex(located.index);
       weekPagerRef.current?.setPageWithoutAnimation(located.index);
@@ -138,16 +128,17 @@ export function useMonthCalendarSession({
   );
 
   const handleSettledOpen = useCallback(() => {
+    setFrozenMonthCache(latestRef.current.cache);
     setSheetOpen(true);
     setSheetMotionActive(false);
-    syncWeekPagerToDay(selectedDayKeyRef.current);
-  }, [syncWeekPagerToDay]);
+    syncWeekPagerToDay(latestRef.current.selectedDayKey);
+  }, [latestRef, syncWeekPagerToDay]);
 
   const handleSettledClosed = useCallback(() => {
     setSheetOpen(false);
     setSheetMotionActive(false);
-    syncMonthPagerToDay(selectedDayKeyRef.current);
-  }, [syncMonthPagerToDay]);
+    syncMonthPagerToDay(latestRef.current.selectedDayKey);
+  }, [latestRef, syncMonthPagerToDay]);
 
   const handleMotionStart = useCallback(() => {
     setSheetMotionActive(true);
@@ -180,10 +171,10 @@ export function useMonthCalendarSession({
   }, [selectedDayKey, sheetOpen, syncWeekPagerToDay]);
 
   const settleSheetOpen = useCallback(() => {
-    if (isDraggingRef.current) return;
-    syncWeekPagerToDay(selectedDayKeyRef.current);
+    if (latestRef.current.isDragging) return;
+    syncWeekPagerToDay(latestRef.current.selectedDayKey);
     openSheet();
-  }, [openSheet, syncWeekPagerToDay]);
+  }, [latestRef, openSheet, syncWeekPagerToDay]);
 
   const handleDayPress = useCallback(
     (dayKey: DayKey, alreadySelected: boolean) => {
@@ -221,9 +212,9 @@ export function useMonthCalendarSession({
       const prevIndex = weekPageIndexRef.current;
       onWeekPageSelectedBase(event);
 
-      if (!sheetOpenRef.current || nextIndex === prevIndex) return;
+      if (!latestRef.current.sheetOpen || nextIndex === prevIndex) return;
 
-      const selected = parseDayKey(selectedDayKeyRef.current);
+      const selected = parseDayKey(latestRef.current.selectedDayKey);
       const column = weekdayOffset(selected, weekStartsOn);
       const nextWeekStart = weeks[nextIndex];
       if (!nextWeekStart) return;
@@ -232,7 +223,7 @@ export function useMonthCalendarSession({
       selectCalendarDay(nextDayKey);
       syncMonthPagerToDay(nextDayKey);
     },
-    [onWeekPageSelectedBase, syncMonthPagerToDay, weekStartsOn, weeks],
+    [latestRef, onWeekPageSelectedBase, syncMonthPagerToDay, weekStartsOn, weeks],
   );
 
   // Keep crossfade for the whole open session so close can animate dots→chips

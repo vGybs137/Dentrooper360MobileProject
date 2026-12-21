@@ -1,4 +1,4 @@
-import type { ClinicMembership } from "@/features/clinics";
+import type { ClinicMembership } from "@/core/session";
 
 export type ListedClinic = ClinicMembership & {
   /** True when GET /clinics includes this membership (switchClinic works). */

@@ -5,7 +5,7 @@ import { clinicDatabaseManager } from "@/core/database";
 import { lockApp, useAppLockStore } from "@/core/security";
 import { setOfflineMode } from "@/core/sync";
 
-import { hideNativeSplash } from "./nativeSplash";
+import { hideNativeSplash } from "./hideNativeSplash";
 import { prepareScheduleEntry } from "./prepareScheduleEntry";
 
 /** Opens the active clinic and replaces startup with the schedule tab, at most once. */

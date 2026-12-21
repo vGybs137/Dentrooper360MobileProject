@@ -12,7 +12,8 @@ import { saveAddPatientForm } from "../services/saveAddPatientForm";
 import { useAddPatientStore } from "../state/addPatientStore";
 import type { AddPatientFields } from "../utils/addPatientForm.types";
 import { createAddPatientSubmitChecks } from "../utils/createAddPatientSubmitChecks";
-import { birthDateFromAge, parseAgeInput } from "../utils/patientAge";
+import { birthDateFromAge } from "../utils/birthDateFromAge";
+import { parseAgeInput } from "../utils/parseAgeInput";
 
 type AddPatientSubmitInput = {
   form: UseFormReturn<AddPatientFields>;

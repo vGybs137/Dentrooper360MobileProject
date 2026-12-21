@@ -2,13 +2,11 @@ import { memo, useMemo } from "react";
 import { View } from "react-native";
 import { useNativeColors, semantic } from "@/design-system";
 
-import { MONTH_VIEW_CELL_GAP } from "../../constants/schedule";
-import {
-  EMPTY_MONTH_EVENTS,
-  eventsForDayWithNeighbors,
-} from "../../utils/scheduleEvents";
+import { MONTH_VIEW_CELL_GAP } from "../../constants/schedule.constants";
+import { eventsForDayWithNeighbors } from "../../utils/eventsForDayWithNeighbors";
+import { EMPTY_MONTH_EVENTS } from "../../utils/scheduleEvents.constants";
 import { useMonthViewLayout } from "../../hooks/useMonthViewLayout";
-import type { MonthEventsByDay } from "../../utils/scheduleAppointmentPreview";
+import type { MonthEventsByDay } from "../../utils/scheduleAppointmentPreview.types";
 import type { DayPressCallback } from "../../types";
 import {
   addMonths,

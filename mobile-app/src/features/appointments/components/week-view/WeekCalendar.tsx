@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { View, type LayoutChangeEvent } from "react-native";
 
+import { useLatestRef } from "@/shared";
+
 import { DayEventsSheet } from "../day-events-sheet";
-import { WEEK_VIEW_GUTTER_WIDTH } from "../../constants/schedule";
+import { WEEK_VIEW_GUTTER_WIDTH } from "../../constants/schedule.constants";
 import { WeekHighlightDayContext } from "../../state/WeekHighlightDayContext";
 import { useDayEventsSheetProgress } from "../../hooks/useDayEventsSheetProgress";
 import { useWeekAppointmentsCache } from "../../hooks/useWeekAppointmentsCache";
@@ -58,30 +60,22 @@ export function WeekCalendar({ weekStartsOn = 0 }: WeekCalendarProps) {
   const [dayHeaderHeight, setDayHeaderHeight] = useState(0);
 
   const sheetRef = useRef<DayEventsSheetHandle>(null);
-  const isDraggingRef = useRef(isDragging);
-  isDraggingRef.current = isDragging;
-  const selectedDayKeyRef = useRef(selectedDayKey);
-  selectedDayKeyRef.current = selectedDayKey;
-  const highlightDayKeyRef = useRef(highlightDayKey);
-  highlightDayKeyRef.current = highlightDayKey;
-  const pageIndexRef = useRef(pageIndex);
-  pageIndexRef.current = pageIndex;
+  const latestRef = useLatestRef({ isDragging, selectedDayKey, highlightDayKey, pageIndex });
   const sheetOpenRef = useRef(sheetOpen);
-  sheetOpenRef.current = sheetOpen;
+  useLayoutEffect(() => {
+    sheetOpenRef.current = sheetOpen;
+  }, [sheetOpen]);
 
   const sheetSnapHeight = useMemo(() => {
     if (hostHeight <= 0 || dayHeaderHeight <= 0) return 0;
-    return Math.max(
-      0,
-      Math.round(hostHeight - chromeHeight - dayHeaderHeight),
-    );
+    return Math.max(0, Math.round(hostHeight - chromeHeight - dayHeaderHeight));
   }, [chromeHeight, dayHeaderHeight, hostHeight]);
 
   const handleSettledOpen = useCallback(() => {
     setSheetOpen(true);
     sheetOpenRef.current = true;
-    setHighlightDayKey((prev) => prev ?? selectedDayKeyRef.current);
-  }, []);
+    setHighlightDayKey((prev) => prev ?? latestRef.current.selectedDayKey);
+  }, [latestRef]);
 
   const handleSettledClosed = useCallback(() => {
     setSheetOpen(false);
@@ -121,18 +115,12 @@ export function WeekCalendar({ weekStartsOn = 0 }: WeekCalendarProps) {
   );
 
   const settleSheetOpen = useCallback(() => {
-    if (isDraggingRef.current) return;
-    // Already open or opening — skip (keeps day switches instant).
-    if (sheetOpenRef.current) return;
-    if (sheetSnapHeight <= 0) return;
+    if (latestRef.current.isDragging || sheetOpenRef.current || sheetSnapHeight <= 0) return;
     sheetOpenRef.current = true;
-    setHighlightDayKey((prev) => prev ?? selectedDayKeyRef.current);
-    // Ensure UI-thread snap height is current before the spring starts.
+    setHighlightDayKey((prev) => prev ?? latestRef.current.selectedDayKey);
     setSnapHeight(sheetSnapHeight);
-    // Spring open first; React sheetOpen follows in onSettledOpen so the pager
-    // does not rebuild before the sheet begins animating.
     openSheet();
-  }, [openSheet, setSnapHeight, sheetSnapHeight]);
+  }, [latestRef, openSheet, setSnapHeight, sheetSnapHeight]);
 
   const handleDayPress = useCallback(
     (dayKey: DayKey, _alreadySelected: boolean) => {
@@ -145,13 +133,12 @@ export function WeekCalendar({ weekStartsOn = 0 }: WeekCalendarProps) {
   const handlePageSelected = useCallback(
     (event: Parameters<typeof onPageSelectedBase>[0]) => {
       const nextIndex = event.nativeEvent.position;
-      const prevIndex = pageIndexRef.current;
+      const prevIndex = latestRef.current.pageIndex;
       onPageSelectedBase(event);
 
       if (!sheetOpenRef.current || nextIndex === prevIndex) return;
 
-      const anchor =
-        highlightDayKeyRef.current ?? selectedDayKeyRef.current;
+      const anchor = latestRef.current.highlightDayKey ?? latestRef.current.selectedDayKey;
       const column = weekdayOffset(parseDayKey(anchor), weekStartsOn);
       const nextWeekStart = weeks[nextIndex];
       if (!nextWeekStart) return;
@@ -160,7 +147,7 @@ export function WeekCalendar({ weekStartsOn = 0 }: WeekCalendarProps) {
       setHighlightDayKey(nextDayKey);
       selectCalendarDay(nextDayKey);
     },
-    [onPageSelectedBase, weekStartsOn, weeks],
+    [latestRef, onPageSelectedBase, weekStartsOn, weeks],
   );
 
   const onHostLayout = useCallback((event: LayoutChangeEvent) => {

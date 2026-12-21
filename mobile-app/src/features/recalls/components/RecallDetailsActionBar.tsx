@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-import { DetailsActionBar } from "@/design-system";
-import { navBackChevronIcon } from "@/helpers/i18n/navBackChevron";
+import { DetailsActionBar, navBackChevronIcon } from "@/design-system";
+import { isAppRtl } from "@/localization";
 
 type RecallDetailsActionBarProps = {
   onBack: () => void;
@@ -14,7 +14,7 @@ export function RecallDetailsActionBar({ onBack }: RecallDetailsActionBarProps) 
     <DetailsActionBar
       items={[
         {
-          icon: navBackChevronIcon(),
+          icon: navBackChevronIcon(isAppRtl()),
           label: t("actions.back"),
           onPress: onBack,
         },

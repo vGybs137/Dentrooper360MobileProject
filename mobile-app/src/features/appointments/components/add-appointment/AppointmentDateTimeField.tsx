@@ -9,7 +9,7 @@ import {
   ThemedText,
   clockIcon,
 } from "@/design-system";
-import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
+import { dayjsTimePattern } from "../../utils/dayjsTimePattern";
 import { useHourFormat } from "../../state/schedulePreferencesStore";
 import { cn } from "@/shared";
 

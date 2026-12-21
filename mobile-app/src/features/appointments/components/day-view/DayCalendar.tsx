@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { View, type NativeSyntheticEvent } from "react-native";
 import type { PagerViewOnPageSelectedEventData } from "react-native-pager-view";
 
-import { WEEK_VIEW_GUTTER_WIDTH } from "../../constants/schedule";
+import { WEEK_VIEW_GUTTER_WIDTH } from "../../constants/schedule.constants";
 import { useWeekAppointmentsCache } from "../../hooks/useWeekAppointmentsCache";
 import { useVisibleDay } from "../../hooks/useVisibleDay";
 import {

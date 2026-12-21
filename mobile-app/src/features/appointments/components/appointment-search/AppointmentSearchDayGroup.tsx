@@ -19,7 +19,7 @@ export type AppointmentSearchDayGroupProps<T extends { id: string }> = {
 };
 
 /** e.g. "Mon, Jan 15, 2024" */
-export function formatSearchDayLabel(dayKey: DayKey): string {
+function formatSearchDayLabel(dayKey: DayKey): string {
   return dayjs(toLocalDate(parseDayKey(dayKey))).format("ddd, MMM DD, YYYY");
 }
 

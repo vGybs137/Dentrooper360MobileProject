@@ -16,17 +16,15 @@ import {
   useNativeColors,
   useResolvedTheme,
 } from "@/design-system";
+import { formatPatientBalance } from "../utils/formatPatientBalance";
+import { formatPatientNextVisit } from "../utils/formatPatientNextVisit";
+import type { PatientCardData } from "../utils/patientCardData.types";
+import { useAuthStore } from "@/core/security";
 import {
-  formatPatientBalance,
-  formatPatientNextVisit,
-  type PatientCardData,
-} from "../utils/patientDisplay";
-import {
+  cn,
   initialsFromPatientName,
   patientInitialsColorsFromName,
-} from "@/helpers/patients/patientInitials";
-import { useAuthStore } from "@/stores";
-import { cn } from "@/shared";
+} from "@/shared";
 
 const AVATAR_SIZE = 30;
 const INDICATOR_SIZE = 22;

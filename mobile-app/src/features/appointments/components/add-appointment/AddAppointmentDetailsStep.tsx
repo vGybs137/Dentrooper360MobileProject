@@ -13,7 +13,7 @@ import { FormInlineSelect, FormSection, useFormFieldFocus, InlineSelectColorLead
 
 
 
-import { buildAppointmentSubjectFromPatient } from "../../utils/appointmentSubject";
+import { buildAppointmentSubjectFromPatient } from "../../utils/buildAppointmentSubjectFromPatient";
 import type { AddAppointmentFormState } from "../../hooks/useAddAppointmentForm";
 import { cn } from "@/shared";
 import {
@@ -97,11 +97,7 @@ function AddAppointmentDetailsStepComponent({
   const typeOptions: DropdownOption[] = useMemo(
     () => [
       { value: "", label: t("common:empty.none") },
-      ...options.types.map((type) => ({
-        value: type.id,
-        label: type.name,
-        color: type.color,
-      })),
+      ...options.types.map((type) => ({ value: type.id, label: type.name, color: type.color })),
     ],
     [options.types, t],
   );
@@ -110,11 +106,7 @@ function AddAppointmentDetailsStepComponent({
   const typeColor = selectedType?.color ?? undefined;
 
   const locationOptions: DropdownOption[] = useMemo(
-    () =>
-      options.locations.map((location) => ({
-        value: location.id,
-        label: location.name,
-      })),
+    () => options.locations.map((location) => ({ value: location.id, label: location.name })),
     [options.locations],
   );
 
@@ -123,9 +115,7 @@ function AddAppointmentDetailsStepComponent({
   }, []);
 
   const dateTimeExpanded: AppointmentDateTimeExpanded =
-    expandedField === "calendar" ||
-    expandedField === "start" ||
-    expandedField === "end"
+    expandedField === "calendar" || expandedField === "start" || expandedField === "end"
       ? expandedField
       : null;
 
@@ -133,16 +123,11 @@ function AddAppointmentDetailsStepComponent({
     setExpandedField(null);
   }, []);
 
-  // Subject must not call the notes focus handler — that scrolls the sheet to end.
-  const subjectFocus = useFormFieldFocus({
-    onFocus: collapsePanels,
-  });
+  const { fieldRef: subjectFieldRef, handleBlur: handleSubjectBlur, handleFocus: handleSubjectFocus } =
+    useFormFieldFocus({ onFocus: collapsePanels });
 
-  const notesFocus = useFormFieldFocus({
-    onBlur: onInputBlur,
-    onFocus: collapsePanels,
-    onFocusWithoutMeasure: onInputFocus,
-  });
+  const { fieldRef: notesFieldRef, handleBlur: handleNotesBlur, handleFocus: handleNotesFocus } =
+    useFormFieldFocus({ onBlur: onInputBlur, onFocus: collapsePanels, onFocusWithoutMeasure: onInputFocus });
 
   return (
     <ThemedView space="default" variant="stack">
@@ -152,7 +137,7 @@ function AddAppointmentDetailsStepComponent({
         errors={subjectSectionErrors}
         showErrors={showSubjectErrors}
       >
-        <View ref={subjectFocus.fieldRef} collapsable={false}>
+        <View ref={subjectFieldRef} collapsable={false}>
           <ThemedText
             as="input"
             bottomSheetInput
@@ -161,8 +146,8 @@ function AddAppointmentDetailsStepComponent({
             fieldVariant="bare"
             hideInlineError
             name="subject"
-            onBlur={subjectFocus.handleBlur}
-            onFocus={subjectFocus.handleFocus}
+            onBlur={handleSubjectBlur}
+            onFocus={handleSubjectFocus}
             placeholder={t("schedule:add.subjectPlaceholder")}
             rules={
               selectedPatient
@@ -236,7 +221,7 @@ function AddAppointmentDetailsStepComponent({
         </View>
         <View
           className="min-w-0 flex-1"
-          ref={notesFocus.fieldRef}
+          ref={notesFieldRef}
           collapsable={false}
         >
           <ThemedText
@@ -247,8 +232,8 @@ function AddAppointmentDetailsStepComponent({
             multiline
             name="description"
             numberOfLines={4}
-            onBlur={notesFocus.handleBlur}
-            onFocus={notesFocus.handleFocus}
+            onBlur={handleNotesBlur}
+            onFocus={handleNotesFocus}
             placeholder={t("schedule:add.notesPlaceholder")}
           />
         </View>

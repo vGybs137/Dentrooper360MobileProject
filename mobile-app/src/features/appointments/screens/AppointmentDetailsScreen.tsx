@@ -4,25 +4,44 @@ import { ScrollView, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useTranslation } from "react-i18next";
 
-import { DeleteConfirmationDialog, DetailsActionBar, FeedbackOverlayModal, DETAILS_ACTION_BAR_HEIGHT, DetailsSection, ThemedView, deleteIcon, editIcon, AUTH_SLIDE_EASING, getAuthSlideDuration, useResolvedTheme, semantic } from "@/design-system";
-import { navBackChevronIcon, navForwardChevronIcon } from "@/helpers/i18n/navBackChevron";
-import { pickLocalizedName } from "@/localization";
+import {
+  AUTH_SLIDE_EASING,
+  DeleteConfirmationDialog,
+  deleteIcon,
+  DETAILS_ACTION_BAR_HEIGHT,
+  DetailsActionBar,
+  DetailsSection,
+  editIcon,
+  FeedbackOverlayModal,
+  getAuthSlideDuration,
+  navBackChevronIcon,
+  navForwardChevronIcon,
+  semantic,
+  ThemedView,
+  useResolvedTheme,
+} from "@/design-system";
 import { formatPatientName } from "@/features/patients";
+import {
+  isAppRtl,
+  pickLocalizedName,
+  useResolvedLocale,
+} from "@/localization";
 import {
   initialsFromPatientName,
   patientInitialsColorsFromName,
-} from "@/helpers/patients/patientInitials";
-import { dayjsTimePattern } from "@/helpers/ui/timeFormat";
+} from "@/shared";
+
 import { AppointmentDetailsLoading } from "../components/appointment-details/AppointmentDetailsLoading";
 import { AppointmentDetailsUnavailable } from "../components/appointment-details/AppointmentDetailsUnavailable";
 import { AppointmentPatientAvatar } from "../components/appointment-details/AppointmentPatientAvatar";
 import { AppointmentPatientHero } from "../components/appointment-details/AppointmentPatientHero";
 import { useAppointmentDetails } from "../hooks/useAppointmentDetails";
 import { useDeleteAppointment } from "../hooks/useDeleteAppointment";
+import { useAddAppointmentStore } from "../state/addAppointmentStore";
+import { useHourFormat } from "../state/schedulePreferencesStore";
 import { appointmentDetailFields } from "../utils/appointmentDetailFields";
 import { appointmentEditDraft } from "../utils/appointmentEditDraft";
-import { useAddAppointmentStore, useResolvedLocale } from "@/stores";
-import { useHourFormat } from "../state/schedulePreferencesStore";
+import { dayjsTimePattern } from "../utils/dayjsTimePattern";
 
 export type AppointmentDetailsScreenProps = {
   appointmentId: string | undefined;
@@ -139,7 +158,7 @@ export function AppointmentDetailsScreen({
               ) : null
             }
             displayName={patientName}
-            forwardIcon={navForwardChevronIcon()}
+            forwardIcon={navForwardChevronIcon(isAppRtl())}
             onPress={
               patientId
                 ? () => router.push(`/patients/${patientId}` as Href)
@@ -163,7 +182,7 @@ export function AppointmentDetailsScreen({
       <DetailsActionBar
         items={[
           {
-            icon: navBackChevronIcon(),
+            icon: navBackChevronIcon(isAppRtl()),
             label: t("common:actions.back"),
             onPress: goBack,
           },

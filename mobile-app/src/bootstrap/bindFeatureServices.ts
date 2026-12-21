@@ -5,6 +5,7 @@ import {
   buildAppointmentSubjectFromPatient,
   combineDateAndTime,
   createAppointmentRecord,
+  dayjsDateTimePattern,
   defaultAppointmentStart,
   getDefaultAppointmentDurationMinutes,
   getDefaultLocationId,
@@ -43,6 +44,7 @@ export function bindFeatureServices(): void {
     openAddAppointment: (patient) =>
       useAddAppointmentStore.getState().openWithPatient(patient),
     toDayKey,
+    dayjsDateTimePattern,
     DayGroup: AppointmentSearchDayGroup,
     AppointmentListItem: AppointmentSearchResultItem,
   });

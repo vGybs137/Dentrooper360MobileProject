@@ -1,10 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { hydrateAuthStore, useAuthStore } from "@/core/security";
+import { ApiError } from "@/core/api";
+import {
+  getOrCreateDeviceId,
+  hydrateAuthStore,
+  useAuthStore,
+} from "@/core/security";
 import { login, restoreSavedSession } from "@/core/session";
-import { getOrCreateDeviceId } from "@/core/security/pairing/deviceId";
 import { t } from "@/localization";
-import { ApiError } from "@/core/api/types";
 
 export function useLoginMutation(customerId: string | null | undefined) {
   return useMutation({

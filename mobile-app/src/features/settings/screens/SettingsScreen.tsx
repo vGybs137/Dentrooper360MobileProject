@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { ThemedText, ThemedView, semantic } from "@/design-system";
-import { getWebTabBarInset } from "@/constants/navigation";
+import { getWebTabBarInset } from "@/shared";
 
 import { SettingsAboutSection } from "../components/SettingsAboutSection";
 import { SettingsAccountSection } from "../components/SettingsAccountSection";

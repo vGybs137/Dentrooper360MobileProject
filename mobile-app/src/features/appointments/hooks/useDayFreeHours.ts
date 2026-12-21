@@ -2,19 +2,19 @@ import { Q } from "@nozbe/watermelondb";
 import { useDatabase } from "@nozbe/watermelondb/react";
 import { useEffect, useMemo, useState } from "react";
 
-import type Appointment from "@/core/database/models/Appointment";
-import {
-  computeDayFreeIntervals,
-  formatDayFreeHourLabels,
-  selectionOutsideWorkingHours,
-  selectionOverlapsBusyIntervals,
-  type DayBusyInterval,
-} from "../utils/dayFreeHours";
-import { useUserScheduleHours } from "./useUserScheduleHours";
+import type { Appointment } from "@/core/database";
+import { useAuthUser } from "@/core/security";
 import { t } from "@/localization";
-import { useAuthUser } from "@/stores";
+
 import { useHourFormat } from "../state/schedulePreferencesStore";
 import { parseDayKey, toDayKey, toLocalDate } from "../utils/calendar";
+import { computeDayFreeIntervals } from "../utils/computeDayFreeIntervals";
+import type { DayBusyInterval } from "../utils/dayFreeHours.types";
+import { formatDayFreeHourLabels } from "../utils/formatDayFreeHourLabels";
+import { selectionOutsideWorkingHours } from "../utils/selectionOutsideWorkingHours";
+import { selectionOverlapsBusyIntervals } from "../utils/selectionOverlapsBusyIntervals";
+
+import { useUserScheduleHours } from "./useUserScheduleHours";
 
 type UseDayFreeHoursOptions = {
   enabled?: boolean;
@@ -22,6 +22,21 @@ type UseDayFreeHoursOptions = {
   selectionStart?: Date | null;
   selectionEnd?: Date | null;
 };
+
+function resolveDayFreeHourLabels(
+  isLoading: boolean,
+  error: Error | null,
+  dayHours: { startHour: number; endHour: number } | null,
+  freeIntervals: ReturnType<typeof computeDayFreeIntervals>,
+  dayStartMs: number,
+  hourFormat: ReturnType<typeof useHourFormat>,
+): string[] {
+  if (isLoading) return [t("schedule:freeHours.loading")];
+  if (error) return [t("schedule:freeHours.loadError")];
+  if (!dayHours) return [t("schedule:freeHours.noWorkingHours")];
+  if (freeIntervals.length === 0) return [t("schedule:freeHours.noFreeTime")];
+  return formatDayFreeHourLabels(freeIntervals, dayStartMs, hourFormat);
+}
 
 export function useDayFreeHours(
   date: Date,
@@ -41,27 +56,22 @@ export function useDayFreeHours(
   const [error, setError] = useState<Error | null>(null);
 
   const dayKey = useMemo(() => toDayKey(date), [date]);
-  const dayHours = useMemo(
-    () => hoursForDayKey(dayKey),
-    [dayKey, hoursForDayKey],
-  );
-  const dayStartMs = useMemo(
-    () => toLocalDate(parseDayKey(dayKey)).getTime(),
-    [dayKey],
-  );
+  const dayHours = useMemo(() => hoursForDayKey(dayKey), [dayKey, hoursForDayKey]);
+  const dayStartMs = useMemo(() => toLocalDate(parseDayKey(dayKey)).getTime(), [dayKey]);
   const dayEndMs = dayStartMs + 24 * 60 * 60 * 1000;
   const providerId = user?.id ?? null;
+  const queryScope = [database, dayEndMs, dayStartMs, enabled, excludeAppointmentId, providerId];
+  const [prevScope, setPrevScope] = useState(queryScope);
+  if (queryScope.some((val, idx) => !Object.is(val, prevScope[idx]))) {
+    setPrevScope(queryScope);
+    const active = enabled ? Boolean(providerId) : false;
+    if (!active) setEvents([]);
+    setIsLoading(active);
+    setError(null);
+  }
 
   useEffect(() => {
-    if (!enabled || !providerId) {
-      setEvents([]);
-      setIsLoading(false);
-      setError(null);
-      return;
-    }
-
-    setIsLoading(true);
-    setError(null);
+    if (!enabled || !providerId) return;
 
     const subscription = database
       .get<Appointment>("appointments")
@@ -76,10 +86,7 @@ export function useDayFreeHours(
           setEvents(
             records
               .filter((record) => record.id !== excludeAppointmentId)
-              .map((record) => ({
-                startTime: record.startTime.getTime(),
-                endTime: record.endTime.getTime(),
-              })),
+              .map((record) => ({ startTime: record.startTime.getTime(), endTime: record.endTime.getTime() })),
           );
           setIsLoading(false);
           setError(null);
@@ -94,72 +101,24 @@ export function useDayFreeHours(
     return () => {
       subscription.unsubscribe();
     };
-  }, [dayEndMs, dayStartMs, enabled, excludeAppointmentId, providerId]);
+  }, [database, dayEndMs, dayStartMs, enabled, excludeAppointmentId, providerId]);
 
-  const freeIntervals = useMemo(() => {
-    if (!dayHours || error) {
-      return [];
-    }
+  const freeIntervals = useMemo(
+    () => (dayHours && !error ? computeDayFreeIntervals(events, dayHours.startHour, dayHours.endHour, dayStartMs) : []),
+    [dayHours, dayStartMs, error, events],
+  );
+  const labels = useMemo(
+    () => resolveDayFreeHourLabels(isLoading, error, dayHours, freeIntervals, dayStartMs, hourFormat),
+    [dayHours, error, freeIntervals, hourFormat, isLoading, dayStartMs],
+  );
+  const overlapsSelection = useMemo(
+    () => (selectionStart && selectionEnd ? selectionOverlapsBusyIntervals(selectionStart.getTime(), selectionEnd.getTime(), events) : false),
+    [events, selectionEnd, selectionStart],
+  );
+  const outsideWorkingHours = useMemo(
+    () => (selectionStart && selectionEnd ? selectionOutsideWorkingHours(selectionStart.getTime(), selectionEnd.getTime(), dayStartMs, dayHours) : false),
+    [dayHours, dayStartMs, selectionEnd, selectionStart],
+  );
 
-    return computeDayFreeIntervals(
-      events,
-      dayHours.startHour,
-      dayHours.endHour,
-      dayStartMs,
-    );
-  }, [dayHours, dayStartMs, error, events]);
-
-  const labels = useMemo(() => {
-    if (isLoading) {
-      return [t("schedule:freeHours.loading")];
-    }
-
-    if (error) {
-      return [t("schedule:freeHours.loadError")];
-    }
-
-    if (!dayHours) {
-      return [t("schedule:freeHours.noWorkingHours")];
-    }
-
-    if (freeIntervals.length === 0) {
-      return [t("schedule:freeHours.noFreeTime")];
-    }
-
-    return formatDayFreeHourLabels(freeIntervals, dayStartMs, hourFormat);
-  }, [dayHours, error, freeIntervals, hourFormat, isLoading, dayStartMs]);
-
-  const overlapsSelection = useMemo(() => {
-    if (!selectionStart || !selectionEnd) {
-      return false;
-    }
-
-    return selectionOverlapsBusyIntervals(
-      selectionStart.getTime(),
-      selectionEnd.getTime(),
-      events,
-    );
-  }, [events, selectionEnd, selectionStart]);
-
-  const outsideWorkingHours = useMemo(() => {
-    if (!selectionStart || !selectionEnd) {
-      return false;
-    }
-
-    return selectionOutsideWorkingHours(
-      selectionStart.getTime(),
-      selectionEnd.getTime(),
-      dayStartMs,
-      dayHours,
-    );
-  }, [dayHours, dayStartMs, selectionEnd, selectionStart]);
-
-  return {
-    labels,
-    isLoading,
-    error,
-    freeIntervals,
-    overlapsSelection,
-    outsideWorkingHours,
-  };
+  return { labels, isLoading, error, freeIntervals, overlapsSelection, outsideWorkingHours };
 }

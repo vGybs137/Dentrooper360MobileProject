@@ -1,29 +1,30 @@
-import { DatabaseProvider } from "@nozbe/watermelondb/react";
 import type { Database } from "@nozbe/watermelondb";
 import {
   createContext,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 
-import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
-import { flushPendingClinicSqliteDeletes } from "@/core/database/clinicSqliteFiles";
-import { sameCustomerId } from "@/helpers/auth/customerId";
-import { clearScheduleAppointmentsPrefetch } from "@/features/appointments/services/prefetchScheduleAppointments";
-import { selectClinicSessionDatabase } from "./clinicSessionDatabase";
 import {
-  hydrateActiveClinicSyncStatus,
+  clinicDatabaseManager,
+  flushPendingClinicSqliteDeletes,
+} from "@/core/database";
+import {
   useAccessToken,
   useAuthStore,
   useAuthUser,
   useCustomerId,
   useHasHydrated,
   useOfflineAccessGranted,
-} from "@/stores";
+} from "@/core/security";
+import { hydrateActiveClinicSyncStatus } from "@/core/sync";
+import { clearScheduleAppointmentsPrefetch } from "@/features/appointments";
+import { sameCustomerId } from "@/shared";
+
+import { selectClinicSessionDatabase } from "./clinicSessionDatabase";
 
 type ClinicSessionValue = {
   customerId: string | null;
@@ -89,7 +90,7 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
   const [readyCustomerId, setReadyCustomerId] = useState<string | null>(null);
   const [openFailed, setOpenFailed] = useState(false);
   const [openAttempt, setOpenAttempt] = useState(0);
-  const [managerVersion, setManagerVersion] = useState(0);
+  const [, forceManagerRefresh] = useState(0);
 
   const managerCustomerId = hasHydrated
     ? clinicDatabaseManager.getActiveCustomerId()
@@ -107,27 +108,24 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
   });
   const isDatabaseReady = Boolean(customerId && resolvedDatabase);
 
+  if (
+    customerId &&
+    resolvedDatabase &&
+    (!sameCustomerId(readyCustomerId, customerId) ||
+      database !== resolvedDatabase)
+  ) {
+    setDatabase(resolvedDatabase);
+    setReadyCustomerId(customerId);
+    setOpenFailed(false);
+  }
+
   useEffect(
     () =>
       clinicDatabaseManager.subscribe(() => {
-        setManagerVersion((version) => version + 1);
+        forceManagerRefresh((version) => version + 1);
       }),
     [],
   );
-
-  useLayoutEffect(() => {
-    if (!customerId || !resolvedDatabase) {
-      return;
-    }
-    if (
-      !sameCustomerId(readyCustomerId, customerId) ||
-      database !== resolvedDatabase
-    ) {
-      setDatabase(resolvedDatabase);
-      setReadyCustomerId(customerId);
-      setOpenFailed(false);
-    }
-  }, [customerId, database, readyCustomerId, resolvedDatabase]);
 
   useEffect(() => {
     let cancelled = false;
@@ -228,7 +226,6 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
     [
       customerId,
       isDatabaseReady,
-      managerVersion,
       openFailed,
       resolvedDatabase,
       retryOpen,

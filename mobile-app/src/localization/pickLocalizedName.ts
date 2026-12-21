@@ -1,4 +1,4 @@
-import type { AppLocale } from "./locales";
+import type { AppLocale } from "./locales.types";
 
 export type LocalizedNameFields = {
   nameEn?: string | null;
@@ -6,14 +6,8 @@ export type LocalizedNameFields = {
   nameFr?: string | null;
 };
 
-export type LocalizedServiceNameFields = {
-  serviceNameEn?: string | null;
-  serviceNameAr?: string | null;
-  serviceNameFr?: string | null;
-};
-
 function firstNonEmpty(
-  ...values: Array<string | null | undefined>
+  ...values: (string | null | undefined)[]
 ): string | undefined {
   for (const value of values) {
     const trimmed = value?.trim();
@@ -37,20 +31,4 @@ export function pickLocalizedName(
     return firstNonEmpty(nameFr, nameEn, nameAr) ?? fallback;
   }
   return firstNonEmpty(nameEn, nameFr, nameAr) ?? fallback;
-}
-
-export function pickLocalizedServiceName(
-  record: LocalizedServiceNameFields | null | undefined,
-  locale: AppLocale,
-  fallback = "",
-): string {
-  if (!record) return fallback;
-  const { serviceNameEn, serviceNameAr, serviceNameFr } = record;
-  if (locale === "ar") {
-    return firstNonEmpty(serviceNameAr, serviceNameEn, serviceNameFr) ?? fallback;
-  }
-  if (locale === "fr") {
-    return firstNonEmpty(serviceNameFr, serviceNameEn, serviceNameAr) ?? fallback;
-  }
-  return firstNonEmpty(serviceNameEn, serviceNameFr, serviceNameAr) ?? fallback;
 }

@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 
-import {
-  PATIENT_SUGGESTION_CANDIDATE_LIMIT,
-  patientSuggestionLikePatterns,
-} from "./patientSuggestionQuery";
+import { patientSuggestionLikePatterns } from "./patientSuggestionQuery";
+import { PATIENT_SUGGESTION_CANDIDATE_LIMIT } from "./patientSuggestionQuery.constants";
 
 assert.deepEqual(patientSuggestionLikePatterns(""), []);
 assert.deepEqual(patientSuggestionLikePatterns("a"), []);
