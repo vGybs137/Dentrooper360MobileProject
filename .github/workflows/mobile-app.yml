@@ -1,9 +1,12 @@
 name: Mobile app
 
-# Typecheck, architecture/naming/responsibility gates, validator fixture tests,
-# hardening tests, i18n validation, the tracked ESLint baseline, and npm audit.
-# Lint diagnostics are printed. eslint-baseline.json records the current debt
-# and fails the job when a diagnostic is added or removed.
+# Typecheck, permanent architecture/naming/responsibility gates, baseline
+# integrity, validator fixture tests, hardening tests, i18n validation,
+# zero-debt ESLint enforcement (tracking only pre-existing suppressed directives
+# in eslint-baseline.json), and npm audit.
+# Active architectural and unsuppressed lint baselines are permanently retired;
+# architecture-baseline.json retains only non-growing function/file metric
+# ratchets and historical resolved records.
 # Native Android and iOS builds are outside this workflow.
 # Required pull-request status checks and branch protection are repository
 # settings; this workflow does not enable them.
@@ -141,7 +144,7 @@ jobs:
           set -euo pipefail
           npm run test:validation 2>&1 | tee artifacts/test-validation.log
 
-      - name: Lint against tracked baseline
+      - name: Lint (zero errors and warnings, tracked suppressions)
         if: always() && steps.install.outcome == 'success'
         shell: bash
         working-directory: mobile-app
