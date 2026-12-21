@@ -163,6 +163,13 @@ for (const item of occurrences) {
 }
 console.log(`eslint: ${errors} errors, ${warnings} warnings, ${suppressed} suppressed`);
 
+if (errors > 0 || warnings > 0) {
+  console.error(
+    `Active ESLint debt is retired under permanent enforcement (${errors} errors, ${warnings} warnings). Fix all actionable ESLint diagnostics rather than recording them in eslint-baseline.json.`,
+  );
+  process.exit(1);
+}
+
 function identity(entry) {
   return JSON.stringify([
     entry.file,
