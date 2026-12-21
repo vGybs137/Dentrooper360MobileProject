@@ -1,5 +1,7 @@
 # Phase 5 migration results
 
+> **Historical migration record (archived after Phase 8 completion).** Active architecture and validation policies live in [architecture.md](architecture.md) and [validation.md](validation.md); paths below reflect the repository state at the close of Phase 5.
+
 Status: patients and appointments relocated and committed through `b19151f`. Phase 6 results: `phase-6-migration-results.md`.
 
 Starting commit: `bf08d05` (last Phase 4 commit).

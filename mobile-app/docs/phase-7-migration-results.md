@@ -1,5 +1,7 @@
 # Phase 7 migration results
 
+> **Historical migration record (archived after Phase 8 completion).** Active architecture and validation policies live in [architecture.md](architecture.md) and [validation.md](validation.md); paths below reflect the repository state at the close of Phase 7.
+
 Status: file responsibility, naming and implementation refactoring complete; uncommitted on top of `cd9a013`.
 
 Starting commit: `cd9a013e876ecb151f3d5b0a9ed69ebac31a4f50` (Phase 6 documentation commit, the rollback point).

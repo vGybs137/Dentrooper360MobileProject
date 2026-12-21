@@ -1,5 +1,7 @@
 # Phase 6 migration results
 
+> **Historical migration record (archived after Phase 8 completion).** Active architecture and validation policies live in [architecture.md](architecture.md) and [validation.md](validation.md); paths below reflect the repository state at the close of Phase 6.
+
 Status: payments, recalls and settings relocated; uncommitted on top of `b19151f`.
 
 Starting commit: `b19151f8e9c40dc2605e86c7a50d8a8b037c595e` (last Phase 5 commit, the rollback point).

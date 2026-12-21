@@ -1,5 +1,7 @@
 # Phase 3 migration results
 
+> **Historical migration record (archived after Phase 8 completion).** Active architecture and validation policies live in [architecture.md](architecture.md) and [validation.md](validation.md); paths below reflect the repository state at the close of Phase 3.
+
 Status: core infrastructure relocated. Phase 4 results are in [phase-4-migration-results.md](phase-4-migration-results.md).
 
 Starting commit: `4019644` (`docs(mobile): record phase 2 migration results`).
