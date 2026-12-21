@@ -1,15 +1,16 @@
 import { useEffect } from "react";
 
-import { recycleTokens } from "@/core/session/refresh/sessionRefresh";
-import {
-  startTokenRefreshService,
-  stopTokenRefreshService,
-} from "@/core/session/refresh/tokenRefresh";
 import {
   useHasHydrated,
   useIsAuthenticated,
   useOfflineAccessGranted,
-} from "@/stores";
+} from "@/core/security";
+
+import { recycleTokens } from "../refresh/sessionRefresh";
+import {
+  startTokenRefreshService,
+  stopTokenRefreshService,
+} from "../refresh/tokenRefresh";
 
 export function useTokenRefresh() {
   const hasHydrated = useHasHydrated();

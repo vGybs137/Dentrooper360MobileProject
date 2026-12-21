@@ -3,8 +3,9 @@ import * as SQLite from "expo-sqlite";
 import type { SQLiteBindValue } from "expo-sqlite";
 import type { ResultCallback } from "@nozbe/watermelondb/utils/fp/Result";
 
-import { RecordIdCache, rememberBatchCache } from "./recordIdCache";
-import { toSqlcipherRawKeyPragma } from "./sqliteKeyFormat";
+import { RecordIdCache } from "./RecordIdCache";
+import { rememberBatchCache } from "./rememberBatchCache";
+import { toSqlcipherRawKeyPragma } from "./toSqlcipherRawKeyPragma";
 
 type SqlArg = string | number | boolean | null;
 
@@ -154,11 +155,7 @@ export class SqliteCipherDispatcher {
     return row;
   }
 
-  private cachedQuery(
-    table: string,
-    sql: string,
-    args: SqlArg[],
-  ): Array<Record<string, unknown> | string> {
+  private cachedQuery(table: string, sql: string, args: SqlArg[]): (Record<string, unknown> | string)[] {
     return this.recordCache.compact(table, this.queryRows(sql, args));
   }
 

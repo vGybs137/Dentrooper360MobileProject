@@ -5,13 +5,14 @@ import {
   type PersistStorage,
 } from "zustand/middleware";
 
-import { APP_LOCK_STORE_KEY } from "@/constants/storage";
 import {
   DEFAULT_APP_LOCK_TIMEOUT_MS,
-  isAppLockTimeoutMs,
   type AppLockTimeoutMs,
-} from "@/core/security/biometric/shouldLockSession";
-import { getItem, setItem } from "@/core/security/vault/secureStorage";
+} from "../biometric/appLockTimeouts.constants";
+import { isAppLockTimeoutMs } from "../biometric/isAppLockTimeoutMs";
+import { APP_LOCK_STORE_KEY } from "../constants/authStorage.constants";
+import { getItem } from "../vault/getItem";
+import { setItem } from "../vault/setItem";
 
 type PersistedAppLock = {
   enabled: boolean;

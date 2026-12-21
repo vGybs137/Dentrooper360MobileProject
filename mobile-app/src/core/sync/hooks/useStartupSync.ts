@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { queryKeys } from "@/constants/queryKeys";
-import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { synchronize } from "@/core/sync/synchronize";
 import {
   useCustomerId,
   useHasHydrated,
   useIsAuthenticated,
-} from "@/stores";
+} from "@/core/security";
+import { canonicalCustomerId } from "@/shared";
+
+import { synchronize } from "../synchronize";
 
 export function useStartupSync(sessionValid: boolean) {
   const hasHydrated = useHasHydrated();
@@ -18,7 +18,7 @@ export function useStartupSync(sessionValid: boolean) {
     hasHydrated && Boolean(syncCustomerId) && isAuthenticated && sessionValid;
 
   return useQuery({
-    queryKey: queryKeys.sync.startup(syncCustomerId),
+    queryKey: ["sync", "startup", syncCustomerId] as const,
     queryFn: async () => {
       try {
         await synchronize(syncCustomerId);

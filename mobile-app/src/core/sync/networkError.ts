@@ -1,4 +1,4 @@
-import { ApiError } from "@/core/api/types";
+import { ApiError } from "@/core/api";
 
 /** Axios network failures are mapped to ApiError with status 0 in httpClient. */
 export function isNetworkError(error: unknown): boolean {

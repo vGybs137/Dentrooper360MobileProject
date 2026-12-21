@@ -1,4 +1,4 @@
-import { ApiError } from "@/core/api/types";
+import { ApiError } from "@/core/api";
 
 /** Status codes worth one automatic sync retry. 409 is handled separately. */
 const TRANSIENT_SYNC_STATUSES = new Set([0, 408, 429, 502, 503, 504]);

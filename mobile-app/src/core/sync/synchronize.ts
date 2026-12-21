@@ -1,42 +1,43 @@
 import {
-  hasUnsyncedChanges as watermelonHasUnsyncedChanges,
   synchronize as watermelonSynchronize,
   type SyncDatabaseChangeSet,
 } from "@nozbe/watermelondb/sync";
 
-import { pullChanges, pushChanges } from "@/core/sync/api/sync";
-import { MIGRATIONS_ENABLED_AT_VERSION } from "@/core/sync/constants/sync";
+import { ApiError } from "@/core/api";
 import {
+  clearClinicSyncInFlight,
+  clinicDatabaseManager,
+  getClinicSyncInFlight,
+  markClinicSynced,
+  setClinicSyncInFlight,
+} from "@/core/database";
+import {
+  canonicalCustomerId,
   isSyncScopeProviderPanelEnabled,
-} from "@/constants/multiClinicFlags";
-import { pullClinicalChanges } from "@/core/sync/clinicalPull";
-import { canSyncOnCurrentNetwork } from "@/core/sync/connectivity";
-import { backfillPhotosWithoutFailingSync } from "@/core/sync/patientPhotoPages";
-import { syncPatientPhotos } from "@/core/sync/patientPhotoSync";
-import { isTransientSyncError } from "@/core/sync/syncRetry";
-import { toPullMigration } from "@/core/sync/sync";
-import {
-  hydrateSyncStatusStore,
-  markSyncSucceeded,
-  useSyncStatusStore,
-} from "@/stores";
-import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { ApiError } from "@/core/api/types";
-import type { MobilePushRequest } from "@/core/sync/types";
+} from "@/shared";
 
+import { pullChanges } from "./api/pullChanges";
+import { pushChanges } from "./api/pushChanges";
 import {
   assertClinicSyncBinding,
   type SynchronizeOptions,
 } from "./assertClinicSyncBinding";
-import { clinicDatabaseManager, markClinicSynced } from "@/core/database";
+import { backfillPhotosWithoutFailingSync } from "./backfillPhotosWithoutFailingSync";
+import { canSyncOnCurrentNetwork } from "./canSyncOnCurrentNetwork";
 import {
-  clearClinicSyncInFlight,
-  getClinicSyncInFlight,
-  setClinicSyncInFlight,
-} from "@/core/database/clinicSyncLock";
-
-export const SYNC_WIFI_ONLY_MESSAGE =
-  "Sync is limited to Wi-Fi. Connect to Wi-Fi or allow mobile data in Settings.";
+  MIGRATIONS_ENABLED_AT_VERSION,
+  SYNC_WIFI_ONLY_MESSAGE,
+} from "./constants/sync.constants";
+import { pullClinicalChanges } from "./pullClinicalChanges";
+import { syncPatientPhotos } from "./patientPhotoSync";
+import {
+  hydrateSyncStatusStore,
+  markSyncSucceeded,
+  useSyncStatusStore,
+} from "./state/syncStatusStore";
+import { toPullMigration } from "./toPullMigration";
+import { isTransientSyncError } from "./syncRetry";
+import type { MobilePushRequest } from "./types";
 
 export type { SynchronizeOptions };
 
@@ -180,24 +181,3 @@ export async function synchronize(
   setClinicSyncInFlight(normalized, inFlight);
   return inFlight;
 }
-
-export async function hasUnsyncedChanges(
-  customerId?: string | null,
-): Promise<boolean> {
-  if (customerId) {
-    return clinicDatabaseManager.hasUnsyncedChanges(customerId);
-  }
-
-  const active = clinicDatabaseManager.tryGetActive();
-  if (!active) {
-    return false;
-  }
-
-  return watermelonHasUnsyncedChanges({ database: active });
-}
-
-export {
-  isClinicSyncInFlight,
-  waitForAllClinicSyncsIdle,
-  waitForClinicSyncIdle,
-} from "@/core/database/clinicSyncLock";

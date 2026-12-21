@@ -1,14 +1,14 @@
-import axios, {
+import {
+  create as createAxiosClient,
+  isAxiosError,
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import { API_BASE_URL, API_TIMEOUT_MS } from "@/core/api/constants/api";
-import {
-  attachAccessToken,
-  retryUnauthorizedRequest,
-  unwrapEnvelope,
-} from "@/core/api/httpClientInterceptors";
+import { API_BASE_URL, API_TIMEOUT_MS } from "./constants/api.constants";
+import { attachAccessToken } from "./attachAccessToken";
+import { retryUnauthorizedRequest } from "./retryUnauthorizedRequest";
+import { unwrapEnvelope } from "./unwrapEnvelope";
 
 const REDACTED_KEYS = new Set([
   "authorization",
@@ -18,7 +18,7 @@ const REDACTED_KEYS = new Set([
   "token",
 ]);
 
-export const httpClient = axios.create({
+export const httpClient = createAxiosClient({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT_MS,
   headers: {
@@ -88,7 +88,7 @@ function logError(error: unknown): void {
     return;
   }
 
-  if (!axios.isAxiosError(error)) {
+  if (!isAxiosError(error)) {
     console.log("[api] error", error);
     return;
   }
@@ -107,7 +107,7 @@ function getRequestUrl(
   config: Pick<InternalAxiosRequestConfig, "baseURL" | "url" | "params">,
 ): string {
   try {
-    return axios.getUri(config);
+    return httpClient.getUri(config);
   } catch {
     return `${config.baseURL ?? ""}${config.url ?? ""}`;
   }

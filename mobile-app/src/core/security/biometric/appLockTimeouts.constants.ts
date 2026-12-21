@@ -1,0 +1,12 @@
+export const APP_LOCK_TIMEOUT_IMMEDIATE_MS = 0;
+export const APP_LOCK_TIMEOUT_5_MIN_MS = 5 * 60 * 1000;
+export const APP_LOCK_TIMEOUT_15_MIN_MS = 15 * 60 * 1000;
+export const DEFAULT_APP_LOCK_TIMEOUT_MS = APP_LOCK_TIMEOUT_5_MIN_MS;
+
+export const APP_LOCK_TIMEOUTS = [
+  APP_LOCK_TIMEOUT_IMMEDIATE_MS,
+  APP_LOCK_TIMEOUT_5_MIN_MS,
+  APP_LOCK_TIMEOUT_15_MIN_MS,
+] as const;
+
+export type AppLockTimeoutMs = (typeof APP_LOCK_TIMEOUTS)[number];

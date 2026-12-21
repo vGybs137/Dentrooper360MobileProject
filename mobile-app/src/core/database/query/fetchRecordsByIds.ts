@@ -1,7 +1,9 @@
 import { Q } from "@nozbe/watermelondb";
 import type { Database, Model } from "@nozbe/watermelondb";
 
-import { chunkIds, uniqueTrimmedIds, ID_LOOKUP_CHUNK_SIZE } from "./idLookup";
+import { chunkIds } from "./chunkIds";
+import { ID_LOOKUP_CHUNK_SIZE } from "./idLookup.constants";
+import { uniqueTrimmedIds } from "./uniqueTrimmedIds";
 
 /**
  * One query per id chunk instead of a relation fetch per row.

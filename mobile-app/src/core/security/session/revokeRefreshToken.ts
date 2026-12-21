@@ -1,5 +1,6 @@
-import { httpClient } from "@/core/api/httpClient";
-import { AUTH_LOGOUT_PATH } from "@/core/security/constants/auth";
+import { httpClient } from "@/core/api";
+
+import { AUTH_LOGOUT_PATH } from "../constants/auth.constants";
 
 /** Best-effort server revoke. Missing tokens are already success on the server. */
 export async function revokeRefreshTokenBestEffort(

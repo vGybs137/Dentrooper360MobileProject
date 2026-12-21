@@ -5,9 +5,10 @@ import {
   type PersistStorage,
 } from "zustand/middleware";
 
-import { SYNC_STATUS_STORE_KEY } from "@/constants/storage";
-import { getClinicLastSuccessfulSyncAt } from "@/core/database/clinicRegistry";
-import { getItem, setItem } from "@/core/security/vault/secureStorage";
+import { getClinicLastSuccessfulSyncAt } from "@/core/database";
+import { getItem, setItem } from "@/core/security";
+
+import { SYNC_STATUS_STORE_KEY } from "../constants/syncStorage.constants";
 
 type PersistedSyncStatusState = {
   lastSuccessfulSyncAt: number | null;

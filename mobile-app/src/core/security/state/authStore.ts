@@ -5,10 +5,12 @@ import {
   type PersistStorage,
 } from "zustand/middleware";
 
-import { AUTH_STORE_KEY } from "@/constants/storage";
-import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { getItem, setItem } from "@/core/security/vault/secureStorage";
+import { canonicalCustomerId } from "@/shared";
+
+import { AUTH_STORE_KEY } from "../constants/authStorage.constants";
 import type { AuthSession, AuthUser } from "../types";
+import { getItem } from "../vault/getItem";
+import { setItem } from "../vault/setItem";
 
 type PersistedAuthState = {
   user: AuthUser | null;

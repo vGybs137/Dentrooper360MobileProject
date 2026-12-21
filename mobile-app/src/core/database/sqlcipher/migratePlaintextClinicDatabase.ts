@@ -1,54 +1,84 @@
 import { File } from "expo-file-system";
 import * as SQLite from "expo-sqlite";
 
+import { fileUriToSqlitePath } from "./fileUriToSqlitePath";
+import { readSqliteHeader } from "./readSqliteHeader";
+import { recoverClinicSqliteMigration } from "./recoverClinicSqliteMigration";
+import { sqlcipherAttachStatement } from "./sqlcipherAttachStatement";
 import { isPlaintextSqliteHeader } from "./sqliteHeader";
 import {
-  fileUriToSqlitePath,
-  sqlcipherAttachStatement,
-  sqliteOpenLocation,
-  toSqlcipherRawKeyPragma,
-} from "./sqliteKeyFormat";
+  MIGRATING_SUFFIX,
+  PLAINTEXT_SUFFIX,
+  SIDECAR_SUFFIXES,
+} from "./sqliteMigration.constants";
+import { sqliteOpenLocation } from "./sqliteOpenLocation";
+import { toSqlcipherRawKeyPragma } from "./toSqlcipherRawKeyPragma";
 
-const MIGRATING_SUFFIX = ".migrating";
-const PLAINTEXT_SUFFIX = ".plaintext";
-const SIDECAR_SUFFIXES = ["-wal", "-shm", "-journal"] as const;
-
-/**
- * Restores a parked plaintext file when the encrypted replacement never landed,
- * then deletes migration leftovers once the live file is encrypted.
- */
-export function recoverClinicSqliteMigration(databaseUri: string): void {
-  const migratingUri = `${databaseUri}${MIGRATING_SUFFIX}`;
-  const plaintextCopyUri = `${databaseUri}${PLAINTEXT_SUFFIX}`;
-  const main = new File(databaseUri);
-  const parked = new File(plaintextCopyUri);
-  if (!main.exists && parked.exists) {
-    parked.moveSync(main);
-  }
-
-  deleteIfExists(migratingUri);
-  for (const suffix of SIDECAR_SUFFIXES) {
-    deleteIfExists(`${migratingUri}${suffix}`);
-    deleteIfExists(`${plaintextCopyUri}${suffix}`);
-  }
-
-  const header = readSqliteHeader(databaseUri);
-  if (header && !isPlaintextSqliteHeader(header)) {
-    deleteIfExists(plaintextCopyUri);
+function deleteIfExists(uri: string): void {
+  const file = new File(uri);
+  if (file.exists) {
+    file.delete();
   }
 }
 
-export function readSqliteHeader(uri: string): Uint8Array | null {
-  const file = new File(uri);
-  if (!file.exists) {
-    return null;
+function deleteSidecars(databaseUri: string): void {
+  for (const suffix of SIDECAR_SUFFIXES) {
+    deleteIfExists(`${databaseUri}${suffix}`);
+  }
+}
+
+function readUserVersion(database: SQLite.SQLiteDatabase): number {
+  const row = database.getFirstSync<Record<string, unknown>>("PRAGMA user_version");
+  const value = row ? Object.values(row)[0] : 0;
+  const version = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(version) || version < 0) {
+    throw new Error("Clinic database schema version is unreadable.");
+  }
+  return version;
+}
+
+function assertReadablePlaintext(database: SQLite.SQLiteDatabase): void {
+  const row = database.getFirstSync<Record<string, unknown>>(
+    "SELECT count(*) AS table_count FROM sqlite_master",
+  );
+  if (!row || typeof row.table_count !== "number") {
+    throw new Error("Plaintext clinic database could not be read for encryption.");
+  }
+}
+
+function assertEncryptedCopy(
+  uri: string,
+  keyHex: string,
+  expectedVersion: number,
+): void {
+  const header = readSqliteHeader(uri);
+  if (!header || isPlaintextSqliteHeader(header)) {
+    throw new Error("Encrypted clinic database was still plaintext.");
   }
 
-  const handle = file.open();
+  const { directory, databaseName } = sqliteOpenLocation(uri);
+  const database = SQLite.openDatabaseSync(databaseName, undefined, directory);
   try {
-    return handle.readBytes(16);
+    const cipher = database.getFirstSync<{ cipher_version: string | null }>(
+      "PRAGMA cipher_version",
+    );
+    if (cipher?.cipher_version == null) {
+      throw new Error(
+        "SQLCipher is not available in this build, so the clinic database would not be encrypted.",
+      );
+    }
+    database.execSync(toSqlcipherRawKeyPragma(keyHex));
+    const master = database.getFirstSync<Record<string, unknown>>(
+      "SELECT count(*) AS table_count FROM sqlite_master",
+    );
+    if (!master) {
+      throw new Error("Encrypted clinic database could not be read back.");
+    }
+    if (readUserVersion(database) !== expectedVersion) {
+      throw new Error("Encrypted clinic database lost its schema version.");
+    }
   } finally {
-    handle.close();
+    database.closeSync();
   }
 }
 
@@ -126,72 +156,4 @@ export function migratePlaintextClinicDatabase(
   deleteIfExists(plaintextCopyUri);
   deleteSidecars(databaseUri);
   recoverClinicSqliteMigration(databaseUri);
-}
-
-function assertReadablePlaintext(database: SQLite.SQLiteDatabase): void {
-  const row = database.getFirstSync<Record<string, unknown>>(
-    "SELECT count(*) AS table_count FROM sqlite_master",
-  );
-  if (!row || typeof row.table_count !== "number") {
-    throw new Error("Plaintext clinic database could not be read for encryption.");
-  }
-}
-
-function assertEncryptedCopy(
-  uri: string,
-  keyHex: string,
-  expectedVersion: number,
-): void {
-  const header = readSqliteHeader(uri);
-  if (!header || isPlaintextSqliteHeader(header)) {
-    throw new Error("Encrypted clinic database was still plaintext.");
-  }
-
-  const { directory, databaseName } = sqliteOpenLocation(uri);
-  const database = SQLite.openDatabaseSync(databaseName, undefined, directory);
-  try {
-    const cipher = database.getFirstSync<{ cipher_version: string | null }>(
-      "PRAGMA cipher_version",
-    );
-    if (cipher?.cipher_version == null) {
-      throw new Error(
-        "SQLCipher is not available in this build, so the clinic database would not be encrypted.",
-      );
-    }
-    database.execSync(toSqlcipherRawKeyPragma(keyHex));
-    const master = database.getFirstSync<Record<string, unknown>>(
-      "SELECT count(*) AS table_count FROM sqlite_master",
-    );
-    if (!master) {
-      throw new Error("Encrypted clinic database could not be read back.");
-    }
-    if (readUserVersion(database) !== expectedVersion) {
-      throw new Error("Encrypted clinic database lost its schema version.");
-    }
-  } finally {
-    database.closeSync();
-  }
-}
-
-function readUserVersion(database: SQLite.SQLiteDatabase): number {
-  const row = database.getFirstSync<Record<string, unknown>>("PRAGMA user_version");
-  const value = row ? Object.values(row)[0] : 0;
-  const version = typeof value === "number" ? value : Number(value);
-  if (!Number.isInteger(version) || version < 0) {
-    throw new Error("Clinic database schema version is unreadable.");
-  }
-  return version;
-}
-
-function deleteSidecars(databaseUri: string): void {
-  for (const suffix of SIDECAR_SUFFIXES) {
-    deleteIfExists(`${databaseUri}${suffix}`);
-  }
-}
-
-function deleteIfExists(uri: string): void {
-  const file = new File(uri);
-  if (file.exists) {
-    file.delete();
-  }
 }

@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 
-import {
-  shouldDiscardStaleRefresh,
-  withSessionWriteLock,
-} from "./sessionLock";
+import { withSessionWriteLock } from "./sessionLock";
+import { shouldDiscardStaleRefresh } from "./shouldDiscardStaleRefresh";
 
 type SessionStore = {
   customerId: string | null;

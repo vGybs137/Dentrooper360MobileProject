@@ -1,6 +1,10 @@
-import { loadClinicRegistry } from "@/core/database/clinicRegistry";
-import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
-import { useAuthStore } from "@/stores";
+import { loadClinicRegistry } from "@/core/database";
+import {
+  clearAllSecurityState,
+  clearSession,
+  useAuthStore,
+} from "@/core/security";
+import { canonicalCustomerId, sameCustomerId } from "@/shared";
 
 /**
  * Repairs a stale auth.customerId left after removing/unpairing a clinic
@@ -33,15 +37,11 @@ export async function reconcilePairedClinicBinding(): Promise<void> {
   if (remaining.length > 0) {
     const nextId = remaining[0]?.customerId;
     if (nextId && !sameCustomerId(nextId, id)) {
-      const { clearSession } = await import("@/core/security/session/sessionVault");
       await clearSession();
       useAuthStore.getState().setCustomerId(nextId);
     }
     return;
   }
 
-  const { clearAllSecurityState } = await import(
-    "@/core/security/session/sessionVault"
-  );
   await clearAllSecurityState();
 }

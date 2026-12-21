@@ -1,47 +1,22 @@
 import NetInfo, {
   type NetInfoSubscription,
 } from "@react-native-community/netinfo";
-import { AppState, type AppStateStatus, type NativeEventSubscription } from "react-native";
-
 import {
-  ACCESS_TOKEN_LIFETIME_MS,
-  TOKEN_REFRESH_CHECK_INTERVAL_MS,
-  TOKEN_REFRESH_LEAD_MS,
-} from "@/core/security";
-import { isDeviceOnline, isNetInfoOnline } from "@/core/sync/connectivity";
-import { getAccessTokenExpiresAt, useAuthStore } from "@/stores";
+  AppState,
+  type AppStateStatus,
+  type NativeEventSubscription,
+} from "react-native";
 
-import { isAccessTokenRefreshDue } from "./tokenRefreshPolicy";
+import { TOKEN_REFRESH_CHECK_INTERVAL_MS } from "@/core/security";
+import { isDeviceOnline, isNetInfoOnline } from "@/core/sync";
+
+import { shouldRefreshAccessToken } from "./shouldRefreshAccessToken";
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
 let appStateSubscription: NativeEventSubscription | null = null;
 let netInfoSubscription: NetInfoSubscription | null = null;
 let isTickInFlight = false;
 let refreshTokens: (() => Promise<unknown>) | null = null;
-
-export function shouldRefreshAccessToken(now = Date.now()): boolean {
-  const { refreshToken, hasRefreshCredential, accessToken } =
-    useAuthStore.getState();
-  const expiresAt = getAccessTokenExpiresAt();
-
-  return isAccessTokenRefreshDue({
-    hasRefreshMaterial: Boolean(refreshToken || hasRefreshCredential),
-    hasAccessToken: Boolean(accessToken),
-    hasCachedRefreshToken: Boolean(refreshToken),
-    expiresAtMs: expiresAt?.getTime() ?? null,
-    now,
-    leadMs: TOKEN_REFRESH_LEAD_MS,
-  });
-}
-
-export function getNextRefreshAt(): Date | null {
-  const expiresAt = getAccessTokenExpiresAt();
-  if (!expiresAt) {
-    return new Date(Date.now() + ACCESS_TOKEN_LIFETIME_MS - TOKEN_REFRESH_LEAD_MS);
-  }
-
-  return new Date(expiresAt.getTime() - TOKEN_REFRESH_LEAD_MS);
-}
 
 async function tick() {
   if (isTickInFlight || AppState.currentState !== "active") {
@@ -86,7 +61,10 @@ export function startTokenRefreshService(refresh: () => Promise<unknown>) {
   intervalId = setInterval(() => {
     void tick();
   }, TOKEN_REFRESH_CHECK_INTERVAL_MS);
-  appStateSubscription = AppState.addEventListener("change", handleAppStateChange);
+  appStateSubscription = AppState.addEventListener(
+    "change",
+    handleAppStateChange,
+  );
   netInfoSubscription = NetInfo.addEventListener((state) => {
     if (isNetInfoOnline(state)) {
       void tick();

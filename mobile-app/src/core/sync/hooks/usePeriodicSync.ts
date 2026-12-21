@@ -1,26 +1,21 @@
 import { useEffect } from "react";
 
-import { startPeriodicSync, stopPeriodicSync } from "@/core/sync/services/periodicSync";
 import {
   useCustomerId,
   useHasHydrated,
   useIsAuthenticated,
-  useIsSwitchingClinic,
-} from "@/stores";
+} from "@/core/security";
 
-export function usePeriodicSync() {
+import { startPeriodicSync, stopPeriodicSync } from "../services/periodicSync";
+
+export function usePeriodicSync(options?: { paused?: boolean }) {
   const hasHydrated = useHasHydrated();
   const customerId = useCustomerId();
   const isAuthenticated = useIsAuthenticated();
-  const isSwitchingClinic = useIsSwitchingClinic();
+  const paused = options?.paused ?? false;
 
   useEffect(() => {
-    if (
-      !hasHydrated ||
-      !customerId ||
-      !isAuthenticated ||
-      isSwitchingClinic
-    ) {
+    if (!hasHydrated || !customerId || !isAuthenticated || paused) {
       stopPeriodicSync();
       return;
     }
@@ -30,5 +25,5 @@ export function usePeriodicSync() {
     return () => {
       stopPeriodicSync();
     };
-  }, [customerId, hasHydrated, isAuthenticated, isSwitchingClinic]);
+  }, [customerId, hasHydrated, isAuthenticated, paused]);
 }

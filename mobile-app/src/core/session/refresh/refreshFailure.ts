@@ -1,4 +1,4 @@
-import { ApiError } from "@/core/api/types";
+import { ApiError } from "@/core/api";
 
 /**
  * The server rejected the refresh token (invalid, expired, unpaired, or locked).

@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 
-import {
-  LOW_END_TOTAL_MEMORY_BYTES,
-  resolveWarmClinicPolicy,
-} from "./warmClinicPolicy";
+import { resolveWarmClinicPolicy } from "./warmClinicPolicy";
+import { LOW_END_TOTAL_MEMORY_BYTES } from "./warmClinicPolicy.constants";
 
 const lowEnd = resolveWarmClinicPolicy(2 * 1024 * 1024 * 1024);
 assert.equal(lowEnd.maxWarmClinics, 2);

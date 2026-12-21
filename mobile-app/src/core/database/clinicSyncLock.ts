@@ -1,4 +1,4 @@
-import { canonicalCustomerId } from "@/helpers/auth/customerId";
+import { canonicalCustomerId } from "@/shared";
 
 /**
  * Tracks in-flight clinic syncs so setActive / switch cannot race a push/pull.

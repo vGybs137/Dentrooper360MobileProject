@@ -1,16 +1,14 @@
 import assert from "node:assert/strict";
 
-import {
-  clinicSqliteKeyStorageOptions,
-  CLINIC_SQLITE_KEY_STORAGE_KEY,
-  escapeSqlString,
-  fileUriToSqlitePath,
-  isClinicSqliteKeyHex,
-  splitDatabaseUri,
-  sqliteOpenLocation,
-  sqlcipherAttachStatement,
-  toSqlcipherRawKeyPragma,
-} from "./sqliteKeyFormat";
+import { CLINIC_SQLITE_KEY_STORAGE_KEY } from "./clinicSqliteKeyStorage.constants";
+import { clinicSqliteKeyStorageOptions } from "./clinicSqliteKeyStorageOptions";
+import { escapeSqlString } from "./escapeSqlString";
+import { fileUriToSqlitePath } from "./fileUriToSqlitePath";
+import { isClinicSqliteKeyHex } from "./isClinicSqliteKeyHex";
+import { splitDatabaseUri } from "./splitDatabaseUri";
+import { sqliteOpenLocation } from "./sqliteOpenLocation";
+import { sqlcipherAttachStatement } from "./sqlcipherAttachStatement";
+import { toSqlcipherRawKeyPragma } from "./toSqlcipherRawKeyPragma";
 
 const hex = "ab".repeat(32);
 

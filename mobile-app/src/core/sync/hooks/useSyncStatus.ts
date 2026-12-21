@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { SYNC_TABLE_NAMES } from "@/core/sync/constants/sync";
-import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
-import { hasUnsyncedChanges } from "@/core/sync/synchronize";
+import { clinicDatabaseManager } from "@/core/database";
+import { useCustomerId } from "@/core/security";
+
+import { SYNC_TABLE_NAMES } from "../constants/sync.constants";
 import {
-  useCustomerId,
   useIsOfflineMode,
   useLastSuccessfulSyncAt,
-} from "@/stores";
+} from "../state/syncStatusStore";
+import { hasUnsyncedChanges } from "../hasUnsyncedChanges";
 
 const UNSYNCED_REFRESH_DEBOUNCE_MS = 300;
 
@@ -18,17 +19,19 @@ export function useSyncStatus() {
   const [hasUnsynced, setHasUnsynced] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!customerId && !clinicDatabaseManager.tryGetActive()) {
-      setHasUnsynced(false);
-      return;
-    }
-
-    setHasUnsynced(await hasUnsyncedChanges(customerId));
+    const next = await hasUnsyncedChanges(customerId);
+    setHasUnsynced(next);
   }, [customerId]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh, isOffline, lastSuccessfulSyncAt]);
+    let cancelled = false;
+    void hasUnsyncedChanges(customerId).then((next) => {
+      if (!cancelled) setHasUnsynced(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [customerId, isOffline, lastSuccessfulSyncAt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,28 +39,18 @@ export function useSyncStatus() {
     let unsubscribe: (() => void) | null = null;
 
     async function subscribe() {
-      if (!customerId) {
-        return;
-      }
-
+      if (!customerId) return;
       try {
         const database = await clinicDatabaseManager.ensureActive(customerId);
-        if (cancelled) {
-          return;
-        }
-
+        if (cancelled) return;
         const subscription = database
           .withChangesForTables([...SYNC_TABLE_NAMES])
           .subscribe(() => {
-            if (timeoutId) {
-              clearTimeout(timeoutId);
-            }
-
+            if (timeoutId) clearTimeout(timeoutId);
             timeoutId = setTimeout(() => {
               void refresh();
             }, UNSYNCED_REFRESH_DEBOUNCE_MS);
           });
-
         unsubscribe = () => subscription.unsubscribe();
       } catch {
         // Database not ready yet; refresh() already reported unsynced=false.
@@ -68,17 +61,10 @@ export function useSyncStatus() {
 
     return () => {
       cancelled = true;
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
+      if (timeoutId) clearTimeout(timeoutId);
       unsubscribe?.();
     };
   }, [customerId, refresh]);
 
-  return {
-    isOffline,
-    hasUnsynced,
-    lastSuccessfulSyncAt,
-    refresh,
-  };
+  return { isOffline, hasUnsynced, lastSuccessfulSyncAt, refresh };
 }

@@ -1,54 +1,38 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { switchClinicSession } from "@/core/session/api/auth";
-import { httpClient } from "@/core/api/httpClient";
-import { AUTH_REFRESH_PATH, CredentialWriteRejectedError } from "@/core/security";
-import { isClinicSwitchEnabled } from "@/constants/multiClinicFlags";
-import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
+import { ApiError, httpClient } from "@/core/api";
 import {
-  synchronize,
+  clinicDatabaseManager,
   waitForClinicSyncIdle,
-} from "@/core/sync/synchronize";
+} from "@/core/database";
 import {
-  mapAuthSession,
-  persistSession,
-  type WireAuthSession,
-} from "@/core/session/auth";
-import {
-  isRecyclingTokens,
-  recycleTokens,
-} from "@/core/session/refresh/sessionRefresh";
-import { canonicalCustomerId, sameCustomerId } from "@/helpers/auth/customerId";
-import { getOrCreateDeviceId } from "@/core/security/pairing/deviceId";
-import { t } from "@/localization/i18n";
-import { ApiError } from "@/core/api/types";
-import {
+  AUTH_REFRESH_PATH,
+  CredentialWriteRejectedError,
+  getOrCreateDeviceId,
   persistClinicRefreshToken,
   readClinicRefreshToken,
-} from "@/core/security/vault/clinicRefreshTokenVault";
-import { stopConnectivitySync } from "@/core/sync/services/connectivitySync";
-import { stopPeriodicSync } from "@/core/sync/services/periodicSync";
+  useAuthStore,
+} from "@/core/security";
 import {
   hydrateActiveClinicSyncStatus,
-  useAuthStore,
-  useClinicSwitchStore,
-} from "@/stores";
-import type { AuthSession } from "@/core/session/types";
-import { sessionUiBinding } from "@/core/session/sessionUiBinding";
+  stopConnectivitySync,
+  stopPeriodicSync,
+  synchronize,
+} from "@/core/sync";
+import {
+  canonicalCustomerId,
+  isClinicSwitchEnabled,
+  sameCustomerId,
+} from "@/shared";
 
-export class ClinicSwitchError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ClinicSwitchError";
-  }
-}
-
-export type SwitchClinicOptions = {
-  targetCustomerId: string;
-  queryClient?: QueryClient;
-  /** Skip post-switch sync (e.g. offline warm clinic). */
-  skipSync?: boolean;
-};
+import { switchClinicSession } from "./api/switchClinicSession";
+import type { WireAuthSession } from "./authWire.types";
+import { ClinicSwitchError } from "./ClinicSwitchError";
+import { finishClinicHandoff } from "./finishClinicHandoff";
+import { mapAuthSession } from "./mapAuthSession";
+import { sessionMessagesBinding } from "./sessionMessagesBinding";
+import { useClinicSwitchStore } from "./state/clinicSwitchStore";
+import type { SwitchClinicOptions } from "./switchClinic.types";
 
 async function drainActiveClinic(activeCustomerId: string): Promise<void> {
   await waitForClinicSyncIdle(activeCustomerId);
@@ -59,54 +43,21 @@ async function drainActiveClinic(activeCustomerId: string): Promise<void> {
     try {
       await synchronize(activeCustomerId);
     } catch {
-      throw new ClinicSwitchError(t("settings:clinics.error.syncBeforeSwitch"));
+      throw new ClinicSwitchError(
+        sessionMessagesBinding.get().clinicSyncBeforeSwitch(),
+      );
     }
 
     const stillUnsynced =
       await clinicDatabaseManager.hasUnsyncedChanges(activeCustomerId);
     if (stillUnsynced) {
-      throw new ClinicSwitchError(t("settings:clinics.error.stillPending"));
+      throw new ClinicSwitchError(
+        sessionMessagesBinding.get().clinicStillPending(),
+      );
     }
   }
 
   await waitForClinicSyncIdle(activeCustomerId);
-}
-
-function tearDownClinicUi(queryClient?: QueryClient): void {
-  sessionUiBinding.require().tearDownClinicUi(queryClient);
-}
-
-async function waitForInFlightRefresh(): Promise<void> {
-  if (!isRecyclingTokens()) {
-    return;
-  }
-
-  try {
-    await recycleTokens();
-  } catch {
-    // The handoff commits the target clinic. A failed refresh must not block it.
-  }
-}
-
-async function finishClinicHandoff(
-  targetId: string,
-  session: AuthSession,
-  queryClient: QueryClient | undefined,
-  skipSync: boolean,
-  capturedEpoch: number,
-): Promise<{ shouldSync: boolean }> {
-  const wasCold = await clinicDatabaseManager.wasColdBeforeOpen(targetId);
-  if (wasCold && skipSync) {
-    throw new ClinicSwitchError(t("settings:clinics.error.coldNeedsOnline"));
-  }
-
-  tearDownClinicUi(queryClient);
-  await waitForInFlightRefresh();
-  await persistSession(session, targetId, { capturedEpoch });
-  await clinicDatabaseManager.setActive(targetId);
-  await hydrateActiveClinicSyncStatus(targetId);
-
-  return { shouldSync: wasCold || !skipSync };
 }
 
 /**
@@ -160,81 +111,21 @@ async function restoreClinicFromStoredRefresh(
   return { restored: true, shouldSync };
 }
 
-/**
- * Activate a clinic from its stored refresh token without draining another clinic.
- * Used after the previous active clinic was removed (its DB is already gone).
- */
-export async function activateClinicFromStoredRefresh({
-  targetCustomerId,
-  queryClient,
-  skipSync = false,
-}: SwitchClinicOptions): Promise<void> {
-  if (useAuthStore.getState().logoutInProgress) {
-    throw new ClinicSwitchError(t("settings:clinics.switchErrorGeneric"));
+function formatClinicSwitchFailure(error: unknown): string {
+  if (error instanceof ClinicSwitchError) {
+    return error.message;
   }
-  const capturedEpoch = useAuthStore.getState().sessionEpoch;
-  const targetId = canonicalCustomerId(targetCustomerId) ?? targetCustomerId;
-  const switchUi = useClinicSwitchStore.getState();
-  const targetRefresh = await readClinicRefreshToken(targetId);
-
-  if (!targetRefresh) {
-    throw new ClinicSwitchError(t("settings:clinics.error.sessionRequired"));
+  if (error instanceof CredentialWriteRejectedError) {
+    return sessionMessagesBinding.get().clinicSwitchFailed();
   }
-
-  switchUi.beginSwitch();
-  stopPeriodicSync();
-  stopConnectivitySync();
-
-  try {
-    const deviceId = await getOrCreateDeviceId();
-    const response = await httpClient.post<WireAuthSession>(
-      AUTH_REFRESH_PATH,
-      { refresh_token: targetRefresh, device_id: deviceId },
-      { skipAuth: true },
-    );
-    const session = mapAuthSession(response.data);
-    const { shouldSync } = await finishClinicHandoff(
-      targetId,
-      session,
-      queryClient,
-      skipSync,
-      capturedEpoch,
-    );
-
-    switchUi.endSwitch();
-
-    if (shouldSync) {
-      await synchronize(targetId);
-    }
-  } catch (error) {
-    const fallbackCustomerId = useAuthStore.getState().customerId;
-    if (fallbackCustomerId) {
-      try {
-        await clinicDatabaseManager.ensureActive(fallbackCustomerId);
-        await hydrateActiveClinicSyncStatus(fallbackCustomerId);
-      } catch {
-        // Best-effort restore; surface the original error.
-      }
-    }
-
-    const message =
-      error instanceof ClinicSwitchError
-        ? error.message
-        : error instanceof CredentialWriteRejectedError
-          ? t("settings:clinics.switchErrorGeneric")
-          : error instanceof Error && error.message.trim()
-            ? error.message
-            : t("settings:clinics.switchErrorGeneric");
-    switchUi.failSwitch(message);
-    throw error;
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
   }
+  return sessionMessagesBinding.get().clinicSwitchFailed();
 }
 
 /**
  * Ordered clinic switch / account activate protocol.
- * The device session switches to a clinic this device is already paired to.
- * A clinic that is not paired falls back to its stored refresh token.
- * The provider for the new clinic is saved by a later login.
  */
 export async function switchClinic({
   targetCustomerId,
@@ -242,7 +133,9 @@ export async function switchClinic({
   skipSync = false,
 }: SwitchClinicOptions): Promise<void> {
   if (useAuthStore.getState().logoutInProgress) {
-    throw new ClinicSwitchError(t("settings:clinics.switchErrorGeneric"));
+    throw new ClinicSwitchError(
+      sessionMessagesBinding.get().clinicSwitchFailed(),
+    );
   }
   const capturedEpoch = useAuthStore.getState().sessionEpoch;
   const targetId = canonicalCustomerId(targetCustomerId) ?? targetCustomerId;
@@ -252,11 +145,13 @@ export async function switchClinic({
   const switchUi = useClinicSwitchStore.getState();
 
   if (!activeCustomerId) {
-    throw new ClinicSwitchError(t("settings:clinics.error.noActive"));
+    throw new ClinicSwitchError(sessionMessagesBinding.get().clinicNoActive());
   }
 
   if (!isClinicSwitchEnabled()) {
-    throw new ClinicSwitchError(t("settings:clinics.error.disabled"));
+    throw new ClinicSwitchError(
+      sessionMessagesBinding.get().clinicSwitchDisabled(),
+    );
   }
 
   if (sameCustomerId(activeCustomerId, targetId)) {
@@ -324,15 +219,7 @@ export async function switchClinic({
       }
     }
 
-    const message =
-      error instanceof ClinicSwitchError
-        ? error.message
-        : error instanceof CredentialWriteRejectedError
-          ? t("settings:clinics.switchErrorGeneric")
-          : error instanceof Error && error.message.trim()
-            ? error.message
-            : t("settings:clinics.switchErrorGeneric");
-    switchUi.failSwitch(message);
+    switchUi.failSwitch(formatClinicSwitchFailure(error));
     throw error;
   }
 }

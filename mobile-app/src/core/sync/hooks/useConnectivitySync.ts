@@ -1,29 +1,24 @@
 import { useEffect } from "react";
 
 import {
-  startConnectivitySync,
-  stopConnectivitySync,
-} from "@/core/sync/services/connectivitySync";
-import {
   useCustomerId,
   useHasHydrated,
   useIsAuthenticated,
-  useIsSwitchingClinic,
-} from "@/stores";
+} from "@/core/security";
 
-export function useConnectivitySync() {
+import {
+  startConnectivitySync,
+  stopConnectivitySync,
+} from "../services/connectivitySync";
+
+export function useConnectivitySync(options?: { paused?: boolean }) {
   const hasHydrated = useHasHydrated();
   const customerId = useCustomerId();
   const isAuthenticated = useIsAuthenticated();
-  const isSwitchingClinic = useIsSwitchingClinic();
+  const paused = options?.paused ?? false;
 
   useEffect(() => {
-    if (
-      !hasHydrated ||
-      !customerId ||
-      !isAuthenticated ||
-      isSwitchingClinic
-    ) {
+    if (!hasHydrated || !customerId || !isAuthenticated || paused) {
       stopConnectivitySync();
       return;
     }
@@ -33,5 +28,5 @@ export function useConnectivitySync() {
     return () => {
       stopConnectivitySync();
     };
-  }, [customerId, hasHydrated, isAuthenticated, isSwitchingClinic]);
+  }, [customerId, hasHydrated, isAuthenticated, paused]);
 }

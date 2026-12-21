@@ -1,31 +1,26 @@
 import { Database } from "@nozbe/watermelondb";
 import { hasUnsyncedChanges as watermelonHasUnsyncedChanges } from "@nozbe/watermelondb/sync";
 
-import { isWarmLruDemoteEnabled } from "@/constants/multiClinicFlags";
-import { canonicalCustomerId } from "@/helpers/auth/customerId";
-import { useAuthStore } from "@/stores";
+import { useAuthStore } from "@/core/security";
+import { canonicalCustomerId, isWarmLruDemoteEnabled } from "@/shared";
 
 import { closeClinicDatabase } from "./closeClinicDatabase";
-import {
-  deleteClinicSqliteFiles,
-  getFreeDiskBytes,
-  queuePendingClinicSqliteDeletes,
-} from "./clinicSqliteFiles";
-import {
-  clearClinicRegistry,
-  getOrCreateClinicRegistryEntry,
-  isClinicWarm,
-  listWarmClinicIds,
-  listWarmClinicsByLru,
-  loadClinicRegistry,
-  markClinicCold,
-  markClinicOpened,
-  removeClinicRegistryEntry,
-  type ClinicRegistryEntry,
-} from "./clinicRegistry";
-import { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames";
+import { deleteClinicSqliteFiles } from "./deleteClinicSqliteFiles";
+import { getFreeDiskBytes } from "./getFreeDiskBytes";
+import { clearClinicRegistry } from "./registry/clearClinicRegistry";
+import type { ClinicRegistryEntry } from "./registry/clinicRegistry.types";
+import { getOrCreateClinicRegistryEntry } from "./registry/getOrCreateClinicRegistryEntry";
+import { isClinicWarm } from "./registry/isClinicWarm";
+import { listWarmClinicIds } from "./registry/listWarmClinicIds";
+import { listWarmClinicsByLru } from "./registry/listWarmClinicsByLru";
+import { loadClinicRegistry } from "./registry/loadClinicRegistry";
+import { markClinicCold } from "./registry/markClinicCold";
+import { markClinicOpened } from "./registry/markClinicOpened";
+import { removeClinicRegistryEntry } from "./registry/removeClinicRegistryEntry";
+import { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames.constants";
 import { waitForClinicSyncIdle } from "./clinicSyncLock";
-import { openClinicDatabase } from "./createClinicDatabase";
+import { openClinicDatabase } from "./openClinicDatabase";
+import { queuePendingClinicSqliteDeletes } from "./queuePendingClinicSqliteDeletes";
 import {
   recordDemoteBlockedUnsynced,
   recordDemoteSkippedActive,
@@ -503,7 +498,9 @@ class ClinicDatabaseManager {
       await this.unlinkClinicFiles(dbName);
     }
 
-    const { deleteClinicSqliteKey } = await import("./sqlcipher/clinicSqliteKey");
+    const { deleteClinicSqliteKey } = await import(
+      "./sqlcipher/deleteClinicSqliteKey"
+    );
     await deleteClinicSqliteKey();
     await clearClinicRegistry();
   }

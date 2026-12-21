@@ -1,7 +1,9 @@
-import { SYNC_AFTER_WRITE_DEBOUNCE_MS } from "@/core/sync/constants/sync";
-import { synchronize } from "@/core/sync/synchronize";
-import { canSyncOnCurrentNetwork } from "@/core/sync/connectivity";
-import { useAuthStore, useSyncStatusStore } from "@/stores";
+import { useAuthStore } from "@/core/security";
+
+import { canSyncOnCurrentNetwork } from "./canSyncOnCurrentNetwork";
+import { SYNC_AFTER_WRITE_DEBOUNCE_MS } from "./constants/sync.constants";
+import { useSyncStatusStore } from "./state/syncStatusStore";
+import { synchronize } from "./synchronize";
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingCustomerId: string | null = null;

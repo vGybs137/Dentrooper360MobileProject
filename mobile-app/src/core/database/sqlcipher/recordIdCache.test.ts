@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-import { RecordIdCache, rememberBatchCache } from "./recordIdCache";
+import { RecordIdCache } from "./RecordIdCache";
+import { rememberBatchCache } from "./rememberBatchCache";
 
 const hours = { id: "provider@3-Mon", day_of_week: 1 };
 const appointment = { id: "appt-1", subject: "Checkup" };

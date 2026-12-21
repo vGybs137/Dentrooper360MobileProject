@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useLatestRef } from "@/shared";
 
 type ObservableSubscription = {
   unsubscribe: () => void;
@@ -45,18 +46,11 @@ export function useObservedQuery<TRecord, TData>({
   const [isLoading, setIsLoading] = useState(enabled);
   const [error, setError] = useState<Error | null>(null);
 
-  const getQueryRef = useRef(getQuery);
-  const mapRecordsRef = useRef(mapRecords);
-  const columnsRef = useRef(columns);
-  const emptyDataRef = useRef(emptyData);
-  getQueryRef.current = getQuery;
-  mapRecordsRef.current = mapRecords;
-  columnsRef.current = columns;
-  emptyDataRef.current = emptyData;
+  const latestRef = useLatestRef({ getQuery, mapRecords, columns, emptyData });
 
   useEffect(() => {
     if (!enabled) {
-      setData(emptyDataRef.current);
+      setData(latestRef.current.emptyData);
       setIsLoading(false);
       setError(null);
       return;
@@ -67,14 +61,14 @@ export function useObservedQuery<TRecord, TData>({
     setIsLoading(true);
     setError(null);
 
-    const subscription = getQueryRef
-      .current()
-      .observeWithColumns([...columnsRef.current])
+    const subscription = latestRef.current
+      .getQuery()
+      .observeWithColumns([...latestRef.current.columns])
       .subscribe({
         next: (records) => {
           const requestId = ++generation;
           void Promise.resolve(
-            mapRecordsRef.current(records as TRecord[]),
+            latestRef.current.mapRecords(records as TRecord[]),
           ).then(
             (mapped) => {
               if (cancelled || requestId !== generation) {
@@ -90,7 +84,7 @@ export function useObservedQuery<TRecord, TData>({
                 return;
               }
 
-              setData(emptyDataRef.current);
+              setData(latestRef.current.emptyData);
               setIsLoading(false);
               setError(err instanceof Error ? err : new Error(String(err)));
             },
@@ -101,7 +95,7 @@ export function useObservedQuery<TRecord, TData>({
             return;
           }
 
-          setData(emptyDataRef.current);
+          setData(latestRef.current.emptyData);
           setIsLoading(false);
           setError(err instanceof Error ? err : new Error(String(err)));
         },
@@ -112,101 +106,7 @@ export function useObservedQuery<TRecord, TData>({
       subscription.unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deps array is intentional
-  }, [enabled, ...deps]);
-
-  return { data, isLoading, error };
-}
-
-type FindAndObserveSource<TRecord> = {
-  subscribe: (observer: {
-    next: (record: TRecord) => void;
-    error: (err: unknown) => void;
-  }) => ObservableSubscription;
-};
-
-export type UseObservedRecordResult<TData> = {
-  data: TData | null;
-  isLoading: boolean;
-  error: Error | null;
-};
-
-/**
- * Watermelon findAndObserve (or similar single-record stream) → map → state.
- */
-export function useObservedRecord<TRecord, TData>({
-  enabled,
-  deps,
-  getObserve,
-  map,
-}: {
-  enabled: boolean;
-  deps: readonly unknown[];
-  getObserve: () => FindAndObserveSource<TRecord>;
-  map: (record: TRecord) => TData | Promise<TData>;
-}): UseObservedRecordResult<TData> {
-  const [data, setData] = useState<TData | null>(null);
-  const [isLoading, setIsLoading] = useState(enabled);
-  const [error, setError] = useState<Error | null>(null);
-
-  const getObserveRef = useRef(getObserve);
-  const mapRef = useRef(map);
-  getObserveRef.current = getObserve;
-  mapRef.current = map;
-
-  useEffect(() => {
-    if (!enabled) {
-      setData(null);
-      setIsLoading(false);
-      setError(null);
-      return;
-    }
-
-    let cancelled = false;
-    let generation = 0;
-    setIsLoading(true);
-    setError(null);
-
-    const subscription = getObserveRef.current().subscribe({
-      next: (record) => {
-        const requestId = ++generation;
-        void Promise.resolve(mapRef.current(record)).then(
-          (mapped) => {
-            if (cancelled || requestId !== generation) {
-              return;
-            }
-
-            setData(mapped);
-            setIsLoading(false);
-            setError(null);
-          },
-          (err) => {
-            if (cancelled || requestId !== generation) {
-              return;
-            }
-
-            setData(null);
-            setIsLoading(false);
-            setError(err instanceof Error ? err : new Error(String(err)));
-          },
-        );
-      },
-      error: (err) => {
-        if (cancelled) {
-          return;
-        }
-
-        setData(null);
-        setIsLoading(false);
-        setError(err instanceof Error ? err : new Error(String(err)));
-      },
-    });
-
-    return () => {
-      cancelled = true;
-      subscription.unsubscribe();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- deps array is intentional
-  }, [enabled, ...deps]);
+  }, [enabled, latestRef, ...deps]);
 
   return { data, isLoading, error };
 }

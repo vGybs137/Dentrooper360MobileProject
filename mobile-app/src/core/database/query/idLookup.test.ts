@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 
-import {
-  chunkIds,
-  ID_LOOKUP_CHUNK_SIZE,
-  rawColumnId,
-  uniqueTrimmedIds,
-} from "./idLookup";
+import { chunkIds } from "./chunkIds";
+import { ID_LOOKUP_CHUNK_SIZE } from "./idLookup.constants";
+import { rawColumnId } from "./rawColumnId";
+import { uniqueTrimmedIds } from "./uniqueTrimmedIds";
 
 assert.deepEqual(uniqueTrimmedIds([null, undefined, "", "  ", "a", "a", " b "]), [
   "a",

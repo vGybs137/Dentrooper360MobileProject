@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 
-import { ApiError } from "@/core/api/types";
-import type { MobilePullResponse } from "@/core/sync/types";
+import { ApiError } from "@/core/api";
 
-import { pullClinicalChanges, stripProfilePhotos } from "./clinicalPull";
-import {
-  backfillPhotosWithoutFailingSync,
-  syncPatientPhotoPages,
-  type PatientPhotoCursor,
-} from "./patientPhotoPages";
+import type { MobilePullResponse } from "./types";
+
+import { backfillPhotosWithoutFailingSync } from "./backfillPhotosWithoutFailingSync";
+import type { PatientPhotoCursor } from "./patientPhotoPages.types";
+import { pullClinicalChanges } from "./pullClinicalChanges";
+import { stripProfilePhotos } from "./stripProfilePhotos";
+import { syncPatientPhotoPages } from "./syncPatientPhotoPages";
 
 function page(
   partial: Partial<MobilePullResponse> & Pick<MobilePullResponse, "timestamp">,
@@ -24,7 +24,7 @@ function page(
 }
 
 async function testClinicalPagesKeepTheFirstTimestampAndDropPhotos(): Promise<void> {
-  const requests: Array<string | null | undefined> = [];
+  const requests: (string | null | undefined)[] = [];
   const result = await pullClinicalChanges(
     { customerId: "clinic", lastPulledAt: 0, schemaVersion: 1 },
     async (request) => {

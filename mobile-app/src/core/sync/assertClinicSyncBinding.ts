@@ -1,14 +1,10 @@
-import {
-  canonicalCustomerId,
-  sameCustomerId,
-} from "@/helpers/auth/customerId";
-import { useAuthStore } from "@/stores";
-import { ApiError } from "@/core/api/types";
-
+import { ApiError } from "@/core/api";
 import {
   getOrCreateClinicRegistryEntry,
   readAccessTokenCustomerId,
 } from "@/core/database";
+import { useAuthStore } from "@/core/security";
+import { canonicalCustomerId, sameCustomerId } from "@/shared";
 
 export type SynchronizeOptions = {
   /**

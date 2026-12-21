@@ -2,21 +2,19 @@ declare module "@nozbe/watermelondb/adapters/sqlite/encodeQuery" {
   export default function encodeQuery(
     query: { table: string },
     countMode?: boolean,
-  ): [string, Array<string | number | boolean | null>];
+  ): [string, (string | number | boolean | null)[]];
 }
 
 declare module "@nozbe/watermelondb/adapters/sqlite/encodeBatch" {
   export default function encodeBatch(
     operations: unknown[],
     schema: unknown,
-  ): Array<
-    [
-      number,
-      string | null,
-      string,
-      Array<Array<string | number | boolean | null>>,
-    ]
-  >;
+  ): [
+    number,
+    string | null,
+    string,
+    (string | number | boolean | null)[][],
+  ][];
 }
 
 declare module "@nozbe/watermelondb/adapters/sqlite/encodeSchema" {

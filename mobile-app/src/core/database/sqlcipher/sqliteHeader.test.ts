@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 
-import {
-  isPlaintextSqliteHeader,
-  SQLITE_PLAINTEXT_HEADER,
-} from "./sqliteHeader";
+import { isPlaintextSqliteHeader } from "./sqliteHeader";
+import { SQLITE_PLAINTEXT_HEADER } from "./sqliteHeader.constants";
 
 const plaintext = Uint8Array.from(SQLITE_PLAINTEXT_HEADER, (character) =>
   character.charCodeAt(0),

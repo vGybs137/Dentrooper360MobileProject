@@ -1,5 +1,4 @@
-/** First 16 bytes of an unencrypted SQLite database, including the trailing NUL. */
-export const SQLITE_PLAINTEXT_HEADER = "SQLite format 3\0";
+import { SQLITE_PLAINTEXT_HEADER } from "./sqliteHeader.constants";
 
 export function isPlaintextSqliteHeader(bytes: Uint8Array): boolean {
   if (bytes.length < SQLITE_PLAINTEXT_HEADER.length) {

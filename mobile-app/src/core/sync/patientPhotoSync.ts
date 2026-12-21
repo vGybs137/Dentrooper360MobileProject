@@ -1,18 +1,19 @@
 import type { Database } from "@nozbe/watermelondb";
 
-import { httpClient } from "@/core/api/httpClient";
+import { httpClient } from "@/core/api";
+import type { Patient } from "@/core/database";
+
 import {
   PATIENT_PHOTO_PAGE_SIZE,
   SYNC_MOBILE_PATIENT_PHOTOS_PATH,
-} from "@/core/sync/constants/sync";
-import type Patient from "@/core/database/models/Patient";
+} from "./constants/sync.constants";
 
-import {
-  syncPatientPhotoPages,
-  type PatientPhotoCursor,
-  type PatientPhotoPage,
-  type PatientPhotoRecord,
-} from "./patientPhotoPages";
+import type {
+  PatientPhotoCursor,
+  PatientPhotoPage,
+  PatientPhotoRecord,
+} from "./patientPhotoPages.types";
+import { syncPatientPhotoPages } from "./syncPatientPhotoPages";
 
 const PATIENT_PHOTO_CURSOR_KEY = "patient_photo_cursor";
 

@@ -1,4 +1,4 @@
-import { canonicalCustomerId } from "@/helpers/auth/customerId";
+import { canonicalCustomerId } from "@/shared";
 
 /** Best-effort decode of JWT payload `customer_id` (signature already trusted by HTTP layer). */
 export function readAccessTokenCustomerId(

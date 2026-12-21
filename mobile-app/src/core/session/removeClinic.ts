@@ -1,39 +1,37 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { issueDeviceAccessToken, unpairClinic } from "@/core/session/api/auth";
+import { ApiError } from "@/core/api";
 import {
+  clinicDatabaseManager,
   loadClinicRegistry,
   markClinicPendingRemoval,
-} from "@/core/database/clinicRegistry";
-import { clinicDatabaseManager } from "@/core/database/ClinicDatabaseManager";
-import { waitForClinicSyncIdle } from "@/core/database/clinicSyncLock";
-import { hasUnsyncedChanges, synchronize } from "@/core/sync/synchronize";
-import { sameCustomerId } from "@/helpers/auth/customerId";
-import { getOrCreateDeviceId } from "@/core/security/pairing/deviceId";
-import { revokeRefreshTokenBestEffort } from "@/core/security/session/revokeRefreshToken";
+  waitForClinicSyncIdle,
+} from "@/core/database";
 import {
+  clearAllSecurityState,
   clearClinicRefreshToken,
+  clearSession,
+  getOrCreateDeviceId,
   persistClinicRefreshToken,
   readClinicRefreshToken,
-} from "@/core/security/vault/clinicRefreshTokenVault";
+  revokeRefreshTokenBestEffort,
+  useAuthStore,
+} from "@/core/security";
 import {
+  hasUnsyncedChanges,
   startConnectivitySync,
+  startPeriodicSync,
   stopConnectivitySync,
-} from "@/core/sync/services/connectivitySync";
-import { startPeriodicSync, stopPeriodicSync } from "@/core/sync/services/periodicSync";
-import { activateClinicFromStoredRefresh } from "@/core/session/switchClinic";
-import { useAuthStore } from "@/stores";
-import { ApiError } from "@/core/api/types";
+  stopPeriodicSync,
+  synchronize,
+} from "@/core/sync";
+import { sameCustomerId } from "@/shared";
 
-export class RemoveClinicError extends Error {
-  readonly code: string;
-
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = "RemoveClinicError";
-    this.code = code;
-  }
-}
+import { activateClinicFromStoredRefresh } from "./activateClinicFromStoredRefresh";
+import { issueDeviceAccessToken } from "./api/issueDeviceAccessToken";
+import { unpairClinic } from "./api/unpairClinic";
+import { RemoveClinicError } from "./RemoveClinicError";
+import { useClinicSwitchStore } from "./state/clinicSwitchStore";
 
 export type RemoveClinicResult = {
   /**
@@ -104,10 +102,6 @@ async function pickNextClinic(
  * Unpairs a clinic on the server, then wipes the local SQLite file.
  * Never opens a Watermelon sync after local destruction — file unlink only —
  * so server PHI is not tombstoned from a local wipe.
- *
- * When the active clinic is removed and another clinic remains on device,
- * restores that clinic's session (or rebinds login to it). Otherwise clears
- * pairing so login cannot target the unpaired clinic.
  */
 export async function removeClinic(
   customerId: string,
@@ -225,10 +219,6 @@ export async function removeClinic(
     return { clearedActiveSession: false, switchedToCustomerId: null };
   }
 
-  const { clearSession, clearAllSecurityState } = await import(
-    "@/core/security/session/sessionVault"
-  );
-
   // Drop the unpaired clinic's session before handoff so persistSession cannot
   // re-vault its refresh token under the removed customer id.
   await clearSession();
@@ -245,7 +235,6 @@ export async function removeClinic(
         switchedToCustomerId: nextClinic.withSession,
       };
     } catch {
-      const { useClinicSwitchStore } = await import("@/stores");
       useClinicSwitchStore.getState().clearError();
       // Fall through to login rebind / full clear below.
     }
@@ -263,30 +252,4 @@ export async function removeClinic(
 
   await clearAllSecurityState();
   return { clearedActiveSession: true, switchedToCustomerId: null };
-}
-
-/**
- * Finishes clinic wipes that were interrupted after the pending flag was set.
- * Inactive rows run first so an active-clinic handoff does not restore one of them.
- */
-export async function resumePendingClinicRemovals(options: {
-  queryClient?: QueryClient;
-} = {}): Promise<void> {
-  const registry = await loadClinicRegistry();
-  const activeCustomerId = useAuthStore.getState().customerId;
-  const pending = Object.values(registry.clinics)
-    .filter((entry) => entry.pendingRemoval === true)
-    .sort((a, b) => {
-      const aActive = sameCustomerId(a.customerId, activeCustomerId) ? 1 : 0;
-      const bActive = sameCustomerId(b.customerId, activeCustomerId) ? 1 : 0;
-      return aActive - bActive;
-    });
-
-  for (const entry of pending) {
-    try {
-      await removeClinic(entry.customerId, options);
-    } catch {
-      // Leave pendingRemoval set so the next launch retries.
-    }
-  }
 }

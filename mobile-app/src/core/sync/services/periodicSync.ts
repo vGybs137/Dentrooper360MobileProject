@@ -1,9 +1,9 @@
 import { AppState, type AppStateStatus, type NativeEventSubscription } from "react-native";
 
-import { SYNC_INTERVAL_MS } from "@/core/sync/constants/sync";
-import { synchronize } from "@/core/sync/synchronize";
-import { canSyncOnCurrentNetwork } from "@/core/sync/connectivity";
-import { useSyncStatusStore } from "@/stores";
+import { canSyncOnCurrentNetwork } from "../canSyncOnCurrentNetwork";
+import { SYNC_INTERVAL_MS } from "../constants/sync.constants";
+import { useSyncStatusStore } from "../state/syncStatusStore";
+import { synchronize } from "../synchronize";
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
 let appStateSubscription: NativeEventSubscription | null = null;

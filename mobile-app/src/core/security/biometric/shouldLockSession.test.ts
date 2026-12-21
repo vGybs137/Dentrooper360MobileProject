@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {
   APP_LOCK_TIMEOUT_5_MIN_MS,
   APP_LOCK_TIMEOUT_IMMEDIATE_MS,
-  shouldLockSession,
-} from "./shouldLockSession";
+} from "./appLockTimeouts.constants";
+import { shouldLockSession } from "./shouldLockSession";
 
 const now = 1_700_000_000_000;
 

@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 
-import {
-  PRODUCTION_API_URL,
-  isReleaseSafeApiUrl,
-  resolveApiBaseUrl,
-} from "./apiBaseUrl";
+import { PRODUCTION_API_URL } from "./apiBaseUrl.constants";
+import { isReleaseSafeApiUrl } from "./isReleaseSafeApiUrl";
+import { resolveApiBaseUrl } from "./resolveApiBaseUrl";
 
 const release = {
   isDev: false,

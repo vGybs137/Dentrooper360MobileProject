@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 
-import {
-  commitCredentialWrite,
-  CredentialWriteRejectedError,
-  resumePendingLogout,
-  wipeDeviceCredentials,
-} from "./deviceLogoutCore";
+import { commitCredentialWrite } from "./commitCredentialWrite";
+import { CredentialWriteRejectedError } from "./CredentialWriteRejectedError";
+import { resumePendingLogout } from "./resumePendingLogout";
+import { wipeDeviceCredentials } from "./wipeDeviceCredentials";
 
 type Vault = {
   clinicTokens: Record<string, string | null>;
