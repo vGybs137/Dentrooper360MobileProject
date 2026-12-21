@@ -1,6 +1,23 @@
 # File responsibilities
-One primary responsibility and one primary runtime export per implementation file. Exceptions: cohesive class methods, a store plus tightly coupled selectors/actions, framework platform adapters, and explicit public barrels. Private helpers only when trivial and inseparable from primary operation; independently testable algorithms, validators, mappers and side effects get separate files. Local component Props and small private types/constants may stay; reusable contracts get descriptive *.types.ts or individual named files, shared policy constants get descriptive *.constants.ts. No unrelated declarations or generic types.ts/constants.ts dumping grounds. A cohesive contract family may share a file. Tests may contain multiple cases and fixtures. No one-line wrapper solely to meet a metric.
+Status: active permanent policy.
 
-Proposed review thresholds: 250 nonblank noncomment lines warning; 400 hard limit for new implementation files unless approved exception; functions over 60 lines review; complexity above 15 review. Generated files, schemas, translation resources and tests have separate policy. Thresholds are project choices, not industry standards. Existing violations tracked by exact path and metric; no growth. Do not split a stateful class into unsafe fragments merely to satisfy size. Extract responsibilities with tests first.
+Every implementation file has one primary responsibility and one primary runtime export. Permitted structural patterns enforced by `analyze-responsibilities.mts`:
+- Cohesive class with its methods (`1` primary class export).
+- Store module `<domain>Store.ts` exporting `use<Domain>Store` together with its tightly coupled selector hooks and store actions.
+- Context or provider module `*Context.tsx` / `*Provider.tsx` exporting the named context/provider component plus its single accessor hook.
+- Constants module `<domain>.constants.ts` exporting cohesive `UPPER_SNAKE_CASE` policy values only.
+- Framework platform adapters and explicit public barrels (`index.ts` containing named/type re-exports only, with zero implementation logic and zero `export *`).
 
-Parser example: quick-add/parseQuickAddAppointment.ts orchestrates; extractAppointmentDate.ts, extractAppointmentTime.ts, matchAppointmentPatient.ts, matchAppointmentLocation.ts, matchAppointmentType.ts, quickAdd.types.ts own independent concerns; availability/findFirstFreeSlotMinutes.ts owns free-slot search. Preserve parser offsets, confidence and date behavior. Components render; hooks coordinate presentation; services perform workflows; repositories persist. Avoid business logic in JSX, effects or route modules. No wildcard barrels or duplicate aliases.
+Keep private helpers local only when trivial and inseparable from the primary operation; independently testable algorithms, validators, mappers, queries, and side effects belong in separate named files. Component-local `Props` and small private types/constants may stay colocated; reusable contracts belong in descriptive `<domain>.types.ts` files and shared policy constants in `<domain>.constants.ts`. Never create generic `types.ts`, `constants.ts`, `utils.ts`, or `helpers.ts` dumping grounds. Tests may contain multiple cases and fixtures. Do not create pointless one-line wrappers solely to game a metric.
+
+Enforced review thresholds (`architecture-policy.json` `responsibilities`):
+- `250` non-blank, non-comment lines (`RESP-NCLOC-WARN`) warning / semantic-review threshold.
+- `400` non-blank, non-comment lines (`RESP-NCLOC-HARD`) hard ceiling for implementation files (`0` files exceed `400` NCLOC).
+- `60` NCLOC per function (`RESP-FUNCTION-LENGTH`) review threshold.
+- `15` cyclomatic complexity per function (`RESP-COMPLEXITY`) review threshold.
+
+Active structural responsibility violations are permanently retired (`architecture-baseline.json` `violations: []`). Reviewed function length, cyclomatic complexity, and `251–400` NCLOC ceilings are enforced through a non-growing ratchet in `architecture-baseline.json` `metrics`: metric increases fail `check:responsibilities` and `check:baseline-integrity`, while reductions tighten the ceiling when recorded. Individually reviewed single-file `RESP-MULTI-EXPORT` (tightly coupled shared mutable module state or design-token catalogs) and `RESP-SEMANTIC-REVIEW` records in `architecture-policy.json` carry explicit `removalCondition`s, `reassessmentTrigger`s, and `contentSha256` locks so any edit forces maintainer reassessment.
+
+Workflow separation:
+- Quick-add example: `quick-add/parseQuickAddAppointment.ts` orchestrates; `extractAppointmentDate.ts`, `extractAppointmentTime.ts`, `matchAppointmentPatient.ts`, `matchAppointmentLocation.ts`, `matchAppointmentType.ts`, and `quickAdd.types.ts` own independent concerns; `availability/findFirstFreeSlotMinutes.ts` owns free-slot search.
+- Components render; hooks coordinate presentation and subscriptions; services perform business workflows; repositories/queries persist and observe records. Avoid business logic in JSX, effects, or Expo Router route modules.

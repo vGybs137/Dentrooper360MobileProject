@@ -4,45 +4,44 @@ Canonical client security surface for Dentrooper360 (iOS/Android).
 
 ## Layout
 
-Paths are under `src/core/`. Runtime modules stay in these locations.
+Paths are under `src/core/`. Runtime modules follow single-responsibility file boundaries and are exposed through `src/core/security/index.ts` and `src/core/session/index.ts`.
 
 | Path | Responsibility |
 |------|----------------|
-| `security/pairing/deviceId.ts` | Device id implementation. |
-| `security/pairing/pairingVault.ts` | Re-exports the device id helpers. Exposes paired `customerId` access: `getPairedCustomerId` reads the session snapshot, and `setPairedCustomerId` is re-exported from `security/session/sessionVault.ts`. |
-| `security/session/sessionVault.ts` | Session vault facade. |
-| `security/session/` | Also the session write lock, the credential-wipe core, the logout-pending marker, and best-effort refresh-token revocation. |
-| `security/state/` | Persisted auth and app-lock stores. The persisted auth blob never holds access or refresh tokens. |
-| `security/vault/` | SecureStore wrappers and the device-only refresh token vault. |
-| `security/gates/` | Auth gate predicates for route protection. |
-| `security/biometric/` | Device-owner authentication and app-lock timing. Not a token vault. |
-| `session/refresh/sessionRefresh.ts` | Refresh and restore implementation (`recycleTokens`, `restoreSavedSession`, `isRecyclingTokens`). |
-| `session/refresh/tokenRecycle.ts` | Re-exports refresh and restore from `session/refresh/sessionRefresh.ts`. |
-| `session/biometricLogin.ts` | Fingerprint sign-in and offline unlock. |
-| `session/switchClinic.ts` | Clinic switch orchestration. |
-| `session/removeClinic.ts` | Clinic removal orchestration. |
+| `security/pairing/{getOrCreateDeviceId,clearDeviceId,getDeviceInfo,getPairedCustomerId}.ts` | Device identifier persistence (`device_id`), device metadata, and paired `customerId` read access. |
+| `security/session/{getSessionSnapshot,setSession,clearSession,clearSessionWithinLock,setPairedCustomerId,clearAllSecurityState}.ts` | In-memory access-token + session snapshot state and paired-clinic binding mutations. |
+| `security/session/{sessionLock,canCommitCredentialWrite,commitCredentialWrite,shouldDiscardStaleRefresh,CredentialWriteRejectedError}.ts` | Serialized session write lock and monotonic `sessionEpoch` / logout guards preventing stale refresh or clinic-switch credential writes. |
+| `security/session/{markLogoutPending,clearLogoutPending,isLogoutPending,resumePendingLogout,wipeDeviceCredentials,collectRefreshTokens,revokeRefreshToken}.ts` | Crash-safe `auth.logoutPending.v1` marker, device credential wipe, and best-effort refresh-token revocation. |
+| `security/state/{authStore,appLockStore,privacyPreferencesStore}.ts` | Persisted auth metadata, biometric app-lock preferences, and privacy-shield preferences. Persisted Zustand blobs never store access or refresh tokens. |
+| `security/vault/{getItem,setItem,readStoredRefreshToken,persistRefreshTokenSecurely,clearRefreshTokenSecurely,readClinicRefreshToken,persistClinicRefreshToken,clearClinicRefreshToken}.ts` | SecureStore wrappers and per-clinic device-only refresh-token vault (`auth.refreshToken.v1`, `auth.refreshToken.clinic.v1.<id>`). |
+| `security/gates/{canEnterApp,canUnlockSession,isDevicePaired,isOfflineAccessGranted,isSessionAuthenticated,resolveAuthGateState}.ts` | Pure auth gate predicates for route protection and offline access. |
+| `security/biometric/{authenticateDeviceOwner,canOfferBiometricLock,canUseDeviceAuth,isAppLockTimeoutMs,shouldLockSession,appLockTimeouts.constants}.ts` | Device-owner biometric/passcode verification and app-lock timeout policy (not a token vault). |
+| `security/rbac/{useAuthRole,useSyncScope,useScopeVersion,hasUiRole,matchUiRole}.ts` | Presentation-only role and sync-scope helpers derived from the signed-in provider profile. |
+| `session/api/{login,logout,refreshSession,issueDeviceAccessToken,pairDevice,listClinics,switchClinicSession,unpairClinic,getCurrentUser}.ts` | Auth, pairing, refresh, and clinic-session HTTP endpoint adapters. |
+| `session/{mapAuthSession,mapAuthUser,mapClinicMembership,mapClinicsResponse,persistSession,rememberActiveClinicSession,sessionUser}.ts` | Wire-to-domain auth mappers and session persistence helpers. |
+| `session/refresh/{sessionRefresh,restoreSavedSession,tokenRefresh,tokenRefreshPolicy,refreshFailure,shouldRefreshAccessToken,getNextRefreshAt}.ts` | Token recycle, saved-session restore, background refresh scheduling, and terminal vs. transient refresh classification. |
+| `session/{loginWithBiometrics,offerBiometricLogin,unlockForOfflineEntry,grantOfflineAccess,prepareOfflineScheduleEntry}.ts` | Biometric sign-in and offline unlock orchestration. |
+| `session/{switchClinic,activateClinicFromStoredRefresh,finishClinicHandoff,removeClinic,resumePendingClinicRemovals,completeDeviceLogout,resumePendingDeviceLogout}.ts` | Multi-clinic switch, clinic removal, and full device logout orchestration. |
 
-Auth HTTP stays in `session/api/auth.ts`. Session mappers and persist helpers stay in `session/auth.ts`. `@/core/security` exports gates, vault, device-owner authentication, app-lock policy, auth state, credential-write guards, and auth constants. `@/core/session` exports the auth API, token recycle and restore, fingerprint sign-in, and clinic switch and removal. Core security never imports core/session; the approved core graph (decision D2) is recorded in `architecture-policy.json`.
+`@/core/security` exports auth gates, SecureStore/refresh-token vault operations, device-owner biometric checks, app-lock policy, auth/privacy stores, credential-write guards, RBAC helpers, and auth constants. `@/core/session` exports auth HTTP adapters, token recycle/restore, biometric sign-in, offline entry, and clinic switch/removal/logout workflows. `core/security` never imports `core/session`; the directed core dependency graph is enforced by `architecture-policy.json`.
 
 ## Transport
 
-Release builds call the API only over public HTTPS. `API_BASE_URL` defaults to `https://mobile.dentrooper.com`. `EXPO_PUBLIC_API_URL` is accepted in a release build only when it is a public HTTPS URL. HTTP, localhost, LAN addresses, and tunnels are ignored and the production origin is used, so a development address left in `.env.local` cannot crash launch or receive clinic traffic. Android cleartext is off for those builds. Debuggable builds, and the EAS `development` profile, may still use HTTP for Metro and a local API. `.env` is gitignored.
+Release builds call the API only over public HTTPS (`src/core/api/constants/assertReleaseApiUrl.ts`). `API_BASE_URL` defaults to `https://mobile.dentrooper.com`. `EXPO_PUBLIC_API_URL` is accepted in a release build only when it is a public HTTPS URL; HTTP, localhost, private IPv4/IPv6 LAN addresses, and developer tunnels are ignored in release builds and fall back to the production origin so a development address left in `.env.local` cannot crash launch or receive clinic traffic. Android cleartext traffic is disabled for release builds. Debuggable builds and the EAS `development` profile may use HTTP for Metro and a local API. `.env` and `.env.local` are gitignored.
 
 ## Token policy
 
-- Access token: **memory only**, 10 minutes (`WriteDeviceToken` access expiry). After unpair there is no denylist, so a token already issued can still be presented until that expiry. Mobile pull and push require a live pairing, so they fail as soon as the pairing row is gone. Logout clears the local tokens.
-- Refresh token: device-only SecureStore, one copy per clinic, plus the active clinic in memory after restore. Never behind `requireAuthentication` (a read would prompt on every token recycle). A device refresh is a stateless JWT. It stays valid until the pairing is removed or the 7-day expiry (`RefreshTokenLifetimeDays`). `RevokeFamilyByRawTokenAsync` does not revoke it. The next refresh fails when the pairing is gone.
-- The device JWT (`token_kind` device or device refresh) carries `sub` (customer id), `customer_id`, `product_id`, `device_id`, and `session_id`. It does not carry `role` or `sync_scope`.
-- Sync scope for a paired device is full-clinic. The client does not store a pairing API key; `pairDevice` keeps the device id, customer id, and the device tokens only.
-- App lock: local biometric or device-passcode gate over the UI. Cancelling does not clear the refresh token.
-- Fingerprint sign-in: after a password login, a later cold start can restore the saved session with a fingerprint. Cancelling falls back to the password form and does not clear the refresh token.
-- Privacy shield: native app-switcher protection for the whole app (`expo-screen-capture`), plus a full-screen cover while inactive.
-- Persist blob never stores access or refresh tokens
-- Clinic SQLite (patients, appointments, photos) is SQLCipher on iOS and Android. The 32-byte key is one device key in SecureStore, `clinic.sqliteKey.v1`, with `WHEN_UNLOCKED_THIS_DEVICE_ONLY`. It is deleted on a full local wipe, not when a single clinic is removed. A plaintext file is exported in place on upgrade; if that export fails, the app does not open the file. SQLCipher is publicly available encryption and stays under the existing exempt-encryption App Store answer (`usesNonExemptEncryption: false`).
-- Those database files, including WAL sidecars, are excluded from iOS backup and marked complete-protected. Android Auto Backup is off, and backup/transfer rules exclude app data so `watermelon.db` and `clinic_*.db` at the app data root are not transferred.
+- **Access token**: **memory only**, 10 minutes (`WriteDeviceToken` access expiry). After unpair there is no denylist, so an already-issued access token expires naturally within 10 minutes; mobile pull and push require a live pairing row on the server and fail immediately once unpaired. Logout clears local tokens immediately.
+- **Refresh token**: device-only SecureStore, one key per clinic (`auth.refreshToken.clinic.v1.<id>`) plus `auth.refreshToken.v1` and active clinic in memory after restore. Never stored behind `requireAuthentication` (which would prompt on routine background token recycle). Device refresh tokens remain valid until pairing removal or the 7-day expiry (`RefreshTokenLifetimeDays`).
+- **Device JWT claims**: carries `sub` (customer id), `customer_id`, `product_id`, `device_id`, and `session_id`; it does not carry `role` or `sync_scope`.
+- **Sync scope**: full-clinic for a paired device. `pairDevice` stores only `device_id`, `customerId`, and device tokens (never a pairing API key).
+- **App lock**: local biometric or device-passcode gate over the UI; cancelling does not clear stored refresh tokens.
+- **Biometric sign-in**: after a password login, cold start can restore the saved session via device owner authentication; cancelling falls back to password sign-in without clearing refresh tokens.
+- **Privacy shield**: native app-switcher screen-capture protection (`expo-screen-capture`) plus a full-screen cover while inactive (`PrivacyShield.tsx`).
+- **Encrypted local database**: per-clinic WatermelonDB SQLite (`watermelon`, `clinic_<id>`) uses SQLCipher on iOS and Android with a single 32-byte device key in SecureStore (`clinic.sqliteKey.v1`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`). The key is deleted only on full local device wipe, not single-clinic removal. Plaintext SQLite files are exported to SQLCipher in place on upgrade; if encryption fails, the database is never opened in plaintext. Database and WAL sidecar files are excluded from iOS backups with complete protection, and Android Auto Backup / transfer rules exclude app data.
 
-## RBAC (Phase 8)
+## RBAC
 
-- Role and sync scope for the UI come from the signed-in provider profile, not from the device JWT
-- `rbac/authRole.ts` exposes UI helpers (`useAuthRole`, `useSyncScope`, `matchUiRole`) — presentation only
-- Server membership and the pairing check remain the source of truth for sync and authorization
+- UI role and sync scope come from the signed-in provider profile, not from the device JWT.
+- `security/rbac/{useAuthRole,useSyncScope,useScopeVersion,hasUiRole,matchUiRole}.ts` provide presentation-only helpers.
+- Server membership and live device pairing checks remain the authoritative enforcement boundary for synchronization and API operations.

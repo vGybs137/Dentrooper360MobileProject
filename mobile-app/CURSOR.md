@@ -2,9 +2,9 @@
 
 Read and follow [AGENTS.md](AGENTS.md) before coding, including the mandatory Expo SDK 57 versioned documentation requirement (`https://docs.expo.dev/versions/v57.0.0/`). Also read the [root AGENTS.md](../AGENTS.md) and the engineering principles in [docs/engineering/principles.md](../docs/engineering/principles.md).
 
-This file is the Cursor entry point for `mobile-app/`. [AGENTS.md](AGENTS.md), [architecture-policy.json](architecture-policy.json), and the documents under `docs/` are authoritative. Do not maintain a second independent set of conventions here.
+This file is the Cursor entry point for `mobile-app/`. [AGENTS.md](AGENTS.md), [architecture-policy.json](architecture-policy.json), and the active policy documents under `docs/` are authoritative. Do not maintain a second independent set of conventions here.
 
-Canonical mobile policies:
+Active mobile policies:
 
 - [Architecture](docs/architecture.md)
 - [Naming conventions](docs/naming-conventions.md)
@@ -13,6 +13,7 @@ Canonical mobile policies:
 - [Data access](docs/data-access.md)
 - [Security boundaries](docs/security-boundaries.md)
 - [Automated validation](docs/validation.md)
-- [Incremental migration](docs/refactoring-plan.md)
+
+Historical archive: [Incremental migration (completed)](docs/refactoring-plan.md).
 
 Consult [src/core/security/MODULE.md](src/core/security/MODULE.md) for the detailed client security surface.

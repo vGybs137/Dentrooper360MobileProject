@@ -1,2 +1,18 @@
 # State ownership
-React local state for ephemeral UI; React Hook Form for form values/validation; Zustand for shared client state/preferences; React Query for remote request lifecycle/cache; WatermelonDB for durable clinical records and reactive queries. Do not mirror authoritative records into Zustand or React Query without documented derived-cache lifecycle. Context for dependency injection or scoped UI context, not default global state. Select minimal store slices; do not import global store barrels. Feature stores live in owning feature/state; security/session/sync state in respective core module. Global theme and locale state in design-system and localization. Query keys owned by endpoint/feature and scoped by clinic and user where applicable. Cancel and invalidate stale requests on clinic switch; clear user runtime state without deleting unrelated clinic data. Preserve existing persisted store names, versions and hydration ordering. Access token memory only; no credentials or patient data in generic persisted preferences. Do not change state ownership and behavior in same move-only commit. Test hydration, cancellation, stale session epochs, offline entry and switch races.
+Status: active permanent policy.
+
+- **React local state**: ephemeral component/interaction state.
+- **React Hook Form**: form field state, dirty/touched tracking, and validation.
+- **Zustand**: shared client state and persisted user/device preferences.
+- **TanStack Query (React Query)**: remote request lifecycle, deduplication, and server cache.
+- **WatermelonDB**: durable encrypted per-clinic clinical records and reactive local queries.
+
+Do not mirror authoritative clinical records into Zustand or React Query without a documented derived-cache lifecycle (such as bounded schedule month/week window caches invalidated on database changes and clinic switch). Use React Context for dependency injection or scoped component subtree coordination, not default global state. Select minimal Zustand slices; never create or import global store barrels.
+
+Store placement and persistence boundaries:
+- Feature stores live in `src/features/<feature>/state/`.
+- Security, session, and sync stores live in `src/core/{security,session,sync}/state/`.
+- Global appearance preferences live in `src/design-system/state/themePreferencesStore.ts` (`theme.preferences.store`), and locale preferences live in `src/localization/state/localePreferencesStore.ts` (`locale.preferences.store`). Both use `createDeferredPersistStorage` from `@/shared`, bound to SecureStore in `src/bootstrap/bindCoreServices.ts` before store hydration so neither `design-system` nor `localization` depends on `core/security`.
+- Cross-feature transient snackbars live in `src/shared/state/snackbarStore.ts`.
+
+Query keys are owned by their feature or `core/session` (`AUTH_CLINICS_QUERY_KEY`, `AUTH_CLINIC_REGISTRY_QUERY_KEY`) and scoped by clinic and user where applicable. Cancel and invalidate stale queries on clinic switch (`sessionUiTeardown.ts`); clear user runtime state without deleting unrelated clinic databases. Preserve all persisted store names, versions, SecureStore keys, and hydration ordering. Keep access tokens in memory only; never store credentials or patient data in generic preference stores. Verify hydration, cancellation, stale session epochs, offline entry, and clinic-switch races when modifying state lifecycles.
