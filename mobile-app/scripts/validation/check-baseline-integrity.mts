@@ -75,6 +75,7 @@ const eslint = compareEslintBaselineIntegrity(
   previousEslint,
   currentEslint,
   currentArchitecture.pathMappings ?? [],
+  { forbidUnsuppressed: true },
 );
 
 console.log(`baseline-integrity: compared against ${compareRef}`);

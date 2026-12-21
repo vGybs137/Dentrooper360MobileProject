@@ -51,9 +51,48 @@ export function loadBaseline(projectRoot: string): ArchitectureBaseline {
 }
 
 export function applyPathMapping(filePath: string, mappings: Array<{ from: string; to: string }>): string {
-  const normalized = toPosix(filePath);
-  const mapping = mappings.find((entry) => entry.from === normalized);
-  return mapping ? mapping.to : normalized;
+  let current = toPosix(filePath);
+  const visited = new Set<string>([current]);
+  while (true) {
+    const mapping = mappings.find((entry) => entry.from === current);
+    if (!mapping || visited.has(mapping.to)) {
+      return current;
+    }
+    visited.add(mapping.to);
+    current = mapping.to;
+  }
+}
+
+export function expandMappedPaths(filePath: string, mappings: Array<{ from: string; to: string }>): string[] {
+  const start = toPosix(filePath);
+  const visited = new Set<string>([start]);
+  const queue = [start];
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const mapping of mappings) {
+      if (mapping.from === current && !visited.has(mapping.to)) {
+        visited.add(mapping.to);
+        queue.push(mapping.to);
+      }
+    }
+  }
+  return [...visited];
+}
+
+export function parseAnonymousSymbol(
+  symbol: string | null,
+): { kind: "plain" | "complexity"; line: number } | null {
+  if (!symbol) {
+    return null;
+  }
+  const match = /^<anonymous@(\d+)>(:complexity)?$/.exec(symbol);
+  if (!match) {
+    return null;
+  }
+  return {
+    kind: match[2] ? "complexity" : "plain",
+    line: Number(match[1]),
+  };
 }
 
 export function applyTargetMapping(
@@ -150,6 +189,13 @@ export function compareWithBaseline(
   const baselineByFingerprint = new Map(relevantViolations.map((entry) => [entry.fingerprint, entry]));
   const resolved = new Set(relevantResolved.map((entry) => entry.fingerprint));
   const metricByFingerprint = new Map(relevantMetrics.map((entry) => [entry.fingerprint, entry]));
+  const consumedAnonymousMetrics = new Set<string>();
+  const currentFingerprints = new Set(current.map((diagnostic) => fingerprint(diagnostic)));
+  for (const key of currentFingerprints) {
+    if (metricByFingerprint.has(key)) {
+      consumedAnonymousMetrics.add(key);
+    }
+  }
   const seen = new Set<string>();
   const accepted: Diagnostic[] = [];
   const introduced: Diagnostic[] = [];
@@ -160,7 +206,28 @@ export function compareWithBaseline(
     seen.add(key);
 
     if (typeof diagnostic.metric === "number") {
-      const recorded = metricByFingerprint.get(key);
+      let recorded = metricByFingerprint.get(key);
+      if (!recorded) {
+        const anon = parseAnonymousSymbol(diagnostic.symbol);
+        if (anon) {
+          const candidates = relevantMetrics
+            .filter((entry) => {
+              if (consumedAnonymousMetrics.has(entry.fingerprint)) return false;
+              if (entry.file !== diagnostic.file || entry.rule !== diagnostic.rule) return false;
+              const entryAnon = parseAnonymousSymbol(entry.symbol);
+              return entryAnon?.kind === anon.kind;
+            })
+            .sort((left, right) => {
+              const leftLine = parseAnonymousSymbol(left.symbol)?.line ?? 0;
+              const rightLine = parseAnonymousSymbol(right.symbol)?.line ?? 0;
+              return Math.abs(leftLine - anon.line) - Math.abs(rightLine - anon.line);
+            });
+          if (candidates[0]) {
+            recorded = candidates[0];
+            consumedAnonymousMetrics.add(recorded.fingerprint);
+          }
+        }
+      }
       if (recorded) {
         if (diagnostic.metric > recorded.ceiling) {
           metricRegressions.push({
