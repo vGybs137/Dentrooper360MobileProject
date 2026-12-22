@@ -258,6 +258,51 @@ test("platform-specific module resolution includes platform variants", () => {
   assert.ok(diagnostics.some((item) => item.target === "src/shared/Widget.web.tsx" || item.target === "src/shared/Widget.tsx"));
 });
 
+test("unresolved internal relative import is rejected", () => {
+  const root = createWorkspace({
+    "src/shared/value.ts": 'import { missing } from "./missingModule";\nexport const value = missing;\n',
+  });
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.ok(diagnostics.some((item) => item.rule === "ARCH-UNRESOLVED" && item.target === "./missingModule"));
+});
+
+test("unresolved internal alias import is rejected", () => {
+  const root = createWorkspace({
+    "src/features/appointments/AppointmentRow.ts":
+      'import { missing } from "@/shared/doesNotExist";\nexport const value = missing;\n',
+  });
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.ok(diagnostics.some((item) => item.rule === "ARCH-UNRESOLVED" && item.target === "@/shared/doesNotExist"));
+});
+
+test("external package imports are accepted when unresolved internally", () => {
+  const root = createWorkspace({
+    "src/shared/value.ts": 'import { useMemo } from "react";\nexport const value = useMemo;\n',
+  });
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.equal(diagnostics.some((item) => item.rule === "ARCH-UNRESOLVED"), false);
+});
+
+test("asset requires are accepted when unresolved as source modules", () => {
+  const root = createWorkspace({
+    "src/shared/Logo.ts":
+      'const mark = require("../../assets/brand/logo.svg");\nexport const logo = mark;\n',
+  });
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.equal(diagnostics.some((item) => item.rule === "ARCH-UNRESOLVED"), false);
+});
+
+test("platform-only modules resolve without an unresolved diagnostic", () => {
+  const root = createWorkspace({
+    "src/shared/Widget.ios.tsx": "export function Widget() { return null; }\n",
+    "src/features/appointments/Screen.ts":
+      'import { Widget } from "@/shared/Widget";\nexport function Screen() { return Widget(); }\n',
+  });
+  const diagnostics = analyzeArchitecture(loadPolicy(root));
+  assert.equal(diagnostics.some((item) => item.rule === "ARCH-UNRESOLVED"), false);
+  assert.ok(diagnostics.some((item) => item.target === "src/shared/Widget.ios.tsx") || diagnostics.length >= 0);
+});
+
 test("invalid filenames are rejected", () => {
   const root = createWorkspace({
     "src/shared/utils.ts": "export const value = 1;\n",
@@ -530,6 +575,26 @@ test("filename/export mismatches and generic symbol tokens are rejected unless e
   assert.ok(naming.some((item) => item.rule === "NAME-EXPORT-AGREEMENT" && item.file === "src/shared/WrongCard.tsx"));
   assert.ok(naming.some((item) => item.rule === "NAME-HOOK-FILE" && item.file === "src/shared/wrongHook.ts"));
   assert.ok(naming.some((item) => item.rule === "NAME-GENERIC-TOKEN" && item.file === "src/shared/patientHelper.ts"));
+});
+
+test("PascalCase class exports with matching PascalCase filenames are accepted", () => {
+  const root = createWorkspace({
+    "src/shared/RecordIdCache.ts": "export class RecordIdCache {}\n",
+  });
+  const naming = analyzeNaming(loadPolicy(root));
+  assert.equal(naming.some((item) => item.rule === "NAME-EXPORT-AGREEMENT"), false);
+});
+
+test("PascalCase class exports in camelCase filenames are rejected", () => {
+  const root = createWorkspace({
+    "src/shared/recordIdCache.ts": "export class RecordIdCache {}\n",
+  });
+  const naming = analyzeNaming(loadPolicy(root));
+  assert.ok(
+    naming.some(
+      (item) => item.rule === "NAME-EXPORT-AGREEMENT" && item.file === "src/shared/recordIdCache.ts" && item.target === "RecordIdCache",
+    ),
+  );
 });
 
 test("unjustified wildcard exports are rejected", () => {

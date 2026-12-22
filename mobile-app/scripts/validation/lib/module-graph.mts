@@ -1,6 +1,15 @@
 import ts from "typescript";
 import type { Diagnostic } from "./diagnostics.mts";
-import { expandPlatformVariants, getSourceFile, lineOf, resolveModule, type ProjectFiles } from "./typescript-project.mts";
+import {
+  expandPlatformVariants,
+  getSourceFile,
+  isExternalLibraryImport,
+  lineOf,
+  resolveModule,
+  resolvePlatformSpecificFallback,
+  resolvedPathMatchesSpecifierCase,
+  type ProjectFiles,
+} from "./typescript-project.mts";
 
 export type ImportKind = "static" | "type-only" | "re-export" | "dynamic" | "require";
 
@@ -18,24 +27,72 @@ export type GraphResult = {
   reviewDiagnostics: Diagnostic[];
 };
 
+const ASSET_EXTENSION = /\.(?:png|jpe?g|gif|webp|svg|bmp|ico|ttf|otf|woff2?|mp3|mp4|wav|aac)$/i;
+
 function isStringLiteralLike(node: ts.Node | undefined): node is ts.StringLiteralLike {
   return Boolean(node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)));
+}
+
+function isInternalSpecifier(specifier: string): boolean {
+  return specifier.startsWith(".") || specifier.startsWith("@/");
+}
+
+function isAssetSpecifier(specifier: string): boolean {
+  return ASSET_EXTENSION.test(specifier);
 }
 
 function addResolvedEdges(
   project: ProjectFiles,
   edges: GraphEdge[],
+  diagnostics: Diagnostic[],
   from: string,
   specifier: string,
   kind: ImportKind,
   line: number,
 ): void {
   const resolved = resolveModule(project, specifier, from);
-  if (!resolved) {
+  const platformFallback = resolved ? null : resolvePlatformSpecificFallback(project, specifier, from);
+  const targetPath = resolved ?? platformFallback;
+
+  if (!targetPath) {
+    if (
+      !isInternalSpecifier(specifier) ||
+      isAssetSpecifier(specifier) ||
+      isExternalLibraryImport(project, specifier, from)
+    ) {
+      return;
+    }
+    diagnostics.push({
+      rule: "ARCH-UNRESOLVED",
+      severity: "error",
+      file: from,
+      line,
+      target: specifier,
+      symbol: specifier,
+      reason: `Internal module reference ${specifier} could not be resolved.`,
+    });
     return;
   }
-  const variants = expandPlatformVariants(project.projectRoot, resolved);
-  const targets = variants.length > 0 ? variants : [resolved];
+
+  if (
+    isInternalSpecifier(specifier) &&
+    !isAssetSpecifier(specifier) &&
+    !resolvedPathMatchesSpecifierCase(project.projectRoot, specifier, targetPath)
+  ) {
+    diagnostics.push({
+      rule: "ARCH-UNRESOLVED",
+      severity: "error",
+      file: from,
+      line,
+      target: specifier,
+      symbol: specifier,
+      reason: `Internal module reference ${specifier} does not match the on-disk filename casing of ${targetPath}.`,
+    });
+    return;
+  }
+
+  const variants = expandPlatformVariants(project.projectRoot, targetPath);
+  const targets = variants.length > 0 ? variants : [targetPath];
   for (const target of targets) {
     edges.push({ from, to: target, specifier, kind, line });
   }
@@ -57,6 +114,7 @@ export function buildModuleGraph(project: ProjectFiles): GraphResult {
         addResolvedEdges(
           project,
           edges,
+          reviewDiagnostics,
           relative,
           node.moduleSpecifier.text,
           typeOnly ? "type-only" : "static",
@@ -66,6 +124,7 @@ export function buildModuleGraph(project: ProjectFiles): GraphResult {
         addResolvedEdges(
           project,
           edges,
+          reviewDiagnostics,
           relative,
           node.moduleSpecifier.text,
           node.isTypeOnly ? "type-only" : "re-export",
@@ -74,7 +133,7 @@ export function buildModuleGraph(project: ProjectFiles): GraphResult {
       } else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
         const expression = node.moduleReference.expression;
         if (isStringLiteralLike(expression)) {
-          addResolvedEdges(project, edges, relative, expression.text, "require", lineOf(sourceFile, node));
+          addResolvedEdges(project, edges, reviewDiagnostics, relative, expression.text, "require", lineOf(sourceFile, node));
         }
       } else if (ts.isCallExpression(node)) {
         const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword;
@@ -85,6 +144,7 @@ export function buildModuleGraph(project: ProjectFiles): GraphResult {
             addResolvedEdges(
               project,
               edges,
+              reviewDiagnostics,
               relative,
               argument.text,
               isDynamicImport ? "dynamic" : "require",

@@ -77,7 +77,7 @@ Public boundary rules:
 
 Dependency inversion at `bootstrap`:
 - `src/bootstrap/bindCoreServices.ts` injects SecureStore persistence into `design-system` (`themePreferencesStore`) and `localization` (`localePreferencesStore`) via `createDeferredPersistStorage` before store hydration, and binds localized message callbacks into `core/api`, `core/session`, and `core/sync` so `design-system`, `localization`, and `core` never import upward.
-- `src/bootstrap/bindFeatureServices.ts` binds feature workflow ports during `initializeApplication()` (authentication login teardown/schedule entry, plus `addPatientAppointmentBinding` and `patientScheduleBinding` so `patients` coordinates optional appointment creation and schedule navigation without a reverse `patients -> appointments` edge).
+- `src/bootstrap/bindFeatureServices.ts` binds feature workflow ports during `initializeApplication()` (authentication login teardown/schedule entry, plus `addPatientAppointmentBinding` and `patientScheduleBinding` so `patients` coordinates optional appointment creation and schedule navigation without a reverse `patients -> appointments` edge). The add-patient appointment step consumes a compile-time-checked form-state contract for the fields `AddAppointmentDetailsStep` reads.
 
 ## Permanent extension workflows
 

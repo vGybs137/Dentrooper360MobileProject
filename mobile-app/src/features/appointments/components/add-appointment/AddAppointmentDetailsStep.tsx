@@ -14,12 +14,12 @@ import { FormInlineSelect, FormSection, useFormFieldFocus, InlineSelectColorLead
 
 
 import { buildAppointmentSubjectFromPatient } from "../../utils/buildAppointmentSubjectFromPatient";
-import type { AddAppointmentFormState } from "../../hooks/useAddAppointmentForm";
 import { cn } from "@/shared";
 import {
   AppointmentDateTimeField,
   type AppointmentDateTimeExpanded,
 } from "./AppointmentDateTimeField";
+import type { AppointmentDetailsStepProps } from "./appointmentDetailsStep.types";
 
 function fieldErrorMessage(message: unknown): string | null {
   return typeof message === "string" && message.trim().length > 0
@@ -29,12 +29,6 @@ function fieldErrorMessage(message: unknown): string | null {
 
 type ExpandedField = AppointmentDateTimeExpanded | "type" | "location" | null;
 
-type AddAppointmentDetailsStepProps = {
-  formState: AddAppointmentFormState;
-  onInputFocus?: () => void;
-  onInputBlur?: () => void;
-};
-
 function FormDivider({ className }: { className?: string }) {
   return <View className={cn("h-px w-full bg-border-subtle", className)} />;
 }
@@ -43,7 +37,7 @@ function AddAppointmentDetailsStepComponent({
   formState,
   onInputFocus,
   onInputBlur,
-}: AddAppointmentDetailsStepProps) {
+}: AppointmentDetailsStepProps) {
   const { t } = useTranslation(["schedule", "common", "validation", "a11y"]);
   const [expandedField, setExpandedField] = useState<ExpandedField>(null);
   const {

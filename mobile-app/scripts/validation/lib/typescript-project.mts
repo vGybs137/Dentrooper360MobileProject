@@ -121,3 +121,89 @@ export function resolveModule(
   }
   return relative;
 }
+
+export function isExternalLibraryImport(
+  project: ProjectFiles,
+  specifier: string,
+  containingFile: string,
+): boolean {
+  const containingAbsolute = path.join(project.projectRoot, containingFile);
+  const resolved = ts.resolveModuleName(
+    specifier,
+    containingAbsolute,
+    project.compilerOptions,
+    ts.sys,
+  ).resolvedModule;
+  return Boolean(resolved?.isExternalLibraryImport);
+}
+
+export function actualOnDiskRelativePath(projectRoot: string, relativePath: string): string | null {
+  const posix = toPosix(relativePath);
+  const segments = posix.split("/").filter(Boolean);
+  let currentAbsolute = projectRoot;
+  const actualSegments: string[] = [];
+  for (const segment of segments) {
+    if (!fs.existsSync(currentAbsolute)) {
+      return null;
+    }
+    const entries = fs.readdirSync(currentAbsolute);
+    const exact = entries.find((entry) => entry === segment);
+    if (!exact) {
+      return null;
+    }
+    actualSegments.push(exact);
+    currentAbsolute = path.join(currentAbsolute, exact);
+  }
+  return actualSegments.join("/");
+}
+
+export function resolvedPathMatchesSpecifierCase(
+  projectRoot: string,
+  specifier: string,
+  resolvedRelative: string,
+): boolean {
+  const actual = actualOnDiskRelativePath(projectRoot, resolvedRelative);
+  if (!actual) {
+    return false;
+  }
+  const requested = specifier.replaceAll("\\", "/");
+  const requestedBase = path.posix.basename(requested);
+  const actualBase = path.posix.basename(actual);
+  const stripModuleExtension = (value: string): string =>
+    value.replace(/\.d\.ts$/i, "").replace(/\.(?:[cm]?[jt]sx?|json|svg)$/i, "");
+  const requestedStem = stripModuleExtension(requestedBase);
+  const actualStem = stripModuleExtension(actualBase).replace(/\.(?:ios|android|native|web)$/i, "");
+  if (requestedBase.includes(".")) {
+    return actualBase === requestedBase || actualStem === requestedStem;
+  }
+  return actualStem === requestedStem || actualBase === "index.ts" || actualBase === "index.tsx" || actualBase === "index.js" || actualBase === "index.jsx";
+}
+
+export function resolvePlatformSpecificFallback(
+  project: ProjectFiles,
+  specifier: string,
+  containingFile: string,
+): string | null {
+  const candidate = candidateInternalPath(project, specifier, containingFile);
+  if (!candidate) {
+    return null;
+  }
+  const variants = expandPlatformVariants(project.projectRoot, candidate);
+  return variants[0] ?? null;
+}
+
+function candidateInternalPath(
+  project: ProjectFiles,
+  specifier: string,
+  containingFile: string,
+): string | null {
+  const posixSpecifier = specifier.replaceAll("\\", "/");
+  if (posixSpecifier.startsWith("@/")) {
+    return toPosix(path.posix.join("src", posixSpecifier.slice(2)));
+  }
+  if (posixSpecifier.startsWith(".")) {
+    const fromDir = path.posix.dirname(toPosix(containingFile));
+    return toPosix(path.posix.normalize(path.posix.join(fromDir, posixSpecifier)));
+  }
+  return null;
+}

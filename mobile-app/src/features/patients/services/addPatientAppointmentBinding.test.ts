@@ -12,7 +12,7 @@ assert.throws(
 );
 
 const port: AddPatientAppointmentPort = {
-  useAppointmentFormOptions: () => ({ locations: [] }),
+  useAppointmentFormOptions: () => ({ locations: [], types: [] }),
   defaultAppointmentStart: () => new Date(0),
   getDefaultAppointmentDurationMinutes: () => 30,
   getDefaultLocationId: () => null,

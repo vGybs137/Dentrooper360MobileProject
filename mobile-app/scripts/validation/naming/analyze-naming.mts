@@ -61,6 +61,40 @@ function exportedRuntimeNames(sourceFile: ts.SourceFile): string[] {
   return names;
 }
 
+function exportedClassNames(sourceFile: ts.SourceFile): string[] {
+  const names: string[] = [];
+  const reexportedLocals = new Set<string>();
+  for (const statement of sourceFile.statements) {
+    if (ts.isClassDeclaration(statement) && statement.name) {
+      const exported = ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+      if (exported) {
+        names.push(statement.name.text);
+      }
+    }
+    if (
+      ts.isExportDeclaration(statement) &&
+      statement.exportClause &&
+      ts.isNamedExports(statement.exportClause) &&
+      !statement.moduleSpecifier
+    ) {
+      for (const element of statement.exportClause.elements) {
+        reexportedLocals.add(element.name.text);
+      }
+    }
+  }
+  for (const statement of sourceFile.statements) {
+    if (
+      ts.isClassDeclaration(statement) &&
+      statement.name &&
+      reexportedLocals.has(statement.name.text) &&
+      !names.includes(statement.name.text)
+    ) {
+      names.push(statement.name.text);
+    }
+  }
+  return names;
+}
+
 // naming-conventions.md: store files are domainStore.ts exporting useDomainStore; a context or provider
 // file exports the component named after the file plus its single accessor hook.
 function isStoreOrContextModule(stem: string, runtimeNames: string[]): boolean {
@@ -211,6 +245,26 @@ export function analyzeNaming(loaded: LoadedPolicy): Diagnostic[] {
         target: runtimeExports[0] ?? null,
         symbol: stem,
         reason: `PascalCase filename ${stem} must match the primary exported symbol.`,
+      });
+    }
+
+    const classExports = exportedClassNames(sourceFile).filter((name) => PASCAL.test(name));
+    if (
+      classExports.length > 0 &&
+      !isRoute &&
+      !isTestFile(file) &&
+      stem !== "index" &&
+      (!PASCAL.test(stem) || !classExports.includes(stem)) &&
+      !findException(policy.approvedNameExceptions, file, "NAME-EXPORT-AGREEMENT", stem)
+    ) {
+      diagnostics.push({
+        rule: "NAME-EXPORT-AGREEMENT",
+        severity: "error",
+        file,
+        line: null,
+        target: classExports[0] ?? null,
+        symbol: stem,
+        reason: `PascalCase class export ${classExports[0]} requires a matching PascalCase implementation filename.`,
       });
     }
 

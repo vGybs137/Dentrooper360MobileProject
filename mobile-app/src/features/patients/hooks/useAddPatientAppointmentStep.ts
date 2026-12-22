@@ -44,6 +44,7 @@ export function useAddPatientAppointmentStep({
       setAppointmentDate,
       setStartTime,
       setEndTime,
+      detailsValidationAttempted: false,
     }),
     [
       options,

@@ -2074,6 +2074,18 @@
     {
       "from": "src/hooks/data/useObservedQuery.ts",
       "to": "src/core/database/query/useObservedRecord.ts"
+    },
+    {
+      "from": "src/core/database/sqlcipher/recordIdCache.ts",
+      "to": "src/core/database/sqlcipher/RecordIdCache.ts"
+    },
+    {
+      "from": "src/core/database/sqlcipher/recordIdCache.test.ts",
+      "to": "src/core/database/sqlcipher/RecordIdCache.test.ts"
+    },
+    {
+      "from": "src/core/api/types/apiError.ts",
+      "to": "src/core/api/types/ApiError.ts"
     }
   ],
   "violations": [],

@@ -6,6 +6,7 @@
  */
 
 export { AddAppointmentDetailsStep } from "./components/add-appointment/AddAppointmentDetailsStep";
+export { toAppointmentDetailsStepFormState } from "./components/add-appointment/toAppointmentDetailsStepFormState";
 export {
   AddAppointmentSheet,
   type AddAppointmentSheetProps,

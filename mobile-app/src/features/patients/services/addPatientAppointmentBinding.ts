@@ -1,8 +1,12 @@
 import type { Database } from "@nozbe/watermelondb";
 import type { ComponentType } from "react";
+import type { Control, UseFormSetValue } from "react-hook-form";
+
+import type { AddPatientFields } from "../utils/addPatientForm.types";
 
 export type AddPatientAppointmentOptions = {
-  locations: readonly { id: string }[];
+  locations: readonly { id: string; name: string }[];
+  types: readonly { id: string; name: string; color: string | null }[];
 };
 
 export type AddPatientAppointmentSubjectPatient = {
@@ -22,8 +26,22 @@ export type AddPatientAppointmentFields = {
   endTime: Date;
 };
 
+export type AddPatientAppointmentDetailsFormState = {
+  control: Control<AddPatientFields>;
+  setValue: UseFormSetValue<AddPatientFields>;
+  options: {
+    types: readonly { id: string; name: string; color: string | null }[];
+    locations: readonly { id: string; name: string }[];
+  };
+  selectedPatient: AddPatientAppointmentSubjectPatient | null;
+  setAppointmentDate: (date: Date) => void;
+  setStartTime: (time: Date) => void;
+  setEndTime: (time: Date) => void;
+  detailsValidationAttempted: boolean;
+};
+
 export type AddPatientAppointmentDetailsStepProps = {
-  formState: unknown;
+  formState: AddPatientAppointmentDetailsFormState;
   onInputFocus?: () => void;
   onInputBlur?: () => void;
 };

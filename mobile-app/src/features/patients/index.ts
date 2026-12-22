@@ -29,6 +29,7 @@ export { PatientSearchScreen } from "./screens/PatientSearchScreen";
 export { PatientsListScreen } from "./screens/PatientsListScreen";
 export {
   addPatientAppointmentBinding,
+  type AddPatientAppointmentDetailsStepProps,
   type AddPatientAppointmentPort,
 } from "./services/addPatientAppointmentBinding";
 export {

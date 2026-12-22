@@ -1,0 +1,14 @@
+---
+description: Permanent mobile-app engineering enforcement. AGENTS.md and canonical docs remain authoritative.
+alwaysApply: true
+---
+
+# Mobile engineering
+
+Read and follow `AGENTS.md` before editing. Also read the root `AGENTS.md` and `docs/engineering/principles.md`.
+
+`AGENTS.md`, `architecture-policy.json`, and the active policy documents under `docs/` are authoritative. This rule does not define a second set of conventions.
+
+Consult Expo SDK 57 documentation (`https://docs.expo.dev/versions/v57.0.0/`) for Expo APIs.
+
+Do not commit, push, merge, or change branch protection unless the maintainer explicitly requests it.

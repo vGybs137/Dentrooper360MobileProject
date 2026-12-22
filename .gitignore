@@ -1,0 +1,6 @@
+# Keep developer-specific Cursor configuration untracked.
+# The permanent mobile engineering rule is the only tracked Cursor file.
+.cursor/*
+!.cursor/rules/
+.cursor/rules/*
+!.cursor/rules/engineering.mdc

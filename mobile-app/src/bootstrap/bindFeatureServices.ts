@@ -1,5 +1,4 @@
 import {
-  AddAppointmentDetailsStep,
   AppointmentSearchDayGroup,
   AppointmentSearchResultItem,
   buildAppointmentSubjectFromPatient,
@@ -18,9 +17,9 @@ import { loginWorkflowBinding } from "@/features/authentication";
 import {
   addPatientAppointmentBinding,
   patientScheduleBinding,
-  type AddPatientAppointmentPort,
 } from "@/features/patients";
 
+import { AddPatientAppointmentDetailsStep } from "./AddPatientAppointmentDetailsStep";
 import { clearForcedApplicationData } from "./startup/clearForcedApplicationData";
 import { prepareScheduleEntry } from "./startup/prepareScheduleEntry";
 
@@ -36,9 +35,7 @@ export function bindFeatureServices(): void {
     combineDateAndTime,
     buildAppointmentSubject: buildAppointmentSubjectFromPatient,
     createAppointment: createAppointmentRecord,
-    // The add-patient form supplies the subset of the add-appointment form state this step reads.
-    AppointmentDetailsStep:
-      AddAppointmentDetailsStep as AddPatientAppointmentPort["AppointmentDetailsStep"],
+    AppointmentDetailsStep: AddPatientAppointmentDetailsStep,
   });
   patientScheduleBinding.bind({
     openAddAppointment: (patient) =>
