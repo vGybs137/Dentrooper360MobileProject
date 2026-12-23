@@ -1884,6 +1884,45 @@ If a third consumer appears or the flows must change together, propose a shared 
 
 `mobile-app/docs/phase-7-migration-results.md`
 
+## ISSUE-060 — app.json android.softwareKeyboardLayoutMode uses invalid "adjustResize" value
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/app.json` (`expo.android.softwareKeyboardLayoutMode`, line 28)
+- Category: Bug
+- Severity: Low
+- Confidence: Confirmed
+- Status: Remediated (native Android UI verification pending device/emulator)
+- Discovered during: Mobile Dependency Security Assessment (`npx expo-doctor`)
+
+### Description
+
+`mobile-app/app.json` configures `expo.android.softwareKeyboardLayoutMode` as `"adjustResize"` (the raw Android manifest constant) instead of Expo's schema-defined enum values (`"resize"` or `"pan"`).
+
+### Evidence (sanitized)
+
+`npx expo-doctor` failed its `app.json` schema check with: `Error: Problem with app.json: should be equal to one of the allowed values ("resize", "pan") at "android.softwareKeyboardLayoutMode"`.
+
+### Potential impact
+
+`npx expo-doctor` exits non-zero on schema validation, and Expo prebuild plugins expecting `"resize"` or `"pan"` may ignore or mis-map the Android `windowSoftInputMode` setting.
+
+### Suggested follow-up or investigation
+
+Update `expo.android.softwareKeyboardLayoutMode` from `"adjustResize"` to `"resize"` under separate maintainer authorization and verify Android keyboard behavior on form screens.
+
+### Remediation evidence
+
+Recorded 2026-12-22 under maintainer decision `DEC-DEP-04`.
+
+- Updated `mobile-app/app.json` `expo.android.softwareKeyboardLayoutMode` from `"adjustResize"` to `"resize"`.
+- Verified `npx expo-doctor` `app.json` schema check now passes (`0` schema errors).
+- Verified `npx expo config --type prebuild --json` resolves `android.softwareKeyboardLayoutMode` to `"resize"`, and inspected `@expo/config-plugins/build/android/WindowSoftInputMode.js` (`MAPPING.resize === "adjustResize"`), confirming generated `AndroidManifest.xml` emits `android:windowSoftInputMode="adjustResize"`.
+- Interactive on-device Android soft-keyboard layout verification was not executed during this session because no Android device or running emulator was attached (`adb devices` returned an empty device list); verify on-screen form keyboard resizing during the next Android development-build smoke run.
+
+### Related references
+
+`mobile-app/app.json`, `DEC-DEP-04`
+
 ## Entry template
 
 Copy this template for each distinct finding. Use a stable unique identifier and link related entries rather than duplicating them.
