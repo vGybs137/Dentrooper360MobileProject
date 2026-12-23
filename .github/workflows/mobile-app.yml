@@ -156,12 +156,7 @@ jobs:
         working-directory: mobile-app
         run: |
           set -euo pipefail
-          set +e
-          npm audit --json > artifacts/npm-audit.json
-          status=$?
-          set -e
-          node --input-type=module -e "import fs from 'node:fs'; const report = JSON.parse(fs.readFileSync('artifacts/npm-audit.json', 'utf8')); const counts = report.metadata && report.metadata.vulnerabilities; console.log(JSON.stringify(counts ?? report));"
-          exit "${status}"
+          npm run audit:ci 2>&1 | tee artifacts/npm-audit-check.log
 
       - name: Upload results
         if: always()
@@ -171,7 +166,9 @@ jobs:
           path: |
             mobile-app/artifacts/eslint-report.json
             mobile-app/artifacts/npm-audit.json
+            mobile-app/artifacts/npm-audit-prod.json
             mobile-app/artifacts/*.log
             mobile-app/architecture-baseline.json
+            mobile-app/npm-audit-exceptions.json
           if-no-files-found: warn
           retention-days: 30

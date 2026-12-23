@@ -4,6 +4,16 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
+const rawArgs = process.argv.slice(2);
+const allowedFlags = new Set(["--include-audit"]);
+const unknownFlags = rawArgs.filter((arg) => !allowedFlags.has(arg));
+if (unknownFlags.length > 0) {
+  console.error(`Unknown run-check option(s): ${unknownFlags.join(", ")}`);
+  process.exit(1);
+}
+
+const includeAudit = rawArgs.includes("--include-audit");
+
 const gates = [
   { name: "typecheck", command: "npm", args: ["run", "typecheck"] },
   { name: "lint:ci", command: "npm", args: ["run", "lint:ci"] },
@@ -14,6 +24,9 @@ const gates = [
   { name: "test:validation", command: "npm", args: ["run", "test:validation"] },
   { name: "test:hardening", command: "npm", args: ["run", "test:hardening"] },
   { name: "i18n:check", command: "npm", args: ["run", "i18n:check"] },
+  ...(includeAudit
+    ? [{ name: "audit:ci", command: "npm", args: ["run", "audit:ci"] }]
+    : []),
 ];
 
 let failed = false;
