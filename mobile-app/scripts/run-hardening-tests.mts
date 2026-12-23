@@ -1,57 +1,67 @@
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const tests = [
-  "src/database/clinicSyncLock.test.ts",
-  "src/database/sqlcipher/recordIdCache.test.ts",
-  "src/database/sqlcipher/sqliteHeader.test.ts",
-  "src/database/sqlcipher/sqliteKeyFormat.test.ts",
-  "src/database/warmClinicPolicy.test.ts",
-  "src/database/readAccessTokenCustomerId.test.ts",
-  "src/helpers/auth/customerId.test.ts",
-  "src/helpers/auth/parseValidatedQrPayload.test.ts",
-  "src/helpers/auth/pairPayload.test.ts",
-  "src/helpers/auth/sessionUser.test.ts",
-  "src/helpers/auth/sessionLock.test.ts",
-  "src/helpers/auth/refreshFailure.test.ts",
-  "src/helpers/auth/mergeClinicSwitcher.test.ts",
-  "src/database/clinicRegistryMerge.test.ts",
-  "src/helpers/schedule/scopeDefaultLocation.test.ts",
-  "src/database/sortClinicsByLru.test.ts",
-  "src/constants/apiBaseUrl.test.ts",
-  "src/constants/multiClinicFlags.test.ts",
-  "src/security/biometric/shouldLockSession.test.ts",
-  "src/security/gates/authGate.test.ts",
-  "src/services/tokenRefreshPolicy.test.ts",
-  "src/security/session/sessionVaultPersist.test.ts",
-  "src/session/deviceLogoutCore.test.ts",
-  "src/security/rbac/authRole.test.ts",
-  "src/hooks/data/idLookup.test.ts",
-  "src/helpers/patients/patientSuggestionQuery.test.ts",
-  "src/helpers/schedule/calendar/pagerWindow.test.ts",
-  "src/helpers/sync/syncRetry.test.ts",
-  "src/helpers/sync/clinicalPull.test.ts",
-  "src/providers/clinicSessionDatabase.test.ts",
+  "src/core/database/clinicSyncLock.test.ts",
+  "src/core/database/sqlcipher/RecordIdCache.test.ts",
+  "src/core/database/sqlcipher/sqliteHeader.test.ts",
+  "src/core/database/sqlcipher/sqliteKeyFormat.test.ts",
+  "src/core/database/warmClinicPolicy.test.ts",
+  "src/core/database/readAccessTokenCustomerId.test.ts",
+  "src/shared/utils/customerId.test.ts",
+  "src/features/onboarding/utils/parseValidatedQrPayload.test.ts",
+  "src/core/session/api/pairPayload.test.ts",
+  "src/core/session/sessionUser.test.ts",
+  "src/core/session/rememberActiveClinicSession.test.ts",
+  "src/localization/currency.test.ts",
+  "src/core/security/session/sessionLock.test.ts",
+  "src/core/session/refresh/refreshFailure.test.ts",
+  "src/features/clinics/utils/mergeClinicSwitcher.test.ts",
+  "src/core/database/clinicRegistryMerge.test.ts",
+  "src/features/appointments/utils/scopeDefaultLocation.test.ts",
+  "src/core/database/sortClinicsByLru.test.ts",
+  "src/core/api/constants/apiBaseUrl.test.ts",
+  "src/shared/config/multiClinicFlags.test.ts",
+  "src/core/security/biometric/shouldLockSession.test.ts",
+  "src/core/security/gates/authGate.test.ts",
+  "src/core/session/refresh/tokenRefreshPolicy.test.ts",
+  "src/core/security/session/sessionVaultPersist.test.ts",
+  "src/core/security/session/deviceLogoutCore.test.ts",
+  "src/core/security/rbac/authRole.test.ts",
+  "src/core/database/query/idLookup.test.ts",
+  "src/features/patients/utils/patientSuggestionQuery.test.ts",
+  "src/features/appointments/utils/calendar/pagerWindow.test.ts",
+  "src/features/appointments/utils/monthViewLayout.test.ts",
+  "src/features/patients/services/addPatientAppointmentBinding.test.ts",
+  "src/features/patients/services/patientScheduleBinding.test.ts",  "src/core/sync/syncRetry.test.ts",
+  "src/core/sync/clinicalPull.test.ts",
+  "src/bootstrap/providers/clinicSessionDatabase.test.ts",
+  "src/bootstrap/startup/resolveStartupStep.test.ts",
+  "src/core/sync/networkError.test.ts",
+  "src/features/appointments/quick-add/parseQuickAddAppointment.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");
+const preload = pathToFileURL(
+  path.join(root, "scripts", "hardening-test-preload.mjs"),
+).href;
 
 let failed = false;
 
 for (const relative of tests) {
   const absolute = path.join(root, relative);
-  // Quote paths — workspace directory contains spaces on Windows.
-  // --tsconfig loads compilerOptions.paths so @/ resolves in these scripts.
+  // Reuse the active tsx Node runtime and preload native module stubs so
+  // public barrel imports (`@/shared`, `@/core/api`, etc.) load cleanly in Node.
   const result = spawnSync(
-    `npx --yes tsx --tsconfig "${tsconfig}" "${absolute}"`,
+    process.execPath,
+    [...process.execArgv, "--import", preload, absolute],
     {
       cwd: root,
       stdio: "inherit",
-      env: process.env,
-      shell: true,
+      env: { ...process.env, TSX_TSCONFIG_PATH: tsconfig },
     },
   );
 

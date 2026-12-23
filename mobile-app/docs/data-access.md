@@ -1,0 +1,17 @@
+# Data access
+Status: active permanent policy.
+
+Data flow follows `UI -> hook/service -> repository or endpoint adapter -> core database/API`:
+- Feature hooks/services/repositories own feature-level clinical queries, writes, and domain workflows.
+- `core/database` owns WatermelonDB models (`src/core/database/models/`), schema v7 and migrations v2–v7, SQLCipher encrypted adapters (`src/core/database/sqlcipher/`), clinic registry (`src/core/database/registry/`), `ClinicDatabaseManager`, lifecycle, and locks.
+- `core/api` owns Axios transport (`httpClient.ts`), request/response interceptors, envelope types, retry helpers, release HTTPS URL enforcement (`assertReleaseApiUrl.ts`), and redacted logging.
+- Feature `api/` modules own feature-specific HTTP endpoints (such as QR pairing payload helpers in `features/onboarding/` and clinic membership queries in `features/clinics/`), while `core/session/api/` and `core/sync/api/` own authentication and synchronization protocol endpoints.
+- `core/sync` owns pull/push synchronization, connectivity scheduling, transient retry, unsynced-change inspection, and patient photo transfer; feature code requests sync only through `@/core/sync` (`requestSync`, `synchronize`).
+
+Compatibility and isolation invariants:
+- Do not invent remote endpoints for local-first clinical operations.
+- Preserve request/response wire keys, endpoint paths, HTTP status handling, timestamp semantics, sync cursors, tombstones, and WatermelonDB `database.write` transaction boundaries (including atomic patient + optional appointment creation through `addPatientAppointmentBinding`).
+- No direct SQL or HTTP calls from screens, components, or Expo Router routes; no raw token access from feature UI.
+- Map DTOs only where wire and domain representations differ; avoid redundant pass-through layers.
+- Enforce explicit clinic context (`customerId`) at persistence boundaries; reject mismatched active clinic/token bindings and never reuse a database handle across asynchronous clinic switches without epoch/active-clinic guards.
+- WatermelonDB schema versions, migrations, database filenames (`watermelon`, `clinic_<id>`), SQLCipher configuration, and SecureStore keys are compatibility contracts; any change requires explicit maintainer authorization and migration verification.

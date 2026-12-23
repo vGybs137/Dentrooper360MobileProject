@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 
-import { AuthFlowSplashBridge } from "@/components/app/AuthFlowSplashBridge";
+import { AuthFlowSplashBridge } from "@/features/authentication";
 
 export default function AuthLayout() {
   return (

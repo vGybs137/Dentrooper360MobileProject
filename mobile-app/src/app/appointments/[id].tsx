@@ -1,10 +1,10 @@
 /**
  * Route: `/appointments/[id]`
- * Screen UI: `components/schedule/appointmentDetails` (appointments → schedule asymmetry).
+ * Screen UI: `features/appointments` (`AppointmentDetailsScreen`).
  */
 import { useLocalSearchParams } from "expo-router";
 
-import { AppointmentDetailsScreen } from "@/components/schedule/appointmentDetails/AppointmentDetailsScreen";
+import { AppointmentDetailsScreen } from "@/features/appointments";
 
 export default function AppointmentDetailsRoute() {
   const { id } = useLocalSearchParams<{ id: string | string[] }>();

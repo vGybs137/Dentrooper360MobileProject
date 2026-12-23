@@ -1,8 +1,8 @@
 /**
  * Route: `/appointments/search`
- * Screen UI: `components/schedule/appointmentSearch` (appointments → schedule asymmetry).
+ * Screen UI: `features/appointments` (`AppointmentSearchScreen`).
  */
-import { AppointmentSearchScreen } from "@/components/schedule/appointmentSearch/AppointmentSearchScreen";
+import { AppointmentSearchScreen } from "@/features/appointments";
 
 export default function AppointmentSearchRoute() {
   return <AppointmentSearchScreen />;

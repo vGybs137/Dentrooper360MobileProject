@@ -47,6 +47,9 @@ example
 **/android/build/
 **/ios/build/
 
-.cursor/
+.cursor/*
+!.cursor/rules/
+.cursor/rules/*
+!.cursor/rules/engineering.mdc
 
 /artifacts

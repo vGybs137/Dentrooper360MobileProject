@@ -1,6 +1,4 @@
-import AppTabs from "@/components/app/AppTabs";
-import { AuthGate } from "@/components/app/AuthGate";
-import { ClinicDatabaseBoundary } from "@/providers/ClinicDatabaseBoundary";
+import { AppTabs, AuthGate, ClinicDatabaseBoundary } from "@/bootstrap";
 
 export default function TabsLayout() {
   return (

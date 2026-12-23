@@ -1,0 +1,15 @@
+import { useMutation } from "@tanstack/react-query";
+
+import { pairDevice, type PairRequest } from "@/core/session";
+
+export type PairMutationInput = PairRequest & {
+  /** When false, register the clinic without making it the active session (add-clinic). */
+  activate?: boolean;
+};
+
+export function usePairMutation() {
+  return useMutation({
+    mutationFn: ({ activate, ...request }: PairMutationInput) =>
+      pairDevice(request, { activate }),
+  });
+}

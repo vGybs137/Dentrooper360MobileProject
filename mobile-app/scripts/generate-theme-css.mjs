@@ -4,10 +4,10 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
-const { themePalettes } = require("../src/tokens/colors.js");
+const { themePalettes } = require("../src/design-system/tokens/colors.js");
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const outputPath = path.resolve(scriptDir, "../src/tokens/generated-colors.css");
+const outputPath = path.resolve(scriptDir, "../src/design-system/tokens/generated-colors.css");
 
 function cssVarName(group, key) {
   const token = key === "DEFAULT" ? "default" : key;
@@ -24,7 +24,7 @@ function declarations(palette, indent = "  ") {
     .join("\n");
 }
 
-const css = `/* Generated from src/tokens/colors.js. Do not edit.
+const css = `/* Generated from src/design-system/tokens/colors.js. Do not edit.
    Run: npm run tokens:css */
 
 :root {

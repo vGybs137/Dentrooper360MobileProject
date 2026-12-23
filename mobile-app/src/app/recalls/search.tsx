@@ -1,4 +1,4 @@
-import { RecallsSearchScreen } from "@/components/recalls/RecallsSearchScreen";
+import { RecallsSearchScreen } from "@/features/recalls";
 
 export default function RecallsSearchRoute() {
   return <RecallsSearchScreen />;

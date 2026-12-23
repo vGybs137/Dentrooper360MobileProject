@@ -1,4 +1,4 @@
-import { PatientSearchScreen } from "@/components/patients/PatientSearchScreen";
+import { PatientSearchScreen } from "@/features/patients";
 
 export default function PatientSearchRoute() {
   return <PatientSearchScreen />;

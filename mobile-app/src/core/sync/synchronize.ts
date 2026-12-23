@@ -1,0 +1,183 @@
+import {
+  synchronize as watermelonSynchronize,
+  type SyncDatabaseChangeSet,
+} from "@nozbe/watermelondb/sync";
+
+import { ApiError } from "@/core/api";
+import {
+  clearClinicSyncInFlight,
+  clinicDatabaseManager,
+  getClinicSyncInFlight,
+  markClinicSynced,
+  setClinicSyncInFlight,
+} from "@/core/database";
+import {
+  canonicalCustomerId,
+  isSyncScopeProviderPanelEnabled,
+} from "@/shared";
+
+import { pullChanges } from "./api/pullChanges";
+import { pushChanges } from "./api/pushChanges";
+import {
+  assertClinicSyncBinding,
+  type SynchronizeOptions,
+} from "./assertClinicSyncBinding";
+import { backfillPhotosWithoutFailingSync } from "./backfillPhotosWithoutFailingSync";
+import { canSyncOnCurrentNetwork } from "./canSyncOnCurrentNetwork";
+import {
+  MIGRATIONS_ENABLED_AT_VERSION,
+  SYNC_WIFI_ONLY_MESSAGE,
+} from "./constants/sync.constants";
+import { pullClinicalChanges } from "./pullClinicalChanges";
+import { syncPatientPhotos } from "./patientPhotoSync";
+import {
+  hydrateSyncStatusStore,
+  markSyncSucceeded,
+  useSyncStatusStore,
+} from "./state/syncStatusStore";
+import { toPullMigration } from "./toPullMigration";
+import { isTransientSyncError } from "./syncRetry";
+import type { MobilePushRequest } from "./types";
+
+export type { SynchronizeOptions };
+
+async function assertSyncNetworkAllowed(): Promise<void> {
+  await hydrateSyncStatusStore();
+  const wifiOnly = useSyncStatusStore.getState().syncWifiOnly;
+  const { allowed, reason } = await canSyncOnCurrentNetwork(wifiOnly);
+
+  if (allowed) {
+    return;
+  }
+
+  if (reason === "cellular") {
+    throw new ApiError(SYNC_WIFI_ONLY_MESSAGE, 422);
+  }
+
+  throw new ApiError("Unable to reach the server.", 0);
+}
+
+function isMobilePushConflict(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409;
+}
+
+/**
+ * One pull+push cycle for a single clinic DB.
+ * Never calls unsafeResetDatabase — conflicts must retry sync, not wipe.
+ */
+async function runSynchronizeOnce(
+  customerId: string,
+  options: SynchronizeOptions,
+): Promise<void> {
+  await assertClinicSyncBinding(customerId, options);
+  const database = await clinicDatabaseManager.getOrOpen(customerId);
+
+  let appliedSyncScope: string | null = null;
+  let scopeVersion: number | null = null;
+
+  await watermelonSynchronize({
+    database,
+    pullChanges: async ({ lastPulledAt, schemaVersion, migration }) => {
+      await assertClinicSyncBinding(customerId, options);
+      const response = await pullClinicalChanges(
+        {
+          customerId,
+          lastPulledAt: lastPulledAt ?? 0,
+          schemaVersion,
+          migration: toPullMigration(migration),
+        },
+        pullChanges,
+      );
+
+      appliedSyncScope = response.appliedSyncScope ?? null;
+      scopeVersion =
+        typeof response.scopeVersion === "number" ? response.scopeVersion : null;
+
+      return {
+        changes: response.changes as SyncDatabaseChangeSet,
+        timestamp: response.timestamp,
+      };
+    },
+    pushChanges: async ({ changes, lastPulledAt }) => {
+      await assertClinicSyncBinding(customerId, options);
+      await pushChanges({
+        customerId,
+        lastPulledAt,
+        changes: changes as MobilePushRequest["changes"],
+      });
+    },
+    migrationsEnabledAtVersion: MIGRATIONS_ENABLED_AT_VERSION,
+  });
+
+  const syncedAt = Date.now();
+  const persistPanel = isSyncScopeProviderPanelEnabled();
+  await markClinicSynced(
+    customerId,
+    new Date(syncedAt),
+    persistPanel ? appliedSyncScope : "full_clinic",
+    persistPanel ? scopeVersion : 1,
+  );
+  await hydrateSyncStatusStore();
+  // UI store mirrors the active clinic only; registry remains per-clinic source of truth.
+  if (clinicDatabaseManager.getActiveCustomerId() === customerId) {
+    markSyncSucceeded(syncedAt);
+  }
+
+  await backfillPhotosWithoutFailingSync(() =>
+    syncPatientPhotos(database, customerId),
+  );
+}
+
+async function runSynchronizeWithRetries(
+  customerId: string,
+  options: SynchronizeOptions,
+): Promise<void> {
+  try {
+    await runSynchronizeOnce(customerId, options);
+  } catch (error) {
+    if (isMobilePushConflict(error) || isTransientSyncError(error)) {
+      // 409: another writer won. Transient network errors get one retry.
+      // Do not switch clinics and never reset the local DB.
+      await runSynchronizeOnce(customerId, options);
+      return;
+    }
+
+    throw error;
+  }
+}
+
+export async function synchronize(
+  customerId: string,
+  options: SynchronizeOptions = {},
+): Promise<void> {
+  const normalized = canonicalCustomerId(customerId);
+  if (!normalized) {
+    throw new ApiError("customerId is required for sync.", 400);
+  }
+
+  await assertClinicSyncBinding(normalized, options);
+
+  if (options.allowBackgroundClinic) {
+    await clinicDatabaseManager.getOrOpen(normalized);
+  } else {
+    // Foreground: open and set active before network gate (offline enter still works
+    // when callers only need ensureActive — sync itself requires network after this).
+    await clinicDatabaseManager.ensureActive(normalized);
+  }
+
+  await assertSyncNetworkAllowed();
+
+  const existing = getClinicSyncInFlight(normalized);
+  if (existing) {
+    return existing;
+  }
+
+  const inFlight = (async () => {
+    await runSynchronizeWithRetries(normalized, options);
+  })().finally(() => {
+    clearClinicSyncInFlight(normalized, inFlight);
+  });
+
+  setClinicSyncInFlight(normalized, inFlight);
+  return inFlight;
+}

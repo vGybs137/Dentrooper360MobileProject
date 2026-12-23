@@ -1,0 +1,241 @@
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { useFormState, useWatch } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import { View } from "react-native";
+
+import { FormInlineSelect, FormSection, useFormFieldFocus, InlineSelectColorLeading, InlineSelectSymbolLeading, ThemedIcon, ThemedText, ThemedView, locationIcon, notesIcon, type DropdownOption } from "@/design-system";
+
+
+
+
+
+
+
+
+
+import { buildAppointmentSubjectFromPatient } from "../../utils/buildAppointmentSubjectFromPatient";
+import { cn } from "@/shared";
+import {
+  AppointmentDateTimeField,
+  type AppointmentDateTimeExpanded,
+} from "./AppointmentDateTimeField";
+import type { AppointmentDetailsStepProps } from "./appointmentDetailsStep.types";
+
+function fieldErrorMessage(message: unknown): string | null {
+  return typeof message === "string" && message.trim().length > 0
+    ? message.trim()
+    : null;
+}
+
+type ExpandedField = AppointmentDateTimeExpanded | "type" | "location" | null;
+
+function FormDivider({ className }: { className?: string }) {
+  return <View className={cn("h-px w-full bg-border-subtle", className)} />;
+}
+
+function AddAppointmentDetailsStepComponent({
+  formState,
+  onInputFocus,
+  onInputBlur,
+}: AppointmentDetailsStepProps) {
+  const { t } = useTranslation(["schedule", "common", "validation", "a11y"]);
+  const [expandedField, setExpandedField] = useState<ExpandedField>(null);
+  const {
+    control,
+    setValue,
+    options,
+    selectedPatient,
+    setAppointmentDate,
+    setStartTime,
+    setEndTime,
+    detailsValidationAttempted,
+  } = formState;
+
+  const startTime = useWatch({ control, name: "startTime" });
+  const endTime = useWatch({ control, name: "endTime" });
+  const typeId = useWatch({ control, name: "typeId" });
+  const locationId = useWatch({ control, name: "locationId" });
+  const { errors } = useFormState({ control });
+
+  const subjectSectionErrors = useMemo(() => {
+    if (selectedPatient) {
+      return [] as string[];
+    }
+
+    const subjectError = fieldErrorMessage(errors.subject?.message);
+    return subjectError ? [subjectError] : [];
+  }, [errors.subject?.message, selectedPatient]);
+
+  const showSubjectErrors =
+    detailsValidationAttempted && subjectSectionErrors.length > 0;
+
+  const patientSubject = useMemo(
+    () =>
+      selectedPatient
+        ? buildAppointmentSubjectFromPatient(selectedPatient)
+        : null,
+    [selectedPatient],
+  );
+
+  useEffect(() => {
+    if (!patientSubject) {
+      return;
+    }
+
+    setValue("subject", patientSubject, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }, [patientSubject, setValue]);
+
+  const typeOptions: DropdownOption[] = useMemo(
+    () => [
+      { value: "", label: t("common:empty.none") },
+      ...options.types.map((type) => ({ value: type.id, label: type.name, color: type.color })),
+    ],
+    [options.types, t],
+  );
+
+  const selectedType = typeOptions.find((option) => option.value === typeId);
+  const typeColor = selectedType?.color ?? undefined;
+
+  const locationOptions: DropdownOption[] = useMemo(
+    () => options.locations.map((location) => ({ value: location.id, label: location.name })),
+    [options.locations],
+  );
+
+  const togglePanel = useCallback((panel: Exclude<ExpandedField, null>) => {
+    setExpandedField((current) => (current === panel ? null : panel));
+  }, []);
+
+  const dateTimeExpanded: AppointmentDateTimeExpanded =
+    expandedField === "calendar" || expandedField === "start" || expandedField === "end"
+      ? expandedField
+      : null;
+
+  const collapsePanels = useCallback(() => {
+    setExpandedField(null);
+  }, []);
+
+  const { fieldRef: subjectFieldRef, handleBlur: handleSubjectBlur, handleFocus: handleSubjectFocus } =
+    useFormFieldFocus({ onFocus: collapsePanels });
+
+  const { fieldRef: notesFieldRef, handleBlur: handleNotesBlur, handleFocus: handleNotesFocus } =
+    useFormFieldFocus({ onBlur: onInputBlur, onFocus: collapsePanels, onFocusWithoutMeasure: onInputFocus });
+
+  return (
+    <ThemedView space="default" variant="stack">
+      <FormSection
+        errorAccessibilityLabel={t("a11y:showSubjectErrors")}
+        errorTitle={t("schedule:add.subjectIssues")}
+        errors={subjectSectionErrors}
+        showErrors={showSubjectErrors}
+      >
+        <View ref={subjectFieldRef} collapsable={false}>
+          <ThemedText
+            as="input"
+            bottomSheetInput
+            className="w-full px-inline"
+            editable={!selectedPatient}
+            fieldVariant="bare"
+            hideInlineError
+            name="subject"
+            onBlur={handleSubjectBlur}
+            onFocus={handleSubjectFocus}
+            placeholder={t("schedule:add.subjectPlaceholder")}
+            rules={
+              selectedPatient
+                ? undefined
+                : { required: t("validation:schedule.subjectRequired") }
+            }
+            value={patientSubject ?? undefined}
+          />
+        </View>
+      </FormSection>
+
+      <FormDivider className="mt-2" />
+
+      <AppointmentDateTimeField
+        endTime={endTime}
+        expanded={dateTimeExpanded}
+        onChangeDate={setAppointmentDate}
+        onChangeEnd={setEndTime}
+        onChangeStart={setStartTime}
+        onExpandedChange={(next) => setExpandedField(next)}
+        startTime={startTime}
+      />
+
+      <FormDivider />
+
+      <View className="w-full flex-row items-center gap-3 self-stretch">
+        <InlineSelectColorLeading color={typeColor} />
+        <View className="min-w-0 flex-1 self-stretch">
+          <FormInlineSelect
+            onChange={(value) =>
+              setValue("typeId", value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            onToggle={() => togglePanel("type")}
+            options={typeOptions}
+            placeholder={t("schedule:add.selectType")}
+            value={typeId}
+            visible={expandedField === "type"}
+          />
+        </View>
+      </View>
+
+      <FormDivider />
+
+      <View className="w-full flex-row items-center gap-3 self-stretch">
+        <InlineSelectSymbolLeading name={locationIcon} />
+        <View className="min-w-0 flex-1 self-stretch">
+          <FormInlineSelect
+            onChange={(value) =>
+              setValue("locationId", value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            onToggle={() => togglePanel("location")}
+            options={locationOptions}
+            placeholder={t("schedule:add.selectLocation")}
+            value={locationId}
+            visible={expandedField === "location"}
+          />
+        </View>
+      </View>
+
+      <FormDivider />
+
+      <View className="w-full flex-row items-start gap-3">
+        <View className="mt-stack-compact size-5 items-center justify-center">
+          <ThemedIcon dimension={20} name={notesIcon} tone="muted" />
+        </View>
+        <View
+          className="min-w-0 flex-1"
+          ref={notesFieldRef}
+          collapsable={false}
+        >
+          <ThemedText
+            as="input"
+            bottomSheetInput
+            className="min-h-[96px] w-full px-inline"
+            fieldVariant="bare"
+            multiline
+            name="description"
+            numberOfLines={4}
+            onBlur={handleNotesBlur}
+            onFocus={handleNotesFocus}
+            placeholder={t("schedule:add.notesPlaceholder")}
+          />
+        </View>
+      </View>
+    </ThemedView>
+  );
+}
+
+export const AddAppointmentDetailsStep = memo(
+  AddAppointmentDetailsStepComponent,
+);

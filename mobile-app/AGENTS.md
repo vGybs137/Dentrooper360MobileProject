@@ -1,21 +1,29 @@
-# Mobile Application Agent Instructions
+# Mandatory mobile engineering rules
 
-Applies to `mobile-app/`. Read [root AGENTS.md](../AGENTS.md) and [engineering principles](../docs/engineering/principles.md). Project instructions refine, not weaken, root rules.
+Scope: `mobile-app/` and all descendants. `MUST` = required; `MUST NOT` = prohibited; `SHOULD` = default unless an approved exception applies.
 
-## Required reading
+Read this file and the canonical policies before editing:
 
-Before writing any code, read the exact Expo SDK versioned documentation at https://docs.expo.dev/versions/v57.0.0/ (Expo has changed). Verify the installed versions against the manifest and lockfile. Do not assume guidance for another SDK applies.
+- [architecture.md](docs/architecture.md)
+- [naming-conventions.md](docs/naming-conventions.md)
+- [file-responsibilities.md](docs/file-responsibilities.md)
+- [state-management.md](docs/state-management.md)
+- [data-access.md](docs/data-access.md)
+- [security-boundaries.md](docs/security-boundaries.md)
+- [validation.md](docs/validation.md)
+- [architecture-policy.json](architecture-policy.json)
+- [src/core/security/MODULE.md](src/core/security/MODULE.md)
 
-Read [architecture](docs/engineering/architecture.md), [coding standards](docs/engineering/coding-standards.md), [project structure](docs/engineering/project-structure.md), and applicable nested/module instructions.
+ Historical migration records (`docs/refactoring-plan.md`, `docs/phase-*-migration-results.md`) are archived references only and do not override active policies.
 
-## Engineering rules
+Consult exact Expo SDK 57 documentation (`https://docs.expo.dev/versions/v57.0.0/`) for Expo APIs and configuration; verify installed versions before implementation.
 
-- Retain the technical-layer architecture with domain folders. Keep routes thin, use existing UI primitives and NativeWind/tokens, and respect state ownership. No speculative abstractions or new libraries.
-- Protect Android/iOS runtime behavior, route paths and parameters, platform resolution, React hook order, component identity, lifecycle, layout, accessibility and translations. Web is not a production target; retain its existing code/configuration.
-- Preserve API and WatermelonDB wire contracts, database schema/migrations, clinic file identities, SQLCipher keys, storage keys, tenant binding, auth/session behavior, retry and sync semantics. Never expose secrets or clinical data.
-- Preserve Expo/React Native/TypeScript versions, dependencies, native configuration, React Compiler and decorator settings unless separately authorized.
-- Follow approved import, type and naming conventions. Avoid self-barrel imports and new runtime cycles. Do not assume removing a cycle preserves initialization behavior.
+Permanent enforcement rules:
 
-## Verification and reporting
-
-Establish a current baseline and compare TypeScript, hardening and relevant tests, localization, lint diagnostics, Android export, and available iOS/native/runtime checks. Use synthetic data and isolated resources. High-risk UI/lifecycle changes require appropriate device/emulator and visual evidence or deferral. Do not publish, deploy, trigger remote EAS jobs, commit or push without explicit authorization. Report actual commands/outcomes, exclusions, affected paths, deferred findings and remaining risks; never claim unexecuted checks passed.
+- Identify the owning module (`app`, `bootstrap`, `features/<name>`, `core/<name>`, `shared`, `design-system`, or `localization`), public contract, existing implementation, tests, and security impact before editing. Search before creating. Do not reintroduce legacy roots (`src/components`, `src/constants`, `src/helpers`, `src/hooks`, `src/stores`, `src/assets`), unapproved cross-module edges, or speculative abstractions. Ask for maintainer approval before changing `architecture-policy.json` or adding exceptions.
+- Maintain one primary responsibility and one primary component, hook, operation, or class per implementation file (subject to the explicit store, context/provider, and `.constants.ts` rules in `docs/file-responsibilities.md`). Extract independently meaningful operations and reusable contracts into descriptive files; never create generic `utils.ts`, `helpers.ts`, `types.ts`, or `constants.ts` dumping grounds.
+- Keep `src/app/` routes as thin Expo Router adapters only. No direct HTTP calls, database writes, token handling, or business orchestration in routes or presentation components. Cross-module imports MUST use public `index.ts` entry points (`@/` aliases across owners, relative imports within an owner); prohibit deep imports, `export *`, implementation in barrels, and circular dependencies (including `import type`).
+- Preserve API wire contracts, route URLs, persisted SecureStore/Zustand keys, WatermelonDB schema and migrations, SQLCipher encryption, clinic isolation, monotonic `sessionEpoch` guards, cancellation, and sync ordering. Do not perform destructive migrations, dependency upgrades, or UI redesigns without explicit maintainer approval.
+- Never bypass permanent gates with suppressions, unsafe casts, exclusions, active violation entries in `architecture-baseline.json`, metric ceiling increases, or unsuppressed entries in `eslint-baseline.json`. Modifying any file covered by a `contentSha256`-locked exception in `architecture-policy.json` requires maintainer reassessment.
+- Before completion, run `npm run check` (or all applicable commands in `docs/validation.md`); report exact commands and outcomes, unrun checks and reasons, changed paths, approved exceptions, and remaining risks. Never claim an unexecuted check passed. Update affected documentation. Do not commit or push unless explicitly requested.
+- Escalate material conflicts between instructions, docs, and implementation to the maintainer rather than silently choosing. Security invariants are non-negotiable.

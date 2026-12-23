@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 
-import { PatientDetailsScreen } from "@/components/patients/patientDetails/PatientDetailsScreen";
+import { PatientDetailsScreen } from "@/features/patients";
 
 export default function PatientDetailsRoute() {
   const { id } = useLocalSearchParams<{ id: string | string[] }>();

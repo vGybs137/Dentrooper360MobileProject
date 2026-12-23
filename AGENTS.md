@@ -55,4 +55,4 @@ Record defects that are outside the authorized task in the [Known Issues registe
 
 ## Project-specific guidance
 
-Read the instructions within the affected project before editing. Preserve existing platform/tool-specific guidance, including the mobile application's Expo version-specific documentation requirement. Do not invent technology-specific naming or structure rules before the relevant project standards are approved. Where no standard exists, follow the established local pattern and flag material inconsistencies.
+Read the instructions within the affected project before editing. Preserve existing platform/tool-specific guidance, including the mobile application's Expo version-specific documentation requirement. Mobile architecture, naming, and validation rules apply only under `mobile-app/` and must not be applied to `backend-api/` or `sync-service/`. Do not invent technology-specific naming or structure rules before the relevant project standards are approved. Where no standard exists, follow the established local pattern and flag material inconsistencies.

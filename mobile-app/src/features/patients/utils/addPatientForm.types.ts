@@ -1,0 +1,20 @@
+export type AddPatientFields = {
+  firstName: string;
+  fatherName: string;
+  lastName: string;
+  age: string;
+  gender: string;
+  countryCode: string;
+  phoneNumber: string;
+  emailAddress: string;
+  address: string;
+  referralSource: string;
+  isVip: boolean;
+  addAppointment: boolean;
+  subject: string;
+  typeId: string;
+  locationId: string;
+  startTime: Date;
+  endTime: Date;
+  description: string;
+};

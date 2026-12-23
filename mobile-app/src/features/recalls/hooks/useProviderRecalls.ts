@@ -1,0 +1,171 @@
+import { Q } from "@nozbe/watermelondb";
+import type { Database } from "@nozbe/watermelondb";
+import { useDatabase } from "@nozbe/watermelondb/react";
+import dayjs from "dayjs";
+import { useMemo } from "react";
+
+import {
+  fetchRecordsByIds,
+  rawColumnId,
+  useObservedQuery,
+  type Appointment,
+  type Patient,
+  type Recall,
+} from "@/core/database";
+import { useAuthUser } from "@/core/security";
+import { useWeekStartsOn } from "@/features/appointments";
+import { formatPatientName } from "@/features/patients";
+import {
+  getResolvedLocale,
+  pickLocalizedServiceName,
+  t,
+  useResolvedLocale,
+} from "@/localization";
+
+import { compareRecallsByUrgency } from "../utils/compareRecallsByUrgency";
+import { computeRecallListKpis } from "../utils/computeRecallListKpis";
+import { getRecallDueBounds } from "../utils/getRecallDueBounds";
+import { EMPTY_RECALL_LIST_KPIS } from "../utils/recallKpis.constants";
+import type { RecallListKpis } from "../utils/recallKpis.types";
+
+const RECALL_COLUMNS = [
+  "patient_id",
+  "appointment_id",
+  "service_code",
+  "service_name_en",
+  "service_name_ar",
+  "service_name_fr",
+  "interval",
+  "reminder_interval",
+  "date",
+  "due_date",
+  "note",
+  "is_active",
+] as const;
+
+const EMPTY_RECALLS: ProviderRecallItem[] = [];
+
+export type ProviderRecallItem = {
+  id: string;
+  patientId: string;
+  patientName: string;
+  countryCode: string | null;
+  phoneNumber: string | null;
+  appointmentId: string | null;
+  /** Linked appointment start; used for "Done N days ago". */
+  appointmentStartTime: Date | null;
+  serviceCode: string | null;
+  serviceName: string;
+  interval: number;
+  reminderInterval: number;
+  date: Date;
+  dueDate: Date;
+  note: string | null;
+};
+
+export type UseProviderRecallsResult = {
+  recalls: ProviderRecallItem[];
+  kpis: RecallListKpis;
+  isLoading: boolean;
+  error: Error | null;
+};
+
+function mapRecall(
+  record: Recall,
+  patients: Map<string, Patient>,
+  appointments: Map<string, Appointment>,
+): ProviderRecallItem {
+  const patientId = rawColumnId(record, "patient_id") ?? "";
+  const patient = patientId ? patients.get(patientId) : undefined;
+  const appointmentId = record.appointmentId?.trim() || null;
+  const appointment = appointmentId
+    ? appointments.get(appointmentId)
+    : undefined;
+
+  return {
+    id: record.id,
+    patientId,
+    patientName: patient
+      ? formatPatientName(patient) || t("common:patient.unnamed")
+      : t("common:patient.unknown"),
+    countryCode: patient?.countryCode?.trim() || null,
+    phoneNumber: patient?.phoneNumber?.trim() || null,
+    appointmentId,
+    appointmentStartTime: appointment?.startTime ?? null,
+    serviceCode: record.serviceCode,
+    serviceName: pickLocalizedServiceName(
+      record,
+      getResolvedLocale(),
+      t("recalls:service.fallback"),
+    ),
+    interval: record.interval,
+    reminderInterval: record.reminderInterval,
+    date: record.date,
+    dueDate: record.dueDate,
+    note: record.note?.trim() || null,
+  };
+}
+
+async function mapRecalls(
+  database: Database,
+  records: Recall[],
+): Promise<ProviderRecallItem[]> {
+  const [patients, appointments] = await Promise.all([
+    fetchRecordsByIds<Patient>(
+      database,
+      "patients",
+      records.map((record) => rawColumnId(record, "patient_id")),
+    ),
+    fetchRecordsByIds<Appointment>(
+      database,
+      "appointments",
+      records.map((record) => record.appointmentId),
+    ),
+  ]);
+
+  return records.map((record) => mapRecall(record, patients, appointments));
+}
+
+export function useProviderRecalls(
+  { enabled = true }: { enabled?: boolean } = {},
+): UseProviderRecallsResult {
+  const database = useDatabase();
+  const providerId = useAuthUser()?.id ?? null;
+  const weekStartsOn = useWeekStartsOn();
+  const locale = useResolvedLocale();
+  const isEnabled = Boolean(enabled && providerId);
+
+  const { data, isLoading, error } = useObservedQuery<
+    Recall,
+    ProviderRecallItem[]
+  >({
+    enabled: isEnabled,
+    deps: [enabled, providerId, locale],
+    columns: RECALL_COLUMNS,
+    emptyData: EMPTY_RECALLS,
+    getQuery: () =>
+      database.get<Recall>("recalls").query(
+        Q.where("provider_id", providerId!),
+        Q.where("is_active", true),
+        Q.sortBy("due_date", Q.asc),
+      ),
+    mapRecords: (records) => mapRecalls(database, records),
+  });
+
+  const sortedRecalls = useMemo(() => {
+    const bounds = getRecallDueBounds(dayjs(), weekStartsOn);
+    return [...data].sort((a, b) => compareRecallsByUrgency(a, b, bounds));
+  }, [data, weekStartsOn]);
+
+  const kpis = useMemo(
+    () => computeRecallListKpis(sortedRecalls, dayjs(), weekStartsOn),
+    [sortedRecalls, weekStartsOn],
+  );
+
+  return {
+    recalls: sortedRecalls,
+    kpis: isEnabled ? kpis : EMPTY_RECALL_LIST_KPIS,
+    isLoading,
+    error,
+  };
+}

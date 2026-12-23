@@ -1,0 +1,1 @@
+export const PROFILE_OPTION_HEIGHT = 72;

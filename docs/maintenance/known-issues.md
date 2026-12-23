@@ -2,7 +2,7 @@
 
 This register tracks findings discovered during structural cleanup. Recording an issue does not authorize remediation. Avoid including credentials, patient information or sensitive exploit details; report sensitive findings through an appropriate restricted channel.
 
-ISSUE-001 through ISSUE-048 are the register. Five are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, and ISSUE-045. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
+ISSUE-001 through ISSUE-050 are the register. Six are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, ISSUE-045, and ISSUE-049. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
 
 Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
@@ -1004,6 +1004,8 @@ The tracked lint baseline is the CI lint gate. Current diagnostics do not match 
 
 `node scripts/check-lint-baseline.mjs` exited 1 with `eslint: 134 errors, 72 warnings, 6 suppressed`. Added groups: `src/components/ui/ThemedText.tsx` `react-hooks/rules-of-hooks`; `src/providers/ClinicSessionProvider.tsx` `react-hooks/exhaustive-deps` unnecessary `managerVersion`.
 
+Phase 4 update: at commit `d1877d3` the check exits 1 with `eslint: 134 errors, 70 warnings, 6 suppressed` and 21 added groups, with no removed groups. They are in `src/design-system/` (`ActionMenu`, `DeleteConfirmationDialog`, `InlineSelect`, `SearchBar`, `ThemedText`, `useBottomSheetMotion`, `useInlineCollapse`), `src/localization/` (`i18n/index.ts`, `pickLocalizedName.ts`), `src/shared/utils/safeAreaInsets.ts`, and `ClinicSessionProvider` (now `src/bootstrap/providers/`). The baseline has no entries for these diagnostics. After Phase 4 the check reports `eslint: 133 errors, 68 warnings, 6 suppressed` and the same 21 groups. The maintainer kept the baseline unchanged.
+
 ### Potential impact
 
 Cleanup verification must treat the lint baseline as currently red rather than assuming a match.
@@ -1183,6 +1185,8 @@ A manual parser script is present and is not part of the hardening runner. Runni
 ### Evidence (sanitized)
 
 `npx --yes tsx --tsconfig tsconfig.json scripts/test-quick-add-parser.ts` failed with `Unexpected "typeof"` from `react-native/index.js`.
+
+Mobile Phase 5 updated the script's imports to `src/features/appointments/quick-add/parseQuickAddAppointment` and `src/features/appointments/utils/calendar`. It still fails with the same error.
 
 ### Potential impact
 
@@ -1545,6 +1549,379 @@ Do not edit the workflow or suppress these tests without a separate approval. A 
 ### Related references
 
 ISSUE-017, ISSUE-018, ISSUE-047, SS-021, SS-030, SS-031
+
+## ISSUE-049 — Route infrastructure patterns still name pre-Phase 3 aliases
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/architecture-policy.json` `prohibitedRouteImportPatterns`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Remediated
+- Discovered during: Mobile Phase 3 core infrastructure migration
+
+### Description
+
+The patterns are `@/api`, `@/database`, `@/security`, `@/session`, and `axios`. After Phase 3 the first four aliases no longer exist, so only `axios` can match. Switching to `@/core/api`, `@/core/database`, `@/core/security`, and `@/core/session` would report 10 route imports that the baseline cannot absorb: `src/app/index.tsx` (eight, including dynamic imports), `src/app/_layout.tsx` (`useTokenRefresh`), and `src/app/(auth)/qr-scanner.tsx` (`deviceId`).
+
+### Evidence (sanitized)
+
+The maintainer chose to keep the legacy patterns during Phase 3. The two route entries keyed to `@/database/ClinicDatabaseManager` and `@/security` moved to resolved history. `ARCH-LAYER` still reports every app-to-core import, so those route imports stay recorded in the baseline.
+
+### Potential impact
+
+`ARCH-ROUTE-INFRASTRUCTURE` reports only `axios` until the patterns are updated. New route imports of core modules are still rejected by `ARCH-LAYER`.
+
+### Suggested follow-up or investigation
+
+Switch the patterns to `@/core/...` when Phase 4 thins `src/app/index.tsx` and moves startup recovery to bootstrap.
+
+### Resolution
+
+Phase 4 moved every route import of core modules into `src/bootstrap/` and the features. The patterns are now `@/core/api`, `@/core/database`, `@/core/security`, `@/core/session`, and `axios`. `npm run check:architecture` reports no new findings with the updated patterns.
+
+### Related references
+
+`mobile-app/docs/phase-3-migration-results.md`, `mobile-app/docs/phase-4-migration-results.md`
+
+## ISSUE-050 — Core modules call localization directly
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/core/api/httpClientInterceptors.ts`; `mobile-app/src/core/session/refresh/sessionRefresh.ts`; `mobile-app/src/core/session/switchClinic.ts`; `mobile-app/src/core/session/biometricLogin.ts`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 3 core infrastructure migration
+
+### Description
+
+These core files import `t` from `@/localization/i18n` for user-facing error text. Core may depend only on shared and on approved core modules.
+
+### Evidence (sanitized)
+
+The existing `ARCH-LAYER` and `ARCH-PUBLIC-ENTRY` entries were relocated with path mappings. The maintainer deferred the fix during Phase 3.
+
+### Potential impact
+
+Core error text depends on the localization runtime. Moving translation to callers changes where error messages are produced.
+
+### Suggested follow-up or investigation
+
+Return error codes from core and translate them in features or bootstrap in a separately authorized task.
+
+### Related references
+
+`mobile-app/docs/phase-3-migration-results.md`
+
+## ISSUE-051 — Feature add-sheets import a bootstrap provider
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/patients/components/add-patient/AddPatientSheet.tsx` and `mobile-app/src/features/appointments/components/add-appointment/AddAppointmentSheet.tsx` (`ClinicSheetDatabaseProvider` import); `mobile-app/src/bootstrap/providers/ClinicDatabaseBoundary.tsx`; `mobile-app/src/bootstrap/providers/ClinicSessionProvider.tsx`; `mobile-app/src/features/appointments/state/addAppointmentStore.ts`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 5 patients and appointments migration
+
+### Description
+
+Both add-sheets deep-import `ClinicSheetDatabaseProvider` from `@/bootstrap/providers/ClinicDatabaseBoundary`, a features → bootstrap edge baselined in Phase 4. If `ClinicDatabaseBoundary`, `ClinicSessionProvider`, or `addAppointmentStore` (re-exported by `@/stores`, which core imports) imports a whole feature entry, the analyzer reports a new file cycle. The cycle runs through bootstrap, core database and sync, `@/stores`, and both features. Those three files therefore keep deep imports of `ActivePatientsProvider`, `prefetchScheduleAppointments`, and `patientDisplay` instead of the public entries.
+
+### Evidence (sanitized)
+
+During Phase 5, `npm run check:architecture` reported a new `ARCH-CYCLE` covering 86 files when those three imports used `@/features/patients` and `@/features/appointments`. Restoring the deep imports removed it. The baselined `clinicSqliteFiles` cycle is unchanged.
+
+### Potential impact
+
+Three baselined `ARCH-DEEP-FEATURE` entries remain. Any future edge that brings a feature entry into the provider or `@/stores` paths can recreate the cycle.
+
+### Suggested follow-up or investigation
+
+In a separately authorized task, give the sheets their clinic database through a prop, context or port supplied by bootstrap, then switch the three files to public entries.
+
+### Related references
+
+`mobile-app/docs/phase-5-migration-results.md`; `mobile-app/docs/phase-4-migration-results.md`
+
+## ISSUE-052 — Appointment record creation has no automated test
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/appointments/services/createAppointmentRecord.ts`; `mobile-app/src/features/appointments/services/createAppointment.ts` `applyNewAppointmentFields`
+- Category: Test gap
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 5 patients and appointments migration
+
+### Description
+
+`createAppointmentRecord` creates the appointment inside the add-patient `database.write`. A plain `node:assert` test with a fake database cannot load it under `tsx`: `applyNewAppointmentFields` imports `generateGuid` from `@/shared`, and that barrel loads React Native.
+
+### Evidence (sanitized)
+
+`npx --yes tsx --tsconfig tsconfig.json <test file>` failed with `Unexpected "typeof"` from `react-native/index.js`, matching ISSUE-037.
+
+### Potential impact
+
+The combined patient and appointment save relies on code review and manual device verification.
+
+### Suggested follow-up or investigation
+
+In a test-infrastructure task, add a React Native-capable runner or narrow the GUID import so the test can run.
+
+### Related references
+
+ISSUE-037; `mobile-app/docs/phase-5-migration-results.md`
+
+## ISSUE-053 — Settings, payments and recalls still read legacy preference stores and core internals
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/settings/components/SettingsAppearanceSection.tsx`, `SettingsPrivacySection.tsx`, `SettingsSyncSection.tsx`, `SettingsAccountSection.tsx`; `mobile-app/src/features/payments/**` and `mobile-app/src/features/recalls/**` (`useResolvedLocale`); `mobile-app/src/stores/{themePreferencesStore,localePreferencesStore,privacyPreferencesStore}.ts`
+- Category: Architecture
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 6 payments, recalls and settings migration
+
+### Description
+
+The theme, locale and privacy preference stores still live in the legacy `src/stores/` root. They persist through core secure storage, so neither `design-system` nor `localization` can own them without an injected storage port. Settings and the payments and recalls hooks therefore still import them through `@/stores` (baselined `ARCH-LAYER`, `ARCH-LEGACY-BARREL` and `ARCH-PUBLIC-ENTRY` entries). `SettingsAccountSection` and `SettingsSyncSection` also still deep-import `core/sync` hooks (`useSyncStatus`, `useIsOnCellular`) and `helpers/sync/formatLastSyncedAt`, which `core/sync` does not export.
+
+### Evidence (sanitized)
+
+`architecture-baseline.json` retains the relocated entries for these files. Phase 6 added none.
+
+### Potential impact
+
+No runtime impact. Ownership of the preference stores remains unresolved until a storage-port design is approved.
+
+### Suggested follow-up or investigation
+
+In Phase 8 (or a separately authorized task), decide the owner of the three preference stores, export the sync status hooks from `@/core/sync`, and move `formatLastSyncedAt` to its owner. Persisted storage keys and defaults must not change.
+
+### Related references
+
+`mobile-app/docs/phase-6-migration-results.md`
+
+## ISSUE-054 — Payment totals and recall due-date logic have no automated tests
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/payments/utils/paymentDailyTotals.ts`; `mobile-app/src/features/recalls/utils/recallKpis.ts`; `mobile-app/src/features/recalls/utils/recallDisplay.ts`
+- Category: Test gap
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 6 payments, recalls and settings migration
+
+### Description
+
+The daily payment totals and the recall KPI, due-date bucket and urgency ordering functions are pure, but have no unit tests. `recallKpis.ts` imports `@/features/appointments`, whose entry loads React Native, so a plain `tsx` test cannot load it (ISSUE-037, ISSUE-052). Phase 6 moved these files with no code change, and pinned only the currency helpers.
+
+### Evidence (sanitized)
+
+The moved files differ from `bf08d05` only in import specifiers. `src/localization/currency.test.ts` covers the currency helpers.
+
+### Potential impact
+
+A future change to payment totals or recall bucketing relies on review and manual device checks.
+
+### Suggested follow-up or investigation
+
+In a test-infrastructure task, narrow the `recallKpis.ts` calendar import or add a React Native-capable runner, then add golden tests for `buildPaymentMonthDailyTotals`, `classifyRecallDueDate`, `computeRecallListKpis` and `compareRecallsByUrgency`.
+
+### Related references
+
+ISSUE-037; ISSUE-052; `mobile-app/docs/phase-6-migration-results.md`
+
+## ISSUE-055 — Add-patient sheet reset effect omits the database dependency
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/patients/hooks/useAddPatientForm.ts` (`useAddPatientSheetStatus` reset/load effect); `mobile-app/src/bootstrap/providers/ClinicDatabaseBoundary.tsx` (`ClinicSheetDatabaseProvider`)
+- Category: Bug
+- Severity: Low
+- Confidence: Suspected
+- Status: Deferred
+- Discovered during: Mobile Phase 7 `useAddPatientForm` decomposition
+
+### Description
+
+The effect that resets the sheet and loads the patient being edited depends on `[editingPatientId, form, isPresented]` but reads `database`. `ClinicSheetDatabaseProvider` is not keyed per clinic, so after a clinic switch with the sheet open the effect could keep the previous database until one of the listed values changes. Adding `database` to the dependency array would change when the effect runs, so Phase 7 kept the existing dependencies and the baselined `react-hooks/exhaustive-deps` warning.
+
+### Evidence (sanitized)
+
+`eslint-baseline.json` keeps the `useAddPatientForm.ts` warning "React Hook useEffect has a missing dependency: 'database'" with source `}, [editingPatientId, form, isPresented]);`.
+
+### Potential impact
+
+An edit started immediately after a clinic switch may read the patient from the previous clinic's database. Not reproduced.
+
+### Suggested follow-up or investigation
+
+Decide whether sheet providers should remount on clinic change (key by customer ID) or the effect should depend on `database`, then verify on a device with two synthetic clinics.
+
+### Related references
+
+ISSUE-051; `mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-056 — Legacy helpers and stores without public entries block further decomposition
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/helpers/auth/customerId.ts` (`sameCustomerId`); `mobile-app/src/constants/queryKeys.ts`; `mobile-app/src/constants/multiClinicFlags.ts`; `mobile-app/src/helpers/patients/patientInitials.ts`; `mobile-app/src/helpers/i18n/navBackChevron.ts`; `mobile-app/src/helpers/ui/timeFormat.ts`; `mobile-app/src/stores/index.ts` (auth store snapshot, clinic switch store, `hydrateActiveClinicSyncStatus`); deep `@/core/database/models/*` type imports
+- Category: Architecture
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 7 responsibility refactoring
+
+### Description
+
+These modules are reachable only through legacy paths. Any new file that imports them adds a new architecture finding, so Phase 7 kept the code that needs them inside the already-baselined files. `SettingsProfileCard` still owns the switchable-clinic derivation and switch workflow, `ClinicSessionProvider` still owns its open/release effect, and the appointment details screen computes avatar initials and the forward chevron. About 40 files still import WatermelonDB model types through `@/core/database/models/*`; Phase 7 added only `export type { Patient }` to `@/core/database`.
+
+### Evidence (sanitized)
+
+`architecture-baseline.json` entries `ARCH-PUBLIC-ENTRY`, `ARCH-LEGACY-BARREL` and `ARCH-DEEP-CORE` for these targets; `npm run check:architecture` reports 592 accepted findings.
+
+### Potential impact
+
+The remaining large components and the session provider cannot be split further without either new public entries or new accepted findings.
+
+### Suggested follow-up or investigation
+
+In Phase 8, give each module an owner and public entry (for example `sameCustomerId` and the auth snapshot in `@/core/security` or `@/core/session`, query keys with their features), export model types from `@/core/database`, then move the switcher derivation to `features/clinics` and extract `ClinicSessionProvider`'s open/release workflow.
+
+### Related references
+
+ISSUE-053; `mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-057 — Responsibility file-size rule cannot record incremental reductions
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/scripts/validation/responsibilities/analyze-responsibilities.mts` (ncloc rule)
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 7 responsibility refactoring
+
+### Description
+
+Files above 400 non-comment lines report `RESP-NCLOC-HARD`; files between 251 and 400 report `RESP-NCLOC-WARN`. The two rules have different fingerprints, so shrinking a hard-limit file into the warning band is reported as a new finding. Reductions are only accepted when a file goes straight to 250 lines or fewer.
+
+### Evidence (sanitized)
+
+During the `SettingsProfileCard` split, 349 and 290 ncloc both failed `check:responsibilities` with "1 new or reintroduced findings" (`RESP-NCLOC-WARN`).
+
+### Potential impact
+
+Partial, low-risk size reductions of large files are discouraged.
+
+### Suggested follow-up or investigation
+
+With maintainer approval, give both size rules one fingerprint (for example `RESP-NCLOC|file|ncloc`) with a ceiling, so lowering the ceiling records progress.
+
+### Related references
+
+`mobile-app/docs/validation.md`; `mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-058 — Unused design-system form exports
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/design-system/components/FormFieldAnchor.tsx`; `mobile-app/src/design-system/components/FormFieldSection.tsx`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 7 form primitive move
+
+### Description
+
+The two components moved with the patient form primitives and are exported from `@/design-system`, but no screen imports them. Removing a public export is outside a behavior-preserving refactor.
+
+### Evidence (sanitized)
+
+No import of `FormFieldAnchor` or `FormFieldSection` outside `src/design-system/`.
+
+### Potential impact
+
+Dead public surface.
+
+### Suggested follow-up or investigation
+
+Remove them in Phase 8 legacy cleanup if they stay unused.
+
+### Related references
+
+`mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-059 — Delete-with-feedback workflow is duplicated
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/features/patients/hooks/useDeletePatient.ts`; `mobile-app/src/features/patients/components/PatientCardActionMenu.tsx`; `mobile-app/src/features/appointments/hooks/useDeleteAppointment.ts`
+- Category: Technical debt
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Mobile Phase 7 details screen decomposition
+
+### Description
+
+The three flows share one state machine: confirmation visibility, an `isDeleting` guard, and loading, success and error feedback. Each uses its own translations and delete operation. Phase 7 consolidated only the identical modal host (`FeedbackOverlayModal`) and kept each workflow inside its feature, because a shared hook would be a new cross-feature abstraction.
+
+### Evidence (sanitized)
+
+`useDeletePatient` and `useDeleteAppointment` differ only in the delete call, the translation keys and the sync request placement.
+
+### Potential impact
+
+A behavior fix to one flow can miss the others.
+
+### Suggested follow-up or investigation
+
+If a third consumer appears or the flows must change together, propose a shared hook for maintainer approval.
+
+### Related references
+
+`mobile-app/docs/phase-7-migration-results.md`
+
+## ISSUE-060 — app.json android.softwareKeyboardLayoutMode uses invalid "adjustResize" value
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/app.json` (`expo.android.softwareKeyboardLayoutMode`, line 28)
+- Category: Bug
+- Severity: Low
+- Confidence: Confirmed
+- Status: Remediated (native Android UI verification pending device/emulator)
+- Discovered during: Mobile Dependency Security Assessment (`npx expo-doctor`)
+
+### Description
+
+`mobile-app/app.json` configures `expo.android.softwareKeyboardLayoutMode` as `"adjustResize"` (the raw Android manifest constant) instead of Expo's schema-defined enum values (`"resize"` or `"pan"`).
+
+### Evidence (sanitized)
+
+`npx expo-doctor` failed its `app.json` schema check with: `Error: Problem with app.json: should be equal to one of the allowed values ("resize", "pan") at "android.softwareKeyboardLayoutMode"`.
+
+### Potential impact
+
+`npx expo-doctor` exits non-zero on schema validation, and Expo prebuild plugins expecting `"resize"` or `"pan"` may ignore or mis-map the Android `windowSoftInputMode` setting.
+
+### Suggested follow-up or investigation
+
+Update `expo.android.softwareKeyboardLayoutMode` from `"adjustResize"` to `"resize"` under separate maintainer authorization and verify Android keyboard behavior on form screens.
+
+### Remediation evidence
+
+Recorded 2026-12-22 under maintainer decision `DEC-DEP-04`.
+
+- Updated `mobile-app/app.json` `expo.android.softwareKeyboardLayoutMode` from `"adjustResize"` to `"resize"`.
+- Verified `npx expo-doctor` `app.json` schema check now passes (`0` schema errors).
+- Verified `npx expo config --type prebuild --json` resolves `android.softwareKeyboardLayoutMode` to `"resize"`, and inspected `@expo/config-plugins/build/android/WindowSoftInputMode.js` (`MAPPING.resize === "adjustResize"`), confirming generated `AndroidManifest.xml` emits `android:windowSoftInputMode="adjustResize"`.
+- Interactive on-device Android soft-keyboard layout verification was not executed during this session because no Android device or running emulator was attached (`adb devices` returned an empty device list); verify on-screen form keyboard resizing during the next Android development-build smoke run.
+
+### Related references
+
+`mobile-app/app.json`, `DEC-DEP-04`
 
 ## Entry template
 

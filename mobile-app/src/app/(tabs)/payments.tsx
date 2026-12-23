@@ -1,9 +1,8 @@
 import { useSegments } from "expo-router";
 
-import { PaymentsListScreen } from "@/components/payments/PaymentsListScreen";
-import { ThemedView } from "@/components/ui";
-import { getWebTabBarInset } from "@/constants/navigation";
-import { useStableSafeAreaInsets } from "@/helpers/ui/safeAreaInsets";
+import { PaymentsListScreen } from "@/features/payments";
+import { ThemedView } from "@/design-system";
+import { getWebTabBarInset, useStableSafeAreaInsets } from "@/shared";
 
 export default function PaymentsScreen() {
   const segments = useSegments();

@@ -1,9 +1,15 @@
 name: Mobile app
 
-# Typecheck, hardening tests, i18n validation, the tracked ESLint baseline, and
-# npm audit. Lint diagnostics are printed. eslint-baseline.json records the
-# current debt and fails the job when a diagnostic is added or removed.
+# Typecheck, permanent architecture/naming/responsibility gates, baseline
+# integrity, validator fixture tests, hardening tests, i18n validation,
+# zero-debt ESLint enforcement (tracking only pre-existing suppressed directives
+# in eslint-baseline.json), and npm audit.
+# Active architectural and unsuppressed lint baselines are permanently retired;
+# architecture-baseline.json retains only non-growing function/file metric
+# ratchets and historical resolved records.
 # Native Android and iOS builds are outside this workflow.
+# Required pull-request status checks and branch protection are repository
+# settings; this workflow does not enable them.
 
 on:
   push:
@@ -34,6 +40,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Node.js
         id: setup
@@ -95,7 +102,49 @@ jobs:
           set -euo pipefail
           npm run i18n:check 2>&1 | tee artifacts/i18n.log
 
-      - name: Lint against tracked baseline
+      - name: Check architecture boundaries
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run check:architecture 2>&1 | tee artifacts/check-architecture.log
+
+      - name: Check naming conventions
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run check:naming 2>&1 | tee artifacts/check-naming.log
+
+      - name: Check file responsibilities
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run check:responsibilities 2>&1 | tee artifacts/check-responsibilities.log
+
+      - name: Check baseline integrity
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        env:
+          BASELINE_COMPARE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          npm run check:baseline-integrity 2>&1 | tee artifacts/check-baseline-integrity.log
+
+      - name: Test validation checkers
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        working-directory: mobile-app
+        run: |
+          set -euo pipefail
+          npm run test:validation 2>&1 | tee artifacts/test-validation.log
+
+      - name: Lint (zero errors and warnings, tracked suppressions)
         if: always() && steps.install.outcome == 'success'
         shell: bash
         working-directory: mobile-app
@@ -107,12 +156,7 @@ jobs:
         working-directory: mobile-app
         run: |
           set -euo pipefail
-          set +e
-          npm audit --json > artifacts/npm-audit.json
-          status=$?
-          set -e
-          node --input-type=module -e "import fs from 'node:fs'; const report = JSON.parse(fs.readFileSync('artifacts/npm-audit.json', 'utf8')); const counts = report.metadata && report.metadata.vulnerabilities; console.log(JSON.stringify(counts ?? report));"
-          exit "${status}"
+          npm run audit:ci 2>&1 | tee artifacts/npm-audit-check.log
 
       - name: Upload results
         if: always()
@@ -122,6 +166,9 @@ jobs:
           path: |
             mobile-app/artifacts/eslint-report.json
             mobile-app/artifacts/npm-audit.json
+            mobile-app/artifacts/npm-audit-prod.json
             mobile-app/artifacts/*.log
+            mobile-app/architecture-baseline.json
+            mobile-app/npm-audit-exceptions.json
           if-no-files-found: warn
           retention-days: 30
