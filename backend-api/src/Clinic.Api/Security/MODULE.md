@@ -79,7 +79,9 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
 
 1. **Bootstrap Customer Verification — `GET /api/auth/verify-customer?customerId=<guid>&productId=<id>&installationId=<optional>`** (`CrmApiKeyAuthorize`)
    - Header: `X-Api-Key: <crm_api_key>`
-   - Response `200 OK` (`ApiResponse<VerifyCustomerResponse>`): `{ "access_token", "refresh_token", "expires_at", "customer_id", "product_id", "installation_id" }`.
+   - `installationId` (at most 128 characters) binds the `CoreSession` and the JWT `installation_id` claim. The Windows Sync Service sends a stable per-tenant identifier persisted in `core-installation.json`. It is an identifier, not proof of authorization.
+   - Response `200 OK` (`ApiResponse<VerifyCustomerResponse>`): `{ "access_token", "refresh_token", "expires_at", "customer_id", "product_id" }`.
+   - `403 CUSTOMER_INVALID` when CRM rejects the customer; `503 CUSTOMER_VALIDATION_UNAVAILABLE` when CRM cannot be reached or answers with a failure. Clients retry the latter and keep stored credentials.
 2. **Core Token Refresh — `POST /api/auth/refresh`**
    - Request: `{ "refresh_token": "<core_refresh_token>" }` -> `200 OK` `{ "access_token", "refresh_token", "expires_at" }`.
 3. **Core Logout — `POST /api/auth/logout`**
@@ -125,6 +127,7 @@ All authentication and authorization failures return `application/json` `ApiResp
 | `DEVICE_SESSION_MISMATCH` | `403` | Request `customer_id` or `device_id` does not match the authenticated device/recovery binding |
 | `CUSTOMER_MISMATCH` | `403` | Sync payload `customer_id` does not match the authenticated Core/Device/Provider session |
 | `CUSTOMER_INVALID` | `403` | CRM rejected `(customer_id, product_id)` |
+| `CUSTOMER_VALIDATION_UNAVAILABLE` | `503` | CRM validation failed for a transport, timeout, server, rate-limit or platform-key reason on `verify-customer` or `pair`; transient — retry later, credentials are preserved, and pairing does not count it as a failed attempt |
 | `CLINIC_SWITCH_FORBIDDEN` | `403` | Missing or cross-registration `refresh_token` on `POST /api/auth/switch-clinic` |
 | `INSUFFICIENT_PERMISSIONS` | `403` | Authenticated principal lacks required policy/permission |
 | `MAX_DEVICES_REACHED` | `409` | Clinic already has 3 paired devices |

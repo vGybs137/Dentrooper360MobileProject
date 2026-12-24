@@ -50,6 +50,41 @@ The Worker hot-reloads this index. The GUI may add/update/remove entries without
 | `runtime-sql-secret.bin` | GUI / ops | DPAPI LocalMachine + ACL |
 | `clinic-api-secret.bin` | GUI / ops | DPAPI LocalMachine + ACL |
 | `clinic-core-refresh.bin` | Worker only | DPAPI LocalMachine |
+| `core-installation.json` | Worker only | ACL inherited from the tenant directory |
+
+On-premise installs keep `clinic-core-refresh.bin` and `core-installation.json` in the root directory, which is their tenant configuration directory.
+
+### `clinic-core-refresh.bin`
+
+DPAPI LocalMachine-protected JSON, replaced atomically (temporary file in the same directory, then rename). Format version 2:
+
+```json
+{
+  "format_version": 2,
+  "refresh_token": "<opaque Core refresh credential>",
+  "customer_id": "3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73",
+  "product_id": "dentrooper360",
+  "installation_id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+  "state": "active",
+  "blocked_reason": null,
+  "updated_at": "2026-12-24T10:00:00+00:00"
+}
+```
+
+| `state` | Meaning |
+| --- | --- |
+| `active` | `refresh_token` is the current Core refresh credential. `installation_id` is null for a session migrated from a legacy file that is not yet bound to this installation. |
+| `blocked` | No credential is stored. `blocked_reason` holds the backend error code. The Worker does not provision automatically until the file is deleted by saving the tenant in the Manager. |
+
+Files without `format_version` are the legacy format (`refresh_token`, `customer_id`, `product_id`). They are migrated on first use. A file that cannot be unprotected or parsed stops authentication for that tenant; it is not overwritten.
+
+### `core-installation.json`
+
+```json
+{ "installation_id": "0f8fad5b-d9cb-469f-a165-70867728950e", "created_at": "2026-12-24T10:00:00+00:00" }
+```
+
+Created once per tenant directory and sent as `installationId` during Core provisioning. It is an identifier, not a secret and not proof of authorization. It survives credential resets. An invalid file stops authentication for that tenant instead of being regenerated, because a new identifier would not match existing Core sessions.
 
 ### `tenant-config.json`
 

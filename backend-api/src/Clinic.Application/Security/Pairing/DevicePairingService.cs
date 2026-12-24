@@ -85,6 +85,21 @@ public sealed class DevicePairingService(
             productId,
             cancellationToken);
 
+        if (crmResult.IsUnavailable)
+        {
+            await AuditFailureAsync(
+                AuthAuditEventType.PairFailed,
+                deviceId.ToString(),
+                customerId,
+                AuthErrorCodes.CustomerValidationUnavailable,
+                now,
+                cancellationToken);
+            return Fail(
+                AuthErrorCodes.CustomerValidationUnavailable,
+                "Customer validation is temporarily unavailable. Retry later.",
+                503);
+        }
+
         if (!crmResult.IsValid)
         {
             return await RecordBusinessFailureAsync(

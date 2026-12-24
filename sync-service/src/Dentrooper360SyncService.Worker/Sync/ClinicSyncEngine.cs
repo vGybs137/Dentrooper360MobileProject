@@ -89,39 +89,40 @@ public sealed class ClinicSyncEngine(
             return Failed(context, startedAt, "Clinic authentication requires a product id.");
         }
 
-        if (!authSession.HasSession)
-        {
-            CoreAuthSessionResult established;
-            try
-            {
-                established = await authSession.EstablishAsync(customerId.Value, productId, cancellationToken);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                logger.LogWarning(
-                    exception,
-                    "Clinic authentication failed for customer {CustomerId}. Sync run {SyncRunId} did not start.",
-                    context.CustomerId,
-                    context.SyncRunId);
-                return Failed(context, startedAt, "Clinic authentication failed.");
-            }
-
-            if (!established.Succeeded)
-            {
-                logger.LogWarning(
-                    "Clinic authentication is unavailable for customer {CustomerId}. {ErrorMessage}",
-                    context.CustomerId,
-                    established.ErrorMessage);
-                return Failed(context, startedAt, established.ErrorMessage ?? "Clinic authentication failed.");
-            }
-        }
-
+        // Provisioning and refresh resolve the Clinic API URL and key from the tenant runtime.
         using (runtimeAccessor.Begin(new TenantRuntime(registration, clinic, database, authSession)))
         {
+            if (!authSession.HasSession)
+            {
+                CoreAuthSessionResult established;
+                try
+                {
+                    established = await authSession.EstablishAsync(customerId.Value, productId, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    logger.LogWarning(
+                        exception,
+                        "Clinic authentication failed for customer {CustomerId}. Sync run {SyncRunId} did not start.",
+                        context.CustomerId,
+                        context.SyncRunId);
+                    return Failed(context, startedAt, "Clinic authentication failed.");
+                }
+
+                if (!established.Succeeded)
+                {
+                    logger.LogWarning(
+                        "Clinic authentication is unavailable for customer {CustomerId}. {ErrorMessage}",
+                        context.CustomerId,
+                        established.ErrorMessage);
+                    return Failed(context, startedAt, established.ErrorMessage ?? "Clinic authentication failed.");
+                }
+            }
+
             return await RunFirstSyncThenPullAckPushAsync(
                 context,
                 registration,

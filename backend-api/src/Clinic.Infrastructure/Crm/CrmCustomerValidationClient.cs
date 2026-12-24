@@ -37,20 +37,21 @@ public sealed class CrmCustomerValidationClient(
 
             using HttpResponseMessage response = await _httpClient.SendAsync(request, cancellationToken);
 
+            // A rejected platform key is a server configuration fault, not a verdict on the customer.
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                return CrmCustomerValidationResult.Invalid();
+                return CrmCustomerValidationResult.Unavailable();
 
             if (response.StatusCode == HttpStatusCode.NotFound)
                 return CrmCustomerValidationResult.Invalid();
 
             if (!response.IsSuccessStatusCode)
-                return CrmCustomerValidationResult.Invalid();
+                return CrmCustomerValidationResult.Unavailable();
 
             CrmValidateCustomerResponse? body = await response.Content
                 .ReadFromJsonAsync<CrmValidateCustomerResponse>(JsonOptions, cancellationToken);
 
             if (body is null)
-                return CrmCustomerValidationResult.Invalid();
+                return CrmCustomerValidationResult.Unavailable();
 
             bool identityMatches =
                 IdsMatch(body.CustId, customerId) &&
@@ -62,15 +63,15 @@ public sealed class CrmCustomerValidationClient(
         }
         catch (HttpRequestException)
         {
-            return CrmCustomerValidationResult.Invalid();
+            return CrmCustomerValidationResult.Unavailable();
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return CrmCustomerValidationResult.Invalid();
+            return CrmCustomerValidationResult.Unavailable();
         }
         catch (JsonException)
         {
-            return CrmCustomerValidationResult.Invalid();
+            return CrmCustomerValidationResult.Unavailable();
         }
     }
 

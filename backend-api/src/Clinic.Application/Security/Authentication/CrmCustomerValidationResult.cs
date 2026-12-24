@@ -5,6 +5,12 @@ public sealed class CrmCustomerValidationResult
 
     public required bool IsValid { get; init; }
 
+    /// <summary>
+    /// CRM could not give an answer (transport failure, timeout, server error or unreadable reply).
+    /// Callers must report a retryable failure instead of rejecting the customer.
+    /// </summary>
+    public bool IsUnavailable { get; init; }
+
     public string? CustomerId { get; init; }
 
     public string? ProductId { get; init; }
@@ -21,5 +27,12 @@ public sealed class CrmCustomerValidationResult
         new()
         {
             IsValid = false
+        };
+
+    public static CrmCustomerValidationResult Unavailable() =>
+        new()
+        {
+            IsValid = false,
+            IsUnavailable = true
         };
 }

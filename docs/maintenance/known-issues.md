@@ -477,7 +477,7 @@ BE-025, BE-034, BE-035
 - Category: Technical debt
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Backend codebase assessment
 
 
@@ -501,6 +501,10 @@ Review failure classification in a later reliability task.
 ### Related references
 
 Assessment section 16
+
+### Remediation evidence
+
+Recorded 2026-12-24 during Authentication Refactoring — Phase 4, by maintainer decision. `CrmCustomerValidationClient.ValidateAsync` now returns `CrmCustomerValidationResult.Unavailable()` for transport failures, timeouts, unparseable or empty bodies, non-success statuses other than 404, and CRM 401/403 (rejected platform key). A CRM 404 remains `Invalid()`. `CoreCustomerAuthService.VerifyAsync` and `DevicePairingService.PairAsync` return `503 CUSTOMER_VALIDATION_UNAVAILABLE`; pairing does not count it as a failed attempt. The Windows Sync Service treats that code as transient and keeps stored credentials. Tests: `CrmCustomerValidationClientTests`, `CoreCustomerAuthServiceTests.VerifyAsync_Returns503WhenCrmIsUnavailable`, `DevicePairingServiceTests.PairAsync_ReturnsRetryableErrorWithoutCountingFailureWhenCrmIsUnavailable`.
 
 ## ISSUE-016 — Authenticated GET /api/sync returns an empty success response
 
@@ -1930,7 +1934,7 @@ Recorded 2026-12-22 under maintainer decision `DEC-DEP-04`.
 - Category: Security
 - Severity: Medium
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Authentication Refactoring — Phase 2 (cutover & installation-binding review)
 
 ### Description
@@ -1952,6 +1956,10 @@ In a separately authorized Windows Sync Service + CRM provisioning phase, genera
 ### Related references
 
 `ISSUE-023`, `backend-api/src/Clinic.Application/Security/CUTOVER.md`
+
+### Remediation evidence
+
+Recorded 2026-12-24 during Authentication Refactoring — Phase 4. `ClinicApiClient.VerifyCustomerAsync` now sends `installationId`. The value is a GUID created once per tenant configuration directory by `FileCoreInstallationIdStore` (`core-installation.json`), so new Windows Sync Service `CoreSession` rows are bound to an installation. Migrated legacy sessions are rebound on first use. Making `installationId` mandatory on the backend, and the shared `X-Api-Key` bootstrap, remain open under `ISSUE-066` and `ISSUE-023`.
 
 ## ISSUE-062 — Anonymous failed pair attempts can temporarily lock a valid device registration
 
@@ -2072,6 +2080,126 @@ Queue revocation of the provider session identifier (not the token) for the next
 ### Related references
 
 ISSUE-064.
+
+## ISSUE-066 — Core provisioning with the shared API key cannot enforce revocation
+
+- Project: backend-api / sync-service
+- Location (relative path and symbol/line): `backend-api/src/Clinic.Api/Controllers/AuthController.cs` (`VerifyCustomer`); `sync-service/src/Dentrooper360SyncService.Worker/Clinic/Auth/CoreAuthSessionService.cs` (`ProvisionUnlockedAsync`)
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
+
+### Description
+
+`GET /api/auth/verify-customer` issues a new `CoreSession` to any caller that presents the shared `X-Api-Key` and a valid customer and product. `installationId` is optional and is not authenticated. After `SESSION_REVOKED` or `REFRESH_TOKEN_REUSE_DETECTED`, the Windows Sync Service persists a blocked state and stops provisioning automatically. That block is client-side only. Saving the tenant in the Manager clears it, and any other holder of the key can provision regardless.
+
+### Evidence (sanitized)
+
+`CrmApiKeyAuthorizeAttribute` compares the header with the single configured `Crm:ApiKey`. `CoreCustomerAuthService.VerifyAsync` checks CRM customer validity only; it does not consult revoked sessions or installation identifiers. The backend accepts a missing `installationId`.
+
+### Potential impact
+
+Revoking a Core session ends that session but does not keep the installation, or a party holding a copied key, from obtaining a new one. Installation binding identifies sessions for audit and revocation, but proves nothing about who requested them.
+
+### Suggested follow-up or investigation
+
+Replace the shared bootstrap key with per-installation provisioning credentials issued by CRM. Then make `installationId` mandatory and reject provisioning for revoked installations.
+
+### Related references
+
+`ISSUE-023`, `ISSUE-061`, `backend-api/src/Clinic.Application/Security/CUTOVER.md`, `sync-service/docs/Synchronization-Service-Architecture.md` (Core authentication).
+
+## ISSUE-067 — A lost refresh response blocks Windows Sync Service authentication
+
+- Project: sync-service / backend-api
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/Auth/CoreAuthSessionService.cs` (`RefreshUnlockedAsync`, `PersistActive`); backend `POST /api/auth/refresh`
+- Category: Bug
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
+
+### Description
+
+Core refresh credentials are single use and have no reuse grace window. If the server rotates the credential but the response never arrives (a timeout after the server committed), or the service stops between receiving the rotated credential and persisting it, the next refresh presents the consumed credential. The backend answers `REFRESH_TOKEN_REUSE_DETECTED` and revokes the session family. The service then persists a blocked state.
+
+### Evidence (sanitized)
+
+The service persists every rotation atomically before using it, and keeps the rotated credential in memory if the write fails. A write failure followed by a restart, or a lost response, still leads to reuse detection. This is covered by design, not by a test, because it depends on server-side commit timing.
+
+### Potential impact
+
+Synchronization for the tenant stops until an operator saves the tenant in the Manager. No data is lost, and no credential is exposed.
+
+### Suggested follow-up or investigation
+
+Consider a short backend grace window that returns the same rotated pair for an immediate retry of the previous credential, or an idempotency key on refresh.
+
+### Related references
+
+`ISSUE-066`.
+
+## ISSUE-068 — Resetting tenant credentials does not revoke the server-side Core session
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/Auth/CoreAuthSessionService.cs` (`Invalidate`); `TenantResourceCacheInvalidator`
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
+
+### Description
+
+Saving a tenant in the Manager sends `InvalidateCaches`, which deletes `clinic-core-refresh.bin` and clears the in-memory session. It does not call `POST /api/auth/logout`, because invalidation is synchronous and must not depend on the network.
+
+### Evidence (sanitized)
+
+`Invalidate` waits for in-flight renewals, discards their results, clears memory and deletes the file. The previous `CoreSession` stays valid on the server until its refresh credential reaches the 90-day inactivity limit.
+
+### Potential impact
+
+A copy of the deleted refresh credential obtained before the reset would remain usable until it expires. The credential file is DPAPI LocalMachine protected, which limits who could hold such a copy.
+
+### Suggested follow-up or investigation
+
+Revoke the previous session in the background before deleting the credential, or revoke sessions server-side by installation when a new session is provisioned for the same installation.
+
+### Related references
+
+`ISSUE-066`.
+
+## ISSUE-069 — Tenants that share a configuration directory share Core credential files
+
+- Project: sync-service
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/Auth/TenantRefreshTokenStoreFactory.cs`; `tenants.json` `directory`
+- Category: Bug
+- Severity: Low
+- Confidence: Suspected
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
+
+### Description
+
+Credential and installation files are stored per tenant configuration directory, not per customer. `tenants.json` allows `directory` to be an absolute path, so two entries can point at the same folder. Those tenants would share one `clinic-core-refresh.bin` and one installation identifier.
+
+### Evidence (sanitized)
+
+`CoreAuthSessionService` ignores a stored record whose customer or product does not match, so one tenant cannot use the other's credential. Each tenant would overwrite the other's record on provisioning, causing repeated provisioning. This configuration has not been observed.
+
+### Potential impact
+
+Extra Core sessions and failed refreshes for the affected tenants. No cross-tenant credential use.
+
+### Suggested follow-up or investigation
+
+Reject duplicate tenant directories in the registry, or include the customer id in the credential file name.
+
+### Related references
+
+`sync-service/docs/Tenant-Registry.md`.
 
 ## Entry template
 

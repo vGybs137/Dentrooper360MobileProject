@@ -12,6 +12,7 @@ public static class TenantLayout
     public const string RuntimeSqlSecretFileName = "runtime-sql-secret.bin";
     public const string ClinicApiSecretFileName = "clinic-api-secret.bin";
     public const string ClinicRefreshTokenFileName = "clinic-core-refresh.bin";
+    public const string CoreInstallationFileName = "core-installation.json";
     public const string FirstSyncStateFileName = "first-sync.state.json";
 
     public static string TenantsDirectory(string rootDirectory) =>

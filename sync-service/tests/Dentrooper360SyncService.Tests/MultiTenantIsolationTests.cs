@@ -232,23 +232,106 @@ public sealed class MultiTenantIsolationTests
                 .Build(),
             emptyConfigDirectory);
         var runtime = new TenantRuntimeAccessor();
-        var client = new ClinicApiClient(
-            factory,
-            hostSettings,
-            new Lazy<ICoreAuthSessionService>(() => new StubAuthSession()),
-            runtime);
+        var client = new ClinicApiClient(factory, hostSettings, runtime);
 
         using (runtime.Begin(CreateRuntime(
                    "tenant-a",
                    clinicApiUrl: "https://tenant.example/",
                    apiKey: "tenant-key")))
         {
-            await client.VerifyCustomerAsync(LicensedCustomerId, "prod", CancellationToken.None, apiKey: null);
+            await client.VerifyCustomerAsync(LicensedCustomerId, "prod", "installation-a", apiKey: null, CancellationToken.None);
         }
 
         var request = Assert.Single(handler.Requests);
         Assert.Equal("https://tenant.example/api/auth/verify-customer", request.Path);
         Assert.Equal("tenant-key", request.ApiKey);
+    }
+
+    [Fact]
+    public async Task Clinic_api_client_refuses_authenticated_request_without_tenant_runtime()
+    {
+        var handler = new CaptureRequestHandler();
+        var client = new ClinicApiClient(
+            new StubHttpClientFactory(handler),
+            HostSettings(),
+            new TenantRuntimeAccessor());
+
+        var result = await client.PullAsync(
+            new CorePullRequest { CustomerId = LicensedCustomerId.ToString() },
+            CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Clinic_api_client_refuses_token_issued_for_another_customer()
+    {
+        var handler = new CaptureRequestHandler();
+        var runtime = new TenantRuntimeAccessor();
+        var client = new ClinicApiClient(new StubHttpClientFactory(handler), HostSettings(), runtime);
+        var otherCustomer = Guid.Parse("0b9c2d4e-1111-4a2b-8c3d-5e6f7a8b9c0d");
+
+        using (runtime.Begin(CreateRuntime("tenant-a", authSession: new StubAuthSession(otherCustomer))))
+        {
+            var result = await client.PullAsync(
+                new CorePullRequest { CustomerId = LicensedCustomerId.ToString() },
+                CancellationToken.None);
+
+            Assert.False(result.Succeeded);
+        }
+
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Clinic_api_client_uses_each_tenant_session_for_concurrent_requests()
+    {
+        var customerA = Guid.Parse("aaaaaaaa-1111-4a2b-8c3d-5e6f7a8b9c0d");
+        var customerB = Guid.Parse("bbbbbbbb-2222-4a2b-8c3d-5e6f7a8b9c0d");
+        var handler = new BearerCaptureHandler();
+        var runtime = new TenantRuntimeAccessor();
+        var client = new ClinicApiClient(new StubHttpClientFactory(handler), HostSettings(), runtime);
+
+        async Task<bool> PullAs(Guid customerId, string token)
+        {
+            using (runtime.Begin(CreateRuntime(
+                       customerId.ToString("D"),
+                       authSession: new StubAuthSession(customerId, token))))
+            {
+                await Task.Yield();
+                var result = await client.PullAsync(
+                    new CorePullRequest { CustomerId = customerId.ToString("D") },
+                    CancellationToken.None);
+                return result.Succeeded;
+            }
+        }
+
+        var results = await Task.WhenAll(
+            Enumerable.Range(0, 20).Select(index =>
+                index % 2 == 0 ? PullAs(customerA, "token-a") : PullAs(customerB, "token-b")));
+
+        Assert.All(results, Assert.True);
+        Assert.Equal(20, handler.Requests.Count);
+        Assert.All(handler.Requests, request =>
+            Assert.Equal(
+                request.CustomerId == customerA.ToString("D") ? "token-a" : "token-b",
+                request.Bearer));
+    }
+
+    private static ClinicSettings HostSettings()
+    {
+        var emptyConfigDirectory = Path.Combine(Path.GetTempPath(), "Dentrooper360SyncService.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(emptyConfigDirectory);
+        return new ClinicSettings(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Clinic:BaseUrl"] = "https://host.example/",
+                    ["Clinic:ApiKey"] = "host-key",
+                })
+                .Build(),
+            emptyConfigDirectory);
     }
 
     private static ClinicSyncEngine CreateEngine(
@@ -326,13 +409,14 @@ public sealed class MultiTenantIsolationTests
     private static TenantRuntime CreateRuntime(
         string customerId,
         string? clinicApiUrl = "https://clinic.example/",
-        string? apiKey = "api-key") =>
+        string? apiKey = "api-key",
+        ICoreAuthSessionService? authSession = null) =>
         new(
             Registration(customerId, @"C:\tenants\" + customerId, clinicApiUrl),
             new TenantClinicSettings(clinicApiUrl, apiKey, InstalledServiceSettings.TryParseGuid(customerId)),
             CoreDatabase.FromConnectionString(
                 "Server=localhost;Database=stub;User ID=stub;Password=stub;Encrypt=True;TrustServerCertificate=True"),
-            new StubAuthSession());
+            authSession ?? new StubAuthSession());
 
     private static ClinicHttpResult<CorePullResponse> Pull(
         Guid customerId,
@@ -405,7 +489,7 @@ public sealed class MultiTenantIsolationTests
         }
     }
 
-    private sealed class StubAuthSession : ICoreAuthSessionService
+    private sealed class StubAuthSession(Guid? customerId = null, string accessToken = "access-token") : ICoreAuthSessionService
     {
         public bool HasSession { get; private set; }
 
@@ -419,10 +503,13 @@ public sealed class MultiTenantIsolationTests
         }
 
         public Task<CoreAuthTokenResult> GetAccessTokenAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(CoreAuthTokenResult.Success("access-token"));
+            Task.FromResult(CoreAuthTokenResult.Success(accessToken, customerId ?? LicensedCustomerId));
 
-        public Task<CoreAuthSessionResult> ForceReauthenticateAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(CoreAuthSessionResult.Success());
+        public Task<CoreAuthTokenResult> RenewAfterRejectionAsync(
+            string rejectedAccessToken,
+            IReadOnlyList<string> errorCodes,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(CoreAuthTokenResult.Failure("not renewed"));
 
         public void Invalidate() => HasSession = false;
     }
@@ -488,16 +575,31 @@ public sealed class MultiTenantIsolationTests
 
         public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(new ClinicHttpResult<CoreAckResponse>(true, 200, new CoreAckResponse(), null));
+    }
 
-        public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
-            Guid customerId,
-            string productId,
-            CancellationToken cancellationToken,
-            string? apiKey = null) =>
-            Task.FromResult(new ClinicHttpResult<VerifyCustomerResponse>(false, 501, null, "unused"));
+    private sealed class BearerCaptureHandler : HttpMessageHandler
+    {
+        private readonly object _sync = new();
 
-        public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
-            Task.FromResult(new ClinicHttpResult<RefreshResponse>(false, 501, null, "unused"));
+        public List<(string? CustomerId, string? Bearer)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
+            var customerId = body.RootElement.GetProperty("customer_id").GetString();
+            lock (_sync)
+            {
+                Requests.Add((customerId, request.Headers.Authorization?.Parameter));
+            }
+
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    "{\"success\":true,\"data\":{\"customerId\":\"" + customerId + "\",\"changes\":{}}}",
+                    System.Text.Encoding.UTF8,
+                    "application/json"),
+            };
+        }
     }
 
     private sealed class CaptureRequestHandler : HttpMessageHandler

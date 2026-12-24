@@ -53,8 +53,11 @@ public sealed class DpapiCoreAuthRefreshTokenStore : ICoreAuthRefreshTokenStore
     public void Write(CoreAuthPersistedRefresh value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        ArgumentException.ThrowIfNullOrWhiteSpace(value.RefreshToken);
         ArgumentException.ThrowIfNullOrWhiteSpace(value.ProductId);
+        if (!value.IsBlocked)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value.RefreshToken);
+        }
 
         Directory.CreateDirectory(_directory);
         var path = Path.Combine(_directory, FileName);
@@ -64,13 +67,31 @@ public sealed class DpapiCoreAuthRefreshTokenStore : ICoreAuthRefreshTokenStore
             null,
             DataProtectionScope.LocalMachine);
 
+        // Replace the file in one step so an interrupted write never leaves a truncated credential.
+        var temporaryPath = Path.Combine(_directory, $"{FileName}.{Guid.NewGuid():N}.tmp");
         try
         {
-            File.WriteAllBytes(path, protectedBytes);
+            using (var stream = new FileStream(
+                       temporaryPath,
+                       FileMode.CreateNew,
+                       FileAccess.Write,
+                       FileShare.None,
+                       bufferSize: 4096,
+                       FileOptions.WriteThrough))
+            {
+                stream.Write(protectedBytes);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporaryPath, path, overwrite: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             throw new InvalidOperationException("The clinic core refresh token could not be written.", ex);
+        }
+        finally
+        {
+            TryDelete(temporaryPath);
         }
     }
 
@@ -89,6 +110,20 @@ public sealed class DpapiCoreAuthRefreshTokenStore : ICoreAuthRefreshTokenStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             throw new InvalidOperationException("The clinic core refresh token could not be deleted.", ex);
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
         }
     }
 }

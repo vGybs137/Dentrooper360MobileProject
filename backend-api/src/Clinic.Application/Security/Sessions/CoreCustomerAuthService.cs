@@ -52,6 +52,21 @@ public sealed class CoreCustomerAuthService(
             productId,
             cancellationToken);
 
+        if (crmResult.IsUnavailable)
+        {
+            await AuditFailedAsync(
+                customerId,
+                productId,
+                AuthErrorCodes.CustomerValidationUnavailable,
+                now,
+                cancellationToken);
+
+            return Fail(
+                AuthErrorCodes.CustomerValidationUnavailable,
+                "Customer validation is temporarily unavailable. Retry later.",
+                503);
+        }
+
         if (!crmResult.IsValid)
         {
             await AuditFailedAsync(

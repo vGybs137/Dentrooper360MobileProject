@@ -11,35 +11,35 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
     private readonly ConcurrentDictionary<string, ICoreAuthSessionService> _sessions =
         new(StringComparer.OrdinalIgnoreCase);
 
-    private readonly IClinicApiClient _clinicApi;
+    private readonly ICoreAuthApi _authApi;
     private readonly ITenantRefreshTokenStoreFactory _refreshTokenStoreFactory;
     private readonly ITenantClinicSettingsResolver _clinicSettingsResolver;
     private readonly ILoggerFactory _loggerFactory;
     private readonly TimeProvider _timeProvider;
 
     public TenantAuthSessionProvider(
-        IClinicApiClient clinicApi,
+        ICoreAuthApi authApi,
         ITenantRefreshTokenStoreFactory refreshTokenStoreFactory,
         ITenantClinicSettingsResolver clinicSettingsResolver,
         ILoggerFactory loggerFactory)
-        : this(clinicApi, refreshTokenStoreFactory, clinicSettingsResolver, loggerFactory, TimeProvider.System)
+        : this(authApi, refreshTokenStoreFactory, clinicSettingsResolver, loggerFactory, TimeProvider.System)
     {
     }
 
     public TenantAuthSessionProvider(
-        IClinicApiClient clinicApi,
+        ICoreAuthApi authApi,
         ITenantRefreshTokenStoreFactory refreshTokenStoreFactory,
         ITenantClinicSettingsResolver clinicSettingsResolver,
         ILoggerFactory loggerFactory,
         TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(clinicApi);
+        ArgumentNullException.ThrowIfNull(authApi);
         ArgumentNullException.ThrowIfNull(refreshTokenStoreFactory);
         ArgumentNullException.ThrowIfNull(clinicSettingsResolver);
         ArgumentNullException.ThrowIfNull(loggerFactory);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _clinicApi = clinicApi;
+        _authApi = authApi;
         _refreshTokenStoreFactory = refreshTokenStoreFactory;
         _clinicSettingsResolver = clinicSettingsResolver;
         _loggerFactory = loggerFactory;
@@ -70,10 +70,14 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
     public void Remove(string customerId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(customerId);
-        if (_sessions.TryRemove(customerId, out var session))
+        if (!_sessions.TryGetValue(customerId, out var session))
         {
-            session.Invalidate();
+            return;
         }
+
+        // Invalidate before removal so a replacement session cannot read credentials that are being deleted.
+        session.Invalidate();
+        _sessions.TryRemove(new KeyValuePair<string, ICoreAuthSessionService>(customerId, session));
     }
 
     public void Clear()
@@ -87,10 +91,10 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
     private ICoreAuthSessionService CreateSession(TenantRegistration tenant)
     {
         var clinic = _clinicSettingsResolver.Resolve(tenant);
-        var store = _refreshTokenStoreFactory.Create(tenant.ConfigDirectory);
         return new CoreAuthSessionService(
-            _clinicApi,
-            store,
+            _authApi,
+            _refreshTokenStoreFactory.Create(tenant.ConfigDirectory),
+            _refreshTokenStoreFactory.CreateInstallationIdStore(tenant.ConfigDirectory),
             _loggerFactory.CreateLogger<CoreAuthSessionService>(),
             _timeProvider,
             clinic.ApiKey);

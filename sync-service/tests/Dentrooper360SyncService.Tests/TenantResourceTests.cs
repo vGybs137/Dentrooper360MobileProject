@@ -212,14 +212,26 @@ public sealed class TenantResourceTests
         Assert.True((await sessionB.EstablishAsync(customerB, "prod-b", CancellationToken.None)).Succeeded);
 
         Assert.Equal(["key-a", "key-b"], api.VerifyApiKeys);
-        Assert.Equal($"refresh-{customerA:N}", new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.RefreshToken);
-        Assert.Equal($"refresh-{customerB:N}", new DpapiCoreAuthRefreshTokenStore(dirB).Read()!.RefreshToken);
+        Assert.Equal(RefreshTokenFor(customerA), new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.RefreshToken);
+        Assert.Equal(RefreshTokenFor(customerB), new DpapiCoreAuthRefreshTokenStore(dirB).Read()!.RefreshToken);
+
+        var installationA = new FileCoreInstallationIdStore(dirA).GetOrCreate();
+        var installationB = new FileCoreInstallationIdStore(dirB).GetOrCreate();
+        Assert.NotEqual(installationA, installationB);
+        Assert.Equal([installationA, installationB], api.VerifyInstallationIds);
+        Assert.Equal(installationA, new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.InstallationId);
 
         provider.Remove(customerA.ToString("D"));
         Assert.False(provider.TryGet(customerA.ToString("D"), out _));
         Assert.Null(new DpapiCoreAuthRefreshTokenStore(dirA).Read());
         Assert.NotNull(new DpapiCoreAuthRefreshTokenStore(dirB).Read());
+        Assert.False((await sessionA.GetAccessTokenAsync(CancellationToken.None)).Succeeded);
+        Assert.True((await sessionB.GetAccessTokenAsync(CancellationToken.None)).Succeeded);
+        Assert.NotSame(sessionA, provider.GetOrCreate(CreateRegistration(customerA, dirA)));
+        Assert.Equal(installationA, new FileCoreInstallationIdStore(dirA).GetOrCreate());
     }
+
+    private static string RefreshTokenFor(Guid customerId) => $"rt_{customerId:N}_{new string('A', 16)}";
 
     private static TenantRegistration CreateRegistration(
         Guid customerId,
@@ -269,38 +281,28 @@ public sealed class TenantResourceTests
         File.WriteAllBytes(Path.Combine(tenantDirectory, InstalledServiceSettings.ClinicApiSecretFileName), protectedKey);
     }
 
-    private sealed class RecordingVerifyClinicApi : IClinicApiClient
+    private sealed class RecordingVerifyClinicApi : ICoreAuthApi
     {
         public List<string?> VerifyApiKeys { get; } = [];
 
-        public Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<ClinicHttpResult<CoreFirstSyncResponse>> FirstSyncAsync(
-            CoreFirstSyncRequest request,
-            CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+        public List<string> VerifyInstallationIds { get; } = [];
 
         public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
             Guid customerId,
             string productId,
-            CancellationToken cancellationToken,
-            string? apiKey = null)
+            string installationId,
+            string? apiKey,
+            CancellationToken cancellationToken)
         {
             VerifyApiKeys.Add(apiKey);
+            VerifyInstallationIds.Add(installationId);
             return Task.FromResult(new ClinicHttpResult<VerifyCustomerResponse>(
                 true,
                 200,
                 new VerifyCustomerResponse
                 {
                     AccessToken = $"access-{customerId:N}",
-                    RefreshToken = $"refresh-{customerId:N}",
+                    RefreshToken = RefreshTokenFor(customerId),
                     ExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
                     CustomerId = customerId.ToString("D"),
                     ProductId = productId,
@@ -310,5 +312,8 @@ public sealed class TenantResourceTests
 
         public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
             Task.FromResult(new ClinicHttpResult<RefreshResponse>(false, 401, null, "unused"));
+
+        public Task<bool> RevokeAsync(string refreshToken, CancellationToken cancellationToken) =>
+            Task.FromResult(true);
     }
 }

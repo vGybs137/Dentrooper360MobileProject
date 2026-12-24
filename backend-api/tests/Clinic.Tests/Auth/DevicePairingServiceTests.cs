@@ -219,6 +219,26 @@ public sealed class DevicePairingServiceTests
         Assert.Null(repository.Items[0].RegistrationKeyHash);
     }
 
+    [Fact]
+    public async Task PairAsync_ReturnsRetryableErrorWithoutCountingFailureWhenCrmIsUnavailable()
+    {
+        FakeDevicePairingRepository repository = new();
+        RecordingAuthAuditService audit = new();
+        StubCrm crm = new(unavailable: true);
+        DevicePairingService service = CreateService(repository, audit, crm);
+
+        ServiceResponse<PairResponse> response = await service.PairAsync(
+            CreateRequest(CustomerId.ToString()),
+            CancellationToken.None);
+
+        Assert.Equal(503, response.StatusCode);
+        Assert.Equal(AuthErrorCodes.CustomerValidationUnavailable, response.Errors![0].Code);
+        Assert.Empty(repository.Items);
+        Assert.Contains(audit.Events, item =>
+            item.EventType == AuthAuditEventType.PairFailed
+            && item.FailureReason == AuthErrorCodes.CustomerValidationUnavailable);
+    }
+
     private static DevicePairingService CreateService(
         FakeDevicePairingRepository repository,
         IAuthAuditService? audit = null,
@@ -274,7 +294,7 @@ public sealed class DevicePairingServiceTests
     private static string HashApiKey(Guid apiKey) =>
         RefreshTokenGenerator.HashToken(apiKey.ToString("D").ToLowerInvariant());
 
-    private sealed class StubCrm(bool isValid = true) : ICrmCustomerValidationClient
+    private sealed class StubCrm(bool isValid = true, bool unavailable = false) : ICrmCustomerValidationClient
     {
         public int Calls { get; private set; }
 
@@ -284,6 +304,9 @@ public sealed class DevicePairingServiceTests
             CancellationToken cancellationToken)
         {
             Calls++;
+            if (unavailable)
+                return Task.FromResult(CrmCustomerValidationResult.Unavailable());
+
             return Task.FromResult(isValid
                 ? CrmCustomerValidationResult.Valid(customerId, productId)
                 : CrmCustomerValidationResult.Invalid());

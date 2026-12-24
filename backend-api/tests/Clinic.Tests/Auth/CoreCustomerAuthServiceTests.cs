@@ -54,6 +54,24 @@ public sealed class CoreCustomerAuthServiceTests
         Assert.Equal(AuthErrorCodes.CustomerInvalid, response.Errors![0].Code);
     }
 
+    [Fact]
+    public async Task VerifyAsync_Returns503WhenCrmIsUnavailable()
+    {
+        CoreCustomerAuthService service = CreateService(CrmCustomerValidationResult.Unavailable());
+
+        ServiceResponse<VerifyCustomerResponse> response = await service.VerifyAsync(
+            new VerifyCustomerRequest
+            {
+                CustomerId = CustomerId.ToString("D"),
+                ProductId = "dentrooper360"
+            },
+            CancellationToken.None);
+
+        Assert.False(response.Success);
+        Assert.Equal(503, response.StatusCode);
+        Assert.Equal(AuthErrorCodes.CustomerValidationUnavailable, response.Errors![0].Code);
+    }
+
     private static CoreCustomerAuthService CreateService(CrmCustomerValidationResult crmResult) =>
         new(
             new StubCrmClient(crmResult),

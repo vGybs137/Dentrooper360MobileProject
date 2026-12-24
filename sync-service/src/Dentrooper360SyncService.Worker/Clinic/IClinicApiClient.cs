@@ -1,5 +1,4 @@
 using Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
-using Dentrooper360SyncService.Worker.Clinic.Contracts.Auth;
 using Dentrooper360SyncService.Worker.Clinic.Contracts.FirstSync;
 using Dentrooper360SyncService.Worker.Clinic.Contracts.PersonPhotos;
 using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
@@ -27,12 +26,4 @@ public interface IClinicApiClient
             "Person photo sync is not implemented by this client."));
 
     Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken);
-
-    Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
-        Guid customerId,
-        string productId,
-        CancellationToken cancellationToken,
-        string? apiKey = null);
-
-    Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(string refreshToken, CancellationToken cancellationToken);
 }

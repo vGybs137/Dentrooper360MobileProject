@@ -52,6 +52,8 @@ public static class AuthErrorCodes
 
     public const string CustomerInvalid = "CUSTOMER_INVALID";
 
+    public const string CustomerValidationUnavailable = "CUSTOMER_VALIDATION_UNAVAILABLE";
+
     public const string CustomerMismatch = "CUSTOMER_MISMATCH";
 
     public const string InsufficientPermissions = "INSUFFICIENT_PERMISSIONS";
