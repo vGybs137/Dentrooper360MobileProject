@@ -124,7 +124,10 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
             ?? deviceRows.FirstOrDefault()
             ?? CreateUnpaired(pairing, failedAt);
 
-        ApplyMetadata(entity, pairing);
+        // A failed (anonymous) attempt only counts against a paired registration; it must never
+        // replace that registration's product, key hashes or device metadata.
+        if (entity.CustomerId is null)
+            ApplyMetadata(entity, pairing);
         entity.UpdatedAt = failedAt;
         entity.ConcurrencyVersion++;
 

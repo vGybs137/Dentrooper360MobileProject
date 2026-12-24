@@ -1953,6 +1953,36 @@ In a separately authorized Windows Sync Service + CRM provisioning phase, genera
 
 `ISSUE-023`, `backend-api/src/Clinic.Application/Security/CUTOVER.md`
 
+## ISSUE-062 — Anonymous failed pair attempts can temporarily lock a valid device registration
+
+- Project: backend-api
+- Location (relative path and symbol/line): `backend-api/src/Clinic.Infrastructure/Repositories/Auth/DevicePairingRepository.cs` (`RecordFailureAsync`); `backend-api/src/Clinic.Application/Security/Pairing/DevicePairingService.cs` (`PairAsync`)
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 3 (pre-integration backend verification)
+
+### Description
+
+`POST /api/auth/pair` is anonymous. Failed attempts that present a known `device_id` increment the failure counter on that device's rows, including already-paired registrations, and after `DevicePairingDefaults.MaxFailedAttempts` (3) lock every pairing of the device for `LockoutDuration` (10 minutes).
+
+### Evidence (sanitized)
+
+Phase 3 removed the destructive effects: failed attempts no longer overwrite a paired registration's product, key hashes or metadata, and a locked pairing makes refresh fail with `DEVICE_LOCKED` without consuming the refresh token or revoking credentials (`AuthCredentialIntegrityContractTests.FailedPairingAttempts_NeverOverwriteValidRegistration_AndLockoutDoesNotRevokeDeviceCredentials`). The temporary lockout itself is unchanged.
+
+### Potential impact
+
+Someone who learns a device identifier can block that device's login, refresh, clinic switch and sync for up to 10 minutes at a time (rate limited to 30 auth requests per minute per client IP). No credential is lost.
+
+### Suggested follow-up or investigation
+
+Decide whether pairing brute-force protection should count failures only against unpaired rows, or be keyed per client address instead of per device, so that paired registrations cannot be locked by unauthenticated callers.
+
+### Related references
+
+`backend-api/src/Clinic.Api/Security/MODULE.md` (`DEVICE_LOCKED`)
+
 ## Entry template
 
 Copy this template for each distinct finding. Use a stable unique identifier and link related entries rather than duplicating them.

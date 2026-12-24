@@ -42,6 +42,7 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
    - Headers: `Authorization: Bearer <device_access_token>`
    - Request (`LoginRequest`): `{ "username", "password", "customer_id", "device_id" }`
    - Response `200 OK` (`ApiResponse<AuthUserResponse>` + response header `X-Provider-Session`): provider profile plus `provider_session_token`, `provider_session_expires_at`, and `provider_session_absolute_expires_at`.
+   - The provider session is inserted under the registration lock only while the authenticating `DeviceSession` is still active; a login racing a full device logout, reuse revocation or unpair returns `401 SESSION_REVOKED` instead of leaving an orphaned provider session.
 
 4. **Current Provider — `GET /api/auth/me`** (`ProviderSession` policy)
    - Headers: `Authorization: Bearer <device_access_token>` + `X-Provider-Session: <provider_session_token>`
@@ -51,10 +52,11 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
    - Request (`RefreshRequest`): `{ "refresh_token", "device_id" }`
    - Response `200 OK` (`ApiResponse<RefreshResponse>`): `{ "access_token", "refresh_token", "expires_at" }`
    - Rotates only the `DeviceSession` refresh family; **never** extends or renews `X-Provider-Session`.
+   - Returns `401 DEVICE_LOCKED` while the pairing is temporarily locked (for example after repeated failed pair attempts for the device). The refresh token is not consumed and no credential is revoked; retry after the lockout.
 
 6. **Logout — `POST /api/auth/logout`** (`Anonymous`)
    - **Provider-only logout (recommended for user sign-out / provider switch on a shared clinic tablet):** send `X-Provider-Session: <provider_session_token>` with body `{}`. Returns `204 No Content`, revokes **only** that `ProviderSession`, preserves `DeviceSession`, `refresh_token`, other providers' sessions, and `registration_recovery_token`, and allows immediate subsequent `POST /api/auth/login` without re-pairing.
-   - **Full device registration session logout:** send body `{ "refresh_token": "<device_refresh_token>" }` (optionally with `X-Provider-Session`). Revokes the `DeviceSession` refresh family, all active `ProviderSession`s, and `registration_recovery_token` for that registration (requiring QR re-pairing afterward).
+   - **Full device registration session logout:** send body `{ "refresh_token": "<device_refresh_token>" }` (optionally with `X-Provider-Session`). Revokes, in one transaction, every `DeviceSession`, refresh token, `ProviderSession` and `registration_recovery_token` of that registration (requiring QR re-pairing afterward). Other clinic registrations on the same device are unaffected.
 
 7. **List Paired Clinics — `GET /api/auth/clinics`** (`DeviceSession` policy; optional `X-Provider-Session`)
    - Strictly returns pairings/memberships bound to the authenticated `DeviceSession.DeviceId`.
@@ -66,7 +68,7 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
 
 9. **Unpair Clinic — `POST /api/auth/unpair-clinic`** (`DeviceSession` policy)
    - Request (`UnpairClinicRequest`): `{ "customer_id", "device_id", "refresh_token" }`
-   - Returns `204 No Content`, revokes all associated `ProviderSession`s, `DeviceSession`s, `SessionRefreshToken`s, and `RegistrationRecoveryCredential`s for that `(device_id, customer_id)` registration, and deletes the `DevicePairing`.
+   - Returns `204 No Content` and deletes the `DevicePairing`; the FK cascade removes every `ProviderSession`, `DeviceSession`, `SessionRefreshToken`, and `RegistrationRecoveryCredential` of that `(device_id, customer_id)` registration in the same statement, so unpair is atomic. `refresh_token` is accepted for compatibility but is not required.
 
 10. **Clinical Mobile Sync — `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, `POST /api/sync/mobile/patient-photos`** (`ProviderSession` policy + `MobileSyncAuthorize`)
     - Require **both** `Authorization: Bearer <device_access_token>` and `X-Provider-Session: <provider_session_token>` bound to `customer_id`. Mobile push stamps `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` from the authenticated `ProviderAuthContext.ProviderId`.
@@ -118,7 +120,7 @@ All authentication and authorization failures return `application/json` `ApiResp
 | `RECOVERY_SESSION_NOT_EXPIRED` | `409` | `POST /api/auth/recover-registration` called while `DeviceSession` is still active; use `POST /api/auth/refresh` instead |
 | `PAIRING_FAILED` | `401` | Invalid pairing payload or missing customer ID |
 | `DEVICE_NOT_PAIRED` | `401` | Device has no active pairing for the requested clinic |
-| `DEVICE_LOCKED` | `401` | Device pairing is temporarily locked after repeated failures |
+| `DEVICE_LOCKED` | `401` | Device pairing is temporarily locked after repeated failures; transient — credentials are preserved, retry after the lockout |
 | `DEVICE_SESSION_REQUIRED` | `401` | Valid `Device` session JWT is required |
 | `DEVICE_SESSION_MISMATCH` | `403` | Request `customer_id` or `device_id` does not match the authenticated device/recovery binding |
 | `CUSTOMER_MISMATCH` | `403` | Sync payload `customer_id` does not match the authenticated Core/Device/Provider session |

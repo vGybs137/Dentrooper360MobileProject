@@ -2,6 +2,7 @@ using Clinic.Application.Security.Sessions;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Clinic.Infrastructure.Repositories.Auth;
 
@@ -10,11 +11,73 @@ public sealed class ProviderSessionRepository(ClinicDbContext db) : IProviderSes
     private static readonly SemaphoreSlim InMemoryGate = new(1, 1);
     private readonly ClinicDbContext _db = db;
 
-    public async Task AddAsync(
+    public async Task<bool> AddForActiveDeviceSessionAsync(
         ProviderSessionRecord session,
+        Guid deviceSessionId,
+        DateTimeOffset nowUtc,
         CancellationToken cancellationToken)
     {
-        _db.ProviderSessions.Add(new ProviderSession
+        if (_db.Database.IsRelational())
+        {
+            IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+                // Same parent-first lock order as registration-wide revocation (device_pairings first).
+                await _db.DevicePairings
+                    .Where(item => item.Id == session.DevicePairingId)
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(item => item.UpdatedAt, item => item.UpdatedAt),
+                        cancellationToken);
+
+                if (!await HasActiveDeviceSessionAsync(session, deviceSessionId, nowUtc, cancellationToken))
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return false;
+                }
+
+                _db.ProviderSessions.Add(ToEntity(session));
+                await _db.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+                return true;
+            });
+        }
+
+        await InMemoryGate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!await HasActiveDeviceSessionAsync(session, deviceSessionId, nowUtc, cancellationToken))
+                return false;
+
+            _db.ProviderSessions.Add(ToEntity(session));
+            await _db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        finally
+        {
+            InMemoryGate.Release();
+        }
+    }
+
+    private Task<bool> HasActiveDeviceSessionAsync(
+        ProviderSessionRecord session,
+        Guid deviceSessionId,
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken) =>
+        _db.DeviceSessions
+            .AsNoTracking()
+            .AnyAsync(
+                item => item.Id == deviceSessionId
+                    && item.DevicePairingId == session.DevicePairingId
+                    && item.DeviceId == session.DeviceId
+                    && item.CustomerId == session.CustomerId
+                    && item.RevokedAt == null
+                    && item.ExpiresAt > nowUtc,
+                cancellationToken);
+
+    private static ProviderSession ToEntity(ProviderSessionRecord session) =>
+        new()
         {
             Id = session.Id,
             CustomerId = session.CustomerId,
@@ -28,10 +91,7 @@ public sealed class ProviderSessionRepository(ClinicDbContext db) : IProviderSes
             AbsoluteExpiresAt = session.AbsoluteExpiresAt,
             RevokedAt = session.RevokedAt,
             RevocationReason = session.RevocationReason
-        });
-
-        await _db.SaveChangesAsync(cancellationToken);
-    }
+        };
 
     public async Task<ProviderSessionRecord?> GetByCredentialHashAsync(
         string credentialHash,

@@ -24,11 +24,12 @@ public sealed class ProviderSessionService : IProviderSessionService
         _timeProvider = timeProvider;
     }
 
-    public async Task<IssuedProviderSession> IssueAsync(
+    public async Task<IssuedProviderSession?> IssueAsync(
         string providerId,
         Guid customerId,
         Guid devicePairingId,
         Guid deviceId,
+        Guid deviceSessionId,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
@@ -38,6 +39,8 @@ public sealed class ProviderSessionService : IProviderSessionService
             throw new ArgumentException("DevicePairingId must not be empty.", nameof(devicePairingId));
         if (deviceId == Guid.Empty)
             throw new ArgumentException("DeviceId must not be empty.", nameof(deviceId));
+        if (deviceSessionId == Guid.Empty)
+            throw new ArgumentException("DeviceSessionId must not be empty.", nameof(deviceSessionId));
 
         DateTimeOffset now = _timeProvider.GetUtcNow();
         DateTimeOffset absoluteExpiresAt = now.AddDays(_jwt.ProviderSessionAbsoluteLifetimeDays);
@@ -64,7 +67,13 @@ public sealed class ProviderSessionService : IProviderSessionService
             AbsoluteExpiresAt = absoluteExpiresAt
         };
 
-        await _repository.AddAsync(record, cancellationToken);
+        bool added = await _repository.AddForActiveDeviceSessionAsync(
+            record,
+            deviceSessionId,
+            now,
+            cancellationToken);
+        if (!added)
+            return null;
 
         return new IssuedProviderSession
         {

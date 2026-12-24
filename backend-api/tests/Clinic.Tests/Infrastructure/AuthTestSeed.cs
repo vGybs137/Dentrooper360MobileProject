@@ -277,7 +277,9 @@ public static class AuthTestSeed
             customerId,
             deviceSession.RegistrationId,
             Guid.Parse(deviceSession.DeviceId),
-            CancellationToken.None);
+            deviceSession.SessionId,
+            CancellationToken.None)
+            ?? throw new InvalidOperationException("Provider session issuance was refused.");
 
         return (deviceSession, providerSession);
     }

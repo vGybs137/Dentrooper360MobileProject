@@ -274,6 +274,15 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
                             .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
                         cancellationToken);
 
+                await _db.RegistrationRecoveryCredentials
+                    .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(item => item.RevokedAt, revokedAt)
+                            .SetProperty(item => item.RevocationReason, reason)
+                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                        cancellationToken);
+
                 await tx.CommitAsync(cancellationToken);
                 return sessions + tokens;
             });
@@ -318,7 +327,18 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
                 count++;
             }
 
-            if (count > 0 || providerSessions.Count > 0)
+            List<RegistrationRecoveryCredential> recoveryCredentials = await _db.RegistrationRecoveryCredentials
+                .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+                .ToListAsync(cancellationToken);
+
+            foreach (RegistrationRecoveryCredential credential in recoveryCredentials)
+            {
+                credential.RevokedAt = revokedAt;
+                credential.RevocationReason = reason;
+                credential.ConcurrencyVersion++;
+            }
+
+            if (count > 0 || providerSessions.Count > 0 || recoveryCredentials.Count > 0)
                 await _db.SaveChangesAsync(cancellationToken);
 
             return count;
@@ -537,8 +557,7 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
                 bool pairingValid = pairing is not null
                     && pairing.PairedAt is not null
-                    && string.Equals(pairing.ProductId, candidate.ProductId, StringComparison.Ordinal)
-                    && !(pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > nowUtc));
+                    && string.Equals(pairing.ProductId, candidate.ProductId, StringComparison.Ordinal);
 
                 if (!pairingValid)
                 {
@@ -551,6 +570,18 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
                     return new SessionRefreshInspection
                     {
                         Status = SessionRefreshStatus.Revoked,
+                        Identity = ToIdentity(candidate, candidate.ExpiresAt)
+                    };
+                }
+
+                // A pairing lockout is temporary (it can be triggered by anonymous failed pair attempts),
+                // so it must not consume the token or revoke the registration's credentials.
+                if (IsPairingLocked(pairing!, nowUtc))
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.DeviceLocked,
                         Identity = ToIdentity(candidate, candidate.ExpiresAt)
                     };
                 }
@@ -744,14 +775,22 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
                 bool pairingValid = pairing is not null
                     && pairing.PairedAt is not null
-                    && string.Equals(pairing.ProductId, existing.ProductId, StringComparison.Ordinal)
-                    && !(pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > nowUtc));
+                    && string.Equals(pairing.ProductId, existing.ProductId, StringComparison.Ordinal);
 
                 if (!pairingValid)
                 {
                     return new SessionRefreshInspection
                     {
                         Status = SessionRefreshStatus.Revoked,
+                        Identity = existingIdentity
+                    };
+                }
+
+                if (IsPairingLocked(pairing!, nowUtc))
+                {
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.DeviceLocked,
                         Identity = existingIdentity
                     };
                 }
@@ -865,6 +904,9 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
         return coreRows > 0 || deviceRows > 0 || tokenRows > 0;
     }
+
+    private static bool IsPairingLocked(DevicePairing pairing, DateTimeOffset nowUtc) =>
+        pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > nowUtc);
 
     private Task AcquireRegistrationLockAsync(Guid devicePairingId, CancellationToken cancellationToken) =>
         _db.DevicePairings

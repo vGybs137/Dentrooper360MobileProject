@@ -2,11 +2,16 @@ namespace Clinic.Application.Security.Sessions;
 
 public interface IProviderSessionService
 {
-    Task<IssuedProviderSession> IssueAsync(
+    /// <summary>
+    /// Issues a provider session bound to the registration, or returns <c>null</c> when the
+    /// authenticating device session is no longer active (revoked or expired concurrently).
+    /// </summary>
+    Task<IssuedProviderSession?> IssueAsync(
         string providerId,
         Guid customerId,
         Guid devicePairingId,
         Guid deviceId,
+        Guid deviceSessionId,
         CancellationToken cancellationToken);
 
     Task<ProviderSessionValidationResult> ValidateAndTouchAsync(

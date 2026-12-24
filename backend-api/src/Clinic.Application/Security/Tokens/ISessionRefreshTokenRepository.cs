@@ -40,6 +40,10 @@ public interface ISessionRefreshTokenRepository
         string reason,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Revokes, in one transaction under the registration lock, every device session,
+    /// provider session, refresh token and registration recovery credential bound to the registration.
+    /// </summary>
     Task<int> RevokeByRegistrationAsync(
         Guid devicePairingId,
         DateTimeOffset revokedAt,

@@ -2,7 +2,16 @@ namespace Clinic.Application.Security.Sessions;
 
 public interface IProviderSessionRepository
 {
-    Task AddAsync(ProviderSessionRecord session, CancellationToken cancellationToken);
+    /// <summary>
+    /// Inserts the session under the registration lock only while <paramref name="deviceSessionId"/>
+    /// is an active device session of the same registration and device, so issuance cannot
+    /// outlive a concurrent registration-wide revocation.
+    /// </summary>
+    Task<bool> AddForActiveDeviceSessionAsync(
+        ProviderSessionRecord session,
+        Guid deviceSessionId,
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken);
 
     Task<ProviderSessionRecord?> GetByCredentialHashAsync(
         string credentialHash,

@@ -78,9 +78,11 @@ public static class CorePushHttp
             customerId,
             deviceSession.RegistrationId,
             resolvedDeviceId,
+            deviceSession.SessionId,
             CancellationToken.None)
             .GetAwaiter()
-            .GetResult();
+            .GetResult()
+            ?? throw new InvalidOperationException("Provider session issuance was refused.");
 
         return (deviceSession.AccessToken, providerSession.RawToken);
     }

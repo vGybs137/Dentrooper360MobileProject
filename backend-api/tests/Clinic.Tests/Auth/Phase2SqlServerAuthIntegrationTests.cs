@@ -117,6 +117,62 @@ public sealed class Phase2SqlServerAuthIntegrationTests : IClassFixture<SqlServe
     }
 
     [SqlServerAuthFact]
+    public async Task SqlServer_ConcurrentProviderLoginAndFullDeviceLogout_NeverLeavesAnActiveProviderSession()
+    {
+        using HttpClient client = _factory.CreateAuthorizedTestClient();
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory.Services);
+        Guid deviceId = Guid.NewGuid();
+
+        var (pairResponse, pairBody) = await CorePushHttp.PostPairAsync(
+            client,
+            CorePushHttp.PairRequest(deviceId, user.CustomerId));
+        Assert.Equal(HttpStatusCode.OK, pairResponse.StatusCode);
+        JsonElement pairData = CorePushHttp.Data(pairBody);
+        string deviceAccess = pairData.GetProperty("access_token").GetString()!;
+        string refreshToken = pairData.GetProperty("refresh_token").GetString()!;
+
+        string loginJson = $$"""
+            {
+              "username": "{{AuthTestSeed.Username}}",
+              "password": "{{AuthTestSeed.Password}}",
+              "customer_id": "{{user.CustomerId}}",
+              "device_id": "{{deviceId}}"
+            }
+            """;
+
+        List<Task<(HttpResponseMessage Response, JsonDocument Body)>> tasks = Enumerable
+            .Range(0, 8)
+            .Select(_ => CorePushHttp.PostJsonAsync(client, "/api/auth/login", loginJson, bearerToken: deviceAccess))
+            .ToList();
+        tasks.Insert(4, CorePushHttp.PostJsonAsync(
+            client,
+            "/api/auth/logout",
+            $$"""{ "refresh_token": "{{refreshToken}}" }"""));
+
+        await Task.WhenAll(tasks);
+        Assert.Equal(HttpStatusCode.NoContent, (await tasks[4]).Response.StatusCode);
+
+        using IServiceScope scope = _factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        DevicePairing pairing = await db.DevicePairings
+            .AsNoTracking()
+            .SingleAsync(p => p.DeviceId == deviceId && p.CustomerId == user.CustomerId);
+
+        Assert.Empty(await db.ProviderSessions
+            .AsNoTracking()
+            .Where(p => p.DevicePairingId == pairing.Id && p.RevokedAt == null)
+            .ToListAsync());
+        Assert.Empty(await db.DeviceSessions
+            .AsNoTracking()
+            .Where(s => s.DevicePairingId == pairing.Id && s.RevokedAt == null)
+            .ToListAsync());
+        Assert.Empty(await db.RegistrationRecoveryCredentials
+            .AsNoTracking()
+            .Where(c => c.DevicePairingId == pairing.Id && c.RevokedAt == null)
+            .ToListAsync());
+    }
+
+    [SqlServerAuthFact]
     public async Task SqlServer_ConcurrentRefreshRotationAndLogoutRevocation_LeavesEntireFamilyRevoked()
     {
         using HttpClient client = _factory.CreateAuthorizedTestClient();

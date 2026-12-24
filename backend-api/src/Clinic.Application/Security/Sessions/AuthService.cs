@@ -19,7 +19,6 @@ public sealed class AuthService(
     IProviderPasswordProtector passwordProtector,
     ISessionRefreshTokenService sessionRefresh,
     IProviderSessionService providerSessions,
-    IRegistrationRecoveryCredentialService recoveryCredentials,
     IAuthContextAccessor authContext,
     IAuthAuditService audit,
     TimeProvider timeProvider) : IAuthSessionService, IClinicMembershipService
@@ -31,7 +30,6 @@ public sealed class AuthService(
     private readonly IProviderPasswordProtector _passwordProtector = passwordProtector;
     private readonly ISessionRefreshTokenService _sessionRefresh = sessionRefresh;
     private readonly IProviderSessionService _providerSessions = providerSessions;
-    private readonly IRegistrationRecoveryCredentialService _recoveryCredentials = recoveryCredentials;
     private readonly IAuthContextAccessor _authContext = authContext;
     private readonly IAuthAuditService _audit = audit;
     private readonly TimeProvider _timeProvider = timeProvider;
@@ -180,12 +178,28 @@ public sealed class AuthService(
 
         await _providers.UpdateLoginSuccessAsync(provider.Id, now, cancellationToken);
 
-        IssuedProviderSession providerSession = await _providerSessions.IssueAsync(
+        IssuedProviderSession? providerSession = await _providerSessions.IssueAsync(
             provider.Id,
             provider.CustomerId,
             pairing.Id,
             deviceSession.DeviceId,
+            deviceSession.SessionId,
             cancellationToken);
+
+        if (providerSession is null)
+        {
+            await AuditLoginFailedAsync(
+                deviceSession.CustomerId,
+                provider.Id,
+                normalizedDeviceId,
+                AuthErrorCodes.SessionRevoked,
+                now,
+                cancellationToken);
+            return Fail<AuthUserResponse>(
+                AuthErrorCodes.SessionRevoked,
+                "The device session is no longer active.",
+                401);
+        }
 
         AuthUserResponse response = await MapUserAsync(
             provider,
@@ -289,6 +303,22 @@ public sealed class AuthService(
                 401);
         }
 
+        if (rotated.Status == SessionRefreshStatus.DeviceLocked)
+        {
+            await AuditRefreshFailedAsync(
+                auditDeviceId,
+                identity?.CustomerId,
+                auditSessionId,
+                AuthErrorCodes.DeviceLocked,
+                now,
+                cancellationToken);
+
+            return Fail<RefreshResponse>(
+                AuthErrorCodes.DeviceLocked,
+                "The device is locked.",
+                401);
+        }
+
         if (rotated.Status != SessionRefreshStatus.Rotated ||
             identity is null ||
             string.IsNullOrWhiteSpace(rotated.AccessToken) ||
@@ -314,19 +344,17 @@ public sealed class AuthService(
 
             if (!deviceMatches)
             {
-                await _sessionRefresh.RevokeSessionFamilyAsync(
-                    identity.SessionId,
-                    "device_binding_mismatch",
-                    cancellationToken);
-
                 if (identity.RegistrationId is Guid mismatchRegistrationId)
                 {
-                    await _providerSessions.RevokeByRegistrationAsync(
+                    await _sessionRefresh.RevokeByRegistrationAsync(
                         mismatchRegistrationId,
                         "device_binding_mismatch",
                         cancellationToken);
-                    await _recoveryCredentials.RevokeByRegistrationAsync(
-                        mismatchRegistrationId,
+                }
+                else
+                {
+                    await _sessionRefresh.RevokeSessionFamilyAsync(
+                        identity.SessionId,
                         "device_binding_mismatch",
                         cancellationToken);
                 }
@@ -385,19 +413,23 @@ public sealed class AuthService(
 
         if (!string.IsNullOrWhiteSpace(request.RefreshToken))
         {
-            revokedSession = await _sessionRefresh.RevokeByRefreshTokenAsync(
-                request.RefreshToken.Trim(),
-                "logout",
+            string refreshToken = request.RefreshToken.Trim();
+            SessionRefreshIdentity? inspected = await _sessionRefresh.InspectAsync(
+                refreshToken,
                 cancellationToken);
 
-            if (revokedSession?.RegistrationId is Guid registrationId)
+            if (inspected?.RegistrationId is Guid registrationId)
             {
-                await _providerSessions.RevokeByRegistrationAsync(
+                await _sessionRefresh.RevokeByRegistrationAsync(
                     registrationId,
                     "logout",
                     cancellationToken);
-                await _recoveryCredentials.RevokeByRegistrationAsync(
-                    registrationId,
+                revokedSession = inspected;
+            }
+            else
+            {
+                revokedSession = await _sessionRefresh.RevokeByRefreshTokenAsync(
+                    refreshToken,
                     "logout",
                     cancellationToken);
             }
@@ -745,6 +777,22 @@ public sealed class AuthService(
                 401);
         }
 
+        if (rotated.Status == SessionRefreshStatus.DeviceLocked)
+        {
+            await AuditSwitchFailedAsync(
+                deviceSession.CustomerId,
+                targetCustomerId,
+                normalizedDeviceId,
+                AuthErrorCodes.DeviceLocked,
+                now,
+                cancellationToken);
+
+            return Fail<SwitchClinicResponse>(
+                AuthErrorCodes.DeviceLocked,
+                "The device is locked.",
+                401);
+        }
+
         if (rotated.Status != SessionRefreshStatus.Rotated ||
             rotated.Identity is null ||
             rotated.Identity.RegistrationId != targetPairing.Id ||
@@ -895,35 +943,8 @@ public sealed class AuthService(
             return pairingFailure!;
         }
 
-        await _providerSessions.RevokeByRegistrationAsync(
-            pairing.Id,
-            "clinic_unpaired",
-            cancellationToken);
-        await _recoveryCredentials.RevokeByRegistrationAsync(
-            pairing.Id,
-            "clinic_unpaired",
-            cancellationToken);
-        await _sessionRefresh.RevokeByRegistrationAsync(
-            pairing.Id,
-            "clinic_unpaired",
-            cancellationToken);
-
-        if (!string.IsNullOrWhiteSpace(request.RefreshToken))
-        {
-            await _sessionRefresh.RevokeByRefreshTokenAsync(
-                request.RefreshToken.Trim(),
-                "clinic_unpaired",
-                cancellationToken);
-        }
-
-        if (deviceSession.SessionId != Guid.Empty)
-        {
-            await _sessionRefresh.RevokeSessionFamilyAsync(
-                deviceSession.SessionId,
-                "clinic_unpaired",
-                cancellationToken);
-        }
-
+        // Deleting the pairing removes every device session, provider session, refresh token and
+        // recovery credential of the registration in one statement (FK cascade), so unpair is atomic.
         bool removed = await _devicePairings.RemoveByDeviceAndCustomerAsync(
             deviceSession.DeviceId,
             targetCustomerId,

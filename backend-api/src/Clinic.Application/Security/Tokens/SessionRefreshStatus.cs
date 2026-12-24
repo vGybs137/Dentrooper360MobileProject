@@ -6,5 +6,6 @@ public enum SessionRefreshStatus
     Rotated = 1,
     ReuseDetected = 2,
     Expired = 3,
-    Revoked = 4
+    Revoked = 4,
+    DeviceLocked = 5
 }

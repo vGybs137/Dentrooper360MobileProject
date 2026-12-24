@@ -289,7 +289,6 @@ public sealed class AuthServiceTests
             _passwordProtector,
             new FakeSessionRefreshTokenService(refreshStatus),
             new FakeProviderSessionService(),
-            new FakeRegistrationRecoveryCredentialService(),
             authContext ?? new AuthContextAccessor(),
             new NoOpAuthAuditService(),
             TimeProvider.System);
@@ -524,13 +523,14 @@ public sealed class AuthServiceTests
 
     private sealed class FakeProviderSessionService : IProviderSessionService
     {
-        public Task<IssuedProviderSession> IssueAsync(
+        public Task<IssuedProviderSession?> IssueAsync(
             string providerId,
             Guid customerId,
             Guid devicePairingId,
             Guid deviceId,
+            Guid deviceSessionId,
             CancellationToken cancellationToken) =>
-            Task.FromResult(new IssuedProviderSession
+            Task.FromResult<IssuedProviderSession?>(new IssuedProviderSession
             {
                 SessionId = Guid.NewGuid(),
                 RawToken = RefreshTokenGenerator.GenerateOpaqueToken(),
@@ -565,28 +565,6 @@ public sealed class AuthServiceTests
         public Task<int> RevokeByProviderAndCustomerAsync(
             string providerId,
             Guid customerId,
-            string reason,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(0);
-    }
-
-    private sealed class FakeRegistrationRecoveryCredentialService : IRegistrationRecoveryCredentialService
-    {
-        public Task<IssuedRegistrationRecoveryCredential> IssueForRegistrationAsync(
-            Guid devicePairingId,
-            Guid customerId,
-            string productId,
-            Guid deviceId,
-            CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<RegistrationRecoveryRotationResult> RotateAsync(
-            string rawCredential,
-            CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<int> RevokeByRegistrationAsync(
-            Guid devicePairingId,
             string reason,
             CancellationToken cancellationToken) =>
             Task.FromResult(0);
