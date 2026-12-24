@@ -1,17 +1,130 @@
-# Clinic.Api.Security
+# Clinic.Api.Security & Client Integration Contracts
 
-HTTP-layer security gates for Clinic.Api.
+HTTP-layer security gates and final Phase 2 client integration contracts for `Clinic.Api`.
 
-| Type | Use |
-|------|-----|
-| `ClinicAuthenticationExtensions` / `AuthPolicies` | Configures independent `CoreBearer` (`Clinic.Core`) and `DeviceBearer` (`Clinic.Device`) HS256 JWT schemes with zero clock skew, persisted session validation, `X-Provider-Session` opaque provider credential validation, and explicit policies (`CoreSession`, `DeviceSession`, `ProviderSession`, `AuthenticatedSession`). |
-| `SessionContextAuthorizationHandler` | Enforces `SessionContextRequirement` against the populated `IAuthContextAccessor` (`CoreAuthContext`, `DeviceAuthContext`, `ProviderAuthContext`). |
-| `MobileSyncAuthorizeAttribute` | Mobile Watermelon pull/push and patient photos — inherits `AuthPolicies.DeviceSession` and verifies `customer_id` matches the active `DeviceSession` and live unlocked `DevicePairing`. Applied to `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, and `POST /api/sync/mobile/patient-photos`. |
-| `CoreSyncAuthorizeAttribute` | Core (desktop) Watermelon sync — inherits `AuthPolicies.CoreSession` and verifies `customer_id` matches the active `CoreSession`. Applied to `POST /api/sync/core/push`, `POST /api/sync/core/first-sync`, `POST /api/sync/core/pull`, `POST /api/sync/core/ack`, and `POST /api/sync/core/person-photos`. |
-| `CrmApiKeyAuthorizeAttribute` | CRM-backed endpoints — shared secret presented as `X-Api-Key` or `X_API_KEY`. Applied to `GET /api/auth/verify-customer`. |
-| `HttpContextAuthAuditDecorator` | Fills client IP on auth audit events |
-| `ClinicRateLimiter` | Auth: 30/min per real client. Sync: 600/min per clinic or paired device; 30/min per client when anonymous |
+## HTTP Security Components
 
-`UseForwardedHeaders` runs first and accepts `X-Forwarded-For` / `X-Forwarded-Proto`
-from loopback only (IIS on this host), one hop. Rate limits and audit rows then
-use `Connection.RemoteIpAddress`. Auth routes are `/api/auth/*`.
+| Type | Responsibility |
+|------|----------------|
+| `ClinicAuthenticationExtensions` / `AuthPolicies` | Configures independent `CoreBearer` (`Clinic.Core`) and `DeviceBearer` (`Clinic.Device`) HS256 JWT schemes (`ClockSkew = 0`), persisted `CoreSession` / `DeviceSession` validation, `X-Provider-Session` opaque provider credential validation (sliding/absolute expiry, registration binding, provider deactivation, account lockout), policies (`CoreSession`, `DeviceSession`, `ProviderSession`, `AuthenticatedSession`), and machine-readable `ApiResponse` JSON `401`/`403` challenges. |
+| `SessionContextAuthorizationHandler` | Enforces `SessionContextRequirement` against `IAuthContextAccessor` (`CoreAuthContext`, `DeviceAuthContext`, `ProviderAuthContext`). |
+| `MobileSyncAuthorizeAttribute` | Applied to `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, and `POST /api/sync/mobile/patient-photos`. Enforces both `DeviceAuthContext` and `ProviderAuthContext`, verifies `customer_id` matches the active device/provider registration and live unlocked `DevicePairing`, attributes `MobileSyncDenied` audits to `ProviderId`, and returns `ApiResponse` JSON errors. |
+| `CoreSyncAuthorizeAttribute` | Applied to `POST /api/sync/core/push`, `POST /api/sync/core/first-sync`, `POST /api/sync/core/pull`, `POST /api/sync/core/ack`, and `POST /api/sync/core/person-photos`. Requires `CoreSession` matching `customer_id`. |
+| `CrmApiKeyAuthorizeAttribute` | Gates `GET /api/auth/verify-customer` and `GET /api/sync/core/status` with `X-Api-Key` / `X_API_KEY`, returning `AUTHENTICATION_REQUIRED` when missing and `INVALID_API_KEY` when invalid. |
+| `HttpContextAuthAuditDecorator` | Attaches client IP to durable `auth_audit_logs` records. |
+| `ClinicRateLimiter` | Auth: 30/min per client IP. Sync: 600/min per clinic or paired device; 30/min per client when anonymous. |
+
+`UseForwardedHeaders` runs first and accepts `X-Forwarded-For` / `X-Forwarded-Proto` from loopback only (IIS reverse proxy on the same host, single hop).
+
+---
+
+## Final Mobile Client Integration Contract
+
+### Headers
+
+- **Device authentication:** `Authorization: Bearer <device_access_token>` (`10m` lifetime)
+- **Provider session (required on all clinical mobile endpoints and `/api/auth/me`):** `X-Provider-Session: <provider_session_token>` (`7d` inactivity, `30d` absolute lifetime)
+
+### Endpoints
+
+1. **QR Device Pairing — `POST /api/auth/pair`** (`Anonymous`, rate-limited)
+   - Request (`PairRequest`, unchanged QR workflow): `{ "customer_id", "product_id", "device_id", "device_name", "platform", "version" }`
+   - Response `200 OK` (`ApiResponse<PairResponse>`): `{ "device_id", "customer_id", "paired_at", "pair_kind", "device_api_key", "access_token", "refresh_token", "expires_at", "registration_recovery_token", "registration_recovery_expires_at" }`
+   - Store `access_token`, `refresh_token`, and `registration_recovery_token` in platform secure storage scoped to `(customer_id, device_id)`.
+
+2. **Expired Device Registration Recovery — `POST /api/auth/recover-registration`** (`Anonymous`, rate-limited)
+   - Use **only** when the device registration's `30d` `DeviceSession` / `refresh_token` has naturally expired (`REFRESH_TOKEN_EXPIRED` or `SESSION_EXPIRED`).
+   - Request (`RecoverRegistrationRequest`): `{ "customer_id", "device_id", "recovery_token" }`
+   - Response `200 OK` (`ApiResponse<RecoverRegistrationResponse>`): `{ "access_token", "refresh_token", "expires_at", "registration_recovery_token", "registration_recovery_expires_at" }`
+   - Atomically supersedes the expired `DeviceSession`, issues a new `DeviceSession` + `refresh_token`, and rotates `registration_recovery_token` (single-use; replay revokes the registration's credentials and sessions). Returns `409 RECOVERY_SESSION_NOT_EXPIRED` if an active `DeviceSession` still exists, and `401 SESSION_REVOKED` if the prior session was intentionally logged out or security-revoked.
+
+3. **Provider Login — `POST /api/auth/login`** (`DeviceSession` policy, rate-limited)
+   - Headers: `Authorization: Bearer <device_access_token>`
+   - Request (`LoginRequest`): `{ "username", "password", "customer_id", "device_id" }`
+   - Response `200 OK` (`ApiResponse<AuthUserResponse>` + response header `X-Provider-Session`): provider profile plus `provider_session_token`, `provider_session_expires_at`, and `provider_session_absolute_expires_at`.
+
+4. **Current Provider — `GET /api/auth/me`** (`ProviderSession` policy)
+   - Headers: `Authorization: Bearer <device_access_token>` + `X-Provider-Session: <provider_session_token>`
+   - Response `200 OK` (`ApiResponse<AuthUserResponse>`).
+
+5. **Device Token Refresh — `POST /api/auth/refresh`** (`Anonymous`, rate-limited)
+   - Request (`RefreshRequest`): `{ "refresh_token", "device_id" }`
+   - Response `200 OK` (`ApiResponse<RefreshResponse>`): `{ "access_token", "refresh_token", "expires_at" }`
+   - Rotates only the `DeviceSession` refresh family; **never** extends or renews `X-Provider-Session`.
+
+6. **Logout — `POST /api/auth/logout`** (`Anonymous`)
+   - **Provider-only logout (recommended for user sign-out / provider switch on a shared clinic tablet):** send `X-Provider-Session: <provider_session_token>` with body `{}`. Returns `204 No Content`, revokes **only** that `ProviderSession`, preserves `DeviceSession`, `refresh_token`, other providers' sessions, and `registration_recovery_token`, and allows immediate subsequent `POST /api/auth/login` without re-pairing.
+   - **Full device registration session logout:** send body `{ "refresh_token": "<device_refresh_token>" }` (optionally with `X-Provider-Session`). Revokes the `DeviceSession` refresh family, all active `ProviderSession`s, and `registration_recovery_token` for that registration (requiring QR re-pairing afterward).
+
+7. **List Paired Clinics — `GET /api/auth/clinics`** (`DeviceSession` policy; optional `X-Provider-Session`)
+   - Strictly returns pairings/memberships bound to the authenticated `DeviceSession.DeviceId`.
+
+8. **Switch Clinic — `POST /api/auth/switch-clinic`** (`DeviceSession` policy)
+   - Headers: `Authorization: Bearer <current_device_access_token>`
+   - Request (`SwitchClinicRequest`): `{ "customer_id": "<target_customer_id>", "device_id": "<device_id>", "refresh_token": "<target_clinic_device_refresh_token>" }`
+   - Rotates **only** the target clinic registration's own `DeviceSession` (cross-registration credential issuance is rejected with `403 CLINIC_SWITCH_FORBIDDEN`) and preserves the source clinic's independent `DeviceSession`.
+
+9. **Unpair Clinic — `POST /api/auth/unpair-clinic`** (`DeviceSession` policy)
+   - Request (`UnpairClinicRequest`): `{ "customer_id", "device_id", "refresh_token" }`
+   - Returns `204 No Content`, revokes all associated `ProviderSession`s, `DeviceSession`s, `SessionRefreshToken`s, and `RegistrationRecoveryCredential`s for that `(device_id, customer_id)` registration, and deletes the `DevicePairing`.
+
+10. **Clinical Mobile Sync — `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, `POST /api/sync/mobile/patient-photos`** (`ProviderSession` policy + `MobileSyncAuthorize`)
+    - Require **both** `Authorization: Bearer <device_access_token>` and `X-Provider-Session: <provider_session_token>` bound to `customer_id`. Mobile push stamps `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` from the authenticated `ProviderAuthContext.ProviderId`.
+
+---
+
+## Final Windows Sync Service Integration Contract
+
+1. **Bootstrap Customer Verification — `GET /api/auth/verify-customer?customerId=<guid>&productId=<id>&installationId=<optional>`** (`CrmApiKeyAuthorize`)
+   - Header: `X-Api-Key: <crm_api_key>`
+   - Response `200 OK` (`ApiResponse<VerifyCustomerResponse>`): `{ "access_token", "refresh_token", "expires_at", "customer_id", "product_id", "installation_id" }`.
+2. **Core Token Refresh — `POST /api/auth/refresh`**
+   - Request: `{ "refresh_token": "<core_refresh_token>" }` -> `200 OK` `{ "access_token", "refresh_token", "expires_at" }`.
+3. **Core Logout — `POST /api/auth/logout`**
+   - Request: `{ "refresh_token": "<core_refresh_token>" }` -> `204 No Content`.
+4. **Core Sync Endpoints — `POST /api/sync/core/{push,first-sync,pull,ack,person-photos}`** (`CoreSession` policy + `CoreSyncAuthorize`)
+   - Header: `Authorization: Bearer <core_access_token>` (`60m` lifetime) matching body `customer_id`.
+
+---
+
+## Machine-Readable Authentication & Authorization Error Codes (`ApiResponse.Errors[].Code`)
+
+All authentication and authorization failures return `application/json` `ApiResponse` with `success = false`:
+
+| Error Code | HTTP Status | Meaning / Client Action |
+|------------|-------------|-------------------------|
+| `AUTHENTICATION_REQUIRED` | `401` | Missing `Authorization: Bearer` header (or missing `X-Api-Key` on CRM-gated endpoints) |
+| `ACCESS_TOKEN_EXPIRED` | `401` | Access JWT `exp` has passed; call `POST /api/auth/refresh` |
+| `INVALID_ACCESS_TOKEN` | `401` | Malformed JWT, invalid signature/issuer/audience/kind, or unknown session |
+| `SESSION_EXPIRED` | `401` | Persisted `CoreSession` or `DeviceSession` passed its inactivity window; mobile may call `POST /api/auth/recover-registration` |
+| `SESSION_REVOKED` | `401` | Session was intentionally logged out or security-revoked; re-pairing / re-verification required |
+| `INVALID_API_KEY` | `401` | Presented `X-Api-Key` / `X_API_KEY` does not match `Crm:ApiKey` |
+| `INVALID_CREDENTIALS` | `401` | Invalid provider username or password |
+| `ACCOUNT_LOCKED` | `401` | Provider account is temporarily locked due to failed login attempts |
+| `PROVIDER_DEACTIVATED` | `401` | Provider, person, or explicit clinic membership is deactivated/deleted; active provider sessions revoked |
+| `PROVIDER_NOT_FOUND` | `404` | Provider record does not exist for the clinic |
+| `PROVIDER_SESSION_REQUIRED` | `401` | Endpoint requires `X-Provider-Session` (`me`, `mobile/pull`, `mobile/push`, `mobile/patient-photos`); prompt provider login |
+| `PROVIDER_SESSION_INVALID` | `401` | Malformed, empty, duplicate, or unknown `X-Provider-Session`; prompt provider login |
+| `PROVIDER_SESSION_EXPIRED` | `401` | Provider session exceeded 7d inactivity or 30d absolute lifetime; prompt provider login (device stays paired) |
+| `PROVIDER_SESSION_REVOKED` | `401` | Provider session was logged out or revoked; prompt provider login |
+| `PROVIDER_SESSION_MISMATCH` | `401` | `X-Provider-Session` belongs to a different clinic or device registration |
+| `INVALID_REFRESH_TOKEN` | `401` | Malformed, unknown, or device-mismatched refresh token |
+| `REFRESH_TOKEN_EXPIRED` | `401` | Refresh token exceeded its inactivity window (`30d` device / `90d` Core); mobile may call `POST /api/auth/recover-registration` |
+| `REFRESH_TOKEN_REUSE_DETECTED` | `401` | Consumed refresh token replayed; entire session family (and device recovery/provider credentials) revoked |
+| `INVALID_RECOVERY_CREDENTIAL` | `401` | Malformed or unknown `recovery_token` |
+| `RECOVERY_CREDENTIAL_EXPIRED` | `401` | Recovery credential exceeded 365d inactivity; QR re-pairing required |
+| `RECOVERY_CREDENTIAL_REVOKED` | `401` | Recovery credential was revoked (e.g. re-paired or unpaired); QR re-pairing required |
+| `RECOVERY_CREDENTIAL_REUSE_DETECTED` | `401` | Consumed recovery credential replayed; recovery family and registration sessions revoked |
+| `RECOVERY_SESSION_NOT_EXPIRED` | `409` | `POST /api/auth/recover-registration` called while `DeviceSession` is still active; use `POST /api/auth/refresh` instead |
+| `PAIRING_FAILED` | `401` | Invalid pairing payload or missing customer ID |
+| `DEVICE_NOT_PAIRED` | `401` | Device has no active pairing for the requested clinic |
+| `DEVICE_LOCKED` | `401` | Device pairing is temporarily locked after repeated failures |
+| `DEVICE_SESSION_REQUIRED` | `401` | Valid `Device` session JWT is required |
+| `DEVICE_SESSION_MISMATCH` | `403` | Request `customer_id` or `device_id` does not match the authenticated device/recovery binding |
+| `CUSTOMER_MISMATCH` | `403` | Sync payload `customer_id` does not match the authenticated Core/Device/Provider session |
+| `CUSTOMER_INVALID` | `403` | CRM rejected `(customer_id, product_id)` |
+| `CLINIC_SWITCH_FORBIDDEN` | `403` | Missing or cross-registration `refresh_token` on `POST /api/auth/switch-clinic` |
+| `INSUFFICIENT_PERMISSIONS` | `403` | Authenticated principal lacks required policy/permission |
+| `MAX_DEVICES_REACHED` | `409` | Clinic already has 3 paired devices |
+| `MAX_CUSTOMERS_REACHED` | `409` | Device already has 2 paired clinics |
+| `CLINIC_NOT_PAIRED_ON_DEVICE` | `404` / `422` | Target clinic pairing not found on device |

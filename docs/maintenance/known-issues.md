@@ -1923,6 +1923,36 @@ Recorded 2026-12-22 under maintainer decision `DEC-DEP-04`.
 
 `mobile-app/app.json`, `DEC-DEP-04`
 
+## ISSUE-061 — Windows Sync Service omits installationId on Core verify-customer bootstrap
+
+- Project: sync-service / backend-api
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/ClinicApiClient.cs` (`VerifyCustomerAsync`, lines 78–96); `backend-api/src/Clinic.Api/Controllers/AuthController.cs` (`VerifyCustomer`, lines 49–58)
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 2 (cutover & installation-binding review)
+
+### Description
+
+`GET /api/auth/verify-customer` accepts an optional `installationId` query parameter and binds `CoreSession.InstallationId` and the `Core` JWT `installation_id` claim when provided, but `ClinicApiClient.VerifyCustomerAsync` in `sync-service` sends only `customerId` and `productId` (alongside the shared static `X-Api-Key` secret; see `ISSUE-023`). Modifying `sync-service` and CRM provisioning was outside authorized Phase 2 scope.
+
+### Evidence (sanitized)
+
+`ClinicApiClient.VerifyCustomerAsync` constructs `api/auth/verify-customer?customerId=...&productId=...` without an `installationId` query parameter, leaving `CoreSession.InstallationId` `null` for Windows Sync Service sessions.
+
+### Potential impact
+
+Core sessions issued to Windows Sync Service cannot distinguish or revoke individual Windows installations independently when multiple hosts possess the shared `X-Api-Key` for a customer, and `installationId` cannot yet be made mandatory on `verify-customer` without breaking existing Windows Sync Service deployments.
+
+### Suggested follow-up or investigation
+
+In a separately authorized Windows Sync Service + CRM provisioning phase, generate/persist a stable per-installation identifier on the Windows Service host, pass `installationId` on `GET /api/auth/verify-customer`, and transition away from shared static `X-Api-Key` bootstrap (`ISSUE-023`).
+
+### Related references
+
+`ISSUE-023`, `backend-api/src/Clinic.Application/Security/CUTOVER.md`
+
 ## Entry template
 
 Copy this template for each distinct finding. Use a stable unique identifier and link related entries rather than duplicating them.

@@ -101,7 +101,7 @@ public sealed class MobilePushSyncAppointmentTypeRepository(ClinicDbContext db)
             NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
             NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),
             Color = ColorHelper.FromHex(record.Color),
-            CreatedByProviderId = SyncServerScope.ServerId
+            CreatedByProviderId = MobilePushAudit.ResolveActorProviderId(context)
         };
 
         MobilePushAudit.StampCreate(created, context);

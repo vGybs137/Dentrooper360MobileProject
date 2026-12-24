@@ -1,12 +1,23 @@
 # Clinic.Application.Security
 
-Canonical application-layer auth surface for Dentrooper360Api.
+Canonical application-layer authentication and authorization surface for `Dentrooper360Api`.
 
 Implementations live under `Clinic.Application.Security`, grouped by responsibility,
 and are registered against Security ports (`IAuthSessionService`,
-`IClinicMembershipService`, `IDevicePairingService`, `ISyncAuthorizationService`).
-The public compatibility shim `AddApplicationAuth` remains in namespace
-`Clinic.Application.Auth` and forwards to `AddApplicationSecurity`.
+`IClinicMembershipService`, `IDevicePairingService`, `ICoreCustomerAuthService`,
+`ISyncAuthorizationService`). The public compatibility shim `AddApplicationAuth`
+remains in namespace `Clinic.Application.Auth` and forwards to `AddApplicationSecurity`.
+
+## Credential Lifetimes & Cryptographic Separation
+
+| Credential | Format | Lifetime | Signing / Storage |
+|------------|--------|----------|-------------------|
+| Core access token | HS256 JWT (`token_kind = core`, `aud = Clinic.Core`) | 60 minutes (`ClockSkew = 0`) | Signed with `Jwt:CoreSigningKey`; bound to persisted `core_sessions` row |
+| Core refresh token | Opaque 256-bit base64url (`core_refresh`) | 90 days sliding inactivity | SHA-256 hash in `session_refresh_tokens`; single-use atomic rotation + reuse family revocation |
+| Device access token | HS256 JWT (`token_kind = device`, `aud = Clinic.Device`) | 10 minutes (`ClockSkew = 0`) | Signed with independent `Jwt:DeviceSigningKey`; bound to persisted `device_sessions` + `device_pairings` |
+| Device refresh token | Opaque 256-bit base64url (`device_refresh`) | 30 days sliding inactivity | SHA-256 hash in `session_refresh_tokens`; single-use atomic rotation + reuse revocation (never renews provider sessions) |
+| Provider session | Opaque 256-bit base64url (`X-Provider-Session`) | 7 days sliding inactivity, 30 days absolute max | SHA-256 hash in `provider_sessions`; bound to `(ProviderId, CustomerId, DevicePairingId, DeviceId)` |
+| Registration recovery credential | Opaque 256-bit base64url (`registration_recovery_token`) | 365 days inactivity | SHA-256 hash in `registration_recovery_credentials`; recovers expired `DeviceSession`s only |
 
 ## Boundaries
 
@@ -14,21 +25,21 @@ The public compatibility shim `AddApplicationAuth` remains in namespace
 |------|-----------|----------------|
 | Claims | `Security` | JWT claim type names (`SecurityClaimTypes`) |
 | Scope mapping | `Security` | `MobileSyncScopeMapper`, shared by clinics, sessions, and Sync |
-| Authentication | `Security.Authentication` | Provider lookup, lockout defaults, CRM customer validation port, login and verify-customer request validation |
-| Crypto | `Security.Crypto` | Provider passwords stored unchanged as a Core hash: unsalted SHA-256 hex, salted Core hash (base64 digest with salt), or desktop salted-MD5 hash. Login verifies plaintext against those stored forms. Interchangeable with desktop. Also API-key hashing and constant-time shared-secret comparison. |
-| Sessions | `Security.Sessions` | Authoritative persisted `CoreSession`, `DeviceSession`, and `ProviderSession` lifecycles; `IAuthContextAccessor` (`CoreAuthContext`, `DeviceAuthContext`, `ProviderAuthContext`); login (`X-Provider-Session` opaque credential), refresh (atomic opaque rotation without renewing provider sessions), logout, and me. |
-| Tokens | `Security.Tokens` | Core and Device HS256 access JWT issuance (`JwtTokenService`), 256-bit CSPRNG opaque refresh token generation/SHA-256 hashing (`RefreshTokenGenerator`), atomic rotation, single consumption, and reuse-detection family revocation (`SessionRefreshTokenService`). |
-| Pairing | `Security.Pairing` | Pair a device to a customer after CRM customer/product validation. Stores a hashed device API key, provisions the persisted `RegistrationRecoveryCredential` foundation (365-day inactivity), and issues a persisted `DeviceSession` + opaque refresh credential. Re-pairing the same customer rotates the stored device API key and registration recovery credential. |
-| Clinics | `Security.Clinics` | List memberships, switch/unpair clinic (rotates/revokes `DeviceSession` and `ProviderSession`s) |
-| Options | `Security.Options` | Strongly typed, startup-validated `JwtOptions` (`CoreSigningKey`, `DeviceSigningKey`, `CoreAudience`, `DeviceAudience`, and explicit lifetimes) and `CrmOptions` configuration bindings |
-| Audit | `Security.Audit` | Durable auth audit events (`auth_audit_logs`) |
-| Authorization | `Security.Authorization` | Mobile sync requires an active `DeviceSession` whose `customer_id` matches the body, plus an active unlocked `DevicePairing`. Core sync requires an active `CoreSession` whose `customer_id` matches the body. Permission hook for future RBAC. |
+| Authentication | `Security.Authentication` | Provider lookup (including deactivation detection across `Provider.DeletedAt`, `Person.DeletedAt`, `Person.IsActive`, and explicit `ProviderClinicMembership`), lockout defaults, CRM customer validation port, request validators |
+| Crypto | `Security.Crypto` | Provider passwords stored unchanged as a Core hash (unsalted SHA-256 hex, salted Core base64 digest, or desktop salted-MD5 hash) for desktop/mobile interchangeability; API-key SHA-256 hashing; constant-time shared-secret comparison |
+| Sessions | `Security.Sessions` | Authoritative persisted `CoreSession`, `DeviceSession`, and `ProviderSession` lifecycles; `IAuthContextAccessor` (`CoreAuthContext`, `DeviceAuthContext`, `ProviderAuthContext`); provider login, validation (deactivation, lockout, sliding/absolute expiry, registration binding), single-session provider logout vs full registration/Core logout, and `/api/auth/me` |
+| Tokens | `Security.Tokens` | Core and Device HS256 JWT issuance (`JwtTokenService`), CSPRNG opaque token generation/SHA-256 hashing (`RefreshTokenGenerator`), non-destructive binding inspection, atomic single-transaction rotation, and reuse-detection revocation (`SessionRefreshTokenService`) |
+| Pairing | `Security.Pairing` | QR device pairing (`PairAsync`) with CRM validation, slot caps (2 clinics/device, 3 devices/customer), one-time delivery of `registration_recovery_token`, and expired-session-only registration recovery (`RecoverAsync`) with atomic rotation, reuse detection, and strict refusal to bypass intentional revocation |
+| Clinics | `Security.Clinics` | List paired clinic memberships (strictly scoped to `DeviceAuthContext.DeviceId`), switch clinic by rotating only the target registration's own `device_refresh` credential (preventing cross-registration credential issuance), and unpair clinic (revoking all associated provider sessions, device sessions, refresh tokens, and recovery credentials) |
+| Options | `Security.Options` | Strongly typed, startup-validated `JwtOptions` and `CrmOptions` configuration bindings |
+| Audit | `Security.Audit` | Durable authentication and authorization audit events (`auth_audit_logs`) |
+| Authorization | `Security.Authorization` | Mobile clinical sync requires both an active `DeviceSession` and an active `ProviderSession` bound to the requested `customer_id` and unlocked `DevicePairing`. Core sync requires an active `CoreSession` matching `customer_id`. |
+
+## Clinical Audit Attribution & Deferred Scope
+
+- `Clinic.Sync` resolves `MobileSyncContext` from `IAuthContextAccessor.Provider`, attributing `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` on mobile-pushed clinical entities (`MobilePushAudit`) and `ProviderId` on `MobileSyncDenied` audit events to the authenticated provider.
+- Provider-specific pull record filtering (`ProviderPanel` row filtering), offline grants, account-switching UI, and local mobile database isolation remain intentionally deferred (`MobileSyncService` resolves `MobileSyncScope.FullClinic`).
 
 ## Entrypoint
 
 Call `AddApplicationSecurity(configuration)` from the API host.
-
-## Sync protocol
-
-Public WatermelonDB pull/push payload shapes are owned by `Clinic.Contracts`.
-This module owns **who may call** sync and **what scope** they receive.

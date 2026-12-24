@@ -125,7 +125,7 @@ public sealed class MobilePushSyncProviderWorkingHoursRepository(ClinicDbContext
             DayOfWeek = ResolveDayOfWeek(record.DayOfWeek),
             StartHour = ResolveStartHour(record.StartHour),
             EndHour = ResolveEndHour(record.EndHour),
-            CreatedByProviderId = SyncServerScope.ServerId
+            CreatedByProviderId = MobilePushAudit.ResolveActorProviderId(context)
         };
 
         MobilePushAudit.StampCreate(created, context);

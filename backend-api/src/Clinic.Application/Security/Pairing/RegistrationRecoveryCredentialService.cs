@@ -7,15 +7,18 @@ namespace Clinic.Application.Security.Pairing;
 public sealed class RegistrationRecoveryCredentialService : IRegistrationRecoveryCredentialService
 {
     private readonly IRegistrationRecoveryCredentialRepository _repository;
+    private readonly IJwtTokenService _jwtTokenService;
     private readonly JwtOptions _jwt;
     private readonly TimeProvider _timeProvider;
 
     public RegistrationRecoveryCredentialService(
         IRegistrationRecoveryCredentialRepository repository,
+        IJwtTokenService jwtTokenService,
         IOptions<JwtOptions> jwtOptions,
         TimeProvider timeProvider)
     {
         _repository = repository;
+        _jwtTokenService = jwtTokenService;
         _jwt = jwtOptions.Value;
         _timeProvider = timeProvider;
     }
@@ -109,6 +112,102 @@ public sealed class RegistrationRecoveryCredentialService : IRegistrationRecover
                 FamilyId = rotated.Credential.FamilyId,
                 RawToken = replacementRawToken,
                 ExpiresAt = rotated.Credential.ExpiresAt
+            }
+        };
+    }
+
+    public async Task<RegistrationRecoverySessionResult> RecoverExpiredSessionAsync(
+        Guid customerId,
+        Guid deviceId,
+        string rawCredential,
+        CancellationToken cancellationToken)
+    {
+        if (customerId == Guid.Empty || deviceId == Guid.Empty ||
+            !RefreshTokenGenerator.IsWellFormedOpaqueToken(rawCredential))
+        {
+            return new RegistrationRecoverySessionResult
+            {
+                Status = RegistrationRecoveryRotationStatus.Invalid,
+                CustomerId = customerId == Guid.Empty ? null : customerId,
+                DeviceId = deviceId == Guid.Empty ? null : deviceId
+            };
+        }
+
+        string credentialHash = RefreshTokenGenerator.HashToken(rawCredential);
+        string replacementRecoveryRawToken = RefreshTokenGenerator.GenerateOpaqueToken();
+        string replacementRecoveryHash = RefreshTokenGenerator.HashToken(replacementRecoveryRawToken);
+        Guid replacementCredentialId = Guid.NewGuid();
+
+        Guid newDeviceSessionId = Guid.NewGuid();
+        Guid newRefreshTokenId = Guid.NewGuid();
+        string newRefreshRawToken = RefreshTokenGenerator.GenerateOpaqueToken();
+        string newRefreshTokenHash = RefreshTokenGenerator.HashToken(newRefreshRawToken);
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        TimeSpan deviceRefreshLifetime = TimeSpan.FromDays(_jwt.DeviceRefreshInactivityDays);
+
+        RegistrationRecoveryRotationResult recovered = await _repository.RecoverDeviceSessionByHashAsync(
+            credentialHash,
+            customerId,
+            deviceId,
+            now,
+            TimeSpan.FromDays(_jwt.RegistrationRecoveryInactivityDays),
+            deviceRefreshLifetime,
+            replacementCredentialId,
+            replacementRecoveryHash,
+            newDeviceSessionId,
+            newRefreshTokenId,
+            newRefreshTokenHash,
+            cancellationToken);
+
+        if (recovered.Status != RegistrationRecoveryRotationStatus.Rotated ||
+            recovered.Credential is null ||
+            recovered.DevicePairingId is not Guid registrationId ||
+            recovered.CustomerId is not Guid resolvedCustomerId ||
+            recovered.DeviceId is not Guid resolvedDeviceId ||
+            string.IsNullOrWhiteSpace(recovered.ProductId))
+        {
+            return new RegistrationRecoverySessionResult
+            {
+                Status = recovered.Status,
+                DevicePairingId = recovered.DevicePairingId,
+                CustomerId = recovered.CustomerId,
+                ProductId = recovered.ProductId,
+                DeviceId = recovered.DeviceId
+            };
+        }
+
+        AccessTokenResult access = _jwtTokenService.GenerateDeviceAccessToken(
+            newDeviceSessionId,
+            registrationId,
+            resolvedCustomerId,
+            recovered.ProductId,
+            resolvedDeviceId);
+
+        return new RegistrationRecoverySessionResult
+        {
+            Status = RegistrationRecoveryRotationStatus.Rotated,
+            DevicePairingId = registrationId,
+            CustomerId = resolvedCustomerId,
+            ProductId = recovered.ProductId,
+            DeviceId = resolvedDeviceId,
+            RecoveryCredential = new IssuedRegistrationRecoveryCredential
+            {
+                CredentialId = recovered.Credential.CredentialId,
+                FamilyId = recovered.Credential.FamilyId,
+                RawToken = replacementRecoveryRawToken,
+                ExpiresAt = recovered.Credential.ExpiresAt
+            },
+            DeviceSession = new DeviceSessionTokens
+            {
+                AccessToken = access.Token,
+                ExpiresAt = access.ExpiresAt,
+                RefreshToken = newRefreshRawToken,
+                RefreshExpiresAt = now.Add(deviceRefreshLifetime),
+                CustomerId = resolvedCustomerId.ToString("D"),
+                ProductId = recovered.ProductId,
+                DeviceId = resolvedDeviceId.ToString("D"),
+                SessionId = newDeviceSessionId,
+                RegistrationId = registrationId
             }
         };
     }

@@ -49,6 +49,42 @@ public static class CorePushHttp
         return session.AccessToken;
     }
 
+    public static (string AccessToken, string ProviderSessionToken) IssueMobileSyncCredentials(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid? deviceId = null) =>
+        IssueMobileSyncCredentials(factory.Services, customerId, deviceId);
+
+    public static (string AccessToken, string ProviderSessionToken) IssueMobileSyncCredentials(
+        IServiceProvider services,
+        Guid customerId,
+        Guid? deviceId = null)
+    {
+        Guid resolvedDeviceId = deviceId ?? MobileTestDeviceId;
+        AuthTestUser user = AuthTestSeed.EnsureProvider(services, customerId);
+        DeviceSessionTokens deviceSession = AuthTestSeed.IssueDeviceSessionAsync(
+            services,
+            customerId,
+            resolvedDeviceId)
+            .GetAwaiter()
+            .GetResult();
+
+        using IServiceScope scope = services.CreateScope();
+        Clinic.Application.Security.Sessions.IProviderSessionService providerSessions =
+            scope.ServiceProvider.GetRequiredService<Clinic.Application.Security.Sessions.IProviderSessionService>();
+
+        Clinic.Application.Security.Sessions.IssuedProviderSession providerSession = providerSessions.IssueAsync(
+            user.ProviderId,
+            customerId,
+            deviceSession.RegistrationId,
+            resolvedDeviceId,
+            CancellationToken.None)
+            .GetAwaiter()
+            .GetResult();
+
+        return (deviceSession.AccessToken, providerSession.RawToken);
+    }
+
     public static string IssueCoreToken(
         CorePushWebApplicationFactory factory,
         Guid customerId,
@@ -252,15 +288,20 @@ public static class CorePushHttp
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         };
 
+        string? effectiveProviderSessionToken = providerSessionToken;
+
         if (!string.IsNullOrWhiteSpace(bearerToken))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
-        else if (attachMobileAuth && TryCreateMobileBearerToken(client, url, json, out string? token))
+        else if (attachMobileAuth && TryCreateMobileCredentials(client, url, json, out string? token, out string? autoProviderToken))
+        {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            effectiveProviderSessionToken ??= autoProviderToken;
+        }
         else if (attachCoreAuth && TryCreateCoreBearerToken(client, url, json, out string? coreToken))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", coreToken);
 
-        if (!string.IsNullOrWhiteSpace(providerSessionToken))
-            request.Headers.TryAddWithoutValidation(AuthHeaders.ProviderSession, providerSessionToken);
+        if (!string.IsNullOrWhiteSpace(effectiveProviderSessionToken))
+            request.Headers.TryAddWithoutValidation(AuthHeaders.ProviderSession, effectiveProviderSessionToken);
 
         HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
         string raw = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -299,9 +340,15 @@ public static class CorePushHttp
         }
     }
 
-    private static bool TryCreateMobileBearerToken(HttpClient client, string url, string json, out string? token)
+    private static bool TryCreateMobileCredentials(
+        HttpClient client,
+        string url,
+        string json,
+        out string? token,
+        out string? providerSessionToken)
     {
         token = null;
+        providerSessionToken = null;
         if (!url.Contains("/api/sync/mobile/", StringComparison.OrdinalIgnoreCase))
             return false;
 
@@ -323,7 +370,10 @@ public static class CorePushHttp
                     "Mobile sync test client has no attached services. Call CreateClientAndEnsureDatabase before pull or push.");
             }
 
-            token = IssuePairedDeviceToken(services, parsedCustomerId, MobileTestDeviceId);
+            (token, providerSessionToken) = IssueMobileSyncCredentials(
+                services,
+                parsedCustomerId,
+                MobileTestDeviceId);
             return true;
         }
         catch (JsonException)

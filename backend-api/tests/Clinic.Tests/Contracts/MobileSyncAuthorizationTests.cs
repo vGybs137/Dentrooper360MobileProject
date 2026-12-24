@@ -82,10 +82,79 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
     }
 
     [Fact]
+    public async Task MobilePull_WithDeviceJwtButWithoutProviderSession_Returns401ProviderSessionRequired()
+    {
+        Guid customerId = Guid.NewGuid();
+        string deviceAccessToken = CorePushHttp.IssuePairedDeviceToken(_factory, customerId, Guid.NewGuid());
+        var json = $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": 0
+            }
+            """;
+
+        var (response, body) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/pull",
+            json,
+            bearerToken: deviceAccessToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(Clinic.Contracts.Auth.AuthErrorCodes.ProviderSessionRequired, CorePushHttp.ErrorCodes(body));
+    }
+
+    [Fact]
+    public async Task MobilePush_WithDeviceJwtButWithoutProviderSession_Returns401ProviderSessionRequired()
+    {
+        Guid customerId = Guid.NewGuid();
+        string deviceAccessToken = CorePushHttp.IssuePairedDeviceToken(_factory, customerId, Guid.NewGuid());
+        var json = $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": 0,
+              "changes": {}
+            }
+            """;
+
+        var (response, body) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/push",
+            json,
+            bearerToken: deviceAccessToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(Clinic.Contracts.Auth.AuthErrorCodes.ProviderSessionRequired, CorePushHttp.ErrorCodes(body));
+    }
+
+    [Fact]
+    public async Task MobilePatientPhotos_WithDeviceJwtButWithoutProviderSession_Returns401ProviderSessionRequired()
+    {
+        Guid customerId = Guid.NewGuid();
+        string deviceAccessToken = CorePushHttp.IssuePairedDeviceToken(_factory, customerId, Guid.NewGuid());
+        var json = $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "limit": 10
+            }
+            """;
+
+        var (response, body) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/patient-photos",
+            json,
+            bearerToken: deviceAccessToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(Clinic.Contracts.Auth.AuthErrorCodes.ProviderSessionRequired, CorePushHttp.ErrorCodes(body));
+    }
+
+    [Fact]
     public async Task MobilePull_FirstSyncWithMismatchedJwt_Returns403()
     {
         Guid bodyCustomerId = Guid.NewGuid();
         Guid claimCustomerId = Guid.NewGuid();
+        (string accessToken, string providerSessionToken) =
+            CorePushHttp.IssueMobileSyncCredentials(_factory, claimCustomerId, Guid.NewGuid());
         var json = $$"""
             {
               "customer_id": "{{bodyCustomerId}}",
@@ -93,13 +162,15 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             }
             """;
 
-        var (response, _) = await CorePushHttp.PostJsonAsync(
+        var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/sync/mobile/pull",
             json,
-            bearerToken: CorePushHttp.IssuePairedDeviceToken(_factory, claimCustomerId, Guid.NewGuid()));
+            bearerToken: accessToken,
+            providerSessionToken: providerSessionToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains(Clinic.Contracts.Auth.AuthErrorCodes.CustomerMismatch, CorePushHttp.ErrorCodes(body));
     }
 
     [Fact]
@@ -107,6 +178,8 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
     {
         Guid bodyCustomerId = Guid.NewGuid();
         Guid claimCustomerId = Guid.NewGuid();
+        (string accessToken, string providerSessionToken) =
+            CorePushHttp.IssueMobileSyncCredentials(_factory, claimCustomerId, Guid.NewGuid());
         var json = $$"""
             {
               "customer_id": "{{bodyCustomerId}}",
@@ -114,13 +187,15 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             }
             """;
 
-        var (response, _) = await CorePushHttp.PostJsonAsync(
+        var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/sync/mobile/pull",
             json,
-            bearerToken: CorePushHttp.IssuePairedDeviceToken(_factory, claimCustomerId, Guid.NewGuid()));
+            bearerToken: accessToken,
+            providerSessionToken: providerSessionToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains(Clinic.Contracts.Auth.AuthErrorCodes.CustomerMismatch, CorePushHttp.ErrorCodes(body));
     }
 
     [Fact]
@@ -144,7 +219,11 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
     public async Task MobilePush_WithMismatchedJwt_Returns403()
     {
         Guid bodyCustomerId = Guid.NewGuid();
-        Guid claimCustomerId = Guid.NewGuid();
+        AuthTestUser claimUser = AuthTestSeed.SeedProvider(_factory);
+        var (deviceSession, providerSession) = await AuthTestSeed.IssueAuthenticatedProviderAsync(
+            _factory,
+            claimUser.CustomerId,
+            Guid.NewGuid());
         var json = $$"""
             {
               "customer_id": "{{bodyCustomerId}}",
@@ -153,19 +232,22 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             }
             """;
 
-        var (response, _) = await CorePushHttp.PostJsonAsync(
+        var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/sync/mobile/push",
             json,
-            bearerToken: CorePushHttp.IssuePairedDeviceToken(_factory, claimCustomerId, Guid.NewGuid()));
+            bearerToken: deviceSession.AccessToken,
+            providerSessionToken: providerSession.RawToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Contains(Clinic.Contracts.Auth.AuthErrorCodes.CustomerMismatch, CorePushHttp.ErrorCodes(body));
 
         AuthAuditLog denied = AuthAuditTestHelpers.AssertLatestEvent(
             _factory,
             AuthAuditEventType.MobileSyncDenied,
             succeeded: false);
         Assert.Equal("customer_mismatch", denied.FailureReason);
+        Assert.Equal(claimUser.ProviderId, denied.ProviderId);
     }
 
     [Fact]

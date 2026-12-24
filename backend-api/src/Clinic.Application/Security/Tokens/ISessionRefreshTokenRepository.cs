@@ -14,6 +14,11 @@ public interface ISessionRefreshTokenRepository
         SessionRefreshTokenRecord initialRefreshToken,
         CancellationToken cancellationToken);
 
+    Task<SessionRefreshIdentity?> InspectByHashAsync(
+        string tokenHash,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<SessionRefreshIdentity?>(null);
+
     Task<SessionRefreshInspection> RotateByHashAsync(
         string tokenHash,
         DateTimeOffset nowUtc,
@@ -34,4 +39,11 @@ public interface ISessionRefreshTokenRepository
         DateTimeOffset revokedAt,
         string reason,
         CancellationToken cancellationToken);
+
+    Task<int> RevokeByRegistrationAsync(
+        Guid devicePairingId,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(0);
 }

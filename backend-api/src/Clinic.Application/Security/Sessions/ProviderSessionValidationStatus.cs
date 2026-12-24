@@ -6,5 +6,7 @@ public enum ProviderSessionValidationStatus
     Invalid = 2,
     Expired = 3,
     Revoked = 4,
-    BindingMismatch = 5
+    BindingMismatch = 5,
+    ProviderDeactivated = 6,
+    ProviderLocked = 7
 }

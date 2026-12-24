@@ -15,6 +15,21 @@ public interface IRegistrationRecoveryCredentialRepository
         string replacementCredentialHash,
         CancellationToken cancellationToken);
 
+    Task<RegistrationRecoveryRotationResult> RecoverDeviceSessionByHashAsync(
+        string credentialHash,
+        Guid expectedCustomerId,
+        Guid expectedDeviceId,
+        DateTimeOffset nowUtc,
+        TimeSpan recoveryInactivityLifetime,
+        TimeSpan deviceRefreshInactivityLifetime,
+        Guid replacementCredentialId,
+        string replacementCredentialHash,
+        Guid newDeviceSessionId,
+        Guid newRefreshTokenId,
+        string newRefreshTokenHash,
+        CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     Task<int> RevokeByRegistrationAsync(
         Guid devicePairingId,
         DateTimeOffset revokedAt,

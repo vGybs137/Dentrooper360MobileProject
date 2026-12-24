@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<RefreshRequest>, RefreshRequestValidator>();
         services.AddScoped<IValidator<LogoutRequest>, LogoutRequestValidator>();
         services.AddScoped<IValidator<PairRequest>, PairRequestValidator>();
+        services.AddScoped<IValidator<RecoverRegistrationRequest>, RecoverRegistrationRequestValidator>();
         services.AddScoped<IValidator<SwitchClinicRequest>, SwitchClinicRequestValidator>();
         services.AddScoped<IValidator<UnpairClinicRequest>, UnpairClinicRequestValidator>();
         services.AddScoped<IValidator<VerifyCustomerRequest>, VerifyCustomerRequestValidator>();

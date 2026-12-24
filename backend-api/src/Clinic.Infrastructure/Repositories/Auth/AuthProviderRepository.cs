@@ -16,14 +16,12 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
         string username,
         CancellationToken cancellationToken)
     {
-        string normalizedUsername = username.ToLowerInvariant();
+        AuthProviderRecord? record = await GetIncludingDeactivatedByUsernameAsync(
+            customerId,
+            username,
+            cancellationToken);
 
-        Provider? provider = await QueryLiveProviders(customerId)
-            .FirstOrDefaultAsync(
-                item => item.Username.ToLower() == normalizedUsername,
-                cancellationToken);
-
-        return provider is null ? null : await MapAsync(provider, cancellationToken);
+        return record is { IsDeactivated: false } ? record : null;
     }
 
     public async Task<AuthProviderRecord?> GetByIdAsync(
@@ -31,8 +29,53 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
         string providerId,
         CancellationToken cancellationToken)
     {
-        Provider? provider = await QueryLiveProviders(customerId)
-            .FirstOrDefaultAsync(item => item.Id == providerId, cancellationToken);
+        AuthProviderRecord? record = await GetIncludingDeactivatedByIdAsync(
+            customerId,
+            providerId,
+            cancellationToken);
+
+        return record is { IsDeactivated: false } ? record : null;
+    }
+
+    public async Task<AuthProviderRecord?> GetIncludingDeactivatedByUsernameAsync(
+        Guid customerId,
+        string username,
+        CancellationToken cancellationToken)
+    {
+        string normalizedUsername = username.ToLowerInvariant();
+
+        List<Provider> candidates = await _db.Providers
+            .AsNoTracking()
+            .Include(item => item.Person)
+            .Include(item => item.Role)
+            .Where(item =>
+                item.CustomerId == customerId &&
+                item.Username.ToLower() == normalizedUsername)
+            .ToListAsync(cancellationToken);
+
+        if (candidates.Count == 0)
+            return null;
+
+        Provider selected = candidates
+            .OrderBy(item => item.DeletedAt is not null)
+            .ThenBy(item => item.Person.DeletedAt is not null || !item.Person.IsActive)
+            .First();
+
+        return await MapAsync(selected, cancellationToken);
+    }
+
+    public async Task<AuthProviderRecord?> GetIncludingDeactivatedByIdAsync(
+        Guid customerId,
+        string providerId,
+        CancellationToken cancellationToken)
+    {
+        Provider? provider = await _db.Providers
+            .AsNoTracking()
+            .Include(item => item.Person)
+            .Include(item => item.Role)
+            .FirstOrDefaultAsync(
+                item => item.CustomerId == customerId && item.Id == providerId,
+                cancellationToken);
 
         return provider is null ? null : await MapAsync(provider, cancellationToken);
     }
@@ -102,26 +145,23 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    private IQueryable<Provider> QueryLiveProviders(Guid customerId) =>
-        _db.Providers
-            .AsNoTracking()
-            .Include(provider => provider.Person)
-            .Include(provider => provider.Role)
-            .Where(provider =>
-                provider.CustomerId == customerId &&
-                provider.DeletedAt == null);
-
     private async Task<AuthProviderRecord> MapAsync(Provider provider, CancellationToken cancellationToken)
     {
-        ProviderClinicMembership? membership = await _db.ProviderClinicMemberships
+        List<ProviderClinicMembership> allMemberships = await _db.ProviderClinicMemberships
             .AsNoTracking()
-            .FirstOrDefaultAsync(
-                item =>
-                    item.CustomerId == provider.CustomerId &&
-                    item.ProviderId == provider.Id &&
-                    item.DeletedAt == null &&
-                    item.IsActive,
-                cancellationToken);
+            .Where(item =>
+                item.CustomerId == provider.CustomerId &&
+                item.ProviderId == provider.Id)
+            .ToListAsync(cancellationToken);
+
+        ProviderClinicMembership? activeMembership = allMemberships
+            .FirstOrDefault(item => item.DeletedAt == null && item.IsActive);
+
+        bool membershipDeactivated = allMemberships.Count > 0 && activeMembership is null;
+        bool isDeactivated = provider.DeletedAt is not null
+            || provider.Person.DeletedAt is not null
+            || !provider.Person.IsActive
+            || membershipDeactivated;
 
         (MobileSyncScope syncScope, string? roleName) = ResolveRole(provider);
 
@@ -142,11 +182,10 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
             LastName = provider.Person.LastName,
             EmailAddress = provider.Person.EmailAddress,
             SyncScope = syncScope,
-            // Scope version still bumps from membership when roles change via membership tooling;
-            // role-driven scope is the payload; version defaults to membership or 1.
-            ScopeVersion = membership?.ScopeVersion > 0 ? membership.ScopeVersion : 1,
+            ScopeVersion = activeMembership?.ScopeVersion > 0 ? activeMembership.ScopeVersion : 1,
             RoleName = roleName,
-            AccountId = membership?.AccountId
+            AccountId = activeMembership?.AccountId,
+            IsDeactivated = isDeactivated
         };
     }
 

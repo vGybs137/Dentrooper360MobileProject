@@ -15,6 +15,11 @@ public interface ISessionRefreshTokenService
         Guid deviceId,
         CancellationToken cancellationToken);
 
+    Task<SessionRefreshIdentity?> InspectAsync(
+        string rawRefreshToken,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<SessionRefreshIdentity?>(null);
+
     Task<SessionRefreshInspection> RotateAsync(
         string rawRefreshToken,
         CancellationToken cancellationToken);
@@ -28,4 +33,10 @@ public interface ISessionRefreshTokenService
         Guid sessionId,
         string reason,
         CancellationToken cancellationToken);
+
+    Task<int> RevokeByRegistrationAsync(
+        Guid registrationId,
+        string reason,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(0);
 }

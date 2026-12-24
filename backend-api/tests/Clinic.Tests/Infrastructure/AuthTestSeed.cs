@@ -232,6 +232,24 @@ public static class AuthTestSeed
             CancellationToken.None);
     }
 
+    public static AuthTestUser EnsureProvider(
+        IServiceProvider services,
+        Guid customerId,
+        string username = "sync-test-provider")
+    {
+        using IServiceScope scope = services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        Provider? existing = db.Providers
+            .FirstOrDefault(item =>
+                item.CustomerId == customerId &&
+                item.DeletedAt == null);
+
+        if (existing is not null)
+            return new AuthTestUser(existing.CustomerId, existing.Id, existing.PersonId);
+
+        return SeedProvider(services, customerId: customerId, username: username);
+    }
+
     public static async Task<(DeviceSessionTokens DeviceSession, IssuedProviderSession ProviderSession)> IssueAuthenticatedProviderAsync(
         CorePushWebApplicationFactory factory,
         Guid customerId,

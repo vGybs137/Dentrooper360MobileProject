@@ -4,6 +4,8 @@ using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Sessions;
+using Clinic.Contracts.Auth;
+using Clinic.Contracts.Common;
 using Clinic.Contracts.Sync.Mobile.Photos;
 using Clinic.Contracts.Sync.Mobile.Pull;
 using Clinic.Contracts.Sync.Mobile.Push;
@@ -13,8 +15,9 @@ using Microsoft.AspNetCore.Mvc.Filters;
 namespace Clinic.Api.Security;
 
 /// <summary>
-/// Gates Watermelon mobile pull/push. Requires an authenticated device session whose
-/// <c>customer_id</c> matches the body and a live unlocked pairing for that registration.
+/// Gates clinical mobile endpoints (pull, push, patient-photos). Requires both an authenticated
+/// device session and an active bound provider session whose <c>customer_id</c> matches the body,
+/// plus a live unlocked pairing for that registration.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
@@ -35,49 +38,101 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             bodyCustomerId,
             lastPulledAt: null);
 
-        switch (decision.Status)
+        if (decision.Status == SyncAuthorizationStatus.Unauthorized || authContext.Device is null)
         {
-            case SyncAuthorizationStatus.Allowed:
-                if (!await IsDevicePairedAsync(context, user, timeProvider))
-                {
-                    await RecordDeniedAsync(
-                        audit,
-                        user,
-                        authContext,
-                        timeProvider,
-                        bodyCustomerId,
-                        "device_not_paired",
-                        context.HttpContext.RequestAborted);
-                    context.Result = new ForbidResult();
-                    return;
-                }
-
-                await next();
-                return;
-            case SyncAuthorizationStatus.Forbidden:
-                await RecordDeniedAsync(
-                    audit,
-                    user,
-                    authContext,
-                    timeProvider,
-                    bodyCustomerId,
-                    "customer_mismatch",
-                    context.HttpContext.RequestAborted);
-                context.Result = new ForbidResult();
-                return;
-            default:
-                await RecordDeniedAsync(
-                    audit,
-                    user,
-                    authContext,
-                    timeProvider,
-                    bodyCustomerId,
-                    "unauthenticated",
-                    context.HttpContext.RequestAborted);
-                context.Result = new UnauthorizedResult();
-                return;
+            await RecordDeniedAsync(
+                audit,
+                user,
+                authContext,
+                timeProvider,
+                bodyCustomerId,
+                "unauthenticated",
+                context.HttpContext.RequestAborted);
+            context.Result = ErrorResult(
+                StatusCodes.Status401Unauthorized,
+                AuthErrorCodes.AuthenticationRequired,
+                "A valid device session is required.");
+            return;
         }
+
+        if (authContext.Provider is null)
+        {
+            await RecordDeniedAsync(
+                audit,
+                user,
+                authContext,
+                timeProvider,
+                bodyCustomerId,
+                "provider_session_required",
+                context.HttpContext.RequestAborted);
+            context.Result = ErrorResult(
+                StatusCodes.Status401Unauthorized,
+                AuthErrorCodes.ProviderSessionRequired,
+                "A valid provider session is required.");
+            return;
+        }
+
+        if (authContext.Provider.CustomerId != authContext.Device.CustomerId ||
+            authContext.Provider.RegistrationId != authContext.Device.RegistrationId ||
+            authContext.Provider.DeviceId != authContext.Device.DeviceId)
+        {
+            await RecordDeniedAsync(
+                audit,
+                user,
+                authContext,
+                timeProvider,
+                bodyCustomerId,
+                "provider_session_mismatch",
+                context.HttpContext.RequestAborted);
+            context.Result = ErrorResult(
+                StatusCodes.Status401Unauthorized,
+                AuthErrorCodes.ProviderSessionMismatch,
+                "The provider session does not match the active device registration.");
+            return;
+        }
+
+        if (decision.Status == SyncAuthorizationStatus.Forbidden)
+        {
+            await RecordDeniedAsync(
+                audit,
+                user,
+                authContext,
+                timeProvider,
+                bodyCustomerId,
+                "customer_mismatch",
+                context.HttpContext.RequestAborted);
+            context.Result = ErrorResult(
+                StatusCodes.Status403Forbidden,
+                AuthErrorCodes.CustomerMismatch,
+                "The requested customer_id does not match the authenticated session.");
+            return;
+        }
+
+        if (!await IsDevicePairedAsync(context, user, timeProvider))
+        {
+            await RecordDeniedAsync(
+                audit,
+                user,
+                authContext,
+                timeProvider,
+                bodyCustomerId,
+                "device_not_paired",
+                context.HttpContext.RequestAborted);
+            context.Result = ErrorResult(
+                StatusCodes.Status403Forbidden,
+                AuthErrorCodes.DeviceNotPaired,
+                "The device is not paired to this clinic.");
+            return;
+        }
+
+        await next();
     }
+
+    private static ObjectResult ErrorResult(int statusCode, string code, string message) =>
+        new(ApiResponse.Fail<object?>([new ResponseError { Code = code, Message = message }]))
+        {
+            StatusCode = statusCode
+        };
 
     private static async Task RecordDeniedAsync(
         IAuthAuditService audit,
@@ -99,7 +154,8 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 ProviderId = authContext.Provider?.ProviderId,
                 CustomerId = bodyCustomerId ?? claimCustomerId,
                 DeviceId = user.FindFirst(SecurityClaimTypes.DeviceId)?.Value,
-                SessionId = user.FindFirst(SecurityClaimTypes.SessionId)?.Value,
+                SessionId = (authContext.Provider?.SessionId ?? authContext.Device?.SessionId)?.ToString("D")
+                    ?? user.FindFirst(SecurityClaimTypes.SessionId)?.Value,
                 Succeeded = false,
                 FailureReason = reason,
                 Metadata = new Dictionary<string, string>

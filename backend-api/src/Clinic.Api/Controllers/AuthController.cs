@@ -23,6 +23,7 @@ public sealed class AuthController(
     IValidator<RefreshRequest> refreshValidator,
     IValidator<LogoutRequest> logoutValidator,
     IValidator<PairRequest> pairValidator,
+    IValidator<RecoverRegistrationRequest> recoverRegistrationValidator,
     IValidator<SwitchClinicRequest> switchClinicValidator,
     IValidator<UnpairClinicRequest> unpairClinicValidator,
     IValidator<VerifyCustomerRequest> verifyCustomerValidator) : ControllerBase
@@ -35,6 +36,7 @@ public sealed class AuthController(
     private readonly IValidator<RefreshRequest> _refreshValidator = refreshValidator;
     private readonly IValidator<LogoutRequest> _logoutValidator = logoutValidator;
     private readonly IValidator<PairRequest> _pairValidator = pairValidator;
+    private readonly IValidator<RecoverRegistrationRequest> _recoverRegistrationValidator = recoverRegistrationValidator;
     private readonly IValidator<SwitchClinicRequest> _switchClinicValidator = switchClinicValidator;
     private readonly IValidator<UnpairClinicRequest> _unpairClinicValidator = unpairClinicValidator;
     private readonly IValidator<VerifyCustomerRequest> _verifyCustomerValidator = verifyCustomerValidator;
@@ -134,6 +136,20 @@ public sealed class AuthController(
             request,
             _pairValidator,
             (payload, token) => _pairingService.PairAsync(payload, token),
+            cancellationToken);
+    }
+
+    [AllowAnonymous]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
+    [HttpPost("recover-registration")]
+    public Task<ActionResult<ApiResponse<RecoverRegistrationResponse>>> RecoverRegistration(
+        [FromBody] RecoverRegistrationRequest request,
+        CancellationToken cancellationToken)
+    {
+        return ExecuteAsync(
+            request,
+            _recoverRegistrationValidator,
+            (payload, token) => _pairingService.RecoverAsync(payload, token),
             cancellationToken);
     }
 

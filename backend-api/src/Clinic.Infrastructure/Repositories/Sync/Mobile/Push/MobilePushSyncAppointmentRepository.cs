@@ -130,7 +130,7 @@ public sealed class MobilePushSyncAppointmentRepository(ClinicDbContext db)
         {
             Id = record.Id,
             CustomerId = context.CustomerId,
-            CreatedByProviderId = SyncServerScope.ServerId
+            CreatedByProviderId = MobilePushAudit.ResolveActorProviderId(context)
         };
 
         ApplyValues(created, record, validProviderIds, validPatientIds, validTypeIds, validLocationIds);

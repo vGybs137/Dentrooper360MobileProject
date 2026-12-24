@@ -16,7 +16,7 @@ public static class MobilePushAudit
     public static void StampUpdate(IAuditableEntity entity, MobilePushSyncContext context)
     {
         entity.UpdatedAt = context.SyncTimestamp;
-        entity.UpdatedByProviderId = SyncServerScope.ServerId;
+        entity.UpdatedByProviderId = ResolveActorProviderId(context);
         entity.DeletedAt = null;
         entity.DeletedByProviderId = null;
         Touch(entity, context);
@@ -25,9 +25,14 @@ public static class MobilePushAudit
     public static void StampDelete(IAuditableEntity entity, MobilePushSyncContext context)
     {
         entity.DeletedAt = context.SyncTimestamp;
-        entity.DeletedByProviderId = SyncServerScope.ServerId;
+        entity.DeletedByProviderId = ResolveActorProviderId(context);
         Touch(entity, context);
     }
+
+    public static string ResolveActorProviderId(MobilePushSyncContext context) =>
+        string.IsNullOrWhiteSpace(context.ProviderId)
+            ? SyncServerScope.ServerId
+            : context.ProviderId;
 
     private static void Touch(IAuditableEntity entity, MobilePushSyncContext context)
     {

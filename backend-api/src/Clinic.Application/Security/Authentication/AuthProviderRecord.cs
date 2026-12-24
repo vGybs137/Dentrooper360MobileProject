@@ -40,4 +40,7 @@ public sealed class AuthProviderRecord
 
     /// <summary>Cross-clinic account id from membership, when present.</summary>
     public Guid? AccountId { get; init; }
+
+    /// <summary>True when the provider, person, or explicit clinic membership has been deactivated/deleted.</summary>
+    public bool IsDeactivated { get; init; }
 }

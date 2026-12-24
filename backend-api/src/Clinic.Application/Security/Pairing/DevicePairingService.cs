@@ -159,12 +159,21 @@ public sealed class DevicePairingService(
             now,
             cancellationToken);
 
-        await _recoveryCredentials.IssueForRegistrationAsync(
-            saved.Id,
-            customerId.Value,
-            productId,
-            deviceId,
-            cancellationToken);
+        if (existingForCustomer is not null)
+        {
+            await _sessionRefresh.RevokeByRegistrationAsync(
+                saved.Id,
+                "repaired",
+                cancellationToken);
+        }
+
+        IssuedRegistrationRecoveryCredential recoveryCredential =
+            await _recoveryCredentials.IssueForRegistrationAsync(
+                saved.Id,
+                customerId.Value,
+                productId,
+                deviceId,
+                cancellationToken);
 
         DeviceSessionTokens session = await _sessionRefresh.IssueDeviceSessionAsync(
             saved.Id,
@@ -202,9 +211,145 @@ public sealed class DevicePairingService(
                 DeviceApiKey = deviceApiKey.ToString(),
                 AccessToken = session.AccessToken,
                 RefreshToken = session.RefreshToken,
-                ExpiresAt = session.ExpiresAt
+                ExpiresAt = session.ExpiresAt,
+                RegistrationRecoveryToken = recoveryCredential.RawToken,
+                RegistrationRecoveryExpiresAt = recoveryCredential.ExpiresAt
             },
             200);
+    }
+
+    public async Task<ServiceResponse<RecoverRegistrationResponse>> RecoverAsync(
+        RecoverRegistrationRequest request,
+        CancellationToken cancellationToken)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+
+        if (!GuidValidator.BeValidNonEmptyGuid(request.CustomerId) ||
+            !GuidValidator.BeValidNonEmptyGuid(request.DeviceId) ||
+            string.IsNullOrWhiteSpace(request.RecoveryToken))
+        {
+            await AuditFailureAsync(
+                AuthAuditEventType.RegistrationRecoveryFailed,
+                deviceId: request.DeviceId,
+                customerId: ParseOptionalCustomerId(request.CustomerId),
+                failureReason: AuthErrorCodes.InvalidRecoveryCredential,
+                now,
+                cancellationToken);
+
+            return FailRecovery(
+                AuthErrorCodes.InvalidRecoveryCredential,
+                "The registration recovery credential is invalid.",
+                401);
+        }
+
+        Guid customerId = Guid.Parse(request.CustomerId!);
+        Guid deviceId = Guid.Parse(request.DeviceId!);
+
+        RegistrationRecoverySessionResult recovered =
+            await _recoveryCredentials.RecoverExpiredSessionAsync(
+                customerId,
+                deviceId,
+                request.RecoveryToken.Trim(),
+                cancellationToken);
+
+        string auditDeviceId = (recovered.DeviceId ?? deviceId).ToString("D");
+        Guid auditCustomerId = recovered.CustomerId ?? customerId;
+
+        if (recovered.Status == RegistrationRecoveryRotationStatus.Rotated &&
+            recovered.DeviceSession is not null &&
+            recovered.RecoveryCredential is not null)
+        {
+            await _audit.RecordAsync(
+                new AuthAuditEvent
+                {
+                    EventType = AuthAuditEventType.RegistrationRecoverySucceeded,
+                    OccurredAt = now,
+                    CustomerId = auditCustomerId,
+                    DeviceId = auditDeviceId,
+                    SessionId = recovered.DeviceSession.SessionId.ToString("D"),
+                    Succeeded = true,
+                    Metadata = recovered.ProductId is null
+                        ? null
+                        : new Dictionary<string, string>
+                        {
+                            ["product_id"] = recovered.ProductId
+                        }
+                },
+                cancellationToken);
+
+            return ServiceResponse.Success(
+                new RecoverRegistrationResponse
+                {
+                    AccessToken = recovered.DeviceSession.AccessToken,
+                    RefreshToken = recovered.DeviceSession.RefreshToken,
+                    ExpiresAt = recovered.DeviceSession.ExpiresAt,
+                    RegistrationRecoveryToken = recovered.RecoveryCredential.RawToken,
+                    RegistrationRecoveryExpiresAt = recovered.RecoveryCredential.ExpiresAt
+                },
+                200);
+        }
+
+        if (recovered.Status == RegistrationRecoveryRotationStatus.ReuseDetected)
+        {
+            await AuditFailureAsync(
+                AuthAuditEventType.RegistrationRecoveryReuseDetected,
+                auditDeviceId,
+                auditCustomerId,
+                AuthErrorCodes.RecoveryCredentialReuseDetected,
+                now,
+                cancellationToken);
+
+            return FailRecovery(
+                AuthErrorCodes.RecoveryCredentialReuseDetected,
+                "Registration recovery credential reuse detected. The registration credentials and sessions have been revoked.",
+                401);
+        }
+
+        (string errorCode, string message, int statusCode) = recovered.Status switch
+        {
+            RegistrationRecoveryRotationStatus.Expired => (
+                AuthErrorCodes.RecoveryCredentialExpired,
+                "The registration recovery credential has expired.",
+                401),
+            RegistrationRecoveryRotationStatus.Revoked => (
+                AuthErrorCodes.RecoveryCredentialRevoked,
+                "The registration recovery credential has been revoked.",
+                401),
+            RegistrationRecoveryRotationStatus.SessionIntentionallyRevoked => (
+                AuthErrorCodes.SessionRevoked,
+                "Registration recovery cannot bypass an intentionally revoked session. Re-pairing is required.",
+                401),
+            RegistrationRecoveryRotationStatus.SessionNotExpired => (
+                AuthErrorCodes.RecoverySessionNotExpired,
+                "Registration recovery is permitted only when the device session has expired.",
+                409),
+            RegistrationRecoveryRotationStatus.BindingMismatch => (
+                AuthErrorCodes.DeviceSessionMismatch,
+                "The registration recovery credential does not match this clinic or device.",
+                403),
+            RegistrationRecoveryRotationStatus.DeviceLocked => (
+                AuthErrorCodes.DeviceLocked,
+                "The device is locked.",
+                401),
+            RegistrationRecoveryRotationStatus.DeviceNotPaired => (
+                AuthErrorCodes.DeviceNotPaired,
+                "The device is not paired to this clinic.",
+                401),
+            _ => (
+                AuthErrorCodes.InvalidRecoveryCredential,
+                "The registration recovery credential is invalid.",
+                401)
+        };
+
+        await AuditFailureAsync(
+            AuthAuditEventType.RegistrationRecoveryFailed,
+            auditDeviceId,
+            auditCustomerId,
+            errorCode,
+            now,
+            cancellationToken);
+
+        return FailRecovery(errorCode, message, statusCode);
     }
 
     private async Task<ServiceResponse<PairResponse>> RecordBusinessFailureAsync(
@@ -283,6 +428,14 @@ public sealed class DevicePairingService(
 
     private static ServiceResponse<PairResponse> Fail(string code, string message, int statusCode) =>
         ServiceResponse.Fail<PairResponse>(
+            [new ResponseError { Code = code, Message = message }],
+            statusCode);
+
+    private static ServiceResponse<RecoverRegistrationResponse> FailRecovery(
+        string code,
+        string message,
+        int statusCode) =>
+        ServiceResponse.Fail<RecoverRegistrationResponse>(
             [new ResponseError { Code = code, Message = message }],
             statusCode);
 }

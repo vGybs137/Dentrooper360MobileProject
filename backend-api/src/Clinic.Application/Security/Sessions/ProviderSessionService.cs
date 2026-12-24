@@ -1,3 +1,4 @@
+using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Options;
 using Clinic.Application.Security.Tokens;
 using Microsoft.Extensions.Options;
@@ -7,15 +8,18 @@ namespace Clinic.Application.Security.Sessions;
 public sealed class ProviderSessionService : IProviderSessionService
 {
     private readonly IProviderSessionRepository _repository;
+    private readonly IAuthProviderRepository _providers;
     private readonly JwtOptions _jwt;
     private readonly TimeProvider _timeProvider;
 
     public ProviderSessionService(
         IProviderSessionRepository repository,
+        IAuthProviderRepository providers,
         IOptions<JwtOptions> jwtOptions,
         TimeProvider timeProvider)
     {
         _repository = repository;
+        _providers = providers;
         _jwt = jwtOptions.Value;
         _timeProvider = timeProvider;
     }
@@ -125,6 +129,36 @@ public sealed class ProviderSessionService : IProviderSessionService
             return new ProviderSessionValidationResult
             {
                 Status = ProviderSessionValidationStatus.BindingMismatch,
+                SessionId = session.Id
+            };
+        }
+
+        AuthProviderRecord? provider = await _providers.GetIncludingDeactivatedByIdAsync(
+            session.CustomerId,
+            session.ProviderId,
+            cancellationToken);
+
+        if (provider is null || provider.IsDeactivated)
+        {
+            await _repository.RevokeByProviderAndCustomerAsync(
+                session.ProviderId,
+                session.CustomerId,
+                now,
+                "provider_deactivated",
+                cancellationToken);
+
+            return new ProviderSessionValidationResult
+            {
+                Status = ProviderSessionValidationStatus.ProviderDeactivated,
+                SessionId = session.Id
+            };
+        }
+
+        if (provider.IsLocked && (provider.LockedUntil is null || provider.LockedUntil > now))
+        {
+            return new ProviderSessionValidationResult
+            {
+                Status = ProviderSessionValidationStatus.ProviderLocked,
                 SessionId = session.Id
             };
         }

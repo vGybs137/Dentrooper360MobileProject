@@ -1,11 +1,13 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Options;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Sessions;
 using Clinic.Contracts.Auth;
+using Clinic.Contracts.Common;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -16,6 +18,12 @@ namespace Clinic.Api.Security;
 
 public static class ClinicAuthenticationExtensions
 {
+    private const string AuthFailureDetailItemKey = "Clinic.AuthFailureDetail";
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private sealed record AuthFailureDetail(int StatusCode, string Code, string Message);
+
     public static IServiceCollection AddClinicAuthentication(this IServiceCollection services)
     {
         services.AddScoped<IAuthorizationHandler, SessionContextAuthorizationHandler>();
@@ -42,10 +50,7 @@ public static class ClinicAuthenticationExtensions
                     jwtOptions.CoreAudience,
                     jwtOptions.CoreSigningKey,
                     timeProvider);
-                bearerOptions.Events = new JwtBearerEvents
-                {
-                    OnTokenValidated = ValidateCoreTokenAsync
-                };
+                bearerOptions.Events = BuildBearerEvents(ValidateCoreTokenAsync, timeProvider);
             });
 
         services.AddOptions<JwtBearerOptions>(AuthSchemes.DeviceBearer)
@@ -58,10 +63,7 @@ public static class ClinicAuthenticationExtensions
                     jwtOptions.DeviceAudience,
                     jwtOptions.DeviceSigningKey,
                     timeProvider);
-                bearerOptions.Events = new JwtBearerEvents
-                {
-                    OnTokenValidated = ValidateDeviceTokenAsync
-                };
+                bearerOptions.Events = BuildBearerEvents(ValidateDeviceTokenAsync, timeProvider);
             });
 
         services.AddAuthorizationBuilder()
@@ -96,6 +98,126 @@ public static class ClinicAuthenticationExtensions
 
         return services;
     }
+
+    private static JwtBearerEvents BuildBearerEvents(
+        Func<TokenValidatedContext, Task> onTokenValidated,
+        TimeProvider timeProvider) =>
+        new()
+        {
+            OnAuthenticationFailed = context =>
+            {
+                if (context.HttpContext.Items.ContainsKey(AuthFailureDetailItemKey))
+                    return Task.CompletedTask;
+
+                string? rawToken = ExtractBearerToken(context.Request.Headers.Authorization);
+                bool isExpired = context.Exception is SecurityTokenExpiredException
+                    || (context.Exception is SecurityTokenInvalidLifetimeException
+                        && rawToken is not null
+                        && IsTokenPastExpiry(rawToken, timeProvider));
+
+                SetFailureDetail(
+                    context.HttpContext,
+                    StatusCodes.Status401Unauthorized,
+                    isExpired ? AuthErrorCodes.AccessTokenExpired : AuthErrorCodes.InvalidAccessToken,
+                    isExpired ? "The access token has expired." : "The access token is invalid.");
+
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = onTokenValidated,
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                if (context.Response.HasStarted)
+                    return;
+
+                AuthFailureDetail detail = ResolveChallengeFailure(context.HttpContext);
+                context.Response.StatusCode = detail.StatusCode;
+                if (detail.StatusCode == StatusCodes.Status401Unauthorized)
+                    context.Response.Headers.WWWAuthenticate = "Bearer";
+
+                context.Response.ContentType = "application/json; charset=utf-8";
+                ApiResponse<object?> body = ApiResponse.Fail<object?>(
+                    [new ResponseError { Code = detail.Code, Message = detail.Message }]);
+                await context.Response.WriteAsync(
+                    JsonSerializer.Serialize(body, JsonOptions),
+                    context.HttpContext.RequestAborted);
+            },
+            OnForbidden = async context =>
+            {
+                if (context.Response.HasStarted)
+                    return;
+
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                context.Response.ContentType = "application/json; charset=utf-8";
+                ApiResponse<object?> body = ApiResponse.Fail<object?>(
+                    [
+                        new ResponseError
+                        {
+                            Code = AuthErrorCodes.InsufficientPermissions,
+                            Message = "Insufficient permissions for this resource."
+                        }
+                    ]);
+                await context.Response.WriteAsync(
+                    JsonSerializer.Serialize(body, JsonOptions),
+                    context.HttpContext.RequestAborted);
+            }
+        };
+
+    private static AuthFailureDetail ResolveChallengeFailure(HttpContext httpContext)
+    {
+        if (httpContext.Items.TryGetValue(AuthFailureDetailItemKey, out object? stored) &&
+            stored is AuthFailureDetail detail)
+        {
+            return detail;
+        }
+
+        string? rawBearer = ExtractBearerToken(httpContext.Request.Headers.Authorization);
+        if (rawBearer is null)
+        {
+            if (httpContext.Request.Headers.Authorization.Count > 0)
+            {
+                return new AuthFailureDetail(
+                    StatusCodes.Status401Unauthorized,
+                    AuthErrorCodes.InvalidAccessToken,
+                    "The Authorization header must contain a single Bearer access token.");
+            }
+
+            return new AuthFailureDetail(
+                StatusCodes.Status401Unauthorized,
+                AuthErrorCodes.AuthenticationRequired,
+                "Bearer authentication is required.");
+        }
+
+        Endpoint? endpoint = httpContext.GetEndpoint();
+        if (EndpointRequiresPolicy(endpoint, AuthPolicies.ProviderSession))
+        {
+            return new AuthFailureDetail(
+                StatusCodes.Status401Unauthorized,
+                AuthErrorCodes.ProviderSessionRequired,
+                "A valid provider session is required.");
+        }
+
+        return new AuthFailureDetail(
+            StatusCodes.Status401Unauthorized,
+            AuthErrorCodes.InvalidAccessToken,
+            "The access token is invalid.");
+    }
+
+    private static void FailWithDetail(
+        TokenValidatedContext context,
+        string code,
+        string message)
+    {
+        SetFailureDetail(context.HttpContext, StatusCodes.Status401Unauthorized, code, message);
+        context.Fail(message);
+    }
+
+    private static void SetFailureDetail(
+        HttpContext httpContext,
+        int statusCode,
+        string code,
+        string message) =>
+        httpContext.Items[AuthFailureDetailItemKey] = new AuthFailureDetail(statusCode, code, message);
 
     private static string SelectBearerScheme(HttpContext httpContext)
     {
@@ -164,7 +286,7 @@ public static class ClinicAuthenticationExtensions
     {
         if (!HasValidHs256Header(context.SecurityToken) || context.Principal is null)
         {
-            context.Fail("Invalid JWT header or algorithm.");
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "Invalid JWT header or algorithm.");
             return;
         }
 
@@ -172,7 +294,7 @@ public static class ClinicAuthenticationExtensions
         string? tokenKind = principal.FindFirst(SecurityClaimTypes.TokenKind)?.Value;
         if (!string.Equals(tokenKind, AuthTokenKinds.Core, StringComparison.Ordinal))
         {
-            context.Fail("Invalid token_kind for Core session.");
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "Invalid token_kind for Core session.");
             return;
         }
 
@@ -190,7 +312,7 @@ public static class ClinicAuthenticationExtensions
             subGuid != customerId ||
             string.IsNullOrWhiteSpace(productId))
         {
-            context.Fail("Missing or invalid Core JWT claims.");
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "Missing or invalid Core JWT claims.");
             return;
         }
 
@@ -203,18 +325,33 @@ public static class ClinicAuthenticationExtensions
             sessionId,
             context.HttpContext.RequestAborted);
 
+        if (session is null)
+        {
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "The Core session could not be found.");
+            return;
+        }
+
+        if (session.RevokedAt is not null)
+        {
+            FailWithDetail(context, AuthErrorCodes.SessionRevoked, "The Core session has been revoked.");
+            return;
+        }
+
         DateTimeOffset now = timeProvider.GetUtcNow();
-        if (session is null ||
-            session.RevokedAt is not null ||
-            session.ExpiresAt <= now ||
-            session.CustomerId != customerId ||
+        if (session.ExpiresAt <= now)
+        {
+            FailWithDetail(context, AuthErrorCodes.SessionExpired, "The Core session has expired.");
+            return;
+        }
+
+        if (session.CustomerId != customerId ||
             !string.Equals(session.ProductId, productId, StringComparison.Ordinal) ||
             !string.Equals(
                 session.InstallationId ?? string.Empty,
                 installationId ?? string.Empty,
                 StringComparison.Ordinal))
         {
-            context.Fail("Core session is missing, expired, revoked, or binding-mismatched.");
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "The Core session binding does not match.");
             return;
         }
 
@@ -230,7 +367,7 @@ public static class ClinicAuthenticationExtensions
     {
         if (!HasValidHs256Header(context.SecurityToken) || context.Principal is null)
         {
-            context.Fail("Invalid JWT header or algorithm.");
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "Invalid JWT header or algorithm.");
             return;
         }
 
@@ -238,14 +375,17 @@ public static class ClinicAuthenticationExtensions
         string? tokenKind = principal.FindFirst(SecurityClaimTypes.TokenKind)?.Value;
         if (!string.Equals(tokenKind, AuthTokenKinds.Device, StringComparison.Ordinal))
         {
-            context.Fail("Invalid token_kind for Device session.");
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "Invalid token_kind for Device session.");
             return;
         }
 
         if (principal.FindFirst(SecurityClaimTypes.SyncScope) is not null ||
             principal.FindFirst(SecurityClaimTypes.Role) is not null)
         {
-            context.Fail("Legacy provider claims are not permitted in Device JWTs.");
+            FailWithDetail(
+                context,
+                AuthErrorCodes.InvalidAccessToken,
+                "Legacy provider claims are not permitted in Device JWTs.");
             return;
         }
 
@@ -266,7 +406,7 @@ public static class ClinicAuthenticationExtensions
             subGuid != deviceId ||
             string.IsNullOrWhiteSpace(productId))
         {
-            context.Fail("Missing or invalid Device JWT claims.");
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "Missing or invalid Device JWT claims.");
             return;
         }
 
@@ -282,15 +422,30 @@ public static class ClinicAuthenticationExtensions
             sessionId,
             context.HttpContext.RequestAborted);
 
-        if (session is null ||
-            session.RevokedAt is not null ||
-            session.ExpiresAt <= now ||
-            session.DevicePairingId != registrationId ||
+        if (session is null)
+        {
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "The device session could not be found.");
+            return;
+        }
+
+        if (session.RevokedAt is not null)
+        {
+            FailWithDetail(context, AuthErrorCodes.SessionRevoked, "The device session has been revoked.");
+            return;
+        }
+
+        if (session.ExpiresAt <= now)
+        {
+            FailWithDetail(context, AuthErrorCodes.SessionExpired, "The device session has expired.");
+            return;
+        }
+
+        if (session.DevicePairingId != registrationId ||
             session.CustomerId != customerId ||
             session.DeviceId != deviceId ||
             !string.Equals(session.ProductId, productId, StringComparison.Ordinal))
         {
-            context.Fail("Device session is missing, expired, revoked, or binding-mismatched.");
+            FailWithDetail(context, AuthErrorCodes.InvalidAccessToken, "The device session binding does not match.");
             return;
         }
 
@@ -302,10 +457,15 @@ public static class ClinicAuthenticationExtensions
             pairing.PairedAt is null ||
             pairing.CustomerId != customerId ||
             pairing.DeviceId != deviceId ||
-            !string.Equals(pairing.ProductId, productId, StringComparison.Ordinal) ||
-            (pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > now)))
+            !string.Equals(pairing.ProductId, productId, StringComparison.Ordinal))
         {
-            context.Fail("Device registration is missing, unpaired, locked, or mismatched.");
+            FailWithDetail(context, AuthErrorCodes.DeviceNotPaired, "The device is not paired to this clinic.");
+            return;
+        }
+
+        if (pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > now))
+        {
+            FailWithDetail(context, AuthErrorCodes.DeviceLocked, "The device is locked.");
             return;
         }
 
@@ -330,21 +490,32 @@ public static class ClinicAuthenticationExtensions
         if (providerHeaders.Count == 0)
         {
             if (endpointRequiresProviderSession)
-                context.Fail("X-Provider-Session header is required.");
+            {
+                FailWithDetail(
+                    context,
+                    AuthErrorCodes.ProviderSessionRequired,
+                    "X-Provider-Session header is required.");
+            }
 
             return;
         }
 
         if (providerHeaders.Count > 1)
         {
-            context.Fail("Multiple X-Provider-Session headers are not permitted.");
+            FailWithDetail(
+                context,
+                AuthErrorCodes.ProviderSessionInvalid,
+                "Multiple X-Provider-Session headers are not permitted.");
             return;
         }
 
         string? rawProviderSession = providerHeaders[0]?.Trim();
         if (string.IsNullOrWhiteSpace(rawProviderSession))
         {
-            context.Fail("X-Provider-Session header is empty.");
+            FailWithDetail(
+                context,
+                AuthErrorCodes.ProviderSessionInvalid,
+                "X-Provider-Session header is empty.");
             return;
         }
 
@@ -356,7 +527,29 @@ public static class ClinicAuthenticationExtensions
         if (providerResult.Status != ProviderSessionValidationStatus.Valid ||
             providerResult.Context is null)
         {
-            context.Fail($"Provider session validation failed: {providerResult.Status}.");
+            (string code, string message) = providerResult.Status switch
+            {
+                ProviderSessionValidationStatus.Expired => (
+                    AuthErrorCodes.ProviderSessionExpired,
+                    "The provider session has expired."),
+                ProviderSessionValidationStatus.Revoked => (
+                    AuthErrorCodes.ProviderSessionRevoked,
+                    "The provider session has been revoked."),
+                ProviderSessionValidationStatus.BindingMismatch => (
+                    AuthErrorCodes.ProviderSessionMismatch,
+                    "The provider session does not match the active device registration."),
+                ProviderSessionValidationStatus.ProviderDeactivated => (
+                    AuthErrorCodes.ProviderDeactivated,
+                    "The provider account is deactivated."),
+                ProviderSessionValidationStatus.ProviderLocked => (
+                    AuthErrorCodes.AccountLocked,
+                    "The provider account is locked."),
+                _ => (
+                    AuthErrorCodes.ProviderSessionInvalid,
+                    "The provider session is invalid.")
+            };
+
+            FailWithDetail(context, code, message);
             return;
         }
 
@@ -414,6 +607,24 @@ public static class ClinicAuthenticationExtensions
 
         string token = header["Bearer ".Length..].Trim();
         return token.Length == 0 ? null : token;
+    }
+
+    private static bool IsTokenPastExpiry(string rawJwt, TimeProvider timeProvider)
+    {
+        try
+        {
+            JwtSecurityTokenHandler handler = new();
+            if (!handler.CanReadToken(rawJwt))
+                return false;
+
+            JwtSecurityToken parsed = handler.ReadJwtToken(rawJwt);
+            return parsed.ValidTo != DateTime.MinValue
+                && parsed.ValidTo <= timeProvider.GetUtcNow().UtcDateTime;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool TryReadUnverifiedTokenKind(string rawJwt, out string? tokenKind)

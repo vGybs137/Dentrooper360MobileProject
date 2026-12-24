@@ -100,7 +100,7 @@ public sealed class MobilePushSyncLocationRepository(ClinicDbContext db)
             NameEn = ResolveNameEn(record.NameEn),
             NameAr = StringNormalizer.CapitalizeOptional(record.NameAr),
             NameFr = StringNormalizer.CapitalizeOptional(record.NameFr),
-            CreatedByProviderId = SyncServerScope.ServerId
+            CreatedByProviderId = MobilePushAudit.ResolveActorProviderId(context)
         };
 
         MobilePushAudit.StampCreate(created, context);

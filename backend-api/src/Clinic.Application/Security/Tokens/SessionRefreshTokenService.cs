@@ -163,6 +163,17 @@ public sealed class SessionRefreshTokenService : ISessionRefreshTokenService
         };
     }
 
+    public Task<SessionRefreshIdentity?> InspectAsync(
+        string rawRefreshToken,
+        CancellationToken cancellationToken)
+    {
+        if (!RefreshTokenGenerator.IsWellFormedOpaqueToken(rawRefreshToken))
+            return Task.FromResult<SessionRefreshIdentity?>(null);
+
+        string tokenHash = RefreshTokenGenerator.HashToken(rawRefreshToken);
+        return _repository.InspectByHashAsync(tokenHash, cancellationToken);
+    }
+
     public async Task<SessionRefreshInspection> RotateAsync(
         string rawRefreshToken,
         CancellationToken cancellationToken)
@@ -261,6 +272,21 @@ public sealed class SessionRefreshTokenService : ISessionRefreshTokenService
 
         return _repository.RevokeFamilyBySessionIdAsync(
             sessionId,
+            _timeProvider.GetUtcNow(),
+            reason,
+            cancellationToken);
+    }
+
+    public Task<int> RevokeByRegistrationAsync(
+        Guid registrationId,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        if (registrationId == Guid.Empty)
+            return Task.FromResult(0);
+
+        return _repository.RevokeByRegistrationAsync(
+            registrationId,
             _timeProvider.GetUtcNow(),
             reason,
             cancellationToken);
