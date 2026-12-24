@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
+using Clinic.Application.Security.Tokens;
 using Clinic.Contracts.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
@@ -24,7 +25,7 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
     }
 
     [Fact]
-    public async Task Login_ValidCredentials_ReturnsProviderProfile()
+    public async Task Login_ValidCredentials_ReturnsProviderProfileAndOpaqueProviderSession()
     {
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
 
@@ -44,6 +45,18 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.Equal("full_clinic", profile.GetProperty("sync_scope").GetString());
         Assert.Equal("RECEPTION", profile.GetProperty("role_name").GetString());
         Assert.Equal(1, profile.GetProperty("scope_version").GetInt32());
+
+        string providerToken = profile.GetProperty("provider_session_token").GetString()!;
+        Assert.True(RefreshTokenGenerator.IsWellFormedOpaqueToken(providerToken));
+        Assert.DoesNotContain('.', providerToken);
+        Assert.True(response.Headers.TryGetValues(AuthHeaders.ProviderSession, out IEnumerable<string>? headerValues));
+        Assert.Equal(providerToken, headerValues!.Single());
+
+        DateTimeOffset expiresAt = profile.GetProperty("provider_session_expires_at").GetDateTimeOffset();
+        DateTimeOffset absoluteExpiresAt = profile.GetProperty("provider_session_absolute_expires_at").GetDateTimeOffset();
+        Assert.InRange(expiresAt, DateTimeOffset.UtcNow.AddDays(6.9), DateTimeOffset.UtcNow.AddDays(7.1));
+        Assert.InRange(absoluteExpiresAt, DateTimeOffset.UtcNow.AddDays(29.9), DateTimeOffset.UtcNow.AddDays(30.1));
+
         Assert.False(profile.TryGetProperty("starting_hour", out _));
         Assert.False(profile.TryGetProperty("ending_hour", out _));
         Assert.False(profile.TryGetProperty("person", out _));
@@ -68,14 +81,28 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
         DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, user.CustomerId);
 
-        var (response, body) = await CorePushHttp.PostJsonAsync(
+        var (response, _) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/auth/login",
             LoginJson(user.CustomerId, pairing.DeviceId),
-            bearerToken: TestJwt.CreateCore(user.CustomerId.ToString("D")));
+            bearerToken: CorePushHttp.IssueCoreToken(_factory, user.CustomerId));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.Contains(AuthErrorCodes.DeviceSessionRequired, CorePushHttp.ErrorCodes(body));
+    }
+
+    [Fact]
+    public async Task Login_LegacyProviderJwt_Returns401()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+        DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, user.CustomerId);
+
+        var (response, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/login",
+            LoginJson(user.CustomerId, pairing.DeviceId),
+            bearerToken: TestJwt.CreateLegacyProviderJwt(user.CustomerId.ToString("D"), user.ProviderId));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -83,12 +110,16 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
     {
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
         DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, user.CustomerId);
+        DeviceSessionTokens deviceSession = await AuthTestSeed.IssueDeviceSessionAsync(
+            _factory,
+            user.CustomerId,
+            pairing.DeviceId);
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/auth/login",
             LoginJson(Guid.NewGuid(), pairing.DeviceId),
-            bearerToken: TestJwt.CreateDevice(user.CustomerId, pairing.DeviceId));
+            bearerToken: deviceSession.AccessToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Contains(AuthErrorCodes.DeviceSessionMismatch, CorePushHttp.ErrorCodes(body));
@@ -120,45 +151,6 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
     }
 
     [Fact]
-    public async Task Refresh_ReuseOfRotatedTokenRevokesFamily()
-    {
-        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
-        string originalRefresh = await AuthTestSeed.IssueProviderRefreshTokenAsync(_factory, user.CustomerId);
-
-        var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/refresh",
-            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
-
-        Assert.Equal(HttpStatusCode.OK, refreshResponse.StatusCode);
-        string rotatedRefresh = CorePushHttp.Data(refreshBody).GetProperty("refresh_token").GetString()!;
-        Assert.NotEqual(originalRefresh, rotatedRefresh);
-
-        var (replayResponse, replayBody) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/refresh",
-            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
-
-        Assert.Equal(HttpStatusCode.Unauthorized, replayResponse.StatusCode);
-        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(replayBody));
-
-        var (currentResponse, currentBody) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/refresh",
-            $$"""{ "refresh_token": "{{rotatedRefresh}}" }""");
-
-        Assert.Equal(HttpStatusCode.Unauthorized, currentResponse.StatusCode);
-        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(currentBody));
-
-        AuthAuditLog reuse = AuthAuditTestHelpers.AssertLatestEvent(
-            _factory,
-            AuthAuditEventType.RefreshReuseDetected,
-            succeeded: false);
-        Assert.Equal(user.CustomerId, reuse.CustomerId);
-        Assert.Equal(user.ProviderId, reuse.ProviderId);
-    }
-
-    [Fact]
     public async Task Login_CoreSha256StoredPassword_ReturnsProvider()
     {
         AuthTestUser user = AuthTestSeed.SeedProviderWithRawSha256Password(_factory);
@@ -168,52 +160,6 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(body.RootElement.GetProperty("success").GetBoolean());
         Assert.Equal(user.ProviderId, CorePushHttp.Data(body).GetProperty("id").GetString());
-    }
-
-    [Fact]
-    public async Task Refresh_RotatesTokenAndRejectsOldToken()
-    {
-        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
-        string originalRefresh = await AuthTestSeed.IssueProviderRefreshTokenAsync(_factory, user.CustomerId);
-
-        var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/refresh",
-            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
-
-        Assert.Equal(HttpStatusCode.OK, refreshResponse.StatusCode);
-        string rotatedRefresh = CorePushHttp.Data(refreshBody).GetProperty("refresh_token").GetString()!;
-        Assert.NotEqual(originalRefresh, rotatedRefresh);
-
-        var (replayResponse, replayBody) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/refresh",
-            $$"""{ "refresh_token": "{{originalRefresh}}" }""");
-
-        Assert.Equal(HttpStatusCode.Unauthorized, replayResponse.StatusCode);
-        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(replayBody));
-    }
-
-    [Fact]
-    public async Task Logout_RevokesRefreshToken()
-    {
-        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
-        string refreshToken = await AuthTestSeed.IssueProviderRefreshTokenAsync(_factory, user.CustomerId);
-
-        var (logoutResponse, _) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/logout",
-            $$"""{ "refresh_token": "{{refreshToken}}" }""");
-
-        Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
-
-        var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
-            _client,
-            "/api/auth/refresh",
-            $$"""{ "refresh_token": "{{refreshToken}}" }""");
-
-        Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
-        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(refreshBody));
     }
 
     [Fact]
@@ -237,6 +183,8 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         JsonElement data = CorePushHttp.Data(refreshBody);
         string rotatedRefresh = data.GetProperty("refresh_token").GetString()!;
         Assert.NotEqual(originalRefresh, rotatedRefresh);
+        Assert.True(RefreshTokenGenerator.IsWellFormedOpaqueToken(rotatedRefresh));
+
         JwtSecurityToken jwt = new JwtSecurityTokenHandler().ReadJwtToken(data.GetProperty("access_token").GetString());
         Assert.Equal(AuthTokenKinds.Device, jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.TokenKind).Value);
         Assert.Equal(customerId.ToString("D"), jwt.Claims.Single(claim => claim.Type == SecurityClaimTypes.CustomerId).Value);
@@ -256,11 +204,11 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
             $$"""{ "refresh_token": "{{rotatedRefresh}}" }""");
 
         Assert.Equal(HttpStatusCode.Unauthorized, deniedResponse.StatusCode);
-        Assert.Contains(AuthErrorCodes.DeviceNotPaired, CorePushHttp.ErrorCodes(deniedBody));
+        Assert.Contains(AuthErrorCodes.SessionRevoked, CorePushHttp.ErrorCodes(deniedBody));
     }
 
     [Fact]
-    public async Task Logout_RevokesDeviceRefreshToken()
+    public async Task Logout_RevokesDeviceSessionAndAccessJwtImmediately()
     {
         Guid customerId = Guid.NewGuid();
         Guid deviceId = Guid.NewGuid();
@@ -268,6 +216,8 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
             _client,
             CorePushHttp.PairRequest(deviceId, customerId));
         Assert.Equal(HttpStatusCode.OK, pairResponse.StatusCode);
+
+        string accessToken = CorePushHttp.Data(pairBody).GetProperty("access_token").GetString()!;
         string refreshToken = CorePushHttp.Data(pairBody).GetProperty("refresh_token").GetString()!;
 
         var (logoutResponse, _) = await CorePushHttp.PostJsonAsync(
@@ -276,16 +226,22 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
             $$"""{ "refresh_token": "{{refreshToken}}" }""");
         Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
 
+        var (clinicsResponse, _) = await CorePushHttp.GetJsonAsync(
+            _client,
+            "/api/auth/clinics",
+            bearerToken: accessToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, clinicsResponse.StatusCode);
+
         var (refreshResponse, refreshBody) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/auth/refresh",
             $$"""{ "refresh_token": "{{refreshToken}}", "device_id": "{{deviceId}}" }""");
         Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
-        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(refreshBody));
+        Assert.Contains(AuthErrorCodes.SessionRevoked, CorePushHttp.ErrorCodes(refreshBody));
     }
 
     [Fact]
-    public async Task Refresh_DeviceSession_ReuseOfRotatedTokenRevokesReplacement()
+    public async Task Refresh_DeviceSession_ReuseOfRotatedTokenRevokesReplacementAndAuditsReuse()
     {
         Guid customerId = Guid.NewGuid();
         Guid deviceId = Guid.NewGuid();
@@ -298,29 +254,50 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
             _client,
             "/api/auth/refresh",
             $$"""{ "refresh_token": "{{originalRefresh}}", "device_id": "{{deviceId}}" }""");
+        string rotatedAccess = CorePushHttp.Data(refreshBody).GetProperty("access_token").GetString()!;
         string rotatedRefresh = CorePushHttp.Data(refreshBody).GetProperty("refresh_token").GetString()!;
 
-        var (reuseResponse, _) = await CorePushHttp.PostJsonAsync(
+        var (reuseResponse, reuseBody) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/auth/refresh",
             $$"""{ "refresh_token": "{{originalRefresh}}", "device_id": "{{deviceId}}" }""");
         Assert.Equal(HttpStatusCode.Unauthorized, reuseResponse.StatusCode);
+        Assert.Contains(AuthErrorCodes.RefreshTokenReuseDetected, CorePushHttp.ErrorCodes(reuseBody));
+
+        AuthAuditLog reuse = AuthAuditTestHelpers.AssertLatestEvent(
+            _factory,
+            AuthAuditEventType.RefreshReuseDetected,
+            succeeded: false);
+        Assert.Equal(customerId, reuse.CustomerId);
+        Assert.Equal(deviceId.ToString("D"), reuse.DeviceId);
 
         var (successorResponse, successorBody) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/auth/refresh",
             $$"""{ "refresh_token": "{{rotatedRefresh}}", "device_id": "{{deviceId}}" }""");
         Assert.Equal(HttpStatusCode.Unauthorized, successorResponse.StatusCode);
-        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(successorBody));
+        Assert.Contains(AuthErrorCodes.SessionRevoked, CorePushHttp.ErrorCodes(successorBody));
+
+        var (clinicsAfterReuse, _) = await CorePushHttp.GetJsonAsync(
+            _client,
+            "/api/auth/clinics",
+            bearerToken: rotatedAccess);
+        Assert.Equal(HttpStatusCode.Unauthorized, clinicsAfterReuse.StatusCode);
     }
 
     [Fact]
-    public async Task Me_ReturnsProfileWithValidJwt()
+    public async Task Me_ReturnsProfileWithDeviceJwtAndProviderSessionHeader()
     {
         AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
-        string accessToken = await AuthTestSeed.IssueProviderAccessTokenAsync(_factory, user.CustomerId);
+        var (deviceSession, providerSession) = await AuthTestSeed.IssueAuthenticatedProviderAsync(
+            _factory,
+            user.CustomerId);
 
-        var (response, body) = await CorePushHttp.GetJsonAsync(_client, "/api/auth/me", accessToken);
+        var (response, body) = await CorePushHttp.GetJsonAsync(
+            _client,
+            "/api/auth/me",
+            bearerToken: deviceSession.AccessToken,
+            providerSessionToken: providerSession.RawToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement profile = CorePushHttp.Data(body);
@@ -331,6 +308,24 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.Equal("full_clinic", profile.GetProperty("sync_scope").GetString());
         Assert.Equal("RECEPTION", profile.GetProperty("role_name").GetString());
         Assert.Equal(1, profile.GetProperty("scope_version").GetInt32());
+        Assert.Equal(providerSession.SessionId.ToString("D"), profile.GetProperty("provider_session_id").GetString());
+        Assert.False(profile.TryGetProperty("provider_session_token", out _));
+    }
+
+    [Fact]
+    public async Task Me_WithoutProviderSessionHeader_Returns401()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+        DeviceSessionTokens deviceSession = await AuthTestSeed.IssueDeviceSessionAsync(
+            _factory,
+            user.CustomerId);
+
+        var (response, _) = await CorePushHttp.GetJsonAsync(
+            _client,
+            "/api/auth/me",
+            bearerToken: deviceSession.AccessToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -341,17 +336,51 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    private Task<(HttpResponseMessage Response, JsonDocument Body)> LoginAsync(
+    [Fact]
+    public async Task Logout_WithProviderSessionHeaderOnly_RevokesProviderSessionWithoutRevokingDeviceSession()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+        var (deviceSession, providerSession) = await AuthTestSeed.IssueAuthenticatedProviderAsync(
+            _factory,
+            user.CustomerId);
+
+        var (logoutResponse, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/logout",
+            "{}",
+            providerSessionToken: providerSession.RawToken);
+        Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
+
+        var (meResponse, _) = await CorePushHttp.GetJsonAsync(
+            _client,
+            "/api/auth/me",
+            bearerToken: deviceSession.AccessToken,
+            providerSessionToken: providerSession.RawToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, meResponse.StatusCode);
+
+        var (clinicsResponse, _) = await CorePushHttp.GetJsonAsync(
+            _client,
+            "/api/auth/clinics",
+            bearerToken: deviceSession.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, clinicsResponse.StatusCode);
+    }
+
+    private async Task<(HttpResponseMessage Response, JsonDocument Body)> LoginAsync(
         Guid customerId,
         string username,
         string password)
     {
         DevicePairingSeed pairing = AuthTestSeed.SeedDevicePairing(_factory, customerId);
-        return CorePushHttp.PostJsonAsync(
+        DeviceSessionTokens deviceSession = await AuthTestSeed.IssueDeviceSessionAsync(
+            _factory,
+            customerId,
+            pairing.DeviceId);
+
+        return await CorePushHttp.PostJsonAsync(
             _client,
             "/api/auth/login",
             LoginJson(customerId, pairing.DeviceId, username, password),
-            bearerToken: TestJwt.CreateDevice(customerId, pairing.DeviceId));
+            bearerToken: deviceSession.AccessToken);
     }
 
     private static string LoginJson(

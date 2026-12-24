@@ -8,13 +8,21 @@ public sealed class SessionRefreshToken : IGuidKeyedEntity
 
     public string TokenKind { get; set; } = null!;
 
+    public Guid SessionId { get; set; }
+
+    public Guid? CoreSessionId { get; set; }
+
+    public Guid? DeviceSessionId { get; set; }
+
+    public Guid? DevicePairingId { get; set; }
+
     public Guid CustomerId { get; set; }
 
     public string ProductId { get; set; } = null!;
 
-    public Guid? DeviceId { get; set; }
+    public string? InstallationId { get; set; }
 
-    public Guid SessionId { get; set; }
+    public Guid? DeviceId { get; set; }
 
     public string TokenHash { get; set; } = null!;
 
@@ -22,7 +30,15 @@ public sealed class SessionRefreshToken : IGuidKeyedEntity
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    public DateTimeOffset? ConsumedAt { get; set; }
+
     public DateTimeOffset? RevokedAt { get; set; }
 
     public Guid? ReplacedByTokenId { get; set; }
+
+    public long ConcurrencyVersion { get; set; } = 1;
+
+    public CoreSession? CoreSession { get; set; }
+
+    public DeviceSession? DeviceSession { get; set; }
 }

@@ -28,6 +28,8 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             context.HttpContext.RequestServices.GetRequiredService<ISyncAuthorizationService>();
         IAuthAuditService audit =
             context.HttpContext.RequestServices.GetRequiredService<IAuthAuditService>();
+        TimeProvider timeProvider =
+            context.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
 
         Guid? bodyCustomerId = ParseCustomerId(GetCustomerId(context));
         ClaimsPrincipal user = context.HttpContext.User;
@@ -42,6 +44,7 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 await RecordDeniedAsync(
                     audit,
                     user,
+                    timeProvider,
                     bodyCustomerId,
                     "customer_mismatch",
                     context.HttpContext.RequestAborted);
@@ -51,6 +54,7 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 await RecordDeniedAsync(
                     audit,
                     user,
+                    timeProvider,
                     bodyCustomerId,
                     "unauthenticated",
                     context.HttpContext.RequestAborted);
@@ -62,6 +66,7 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
     private static async Task RecordDeniedAsync(
         IAuthAuditService audit,
         ClaimsPrincipal user,
+        TimeProvider timeProvider,
         Guid? bodyCustomerId,
         string reason,
         CancellationToken cancellationToken)
@@ -73,7 +78,7 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             new AuthAuditEvent
             {
                 EventType = AuthAuditEventType.CoreSyncDenied,
-                OccurredAt = DateTimeOffset.UtcNow,
+                OccurredAt = timeProvider.GetUtcNow(),
                 CustomerId = bodyCustomerId ?? claimCustomerId,
                 SessionId = user.FindFirst(SecurityClaimTypes.SessionId)?.Value,
                 Succeeded = false,

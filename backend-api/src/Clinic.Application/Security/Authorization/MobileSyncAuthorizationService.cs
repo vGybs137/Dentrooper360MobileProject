@@ -1,12 +1,12 @@
 using System.Security.Claims;
-using Clinic.Application.Security;
 using Clinic.Contracts.Auth;
 
 namespace Clinic.Application.Security.Authorization;
 
 /// <summary>
-/// Mobile Watermelon pull/push require a device JWT whose <c>customer_id</c> matches the body.
-/// Core sync stays on the core token. The device session is the clinic, not a provider.
+/// Mobile Watermelon pull/push require an authenticated device access JWT whose <c>customer_id</c>
+/// matches the request body. Core sync requires an authenticated core access JWT whose
+/// <c>customer_id</c> matches the request body.
 /// </summary>
 public sealed class MobileSyncAuthorizationService : ISyncAuthorizationService
 {
@@ -28,15 +28,25 @@ public sealed class MobileSyncAuthorizationService : ISyncAuthorizationService
             return SyncAuthorizationDecision.Unauthorized();
         }
 
+        string? sessionIdText = principal.FindFirst(SecurityClaimTypes.SessionId)?.Value;
+        string? regIdText = principal.FindFirst(SecurityClaimTypes.RegistrationId)?.Value;
+        string? deviceIdText = principal.FindFirst(SecurityClaimTypes.DeviceId)?.Value;
+        string? productId = principal.FindFirst(SecurityClaimTypes.ProductId)?.Value;
         string? claimCustomerId = principal.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
-        if (bodyCustomerId is null ||
+
+        if (!Guid.TryParse(sessionIdText, out Guid sessionId) || sessionId == Guid.Empty ||
+            !Guid.TryParse(regIdText, out Guid regId) || regId == Guid.Empty ||
+            !Guid.TryParse(deviceIdText, out Guid deviceId) || deviceId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(productId) ||
             string.IsNullOrWhiteSpace(claimCustomerId) ||
             !Guid.TryParse(claimCustomerId, out Guid claimId) ||
-            claimId == Guid.Empty ||
-            claimId != bodyCustomerId.Value)
+            claimId == Guid.Empty)
         {
-            return SyncAuthorizationDecision.Forbidden();
+            return SyncAuthorizationDecision.Unauthorized();
         }
+
+        if (bodyCustomerId is null || claimId != bodyCustomerId.Value)
+            return SyncAuthorizationDecision.Forbidden();
 
         return SyncAuthorizationDecision.Allow(MobileSyncAuthMode.FullClinical);
     }
@@ -52,9 +62,12 @@ public sealed class MobileSyncAuthorizationService : ISyncAuthorizationService
         if (tokenKind is not AuthTokenKinds.Core)
             return SyncAuthorizationDecision.Unauthorized();
 
+        string? sessionIdText = principal.FindFirst(SecurityClaimTypes.SessionId)?.Value;
         string? claimCustomerId = principal.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
         string? productId = principal.FindFirst(SecurityClaimTypes.ProductId)?.Value;
-        if (string.IsNullOrWhiteSpace(claimCustomerId) ||
+
+        if (!Guid.TryParse(sessionIdText, out Guid sessionId) || sessionId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(claimCustomerId) ||
             string.IsNullOrWhiteSpace(productId) ||
             !Guid.TryParse(claimCustomerId, out Guid claimId) ||
             claimId == Guid.Empty)

@@ -1,19 +1,37 @@
+using Clinic.Application.Security.Sessions;
+
 namespace Clinic.Application.Security.Tokens;
 
 public interface ISessionRefreshTokenRepository
 {
-    Task CreateAsync(SessionRefreshTokenRecord token, CancellationToken cancellationToken);
-
-    Task<SessionRefreshTokenRecord?> FindByIdAsync(Guid tokenId, CancellationToken cancellationToken);
-
-    Task RevokeAsync(
-        Guid tokenId,
-        DateTimeOffset revokedAt,
-        Guid? replacedByTokenId,
+    Task CreateCoreSessionAsync(
+        CoreSessionRecord session,
+        SessionRefreshTokenRecord initialRefreshToken,
         CancellationToken cancellationToken);
 
-    Task RevokeFamilyAsync(
+    Task CreateDeviceSessionAsync(
+        DeviceSessionRecord session,
+        SessionRefreshTokenRecord initialRefreshToken,
+        CancellationToken cancellationToken);
+
+    Task<SessionRefreshInspection> RotateByHashAsync(
+        string tokenHash,
+        DateTimeOffset nowUtc,
+        TimeSpan coreRefreshInactivity,
+        TimeSpan deviceRefreshInactivity,
+        Guid replacementTokenId,
+        string replacementTokenHash,
+        CancellationToken cancellationToken);
+
+    Task<SessionRefreshIdentity?> RevokeFamilyByRefreshHashAsync(
+        string tokenHash,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken);
+
+    Task<bool> RevokeFamilyBySessionIdAsync(
         Guid sessionId,
         DateTimeOffset revokedAt,
+        string reason,
         CancellationToken cancellationToken);
 }

@@ -39,12 +39,12 @@ public sealed class MobileSyncAuthorizationServiceTests
     }
 
     [Fact]
-    public void EvaluateMobileSync_ProviderJwt_IsUnauthorized()
+    public void EvaluateMobileSync_LegacyProviderJwt_IsUnauthorized()
     {
         Guid customerId = Guid.NewGuid();
 
         SyncAuthorizationDecision decision = _service.EvaluateMobileSync(
-            CreatePrincipal(customerId),
+            CreateLegacyProviderPrincipal(customerId),
             customerId,
             lastPulledAt: 0);
 
@@ -95,14 +95,17 @@ public sealed class MobileSyncAuthorizationServiceTests
     }
 
     [Fact]
-    public void EvaluateCoreSync_MobileJwt_IsUnauthorized()
+    public void EvaluateCoreSync_DeviceOrLegacyProviderJwt_IsUnauthorized()
     {
         Guid customerId = Guid.NewGuid();
-        ClaimsPrincipal principal = CreatePrincipal(customerId);
 
-        SyncAuthorizationDecision decision = _service.EvaluateCoreSync(principal, customerId);
+        Assert.Equal(
+            SyncAuthorizationStatus.Unauthorized,
+            _service.EvaluateCoreSync(CreateDevicePrincipal(customerId), customerId).Status);
 
-        Assert.Equal(SyncAuthorizationStatus.Unauthorized, decision.Status);
+        Assert.Equal(
+            SyncAuthorizationStatus.Unauthorized,
+            _service.EvaluateCoreSync(CreateLegacyProviderPrincipal(customerId), customerId).Status);
     }
 
     [Fact]
@@ -118,7 +121,7 @@ public sealed class MobileSyncAuthorizationServiceTests
     [Fact]
     public void IsPermissionAllowed_PassesForAuthenticatedPrincipal()
     {
-        ClaimsPrincipal principal = CreatePrincipal(Guid.NewGuid());
+        ClaimsPrincipal principal = CreateDevicePrincipal(Guid.NewGuid());
         Assert.True(_service.IsPermissionAllowed(principal, "patients.read"));
         Assert.False(
             _service.IsPermissionAllowed(
@@ -126,7 +129,7 @@ public sealed class MobileSyncAuthorizationServiceTests
                 "patients.read"));
     }
 
-    private static ClaimsPrincipal CreatePrincipal(
+    private static ClaimsPrincipal CreateLegacyProviderPrincipal(
         Guid customerId,
         string role = "RECEPTION",
         string syncScope = MobileSyncScopeCodes.FullClinic,
@@ -148,12 +151,15 @@ public sealed class MobileSyncAuthorizationServiceTests
 
     private static ClaimsPrincipal CreateDevicePrincipal(Guid customerId)
     {
+        Guid deviceId = Guid.NewGuid();
         ClaimsIdentity identity = new(
             [
-                new Claim("sub", customerId.ToString()),
-                new Claim(SecurityClaimTypes.CustomerId, customerId.ToString()),
+                new Claim("sub", deviceId.ToString("D")),
+                new Claim(SecurityClaimTypes.SessionId, Guid.NewGuid().ToString("D")),
+                new Claim(SecurityClaimTypes.RegistrationId, Guid.NewGuid().ToString("D")),
+                new Claim(SecurityClaimTypes.CustomerId, customerId.ToString("D")),
                 new Claim(SecurityClaimTypes.ProductId, "dentrooper360"),
-                new Claim(SecurityClaimTypes.DeviceId, Guid.NewGuid().ToString()),
+                new Claim(SecurityClaimTypes.DeviceId, deviceId.ToString("D")),
                 new Claim(SecurityClaimTypes.TokenKind, AuthTokenKinds.Device)
             ],
             authenticationType: "Bearer");
@@ -165,8 +171,9 @@ public sealed class MobileSyncAuthorizationServiceTests
     {
         ClaimsIdentity identity = new(
             [
-                new Claim("sub", customerId.ToString()),
-                new Claim(SecurityClaimTypes.CustomerId, customerId.ToString()),
+                new Claim("sub", customerId.ToString("D")),
+                new Claim(SecurityClaimTypes.SessionId, Guid.NewGuid().ToString("D")),
+                new Claim(SecurityClaimTypes.CustomerId, customerId.ToString("D")),
                 new Claim(SecurityClaimTypes.ProductId, productId),
                 new Claim(SecurityClaimTypes.TokenKind, AuthTokenKinds.Core)
             ],

@@ -1,8 +1,7 @@
-using Clinic.Application.Security.Authentication;
-using Clinic.Application.Security.Tokens;
-using Clinic.Application.Security.Crypto;
 using Clinic.Application.Security.Audit;
-using Clinic.Application.Security.Pairing;
+using Clinic.Application.Security.Authentication;
+using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Tokens;
 using Clinic.Application.Validation;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -12,20 +11,24 @@ namespace Clinic.Application.Security.Pairing;
 public sealed class DevicePairingService(
     IDevicePairingRepository pairings,
     ICrmCustomerValidationClient crm,
-    IJwtTokenService jwtTokens,
     ISessionRefreshTokenService sessionRefresh,
-    IAuthAuditService audit) : IDevicePairingService
+    IRegistrationRecoveryCredentialService recoveryCredentials,
+    IAuthAuditService audit,
+    TimeProvider timeProvider) : IDevicePairingService
 {
     private readonly IDevicePairingRepository _pairings = pairings;
     private readonly ICrmCustomerValidationClient _crm = crm;
-    private readonly IJwtTokenService _jwtTokens = jwtTokens;
     private readonly ISessionRefreshTokenService _sessionRefresh = sessionRefresh;
+    private readonly IRegistrationRecoveryCredentialService _recoveryCredentials = recoveryCredentials;
     private readonly IAuthAuditService _audit = audit;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public async Task<ServiceResponse<PairResponse>> PairAsync(
         PairRequest request,
         CancellationToken cancellationToken)
     {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+
         if (!GuidValidator.BeValidNonEmptyGuid(request.DeviceId) ||
             string.IsNullOrWhiteSpace(request.ProductId) ||
             string.IsNullOrWhiteSpace(request.DeviceName) ||
@@ -37,11 +40,11 @@ public sealed class DevicePairingService(
                 deviceId: request.DeviceId,
                 customerId: null,
                 failureReason: AuthErrorCodes.PairingFailed,
+                now,
                 cancellationToken);
             return PairingFailed();
         }
 
-        DateTimeOffset now = DateTimeOffset.UtcNow;
         Guid deviceId = Guid.Parse(request.DeviceId!);
         DevicePairingRecord incoming = CreateIncoming(request, deviceId);
         IReadOnlyList<DevicePairingRecord> devicePairings =
@@ -54,6 +57,7 @@ public sealed class DevicePairingService(
                 deviceId.ToString(),
                 ParseOptionalCustomerId(request.CustomerId),
                 AuthErrorCodes.DeviceLocked,
+                now,
                 cancellationToken);
             return DeviceLocked();
         }
@@ -70,6 +74,7 @@ public sealed class DevicePairingService(
                 deviceId.ToString(),
                 customerId: null,
                 failureCode,
+                now,
                 cancellationToken);
             return IsCurrentlyLocked(failed, now) ? DeviceLocked() : PairingFailed();
         }
@@ -103,20 +108,18 @@ public sealed class DevicePairingService(
             cancellationToken);
         bool isAdditionalClinic = existingForCustomer is null && customersOnDevice > 0;
 
-        if (existingForCustomer is null)
+        if (existingForCustomer is null &&
+            customersOnDevice >= DevicePairingDefaults.MaxCustomersPerDevice)
         {
-            if (customersOnDevice >= DevicePairingDefaults.MaxCustomersPerDevice)
-            {
-                return await RecordBusinessFailureAsync(
-                    incoming,
-                    now,
-                    deviceId,
-                    customerId,
-                    AuthErrorCodes.MaxCustomersReached,
-                    "This device has reached the maximum number of paired customers.",
-                    409,
-                    cancellationToken);
-            }
+            return await RecordBusinessFailureAsync(
+                incoming,
+                now,
+                deviceId,
+                customerId,
+                AuthErrorCodes.MaxCustomersReached,
+                "This device has reached the maximum number of paired customers.",
+                409,
+                cancellationToken);
         }
 
         int pairedCount = await _pairings.CountSuccessfulByCustomerAsync(
@@ -143,7 +146,7 @@ public sealed class DevicePairingService(
         DevicePairingRecord saved = await _pairings.UpsertSuccessAsync(
             new DevicePairingRecord
             {
-                Id = incoming.Id,
+                Id = existingForCustomer?.Id ?? incoming.Id,
                 CustomerId = customerId.Value,
                 DeviceId = incoming.DeviceId,
                 ProductId = productId,
@@ -156,6 +159,20 @@ public sealed class DevicePairingService(
             now,
             cancellationToken);
 
+        await _recoveryCredentials.IssueForRegistrationAsync(
+            saved.Id,
+            customerId.Value,
+            productId,
+            deviceId,
+            cancellationToken);
+
+        DeviceSessionTokens session = await _sessionRefresh.IssueDeviceSessionAsync(
+            saved.Id,
+            customerId.Value,
+            productId,
+            deviceId,
+            cancellationToken);
+
         await _audit.RecordAsync(
             new AuthAuditEvent
             {
@@ -165,6 +182,7 @@ public sealed class DevicePairingService(
                 OccurredAt = now,
                 CustomerId = customerId.Value,
                 DeviceId = deviceId.ToString(),
+                SessionId = session.SessionId.ToString("D"),
                 Succeeded = true,
                 Metadata = new Dictionary<string, string>
                 {
@@ -172,18 +190,6 @@ public sealed class DevicePairingService(
                     ["product_id"] = productId
                 }
             },
-            cancellationToken);
-
-        DeviceSessionTokens session = _jwtTokens.GenerateDeviceSession(
-            customerId.Value,
-            productId,
-            deviceId,
-            now);
-        await IssuedSessionRefreshRecorder.RecordAsync(
-            _jwtTokens,
-            _sessionRefresh,
-            session.RefreshToken,
-            now,
             cancellationToken);
 
         return ServiceResponse.Success(
@@ -218,6 +224,7 @@ public sealed class DevicePairingService(
             deviceId.ToString(),
             customerId,
             failureCode,
+            now,
             cancellationToken);
 
         return IsCurrentlyLocked(failed, now)
@@ -230,12 +237,13 @@ public sealed class DevicePairingService(
         string? deviceId,
         Guid? customerId,
         string failureReason,
+        DateTimeOffset occurredAt,
         CancellationToken cancellationToken) =>
         _audit.RecordAsync(
             new AuthAuditEvent
             {
                 EventType = eventType,
-                OccurredAt = DateTimeOffset.UtcNow,
+                OccurredAt = occurredAt,
                 CustomerId = customerId,
                 DeviceId = deviceId,
                 Succeeded = false,
@@ -246,6 +254,7 @@ public sealed class DevicePairingService(
     private static DevicePairingRecord CreateIncoming(PairRequest request, Guid deviceId) =>
         new()
         {
+            Id = Guid.NewGuid(),
             DeviceId = deviceId,
             ProductId = request.ProductId!.Trim(),
             DeviceName = request.DeviceName!.Trim(),

@@ -56,6 +56,11 @@ public sealed class DevicePairingTableConfiguration : IEntityTypeConfiguration<D
 
         builder.Property(e => e.LockedUntil).HasColumnName("locked_until");
 
+        builder.Property(e => e.ConcurrencyVersion)
+            .HasDefaultValue(1L)
+            .IsConcurrencyToken()
+            .HasColumnName("concurrency_version");
+
         builder.HasIndex(e => new { e.DeviceId, e.CustomerId }, "UX_device_pairings_device_id_customer_id")
             .IsUnique()
             .HasFilter("[customer_id] IS NOT NULL");

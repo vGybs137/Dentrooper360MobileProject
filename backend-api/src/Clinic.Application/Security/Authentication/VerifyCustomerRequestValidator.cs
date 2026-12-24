@@ -23,5 +23,15 @@ public sealed class VerifyCustomerRequestValidator : AbstractValidator<VerifyCus
             .MaximumLength(100)
             .WithErrorCode("AUTH_PRODUCT_ID_INVALID")
             .WithMessage("productId must be at most 100 characters.");
+
+        When(
+            request => !string.IsNullOrWhiteSpace(request.InstallationId),
+            () =>
+            {
+                RuleFor(request => request.InstallationId)
+                    .MaximumLength(128)
+                    .WithErrorCode("AUTH_INSTALLATION_ID_INVALID")
+                    .WithMessage("installationId must be at most 128 characters.");
+            });
     }
 }

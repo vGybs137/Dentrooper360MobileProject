@@ -37,4 +37,12 @@ public static class AuthErrorCodes
     public const string ClinicNotPairedOnDevice = "CLINIC_NOT_PAIRED_ON_DEVICE";
 
     public const string CustomerInvalid = "CUSTOMER_INVALID";
+
+    public const string ProviderSessionRequired = "PROVIDER_SESSION_REQUIRED";
+
+    public const string ProviderSessionInvalid = "PROVIDER_SESSION_INVALID";
+
+    public const string ProviderSessionMismatch = "PROVIDER_SESSION_MISMATCH";
+
+    public const string SessionRevoked = "SESSION_REVOKED";
 }

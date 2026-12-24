@@ -8,10 +8,12 @@ namespace Clinic.Tests.Contracts;
 
 public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicationFactory>
 {
+    private readonly CorePushWebApplicationFactory _factory;
     private readonly HttpClient _client;
 
     public CorePushApiContractTests(CorePushWebApplicationFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClientAndEnsureDatabase();
     }
 
@@ -109,7 +111,7 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             "{ not json",
-            bearerToken: TestJwt.CreateCore(Guid.NewGuid().ToString("D")));
+            bearerToken: CorePushHttp.IssueCoreToken(_factory, Guid.NewGuid()));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -129,7 +131,7 @@ public sealed class CorePushApiContractTests : IClassFixture<CorePushWebApplicat
         var (response, _) = await CorePushHttp.PostPushAsync(
             _client,
             "",
-            bearerToken: TestJwt.CreateCore(Guid.NewGuid().ToString("D")));
+            bearerToken: CorePushHttp.IssueCoreToken(_factory, Guid.NewGuid()));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

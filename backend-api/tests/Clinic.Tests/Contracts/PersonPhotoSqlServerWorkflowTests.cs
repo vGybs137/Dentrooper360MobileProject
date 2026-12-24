@@ -26,6 +26,7 @@ public sealed class PersonPhotoSqlServerWorkflowTests : IClassFixture<PersonPhot
     {
         _factory = factory;
         _client = factory.CreateClient();
+        CorePushHttp.AttachServices(_client, factory.Services);
     }
 
     [Fact]
@@ -178,29 +179,29 @@ public sealed class PersonPhotoSqlServerWorkflowTests : IClassFixture<PersonPhot
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
-            builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionString());
-            builder.UseSetting("Jwt:Secret", "test-jwt-secret-at-least-32-characters-long");
-            builder.UseSetting("Jwt:Issuer", "Clinic.Api");
-            builder.UseSetting("Jwt:Audience", "Clinic.Mobile");
-            builder.UseSetting("Jwt:AccessTokenLifetimeMinutes", "10");
-            builder.UseSetting("Jwt:CoreAccessTokenLifetimeHours", "6");
-            builder.UseSetting("Jwt:RefreshTokenLifetimeDays", "7");
-            builder.UseSetting("Crm:BaseUrl", "https://crm.dentrooper.com/");
-            builder.UseSetting("Crm:ApiKey", FakeCrmCustomerValidationClient.ApiKey);
+            Dictionary<string, string?> settings = new()
+            {
+                ["ConnectionStrings:DefaultConnection"] = ConnectionString(),
+                ["Jwt:Issuer"] = TestJwt.Issuer,
+                ["Jwt:CoreAudience"] = TestJwt.CoreAudience,
+                ["Jwt:DeviceAudience"] = TestJwt.DeviceAudience,
+                ["Jwt:CoreSigningKey"] = TestJwt.CoreSigningKey,
+                ["Jwt:DeviceSigningKey"] = TestJwt.DeviceSigningKey,
+                ["Jwt:CoreAccessTokenLifetimeMinutes"] = "60",
+                ["Jwt:CoreRefreshInactivityDays"] = "90",
+                ["Jwt:DeviceAccessTokenLifetimeMinutes"] = "10",
+                ["Jwt:DeviceRefreshInactivityDays"] = "30",
+                ["Jwt:ProviderSessionInactivityDays"] = "7",
+                ["Jwt:ProviderSessionAbsoluteLifetimeDays"] = "30",
+                ["Jwt:RegistrationRecoveryInactivityDays"] = "365",
+                ["Crm:BaseUrl"] = "https://crm.dentrooper.com/",
+                ["Crm:ApiKey"] = FakeCrmCustomerValidationClient.ApiKey
+            };
+            foreach ((string key, string? value) in settings)
+                builder.UseSetting(key, value);
             builder.ConfigureAppConfiguration((_, config) =>
             {
-                config.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:DefaultConnection"] = ConnectionString(),
-                    ["Jwt:Secret"] = "test-jwt-secret-at-least-32-characters-long",
-                    ["Jwt:Issuer"] = "Clinic.Api",
-                    ["Jwt:Audience"] = "Clinic.Mobile",
-                    ["Jwt:AccessTokenLifetimeMinutes"] = "10",
-                    ["Jwt:CoreAccessTokenLifetimeHours"] = "6",
-                    ["Jwt:RefreshTokenLifetimeDays"] = "7",
-                    ["Crm:BaseUrl"] = "https://crm.dentrooper.com/",
-                    ["Crm:ApiKey"] = FakeCrmCustomerValidationClient.ApiKey,
-                });
+                config.AddInMemoryCollection(settings);
             });
             builder.ConfigureServices(services =>
             {

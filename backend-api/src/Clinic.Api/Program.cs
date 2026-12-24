@@ -1,18 +1,12 @@
 using System.Net;
-using Clinic.Application.Security;
-using Clinic.Application.Security.Crypto;
-using Clinic.Application.Security.Options;
-using Clinic.Application.Security.Audit;
 using Clinic.Api.Security;
+using Clinic.Application.Security;
+using Clinic.Application.Security.Audit;
 using Clinic.Infrastructure;
 using Clinic.Infrastructure.Repositories.Sync.Core.Push;
 using Clinic.Infrastructure.Security.Audit;
 using Clinic.Sync;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,27 +31,7 @@ builder.Services.AddScoped<IAuthAuditService>(sp =>
 
 builder.Services.AddSyncInfrastructure(CorePushRepositoryAssembly.Value);
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer();
-builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .Configure<IOptions<JwtOptions>>((bearerOptions, jwtAccessor) =>
-    {
-        JwtOptions jwtOptions = jwtAccessor.Value;
-        bearerOptions.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = jwtOptions.Issuer,
-            ValidAudience = jwtOptions.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Secret)),
-            IssuerSigningKeyResolver = (token, securityToken, _, _) =>
-                CoreJwtKeyDeriver.ResolveIssuerSigningKeys(token, securityToken, jwtOptions.Secret),
-            ClockSkew = TimeSpan.Zero
-        };
-    });
-builder.Services.AddAuthorization();
+builder.Services.AddClinicAuthentication();
 builder.Services.AddCors();
 
 // IIS (ANCM) connects from loopback and appends the client to X-Forwarded-For.

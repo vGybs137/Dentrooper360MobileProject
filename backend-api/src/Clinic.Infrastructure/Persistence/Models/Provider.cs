@@ -48,7 +48,7 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public virtual Role Role { get; set; } = null!;
 
-    public virtual ICollection<ProviderRefreshToken> RefreshTokens { get; set; } = [];
+    public virtual ICollection<ProviderSession> ProviderSessions { get; set; } = [];
 
     public virtual Provider? CreatedByProvider { get; set; }
 

@@ -1,32 +1,31 @@
-using Clinic.Contracts.Sync.Mobile.Photos;
-using Clinic.Contracts.Sync.Mobile.Push;
-using Clinic.Contracts.Sync.Mobile.Pull;
 using System.Security.Claims;
-using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
-using Clinic.Sync.Mobile.Photos;
-using Clinic.Sync.Mobile.Push.Records;
+using Clinic.Application.Security.Pairing;
+using Clinic.Application.Security.Sessions;
+using Clinic.Contracts.Sync.Mobile.Photos;
+using Clinic.Contracts.Sync.Mobile.Pull;
+using Clinic.Contracts.Sync.Mobile.Push;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Clinic.Api.Security;
 
 /// <summary>
-/// Gates Watermelon mobile pull/push. Requires a device JWT whose <c>customer_id</c>
-/// matches the body and a live pairing for that device and clinic.
+/// Gates Watermelon mobile pull/push. Requires an authenticated device session whose
+/// <c>customer_id</c> matches the body and a live unlocked pairing for that registration.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        ISyncAuthorizationService authorization =
-            context.HttpContext.RequestServices.GetRequiredService<ISyncAuthorizationService>();
-        IAuthAuditService audit =
-            context.HttpContext.RequestServices.GetRequiredService<IAuthAuditService>();
+        IServiceProvider services = context.HttpContext.RequestServices;
+        ISyncAuthorizationService authorization = services.GetRequiredService<ISyncAuthorizationService>();
+        IAuthAuditService audit = services.GetRequiredService<IAuthAuditService>();
+        IAuthContextAccessor authContext = services.GetRequiredService<IAuthContextAccessor>();
+        TimeProvider timeProvider = services.GetRequiredService<TimeProvider>();
 
         Guid? bodyCustomerId = ParseCustomerId(GetCustomerId(context));
         ClaimsPrincipal user = context.HttpContext.User;
@@ -39,11 +38,13 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
         switch (decision.Status)
         {
             case SyncAuthorizationStatus.Allowed:
-                if (!await IsDevicePairedAsync(context, user))
+                if (!await IsDevicePairedAsync(context, user, timeProvider))
                 {
                     await RecordDeniedAsync(
                         audit,
                         user,
+                        authContext,
+                        timeProvider,
                         bodyCustomerId,
                         "device_not_paired",
                         context.HttpContext.RequestAborted);
@@ -57,6 +58,8 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 await RecordDeniedAsync(
                     audit,
                     user,
+                    authContext,
+                    timeProvider,
                     bodyCustomerId,
                     "customer_mismatch",
                     context.HttpContext.RequestAborted);
@@ -66,6 +69,8 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 await RecordDeniedAsync(
                     audit,
                     user,
+                    authContext,
+                    timeProvider,
                     bodyCustomerId,
                     "unauthenticated",
                     context.HttpContext.RequestAborted);
@@ -77,12 +82,12 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
     private static async Task RecordDeniedAsync(
         IAuthAuditService audit,
         ClaimsPrincipal user,
+        IAuthContextAccessor authContext,
+        TimeProvider timeProvider,
         Guid? bodyCustomerId,
         string reason,
         CancellationToken cancellationToken)
     {
-        string? providerId = user.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)?.Value
-            ?? user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         string? claimCustomer = user.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
         Guid? claimCustomerId = Guid.TryParse(claimCustomer, out Guid parsed) ? parsed : null;
 
@@ -90,10 +95,11 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             new AuthAuditEvent
             {
                 EventType = AuthAuditEventType.MobileSyncDenied,
-                OccurredAt = DateTimeOffset.UtcNow,
-                ProviderId = providerId,
+                OccurredAt = timeProvider.GetUtcNow(),
+                ProviderId = authContext.Provider?.ProviderId,
                 CustomerId = bodyCustomerId ?? claimCustomerId,
                 DeviceId = user.FindFirst(SecurityClaimTypes.DeviceId)?.Value,
+                SessionId = user.FindFirst(SecurityClaimTypes.SessionId)?.Value,
                 Succeeded = false,
                 FailureReason = reason,
                 Metadata = new Dictionary<string, string>
@@ -105,11 +111,17 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             cancellationToken);
     }
 
-    private static async Task<bool> IsDevicePairedAsync(ActionExecutingContext context, ClaimsPrincipal user)
+    private static async Task<bool> IsDevicePairedAsync(
+        ActionExecutingContext context,
+        ClaimsPrincipal user,
+        TimeProvider timeProvider)
     {
+        string? regValue = user.FindFirst(SecurityClaimTypes.RegistrationId)?.Value;
         string? deviceValue = user.FindFirst(SecurityClaimTypes.DeviceId)?.Value;
         string? customerValue = user.FindFirst(SecurityClaimTypes.CustomerId)?.Value;
-        if (!Guid.TryParse(deviceValue, out Guid deviceId) ||
+        if (!Guid.TryParse(regValue, out Guid regId) ||
+            regId == Guid.Empty ||
+            !Guid.TryParse(deviceValue, out Guid deviceId) ||
             deviceId == Guid.Empty ||
             !Guid.TryParse(customerValue, out Guid customerId) ||
             customerId == Guid.Empty)
@@ -124,7 +136,11 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             customerId,
             context.HttpContext.RequestAborted);
 
-        return pairing is not null && pairing.PairedAt is not null;
+        DateTimeOffset now = timeProvider.GetUtcNow();
+        return pairing is not null &&
+               pairing.Id == regId &&
+               pairing.PairedAt is not null &&
+               !(pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > now));
     }
 
     private static string? GetCustomerId(ActionExecutingContext context) =>

@@ -1,7 +1,7 @@
 using Clinic.Application.Security.Authentication;
-using Clinic.Application.Security.Pairing;
-using Clinic.Application.Security.Tokens;
 using Clinic.Application.Security.Crypto;
+using Clinic.Application.Security.Sessions;
+using Clinic.Application.Security.Tokens;
 using Clinic.Domain.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
@@ -23,23 +23,32 @@ public static class AuthTestSeed
         CorePushWebApplicationFactory factory,
         bool isLocked = false,
         DateTimeOffset? lockedUntil = null,
-        string roleId = ProviderRoleIds.Reception)
-    {
-        Guid customerId = Guid.NewGuid();
-        Guid personId = Guid.NewGuid();
-        string providerId = $"{customerId:D}@ada";
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string roleId = ProviderRoleIds.Reception) =>
+        SeedProvider(factory.Services, isLocked, lockedUntil, roleId);
 
-        using IServiceScope scope = factory.Services.CreateScope();
+    public static AuthTestUser SeedProvider(
+        IServiceProvider services,
+        bool isLocked = false,
+        DateTimeOffset? lockedUntil = null,
+        string roleId = ProviderRoleIds.Reception,
+        Guid? customerId = null,
+        string username = Username)
+    {
+        Guid resolvedCustomerId = customerId ?? Guid.NewGuid();
+        Guid personId = Guid.NewGuid();
+        string providerId = $"{resolvedCustomerId:D}@{username}";
+        DateTimeOffset now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+
+        using IServiceScope scope = services.CreateScope();
         ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
 
         db.Persons.Add(new Person
         {
             Id = personId,
-            CustomerId = customerId,
-            FirstName = "Ada",
+            CustomerId = resolvedCustomerId,
+            FirstName = username == Username ? "Ada" : username,
             LastName = "Lovelace",
-            EmailAddress = "ada@example.com",
+            EmailAddress = $"{username}@example.com",
             IsActive = true,
             CreatedAt = now,
             LastSyncedAt = now,
@@ -49,9 +58,9 @@ public static class AuthTestSeed
         db.Providers.Add(new Provider
         {
             Id = providerId,
-            CustomerId = customerId,
+            CustomerId = resolvedCustomerId,
             PersonId = personId,
-            Username = Username,
+            Username = username,
             Password = PasswordProtector.NormalizeCoreSha256Hex(
                 PasswordProtector.ComputeCoreSha256Hex(Password)),
             Color = 42,
@@ -66,7 +75,7 @@ public static class AuthTestSeed
 
         db.SaveChanges();
 
-        return new AuthTestUser(customerId, providerId, personId);
+        return new AuthTestUser(resolvedCustomerId, providerId, personId);
     }
 
     /// <summary>
@@ -77,7 +86,7 @@ public static class AuthTestSeed
         Guid customerId = Guid.NewGuid();
         Guid personId = Guid.NewGuid();
         string providerId = $"{customerId:D}@ada";
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = factory.Services.GetRequiredService<TimeProvider>().GetUtcNow();
 
         using IServiceScope scope = factory.Services.CreateScope();
         ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
@@ -124,26 +133,45 @@ public static class AuthTestSeed
         Guid? apiKey = null,
         int failedAttempts = 0,
         bool isLocked = false,
-        DateTimeOffset? lockedUntil = null)
+        DateTimeOffset? lockedUntil = null) =>
+        SeedDevicePairing(
+            factory.Services,
+            customerId,
+            deviceId,
+            apiKey,
+            failedAttempts,
+            isLocked,
+            lockedUntil);
+
+    public static DevicePairingSeed SeedDevicePairing(
+        IServiceProvider services,
+        Guid? customerId = null,
+        Guid? deviceId = null,
+        Guid? apiKey = null,
+        int failedAttempts = 0,
+        bool isLocked = false,
+        DateTimeOffset? lockedUntil = null,
+        string productId = "dentrooper360")
     {
+        Guid registrationId = Guid.NewGuid();
         Guid resolvedDeviceId = deviceId ?? Guid.NewGuid();
         Guid resolvedApiKey = apiKey ?? Guid.NewGuid();
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = services.GetRequiredService<TimeProvider>().GetUtcNow();
 
-        using IServiceScope scope = factory.Services.CreateScope();
+        using IServiceScope scope = services.CreateScope();
         ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
 
         db.DevicePairings.Add(new DevicePairing
         {
-            Id = Guid.NewGuid(),
+            Id = registrationId,
             CustomerId = customerId,
-            ProductId = "dentrooper360",
+            ProductId = productId,
             DeviceId = resolvedDeviceId,
             DeviceName = "Clinic Tablet",
             Platform = "android",
             Version = "1.0.0",
-            ApiKeyHash = Clinic.Application.Security.Crypto.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
-            RegistrationKeyHash = Clinic.Application.Security.Crypto.ApiKeyHasher.Hash(resolvedApiKey.ToString()),
+            ApiKeyHash = ApiKeyHasher.Hash(resolvedApiKey.ToString()),
+            RegistrationKeyHash = null,
             PairedAt = customerId is null ? null : now,
             UpdatedAt = now,
             FailedAttempts = failedAttempts,
@@ -153,48 +181,115 @@ public static class AuthTestSeed
 
         db.SaveChanges();
 
-        return new DevicePairingSeed(customerId, resolvedDeviceId, resolvedApiKey);
+        return new DevicePairingSeed(registrationId, customerId, resolvedDeviceId, resolvedApiKey);
     }
 
-    public static async Task<string> IssueProviderAccessTokenAsync(
+    public static async Task<DeviceSessionTokens> IssueDeviceSessionAsync(
         CorePushWebApplicationFactory factory,
         Guid customerId,
-        Guid? deviceId = null)
-    {
-        using IServiceScope scope = factory.Services.CreateScope();
-        IAuthProviderRepository providers = scope.ServiceProvider.GetRequiredService<IAuthProviderRepository>();
-        IJwtTokenService tokens = scope.ServiceProvider.GetRequiredService<IJwtTokenService>();
-        AuthProviderRecord provider = await providers.GetByUsernameAsync(customerId, Username, CancellationToken.None)
-            ?? throw new InvalidOperationException("Seeded provider was not found.");
+        Guid? deviceId = null,
+        string productId = "dentrooper360") =>
+        await IssueDeviceSessionAsync(factory.Services, customerId, deviceId, productId);
 
-        AccessTokenResult access = tokens.GenerateAccessToken(
-            provider,
-            DateTimeOffset.UtcNow,
-            deviceId is null ? null : new AccessTokenContext { DeviceId = deviceId.Value.ToString() });
-        return access.Token;
+    public static async Task<DeviceSessionTokens> IssueDeviceSessionAsync(
+        IServiceProvider services,
+        Guid customerId,
+        Guid? deviceId = null,
+        string productId = "dentrooper360")
+    {
+        Guid resolvedDeviceId = deviceId ?? Guid.NewGuid();
+        Guid registrationId = EnsurePairedRegistration(services, customerId, resolvedDeviceId, productId);
+
+        using IServiceScope scope = services.CreateScope();
+        ISessionRefreshTokenService sessions = scope.ServiceProvider.GetRequiredService<ISessionRefreshTokenService>();
+        return await sessions.IssueDeviceSessionAsync(
+            registrationId,
+            customerId,
+            productId,
+            resolvedDeviceId,
+            CancellationToken.None);
     }
 
-    public static async Task<string> IssueProviderRefreshTokenAsync(
+    public static async Task<CoreSessionTokens> IssueCoreSessionAsync(
         CorePushWebApplicationFactory factory,
         Guid customerId,
-        Guid? deviceId = null)
+        string productId = "dentrooper360",
+        string? installationId = null) =>
+        await IssueCoreSessionAsync(factory.Services, customerId, productId, installationId);
+
+    public static async Task<CoreSessionTokens> IssueCoreSessionAsync(
+        IServiceProvider services,
+        Guid customerId,
+        string productId = "dentrooper360",
+        string? installationId = null)
     {
-        using IServiceScope scope = factory.Services.CreateScope();
+        using IServiceScope scope = services.CreateScope();
+        ISessionRefreshTokenService sessions = scope.ServiceProvider.GetRequiredService<ISessionRefreshTokenService>();
+        return await sessions.IssueCoreSessionAsync(
+            customerId,
+            productId,
+            installationId,
+            CancellationToken.None);
+    }
+
+    public static async Task<(DeviceSessionTokens DeviceSession, IssuedProviderSession ProviderSession)> IssueAuthenticatedProviderAsync(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid? deviceId = null,
+        string username = Username) =>
+        await IssueAuthenticatedProviderAsync(factory.Services, customerId, deviceId, username);
+
+    public static async Task<(DeviceSessionTokens DeviceSession, IssuedProviderSession ProviderSession)> IssueAuthenticatedProviderAsync(
+        IServiceProvider services,
+        Guid customerId,
+        Guid? deviceId = null,
+        string username = Username)
+    {
+        DeviceSessionTokens deviceSession = await IssueDeviceSessionAsync(services, customerId, deviceId);
+
+        using IServiceScope scope = services.CreateScope();
         IAuthProviderRepository providers = scope.ServiceProvider.GetRequiredService<IAuthProviderRepository>();
-        IRefreshTokenService tokens = scope.ServiceProvider.GetRequiredService<IRefreshTokenService>();
-        AuthProviderRecord provider = await providers.GetByUsernameAsync(customerId, Username, CancellationToken.None)
+        IProviderSessionService providerSessions = scope.ServiceProvider.GetRequiredService<IProviderSessionService>();
+
+        AuthProviderRecord provider = await providers.GetByUsernameAsync(customerId, username, CancellationToken.None)
             ?? throw new InvalidOperationException("Seeded provider was not found.");
 
-        IssuedRefreshToken issued = await tokens.IssueAsync(
+        IssuedProviderSession providerSession = await providerSessions.IssueAsync(
             provider.Id,
             customerId,
-            DateTimeOffset.UtcNow,
-            CancellationToken.None,
-            deviceId: deviceId?.ToString());
-        return issued.RawToken;
+            deviceSession.RegistrationId,
+            Guid.Parse(deviceSession.DeviceId),
+            CancellationToken.None);
+
+        return (deviceSession, providerSession);
+    }
+
+    private static Guid EnsurePairedRegistration(
+        IServiceProvider services,
+        Guid customerId,
+        Guid deviceId,
+        string productId)
+    {
+        using IServiceScope scope = services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        DevicePairing? existing = db.DevicePairings
+            .FirstOrDefault(item => item.DeviceId == deviceId && item.CustomerId == customerId);
+
+        if (existing is not null)
+        {
+            if (existing.PairedAt is null)
+            {
+                existing.PairedAt = services.GetRequiredService<TimeProvider>().GetUtcNow();
+                db.SaveChanges();
+            }
+
+            return existing.Id;
+        }
+
+        return SeedDevicePairing(services, customerId, deviceId, productId: productId).RegistrationId;
     }
 }
 
 public sealed record AuthTestUser(Guid CustomerId, string ProviderId, Guid PersonId);
 
-public sealed record DevicePairingSeed(Guid? CustomerId, Guid DeviceId, Guid ApiKey);
+public sealed record DevicePairingSeed(Guid RegistrationId, Guid? CustomerId, Guid DeviceId, Guid ApiKey);

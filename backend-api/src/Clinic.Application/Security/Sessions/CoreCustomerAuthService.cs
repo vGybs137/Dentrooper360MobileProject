@@ -1,7 +1,6 @@
+using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Tokens;
-using Clinic.Application.Security.Audit;
-using Clinic.Application.Security.Sessions;
 using Clinic.Application.Validation;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
@@ -10,28 +9,30 @@ namespace Clinic.Application.Security.Sessions;
 
 public sealed class CoreCustomerAuthService(
     ICrmCustomerValidationClient crm,
-    IJwtTokenService jwtTokens,
     ISessionRefreshTokenService sessionRefresh,
-    IAuthAuditService audit) : ICoreCustomerAuthService
+    IAuthAuditService audit,
+    TimeProvider timeProvider) : ICoreCustomerAuthService
 {
     private readonly ICrmCustomerValidationClient _crm = crm;
-    private readonly IJwtTokenService _jwtTokens = jwtTokens;
     private readonly ISessionRefreshTokenService _sessionRefresh = sessionRefresh;
     private readonly IAuthAuditService _audit = audit;
+    private readonly TimeProvider _timeProvider = timeProvider;
 
     public async Task<ServiceResponse<VerifyCustomerResponse>> VerifyAsync(
         VerifyCustomerRequest request,
         CancellationToken cancellationToken)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _timeProvider.GetUtcNow();
 
         if (!GuidValidator.BeValidNonEmptyGuid(request.CustomerId) ||
-            string.IsNullOrWhiteSpace(request.ProductId))
+            string.IsNullOrWhiteSpace(request.ProductId) ||
+            (request.InstallationId is not null && request.InstallationId.Trim().Length > 128))
         {
             await AuditFailedAsync(
                 customerId: null,
                 request.ProductId,
                 AuthErrorCodes.CustomerInvalid,
+                now,
                 cancellationToken);
 
             return Fail(
@@ -42,6 +43,9 @@ public sealed class CoreCustomerAuthService(
 
         Guid customerId = Guid.Parse(request.CustomerId!);
         string productId = request.ProductId.Trim();
+        string? installationId = string.IsNullOrWhiteSpace(request.InstallationId)
+            ? null
+            : request.InstallationId.Trim();
 
         CrmCustomerValidationResult crmResult = await _crm.ValidateAsync(
             customerId.ToString("D"),
@@ -54,6 +58,7 @@ public sealed class CoreCustomerAuthService(
                 customerId,
                 productId,
                 AuthErrorCodes.CustomerInvalid,
+                now,
                 cancellationToken);
 
             return Fail(
@@ -62,13 +67,19 @@ public sealed class CoreCustomerAuthService(
                 403);
         }
 
-        CoreSessionTokens session = _jwtTokens.GenerateCoreSession(customerId, productId, now);
-        await IssuedSessionRefreshRecorder.RecordAsync(
-            _jwtTokens,
-            _sessionRefresh,
-            session.RefreshToken,
-            now,
+        CoreSessionTokens session = await _sessionRefresh.IssueCoreSessionAsync(
+            customerId,
+            productId,
+            installationId,
             cancellationToken);
+
+        Dictionary<string, string> metadata = new()
+        {
+            ["product_id"] = productId
+        };
+
+        if (installationId is not null)
+            metadata["installation_id"] = installationId;
 
         await _audit.RecordAsync(
             new AuthAuditEvent
@@ -76,12 +87,9 @@ public sealed class CoreCustomerAuthService(
                 EventType = AuthAuditEventType.CustomerVerifySucceeded,
                 OccurredAt = now,
                 CustomerId = customerId,
-                SessionId = session.SessionId.ToString(),
+                SessionId = session.SessionId.ToString("D"),
                 Succeeded = true,
-                Metadata = new Dictionary<string, string>
-                {
-                    ["product_id"] = productId
-                }
+                Metadata = metadata
             },
             cancellationToken);
 
@@ -101,12 +109,13 @@ public sealed class CoreCustomerAuthService(
         Guid? customerId,
         string? productId,
         string failureReason,
+        DateTimeOffset occurredAt,
         CancellationToken cancellationToken) =>
         _audit.RecordAsync(
             new AuthAuditEvent
             {
                 EventType = AuthAuditEventType.CustomerVerifyFailed,
-                OccurredAt = DateTimeOffset.UtcNow,
+                OccurredAt = occurredAt,
                 CustomerId = customerId,
                 Succeeded = false,
                 FailureReason = failureReason,

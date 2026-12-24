@@ -1,0 +1,89 @@
+using Clinic.Infrastructure.Persistence.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Clinic.Infrastructure.Persistence.Configurations;
+
+public sealed class ProviderSessionTableConfiguration : IEntityTypeConfiguration<ProviderSession>
+{
+    public void Configure(EntityTypeBuilder<ProviderSession> builder)
+    {
+        builder.ToTable(
+            "provider_sessions",
+            table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_provider_sessions_credential_hash_not_empty",
+                    "[credential_hash] <> ''");
+                table.HasCheckConstraint(
+                    "CK_provider_sessions_lifetime_bounds",
+                    "[expires_at] <= [absolute_expires_at] AND [absolute_expires_at] >= [created_at]");
+            });
+
+        builder.HasKey(e => e.Id);
+
+        builder.Property(e => e.Id)
+            .ValueGeneratedNever()
+            .HasColumnName("id");
+
+        builder.Property(e => e.CustomerId).HasColumnName("customer_id");
+
+        builder.Property(e => e.ProviderId)
+            .HasMaxLength(450)
+            .HasColumnName("provider_id");
+
+        builder.Property(e => e.DevicePairingId).HasColumnName("device_pairing_id");
+
+        builder.Property(e => e.DeviceId).HasColumnName("device_id");
+
+        builder.Property(e => e.CredentialHash)
+            .HasMaxLength(64)
+            .IsUnicode(false)
+            .HasColumnName("credential_hash");
+
+        builder.Property(e => e.CreatedAt).HasColumnName("created_at");
+
+        builder.Property(e => e.LastActivityAt).HasColumnName("last_activity_at");
+
+        builder.Property(e => e.ExpiresAt).HasColumnName("expires_at");
+
+        builder.Property(e => e.AbsoluteExpiresAt).HasColumnName("absolute_expires_at");
+
+        builder.Property(e => e.RevokedAt).HasColumnName("revoked_at");
+
+        builder.Property(e => e.RevocationReason)
+            .HasMaxLength(64)
+            .IsUnicode(false)
+            .HasColumnName("revocation_reason");
+
+        builder.Property(e => e.ConcurrencyVersion)
+            .HasDefaultValue(1L)
+            .IsConcurrencyToken()
+            .HasColumnName("concurrency_version");
+
+        builder.HasIndex(e => e.CredentialHash, "UX_provider_sessions_credential_hash")
+            .IsUnique();
+
+        builder.HasIndex(
+            e => new { e.DevicePairingId, e.RevokedAt },
+            "IX_provider_sessions_device_pairing_id_revoked_at");
+
+        builder.HasIndex(
+            e => new { e.CustomerId, e.ProviderId, e.RevokedAt },
+            "IX_provider_sessions_customer_provider_revoked_at");
+
+        builder.HasIndex(e => e.ExpiresAt, "IX_provider_sessions_expires_at");
+
+        builder.HasOne(e => e.Provider)
+            .WithMany(provider => provider.ProviderSessions)
+            .HasForeignKey(e => e.ProviderId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("FK_provider_sessions_provider");
+
+        builder.HasOne(e => e.DevicePairing)
+            .WithMany(pairing => pairing.ProviderSessions)
+            .HasForeignKey(e => e.DevicePairingId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .HasConstraintName("FK_provider_sessions_device_pairings");
+    }
+}

@@ -1,8 +1,7 @@
+using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Pairing;
-using Clinic.Application.Security.Crypto;
 using Clinic.Application.Security.Tokens;
-using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using Xunit;
@@ -15,12 +14,13 @@ public sealed class DevicePairingServiceTests
     private static readonly Guid DeviceId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     [Fact]
-    public async Task PairAsync_RotatesDeviceApiKeyAndAuditsFirstClinic()
+    public async Task PairAsync_RotatesDeviceApiKeyProvisionsRecoveryCredentialAndAuditsFirstClinic()
     {
         FakeDevicePairingRepository repository = new();
         RecordingAuthAuditService audit = new();
         StubCrm crm = new();
-        DevicePairingService service = CreateService(repository, audit, crm);
+        FakeRecoveryService recovery = new();
+        DevicePairingService service = CreateService(repository, audit, crm, recovery);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
             CreateRequest(CustomerId.ToString()),
@@ -29,9 +29,10 @@ public sealed class DevicePairingServiceTests
         Assert.True(response.Success);
         Assert.Equal(200, response.StatusCode);
         Assert.Equal(1, crm.Calls);
+        Assert.Equal(1, recovery.IssuedCount);
         Assert.Equal(PairKinds.First, response.Data!.PairKind);
         Assert.Equal("device-access", response.Data.AccessToken);
-        Assert.Equal("device-refresh", response.Data.RefreshToken);
+        Assert.Equal("device-opaque-refresh", response.Data.RefreshToken);
         Assert.True(Guid.TryParse(response.Data.DeviceApiKey, out Guid rotated));
         Assert.Equal(HashApiKey(rotated), repository.Items[0].ApiKeyHash);
         Assert.Null(repository.Items[0].RegistrationKeyHash);
@@ -158,11 +159,12 @@ public sealed class DevicePairingServiceTests
     }
 
     [Fact]
-    public async Task PairAsync_RePairingSameCustomer_RotatesDeviceApiKey()
+    public async Task PairAsync_RePairingSameCustomer_PreservesRegistrationIdAndRotatesDeviceApiKey()
     {
         FakeDevicePairingRepository repository = new();
-        repository.Items.Add(CreateStoredPairing(DeviceId, CustomerId));
-        string previousHash = repository.Items[0].ApiKeyHash;
+        DevicePairingRecord existing = CreateStoredPairing(DeviceId, CustomerId);
+        repository.Items.Add(existing);
+        string previousHash = existing.ApiKeyHash;
         DevicePairingService service = CreateService(repository);
 
         ServiceResponse<PairResponse> response = await service.PairAsync(
@@ -171,7 +173,8 @@ public sealed class DevicePairingServiceTests
 
         Assert.True(response.Success);
         Assert.Equal(PairKinds.First, response.Data!.PairKind);
-        Assert.Single(repository.Items.Where(item => item.DeviceId == DeviceId));
+        Assert.Single(repository.Items, item => item.DeviceId == DeviceId);
+        Assert.Equal(existing.Id, repository.Items[0].Id);
         Assert.NotEqual(previousHash, repository.Items[0].ApiKeyHash);
         Assert.Equal(HashApiKey(Guid.Parse(response.Data.DeviceApiKey)), repository.Items[0].ApiKeyHash);
     }
@@ -220,8 +223,14 @@ public sealed class DevicePairingServiceTests
         FakeDevicePairingRepository repository,
         IAuthAuditService? audit = null,
         StubCrm? crm = null,
-        IJwtTokenService? jwtTokens = null) =>
-        new(repository, crm ?? new StubCrm(), jwtTokens ?? new StubJwt(), new NoOpSessionRefreshTokenService(), audit ?? new RecordingAuthAuditService());
+        FakeRecoveryService? recovery = null) =>
+        new(
+            repository,
+            crm ?? new StubCrm(),
+            new StubSessionRefreshService(),
+            recovery ?? new FakeRecoveryService(),
+            audit ?? new RecordingAuthAuditService(),
+            TimeProvider.System);
 
     private static PairRequest CreateRequest(string? customerId) =>
         new()
@@ -281,54 +290,83 @@ public sealed class DevicePairingServiceTests
         }
     }
 
-    private sealed class StubJwt : IJwtTokenService
+    private sealed class StubSessionRefreshService : ISessionRefreshTokenService
     {
-        public AccessTokenResult GenerateAccessToken(
-            AuthProviderRecord provider,
-            DateTimeOffset issuedAt,
-            AccessTokenContext? context = null) =>
-            throw new NotSupportedException();
-
-        public CoreSessionTokens GenerateCoreSession(
+        public Task<CoreSessionTokens> IssueCoreSessionAsync(
             Guid customerId,
             string productId,
-            DateTimeOffset issuedAt,
-            Guid? sessionId = null) =>
+            string? installationId,
+            CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public SessionRefreshIdentity? TryReadCoreRefresh(string refreshToken) => null;
-
-        public DeviceSessionTokens GenerateDeviceSession(
+        public Task<DeviceSessionTokens> IssueDeviceSessionAsync(
+            Guid registrationId,
             Guid customerId,
             string productId,
             Guid deviceId,
-            DateTimeOffset issuedAt,
-            Guid? sessionId = null) =>
-            new()
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new DeviceSessionTokens
             {
                 AccessToken = "device-access",
-                RefreshToken = "device-refresh",
-                ExpiresAt = issuedAt.AddMinutes(10),
+                RefreshToken = "device-opaque-refresh",
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(10),
+                RefreshExpiresAt = DateTimeOffset.UtcNow.AddDays(30),
                 CustomerId = customerId.ToString("D"),
                 ProductId = productId,
                 DeviceId = deviceId.ToString("D"),
-                SessionId = sessionId ?? Guid.NewGuid()
-            };
+                SessionId = Guid.NewGuid(),
+                RegistrationId = registrationId
+            });
 
-        public SessionRefreshIdentity? TryReadDeviceRefresh(string refreshToken) =>
-            refreshToken == "device-refresh"
-                ? new SessionRefreshIdentity
-                {
-                    TokenId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
-                    SessionId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
-                    TokenKind = AuthTokenKinds.DeviceRefresh,
-                    CustomerId = CustomerId,
-                    ProductId = "dentrooper360",
-                    DeviceId = DeviceId,
-                    TokenHash = "hash",
-                    ExpiresAt = DateTimeOffset.UtcNow.AddDays(7)
-                }
-                : null;
+        public Task<SessionRefreshInspection> RotateAsync(
+            string rawRefreshToken,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<SessionRefreshIdentity?> RevokeByRefreshTokenAsync(
+            string rawRefreshToken,
+            string reason,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<bool> RevokeSessionFamilyAsync(
+            Guid sessionId,
+            string reason,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class FakeRecoveryService : IRegistrationRecoveryCredentialService
+    {
+        public int IssuedCount { get; private set; }
+
+        public Task<IssuedRegistrationRecoveryCredential> IssueForRegistrationAsync(
+            Guid devicePairingId,
+            Guid customerId,
+            string productId,
+            Guid deviceId,
+            CancellationToken cancellationToken)
+        {
+            IssuedCount++;
+            return Task.FromResult(new IssuedRegistrationRecoveryCredential
+            {
+                CredentialId = Guid.NewGuid(),
+                FamilyId = Guid.NewGuid(),
+                RawToken = RefreshTokenGenerator.GenerateOpaqueToken(),
+                ExpiresAt = DateTimeOffset.UtcNow.AddDays(365)
+            });
+        }
+
+        public Task<RegistrationRecoveryRotationResult> RotateAsync(
+            string rawCredential,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<int> RevokeByRegistrationAsync(
+            Guid devicePairingId,
+            string reason,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(0);
     }
 
     private sealed class RecordingAuthAuditService : IAuthAuditService
@@ -345,6 +383,9 @@ public sealed class DevicePairingServiceTests
     private sealed class FakeDevicePairingRepository : IDevicePairingRepository
     {
         public List<DevicePairingRecord> Items { get; } = [];
+
+        public Task<DevicePairingRecord?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+            Task.FromResult(Items.FirstOrDefault(item => item.Id == id));
 
         public Task<IReadOnlyList<DevicePairingRecord>> ListByDeviceIdAsync(
             Guid deviceId,
@@ -467,7 +508,7 @@ public sealed class DevicePairingServiceTests
 
             DevicePairingRecord updated = new()
             {
-                Id = existing?.Id ?? Guid.NewGuid(),
+                Id = existing?.Id ?? pairing.Id,
                 CustomerId = pairing.CustomerId,
                 ProductId = pairing.ProductId,
                 DeviceId = pairing.DeviceId,

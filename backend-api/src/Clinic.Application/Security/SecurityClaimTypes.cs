@@ -26,6 +26,12 @@ public static class SecurityClaimTypes
     /// <summary>Paired device id.</summary>
     public const string DeviceId = "device_id";
 
+    /// <summary>Device registration (pairing) id.</summary>
+    public const string RegistrationId = "reg_id";
+
+    /// <summary>Optional Core installation identifier.</summary>
+    public const string InstallationId = "installation_id";
+
     /// <summary>Server session / refresh-family id.</summary>
     public const string SessionId = "sid";
 }

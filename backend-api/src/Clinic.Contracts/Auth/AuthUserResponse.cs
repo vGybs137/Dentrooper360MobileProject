@@ -32,4 +32,20 @@ public sealed class AuthUserResponse
     /// <summary>Normalized role name (e.g. RECEPTION, PROVIDER).</summary>
     [JsonPropertyName("role_name")]
     public string? RoleName { get; init; }
+
+    [JsonPropertyName("provider_session_id")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderSessionId { get; init; }
+
+    [JsonPropertyName("provider_session_token")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProviderSessionToken { get; init; }
+
+    [JsonPropertyName("provider_session_expires_at")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? ProviderSessionExpiresAt { get; init; }
+
+    [JsonPropertyName("provider_session_absolute_expires_at")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? ProviderSessionAbsoluteExpiresAt { get; init; }
 }

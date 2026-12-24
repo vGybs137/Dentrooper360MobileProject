@@ -7,6 +7,7 @@ using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Clinics;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Options;
+using Clinic.Application.Security.Sessions;
 using Clinic.Application.Security.Tokens;
 using Clinic.Application.Security.Audit;
 using Clinic.Infrastructure.Crm;
@@ -63,7 +64,10 @@ public static class DependencyInjection
             return new CrmCustomerValidationClient(httpClient, crmOptions);
         });
 
-        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<ICoreSessionRepository, CoreSessionRepository>();
+        services.AddScoped<IDeviceSessionRepository, DeviceSessionRepository>();
+        services.AddScoped<IProviderSessionRepository, ProviderSessionRepository>();
+        services.AddScoped<IRegistrationRecoveryCredentialRepository, RegistrationRecoveryCredentialRepository>();
         services.AddScoped<ISessionRefreshTokenRepository, SessionRefreshTokenRepository>();
         services.AddScoped<IAuthProviderRepository, AuthProviderRepository>();
         services.AddScoped<IProviderClinicMembershipRepository, ProviderClinicMembershipRepository>();

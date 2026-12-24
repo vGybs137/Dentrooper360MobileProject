@@ -5,6 +5,7 @@ using Clinic.Application.Security;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Crypto;
 using Clinic.Application.Security.Audit;
+using Clinic.Application.Security.Tokens;
 using Clinic.Contracts.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
@@ -265,7 +266,7 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
             _client,
             json,
             attachCoreAuth: false,
-            bearerToken: TestJwt.CreateCore(customerId.ToString("D")));
+            bearerToken: CorePushHttp.IssueCoreToken(_factory, customerId));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -283,7 +284,7 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
             _client,
             json,
             attachCoreAuth: false,
-            bearerToken: TestJwt.CreateCore(claimCustomerId.ToString("D")));
+            bearerToken: CorePushHttp.IssueCoreToken(_factory, claimCustomerId));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -307,21 +308,41 @@ public sealed class DevicePairingApiContractTests : IClassFixture<CorePushWebApp
         Assert.Null(pairing.RegistrationKeyHash);
     }
 
-    private static void AssertDeviceSession(JsonElement data, Guid customerId, Guid deviceId)
+    private void AssertDeviceSession(JsonElement data, Guid customerId, Guid deviceId)
     {
         string? accessToken = data.GetProperty("access_token").GetString();
         string? refreshToken = data.GetProperty("refresh_token").GetString();
         Assert.False(string.IsNullOrWhiteSpace(accessToken));
-        Assert.False(string.IsNullOrWhiteSpace(refreshToken));
-        Assert.True(data.GetProperty("expires_at").GetDateTimeOffset() > DateTimeOffset.UtcNow);
+        Assert.True(RefreshTokenGenerator.IsWellFormedOpaqueToken(refreshToken));
+        Assert.DoesNotContain('.', refreshToken!);
+
+        DateTimeOffset expiresAt = data.GetProperty("expires_at").GetDateTimeOffset();
+        Assert.InRange(
+            expiresAt,
+            DateTimeOffset.UtcNow.AddMinutes(9),
+            DateTimeOffset.UtcNow.AddMinutes(11));
 
         JwtSecurityToken access = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
-        JwtSecurityToken refresh = new JwtSecurityTokenHandler().ReadJwtToken(refreshToken);
+        Assert.Equal(TestJwt.DeviceAudience, access.Audiences.Single());
         Assert.Equal(AuthTokenKinds.Device, Claim(access, SecurityClaimTypes.TokenKind));
-        Assert.Equal(AuthTokenKinds.DeviceRefresh, Claim(refresh, SecurityClaimTypes.TokenKind));
         Assert.Equal(customerId.ToString("D"), Claim(access, SecurityClaimTypes.CustomerId));
         Assert.Equal("dentrooper360", Claim(access, SecurityClaimTypes.ProductId));
         Assert.Equal(deviceId.ToString("D"), Claim(access, SecurityClaimTypes.DeviceId));
+        Assert.True(Guid.TryParse(Claim(access, SecurityClaimTypes.RegistrationId), out Guid regId));
+        Assert.NotEqual(Guid.Empty, regId);
+
+        using IServiceScope scope = _factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        RegistrationRecoveryCredential recovery = db.RegistrationRecoveryCredentials
+            .AsNoTracking()
+            .Single(item => item.DevicePairingId == regId && item.RevokedAt == null);
+        Assert.Equal(customerId, recovery.CustomerId);
+        Assert.Equal(deviceId, recovery.DeviceId);
+        Assert.Equal(64, recovery.CredentialHash.Length);
+        Assert.InRange(
+            recovery.ExpiresAt,
+            DateTimeOffset.UtcNow.AddDays(364.9),
+            DateTimeOffset.UtcNow.AddDays(365.1));
     }
 
     private static string Claim(JwtSecurityToken token, string type) =>

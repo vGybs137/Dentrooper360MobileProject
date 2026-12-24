@@ -2,6 +2,10 @@ namespace Clinic.Application.Security.Pairing;
 
 public interface IDevicePairingRepository
 {
+    Task<DevicePairingRecord?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken);
+
     Task<IReadOnlyList<DevicePairingRecord>> ListByDeviceIdAsync(
         Guid deviceId,
         CancellationToken cancellationToken);

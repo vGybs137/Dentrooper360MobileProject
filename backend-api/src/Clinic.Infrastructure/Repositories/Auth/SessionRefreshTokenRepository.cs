@@ -1,91 +1,814 @@
+using Clinic.Application.Security.Sessions;
 using Clinic.Application.Security.Tokens;
+using Clinic.Contracts.Auth;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Clinic.Infrastructure.Repositories.Auth;
 
 public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISessionRefreshTokenRepository
 {
+    private static readonly SemaphoreSlim InMemoryGate = new(1, 1);
     private readonly ClinicDbContext _db = db;
 
-    public async Task CreateAsync(SessionRefreshTokenRecord token, CancellationToken cancellationToken)
+    public async Task CreateCoreSessionAsync(
+        CoreSessionRecord session,
+        SessionRefreshTokenRecord initialRefreshToken,
+        CancellationToken cancellationToken)
     {
-        _db.SessionRefreshTokens.Add(new SessionRefreshToken
+        if (_db.Database.IsRelational())
         {
-            Id = token.Id,
-            TokenKind = token.TokenKind,
-            CustomerId = token.CustomerId,
-            ProductId = token.ProductId,
-            DeviceId = token.DeviceId,
-            SessionId = token.SessionId,
-            TokenHash = token.TokenHash,
-            ExpiresAt = token.ExpiresAt,
-            CreatedAt = token.CreatedAt,
-            RevokedAt = token.RevokedAt,
-            ReplacedByTokenId = token.ReplacedByTokenId
-        });
+            IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
+            {
+                await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
 
-        await _db.SaveChangesAsync(cancellationToken);
-    }
+                _db.CoreSessions.Add(ToCoreEntity(session));
+                _db.SessionRefreshTokens.Add(ToRefreshEntity(initialRefreshToken));
+                await _db.SaveChangesAsync(cancellationToken);
 
-    public async Task<SessionRefreshTokenRecord?> FindByIdAsync(
-        Guid tokenId,
-        CancellationToken cancellationToken)
-    {
-        SessionRefreshToken? token = await _db.SessionRefreshTokens
-            .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.Id == tokenId, cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+            });
 
-        return token is null ? null : Map(token);
-    }
-
-    public async Task RevokeAsync(
-        Guid tokenId,
-        DateTimeOffset revokedAt,
-        Guid? replacedByTokenId,
-        CancellationToken cancellationToken)
-    {
-        SessionRefreshToken? token = await _db.SessionRefreshTokens
-            .FirstOrDefaultAsync(item => item.Id == tokenId, cancellationToken);
-
-        if (token is null || token.RevokedAt is not null)
             return;
+        }
 
-        token.RevokedAt = revokedAt;
-        token.ReplacedByTokenId = replacedByTokenId;
-        await _db.SaveChangesAsync(cancellationToken);
+        await InMemoryGate.WaitAsync(cancellationToken);
+        try
+        {
+            _db.CoreSessions.Add(ToCoreEntity(session));
+            _db.SessionRefreshTokens.Add(ToRefreshEntity(initialRefreshToken));
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            InMemoryGate.Release();
+        }
     }
 
-    public async Task RevokeFamilyAsync(
+    public async Task CreateDeviceSessionAsync(
+        DeviceSessionRecord session,
+        SessionRefreshTokenRecord initialRefreshToken,
+        CancellationToken cancellationToken)
+    {
+        if (_db.Database.IsRelational())
+        {
+            IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+            await strategy.ExecuteAsync(async () =>
+            {
+                await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+                _db.DeviceSessions.Add(ToDeviceEntity(session));
+                _db.SessionRefreshTokens.Add(ToRefreshEntity(initialRefreshToken));
+                await _db.SaveChangesAsync(cancellationToken);
+
+                await tx.CommitAsync(cancellationToken);
+            });
+
+            return;
+        }
+
+        await InMemoryGate.WaitAsync(cancellationToken);
+        try
+        {
+            _db.DeviceSessions.Add(ToDeviceEntity(session));
+            _db.SessionRefreshTokens.Add(ToRefreshEntity(initialRefreshToken));
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            InMemoryGate.Release();
+        }
+    }
+
+    public async Task<SessionRefreshInspection> RotateByHashAsync(
+        string tokenHash,
+        DateTimeOffset nowUtc,
+        TimeSpan coreRefreshInactivity,
+        TimeSpan deviceRefreshInactivity,
+        Guid replacementTokenId,
+        string replacementTokenHash,
+        CancellationToken cancellationToken)
+    {
+        if (_db.Database.IsRelational())
+        {
+            return await RotateRelationalAsync(
+                tokenHash,
+                nowUtc,
+                coreRefreshInactivity,
+                deviceRefreshInactivity,
+                replacementTokenId,
+                replacementTokenHash,
+                cancellationToken);
+        }
+
+        return await RotateInMemoryAsync(
+            tokenHash,
+            nowUtc,
+            coreRefreshInactivity,
+            deviceRefreshInactivity,
+            replacementTokenId,
+            replacementTokenHash,
+            cancellationToken);
+    }
+
+    public async Task<SessionRefreshIdentity?> RevokeFamilyByRefreshHashAsync(
+        string tokenHash,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        if (_db.Database.IsRelational())
+        {
+            IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+                SessionRefreshToken? existing = await _db.SessionRefreshTokens
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
+
+                if (existing is null)
+                {
+                    await tx.CommitAsync(cancellationToken);
+                    return null;
+                }
+
+                await RevokeSessionFamilyRelationalAsync(
+                    existing.SessionId,
+                    revokedAt,
+                    reason,
+                    cancellationToken);
+
+                await tx.CommitAsync(cancellationToken);
+                return ToIdentity(existing, existing.ExpiresAt);
+            });
+        }
+
+        await InMemoryGate.WaitAsync(cancellationToken);
+        try
+        {
+            SessionRefreshToken? existing = await _db.SessionRefreshTokens
+                .FirstOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
+            if (existing is null)
+                return null;
+
+            await RevokeSessionFamilyInMemoryAsync(
+                existing.SessionId,
+                revokedAt,
+                reason,
+                cancellationToken);
+
+            return ToIdentity(existing, existing.ExpiresAt);
+        }
+        finally
+        {
+            InMemoryGate.Release();
+        }
+    }
+
+    public async Task<bool> RevokeFamilyBySessionIdAsync(
         Guid sessionId,
         DateTimeOffset revokedAt,
+        string reason,
         CancellationToken cancellationToken)
     {
+        if (_db.Database.IsRelational())
+        {
+            IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+                bool changed = await RevokeSessionFamilyRelationalAsync(
+                    sessionId,
+                    revokedAt,
+                    reason,
+                    cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+                return changed;
+            });
+        }
+
+        await InMemoryGate.WaitAsync(cancellationToken);
+        try
+        {
+            return await RevokeSessionFamilyInMemoryAsync(
+                sessionId,
+                revokedAt,
+                reason,
+                cancellationToken);
+        }
+        finally
+        {
+            InMemoryGate.Release();
+        }
+    }
+
+    private async Task<SessionRefreshInspection> RotateRelationalAsync(
+        string tokenHash,
+        DateTimeOffset nowUtc,
+        TimeSpan coreRefreshInactivity,
+        TimeSpan deviceRefreshInactivity,
+        Guid replacementTokenId,
+        string replacementTokenHash,
+        CancellationToken cancellationToken)
+    {
+        IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+            int consumedRows = await _db.SessionRefreshTokens
+                .Where(item => item.TokenHash == tokenHash
+                    && item.ConsumedAt == null
+                    && item.RevokedAt == null
+                    && item.ExpiresAt > nowUtc)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(item => item.ConsumedAt, nowUtc)
+                        .SetProperty(item => item.RevokedAt, nowUtc)
+                        .SetProperty(item => item.ReplacedByTokenId, replacementTokenId)
+                        .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                    cancellationToken);
+
+            if (consumedRows == 0)
+            {
+                SessionRefreshToken? existing = await _db.SessionRefreshTokens
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
+
+                if (existing is null)
+                {
+                    await tx.CommitAsync(cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Invalid
+                    };
+                }
+
+                SessionRefreshIdentity existingIdentity = ToIdentity(existing, existing.ExpiresAt);
+
+                if (existing.ConsumedAt is not null || existing.ReplacedByTokenId is not null)
+                {
+                    await RevokeSessionFamilyRelationalAsync(
+                        existing.SessionId,
+                        nowUtc,
+                        "refresh_reuse_detected",
+                        cancellationToken);
+
+                    await tx.CommitAsync(cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.ReuseDetected,
+                        Identity = existingIdentity
+                    };
+                }
+
+                if (existing.RevokedAt is not null)
+                {
+                    await RevokeSessionFamilyRelationalAsync(
+                        existing.SessionId,
+                        nowUtc,
+                        "session_revoked",
+                        cancellationToken);
+
+                    await tx.CommitAsync(cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Revoked,
+                        Identity = existingIdentity
+                    };
+                }
+
+                await tx.CommitAsync(cancellationToken);
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.Expired,
+                    Identity = existingIdentity
+                };
+            }
+
+            SessionRefreshToken consumed = await _db.SessionRefreshTokens
+                .AsNoTracking()
+                .SingleAsync(item => item.TokenHash == tokenHash, cancellationToken);
+
+            if (string.Equals(consumed.TokenKind, AuthTokenKinds.CoreRefresh, StringComparison.Ordinal))
+            {
+                DateTimeOffset newExpiresAt = nowUtc.Add(coreRefreshInactivity);
+
+                int sessionUpdated = await _db.CoreSessions
+                    .Where(item => item.Id == consumed.SessionId
+                        && item.RevokedAt == null
+                        && item.ExpiresAt > nowUtc)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(item => item.LastActivityAt, nowUtc)
+                            .SetProperty(item => item.ExpiresAt, newExpiresAt)
+                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                        cancellationToken);
+
+                if (sessionUpdated == 0)
+                {
+                    CoreSession? session = await _db.CoreSessions
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(item => item.Id == consumed.SessionId, cancellationToken);
+
+                    await tx.RollbackAsync(cancellationToken);
+                    await RevokeSessionFamilyRelationalAsync(
+                        consumed.SessionId,
+                        nowUtc,
+                        "parent_session_invalid",
+                        cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = session is null || session.RevokedAt is not null
+                            ? SessionRefreshStatus.Revoked
+                            : SessionRefreshStatus.Expired,
+                        Identity = ToIdentity(consumed, consumed.ExpiresAt)
+                    };
+                }
+
+                _db.SessionRefreshTokens.Add(new SessionRefreshToken
+                {
+                    Id = replacementTokenId,
+                    TokenKind = AuthTokenKinds.CoreRefresh,
+                    SessionId = consumed.SessionId,
+                    CoreSessionId = consumed.SessionId,
+                    CustomerId = consumed.CustomerId,
+                    ProductId = consumed.ProductId,
+                    InstallationId = consumed.InstallationId,
+                    TokenHash = replacementTokenHash,
+                    CreatedAt = nowUtc,
+                    ExpiresAt = newExpiresAt
+                });
+
+                await _db.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.Rotated,
+                    Identity = ToIdentity(consumed, newExpiresAt)
+                };
+            }
+
+            if (string.Equals(consumed.TokenKind, AuthTokenKinds.DeviceRefresh, StringComparison.Ordinal) &&
+                consumed.DevicePairingId is Guid registrationId &&
+                consumed.DeviceId is Guid deviceId)
+            {
+                DateTimeOffset newExpiresAt = nowUtc.Add(deviceRefreshInactivity);
+
+                int sessionUpdated = await _db.DeviceSessions
+                    .Where(item => item.Id == consumed.SessionId
+                        && item.RevokedAt == null
+                        && item.ExpiresAt > nowUtc)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(item => item.LastActivityAt, nowUtc)
+                            .SetProperty(item => item.ExpiresAt, newExpiresAt)
+                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                        cancellationToken);
+
+                if (sessionUpdated == 0)
+                {
+                    DeviceSession? session = await _db.DeviceSessions
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(item => item.Id == consumed.SessionId, cancellationToken);
+
+                    await tx.RollbackAsync(cancellationToken);
+                    await RevokeSessionFamilyRelationalAsync(
+                        consumed.SessionId,
+                        nowUtc,
+                        "parent_session_invalid",
+                        cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = session is null || session.RevokedAt is not null
+                            ? SessionRefreshStatus.Revoked
+                            : SessionRefreshStatus.Expired,
+                        Identity = ToIdentity(consumed, consumed.ExpiresAt)
+                    };
+                }
+
+                DevicePairing? pairing = await _db.DevicePairings
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(
+                        item => item.Id == registrationId
+                            && item.CustomerId == consumed.CustomerId
+                            && item.DeviceId == deviceId,
+                        cancellationToken);
+
+                bool pairingValid = pairing is not null
+                    && pairing.PairedAt is not null
+                    && string.Equals(pairing.ProductId, consumed.ProductId, StringComparison.Ordinal)
+                    && !(pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > nowUtc));
+
+                if (!pairingValid)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    await RevokeSessionFamilyRelationalAsync(
+                        consumed.SessionId,
+                        nowUtc,
+                        "device_registration_invalid",
+                        cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Revoked,
+                        Identity = ToIdentity(consumed, consumed.ExpiresAt)
+                    };
+                }
+
+                _db.SessionRefreshTokens.Add(new SessionRefreshToken
+                {
+                    Id = replacementTokenId,
+                    TokenKind = AuthTokenKinds.DeviceRefresh,
+                    SessionId = consumed.SessionId,
+                    DeviceSessionId = consumed.SessionId,
+                    DevicePairingId = registrationId,
+                    CustomerId = consumed.CustomerId,
+                    ProductId = consumed.ProductId,
+                    DeviceId = deviceId,
+                    TokenHash = replacementTokenHash,
+                    CreatedAt = nowUtc,
+                    ExpiresAt = newExpiresAt
+                });
+
+                await _db.SaveChangesAsync(cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.Rotated,
+                    Identity = ToIdentity(consumed, newExpiresAt)
+                };
+            }
+
+            await tx.RollbackAsync(cancellationToken);
+            return new SessionRefreshInspection
+            {
+                Status = SessionRefreshStatus.Invalid
+            };
+        });
+    }
+
+    private async Task<SessionRefreshInspection> RotateInMemoryAsync(
+        string tokenHash,
+        DateTimeOffset nowUtc,
+        TimeSpan coreRefreshInactivity,
+        TimeSpan deviceRefreshInactivity,
+        Guid replacementTokenId,
+        string replacementTokenHash,
+        CancellationToken cancellationToken)
+    {
+        await InMemoryGate.WaitAsync(cancellationToken);
+        try
+        {
+            SessionRefreshToken? existing = await _db.SessionRefreshTokens
+                .FirstOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
+
+            if (existing is null)
+            {
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.Invalid
+                };
+            }
+
+            SessionRefreshIdentity existingIdentity = ToIdentity(existing, existing.ExpiresAt);
+
+            if (existing.ConsumedAt is not null || existing.ReplacedByTokenId is not null)
+            {
+                await RevokeSessionFamilyInMemoryAsync(
+                    existing.SessionId,
+                    nowUtc,
+                    "refresh_reuse_detected",
+                    cancellationToken);
+
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.ReuseDetected,
+                    Identity = existingIdentity
+                };
+            }
+
+            if (existing.RevokedAt is not null)
+            {
+                await RevokeSessionFamilyInMemoryAsync(
+                    existing.SessionId,
+                    nowUtc,
+                    "session_revoked",
+                    cancellationToken);
+
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.Revoked,
+                    Identity = existingIdentity
+                };
+            }
+
+            if (existing.ExpiresAt <= nowUtc)
+            {
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.Expired,
+                    Identity = existingIdentity
+                };
+            }
+
+            if (string.Equals(existing.TokenKind, AuthTokenKinds.CoreRefresh, StringComparison.Ordinal))
+            {
+                CoreSession? coreSession = await _db.CoreSessions
+                    .FirstOrDefaultAsync(item => item.Id == existing.SessionId, cancellationToken);
+
+                if (coreSession is null || coreSession.RevokedAt is not null)
+                {
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Revoked,
+                        Identity = existingIdentity
+                    };
+                }
+
+                if (coreSession.ExpiresAt <= nowUtc)
+                {
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Expired,
+                        Identity = existingIdentity
+                    };
+                }
+
+                DateTimeOffset newExpiresAt = nowUtc.Add(coreRefreshInactivity);
+                existing.ConsumedAt = nowUtc;
+                existing.RevokedAt = nowUtc;
+                existing.ReplacedByTokenId = replacementTokenId;
+                existing.ConcurrencyVersion++;
+
+                coreSession.LastActivityAt = nowUtc;
+                coreSession.ExpiresAt = newExpiresAt;
+                coreSession.ConcurrencyVersion++;
+
+                _db.SessionRefreshTokens.Add(new SessionRefreshToken
+                {
+                    Id = replacementTokenId,
+                    TokenKind = AuthTokenKinds.CoreRefresh,
+                    SessionId = existing.SessionId,
+                    CoreSessionId = existing.SessionId,
+                    CustomerId = existing.CustomerId,
+                    ProductId = existing.ProductId,
+                    InstallationId = existing.InstallationId,
+                    TokenHash = replacementTokenHash,
+                    CreatedAt = nowUtc,
+                    ExpiresAt = newExpiresAt
+                });
+
+                await _db.SaveChangesAsync(cancellationToken);
+
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.Rotated,
+                    Identity = ToIdentity(existing, newExpiresAt)
+                };
+            }
+
+            if (string.Equals(existing.TokenKind, AuthTokenKinds.DeviceRefresh, StringComparison.Ordinal) &&
+                existing.DevicePairingId is Guid registrationId &&
+                existing.DeviceId is Guid deviceId)
+            {
+                DeviceSession? deviceSession = await _db.DeviceSessions
+                    .FirstOrDefaultAsync(item => item.Id == existing.SessionId, cancellationToken);
+
+                if (deviceSession is null || deviceSession.RevokedAt is not null)
+                {
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Revoked,
+                        Identity = existingIdentity
+                    };
+                }
+
+                if (deviceSession.ExpiresAt <= nowUtc)
+                {
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Expired,
+                        Identity = existingIdentity
+                    };
+                }
+
+                DevicePairing? pairing = await _db.DevicePairings
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(
+                        item => item.Id == registrationId
+                            && item.CustomerId == existing.CustomerId
+                            && item.DeviceId == deviceId,
+                        cancellationToken);
+
+                bool pairingValid = pairing is not null
+                    && pairing.PairedAt is not null
+                    && string.Equals(pairing.ProductId, existing.ProductId, StringComparison.Ordinal)
+                    && !(pairing.IsLocked && (pairing.LockedUntil is null || pairing.LockedUntil > nowUtc));
+
+                if (!pairingValid)
+                {
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Revoked,
+                        Identity = existingIdentity
+                    };
+                }
+
+                DateTimeOffset newExpiresAt = nowUtc.Add(deviceRefreshInactivity);
+                existing.ConsumedAt = nowUtc;
+                existing.RevokedAt = nowUtc;
+                existing.ReplacedByTokenId = replacementTokenId;
+                existing.ConcurrencyVersion++;
+
+                deviceSession.LastActivityAt = nowUtc;
+                deviceSession.ExpiresAt = newExpiresAt;
+                deviceSession.ConcurrencyVersion++;
+
+                _db.SessionRefreshTokens.Add(new SessionRefreshToken
+                {
+                    Id = replacementTokenId,
+                    TokenKind = AuthTokenKinds.DeviceRefresh,
+                    SessionId = existing.SessionId,
+                    DeviceSessionId = existing.SessionId,
+                    DevicePairingId = registrationId,
+                    CustomerId = existing.CustomerId,
+                    ProductId = existing.ProductId,
+                    DeviceId = deviceId,
+                    TokenHash = replacementTokenHash,
+                    CreatedAt = nowUtc,
+                    ExpiresAt = newExpiresAt
+                });
+
+                await _db.SaveChangesAsync(cancellationToken);
+
+                return new SessionRefreshInspection
+                {
+                    Status = SessionRefreshStatus.Rotated,
+                    Identity = ToIdentity(existing, newExpiresAt)
+                };
+            }
+
+            return new SessionRefreshInspection
+            {
+                Status = SessionRefreshStatus.Invalid
+            };
+        }
+        finally
+        {
+            InMemoryGate.Release();
+        }
+    }
+
+    private async Task<bool> RevokeSessionFamilyRelationalAsync(
+        Guid sessionId,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        int coreRows = await _db.CoreSessions
+            .Where(item => item.Id == sessionId && item.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(item => item.RevokedAt, revokedAt)
+                    .SetProperty(item => item.RevocationReason, reason)
+                    .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                cancellationToken);
+
+        int deviceRows = await _db.DeviceSessions
+            .Where(item => item.Id == sessionId && item.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(item => item.RevokedAt, revokedAt)
+                    .SetProperty(item => item.RevocationReason, reason)
+                    .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                cancellationToken);
+
+        int tokenRows = await _db.SessionRefreshTokens
+            .Where(item => item.SessionId == sessionId && item.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(item => item.RevokedAt, revokedAt)
+                    .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                cancellationToken);
+
+        return coreRows > 0 || deviceRows > 0 || tokenRows > 0;
+    }
+
+    private async Task<bool> RevokeSessionFamilyInMemoryAsync(
+        Guid sessionId,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        bool changed = false;
+
+        CoreSession? coreSession = await _db.CoreSessions
+            .FirstOrDefaultAsync(item => item.Id == sessionId, cancellationToken);
+        if (coreSession is not null && coreSession.RevokedAt is null)
+        {
+            coreSession.RevokedAt = revokedAt;
+            coreSession.RevocationReason = reason;
+            coreSession.ConcurrencyVersion++;
+            changed = true;
+        }
+
+        DeviceSession? deviceSession = await _db.DeviceSessions
+            .FirstOrDefaultAsync(item => item.Id == sessionId, cancellationToken);
+        if (deviceSession is not null && deviceSession.RevokedAt is null)
+        {
+            deviceSession.RevokedAt = revokedAt;
+            deviceSession.RevocationReason = reason;
+            deviceSession.ConcurrencyVersion++;
+            changed = true;
+        }
+
         List<SessionRefreshToken> tokens = await _db.SessionRefreshTokens
             .Where(item => item.SessionId == sessionId && item.RevokedAt == null)
             .ToListAsync(cancellationToken);
 
         foreach (SessionRefreshToken token in tokens)
+        {
             token.RevokedAt = revokedAt;
+            token.ConcurrencyVersion++;
+            changed = true;
+        }
 
-        if (tokens.Count > 0)
+        if (changed)
             await _db.SaveChangesAsync(cancellationToken);
+
+        return changed;
     }
 
-    private static SessionRefreshTokenRecord Map(SessionRefreshToken token) =>
+    private static CoreSession ToCoreEntity(CoreSessionRecord record) =>
         new()
         {
-            Id = token.Id,
+            Id = record.Id,
+            CustomerId = record.CustomerId,
+            ProductId = record.ProductId,
+            InstallationId = record.InstallationId,
+            CreatedAt = record.CreatedAt,
+            LastActivityAt = record.LastActivityAt,
+            ExpiresAt = record.ExpiresAt,
+            RevokedAt = record.RevokedAt,
+            RevocationReason = record.RevocationReason
+        };
+
+    private static DeviceSession ToDeviceEntity(DeviceSessionRecord record) =>
+        new()
+        {
+            Id = record.Id,
+            DevicePairingId = record.DevicePairingId,
+            CustomerId = record.CustomerId,
+            ProductId = record.ProductId,
+            DeviceId = record.DeviceId,
+            CreatedAt = record.CreatedAt,
+            LastActivityAt = record.LastActivityAt,
+            ExpiresAt = record.ExpiresAt,
+            RevokedAt = record.RevokedAt,
+            RevocationReason = record.RevocationReason
+        };
+
+    private static SessionRefreshToken ToRefreshEntity(SessionRefreshTokenRecord record) =>
+        new()
+        {
+            Id = record.Id,
+            TokenKind = record.TokenKind,
+            SessionId = record.SessionId,
+            CoreSessionId = record.CoreSessionId,
+            DeviceSessionId = record.DeviceSessionId,
+            DevicePairingId = record.DevicePairingId,
+            CustomerId = record.CustomerId,
+            ProductId = record.ProductId,
+            InstallationId = record.InstallationId,
+            DeviceId = record.DeviceId,
+            TokenHash = record.TokenHash,
+            ExpiresAt = record.ExpiresAt,
+            CreatedAt = record.CreatedAt,
+            ConsumedAt = record.ConsumedAt,
+            RevokedAt = record.RevokedAt,
+            ReplacedByTokenId = record.ReplacedByTokenId
+        };
+
+    private static SessionRefreshIdentity ToIdentity(
+        SessionRefreshToken token,
+        DateTimeOffset sessionExpiresAt) =>
+        new()
+        {
+            TokenId = token.Id,
+            SessionId = token.SessionId,
             TokenKind = token.TokenKind,
             CustomerId = token.CustomerId,
             ProductId = token.ProductId,
+            InstallationId = token.InstallationId,
+            RegistrationId = token.DevicePairingId,
             DeviceId = token.DeviceId,
-            SessionId = token.SessionId,
-            TokenHash = token.TokenHash,
-            ExpiresAt = token.ExpiresAt,
-            CreatedAt = token.CreatedAt,
-            RevokedAt = token.RevokedAt,
-            ReplacedByTokenId = token.ReplacedByTokenId
+            SessionExpiresAt = sessionExpiresAt
         };
 }

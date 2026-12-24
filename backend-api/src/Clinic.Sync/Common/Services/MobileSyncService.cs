@@ -1,11 +1,8 @@
-using Clinic.Contracts.Sync.Mobile.Push;
-using Clinic.Contracts.Sync.Mobile.Pull;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Clinic.Application.Security.Clinics;
 using Clinic.Application.Security;
-using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
+using Clinic.Contracts.Sync.Mobile.Pull;
+using Clinic.Contracts.Sync.Mobile.Push;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common;
 using Clinic.Sync.Common.Helpers;
@@ -16,7 +13,6 @@ using Clinic.Sync.Mobile.Pull.Orchestration;
 using Clinic.Sync.Mobile.Push;
 using Clinic.Sync.Mobile.Push.Context;
 using Clinic.Sync.Mobile.Push.Orchestration;
-using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation.Results;
 using Microsoft.Extensions.Logging;
 
@@ -26,13 +22,11 @@ public sealed class MobileSyncService(
     IMobilePullSyncOrchestrator mobilePullOrchestrator,
     IMobilePushSyncOrchestrator mobilePushOrchestrator,
     ICorePushSyncUnitOfWork unitOfWork,
-    IProviderClinicMembershipRepository memberships,
     ILogger<MobileSyncService> logger) : IMobileSyncService
 {
     private readonly IMobilePullSyncOrchestrator _mobilePullOrchestrator = mobilePullOrchestrator;
     private readonly IMobilePushSyncOrchestrator _mobilePushOrchestrator = mobilePushOrchestrator;
     private readonly ICorePushSyncUnitOfWork _unitOfWork = unitOfWork;
-    private readonly IProviderClinicMembershipRepository _memberships = memberships;
     private readonly ILogger<MobileSyncService> _logger = logger;
 
     public async Task<ServiceResponse<MobilePullResponsePayload>> PullAsync(
@@ -154,36 +148,16 @@ public sealed class MobileSyncService(
         }
     }
 
-    private async Task<(MobileSyncScope Scope, int Version, string? ProviderId)> ResolveScopeAsync(
+    private static Task<(MobileSyncScope Scope, int Version, string? ProviderId)> ResolveScopeAsync(
         Guid customerId,
         ClaimsPrincipal? principal,
         CancellationToken cancellationToken)
     {
-        if (string.Equals(
-                principal?.FindFirst(SecurityClaimTypes.TokenKind)?.Value,
-                AuthTokenKinds.Device,
-                StringComparison.Ordinal))
-        {
-            return (MobileSyncScope.FullClinic, 1, null);
-        }
+        _ = customerId;
+        _ = principal;
+        _ = cancellationToken;
 
-        string? providerId = principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
-            ?? principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-        if (string.IsNullOrWhiteSpace(providerId))
-            return (MobileSyncScope.FullClinic, 1, null);
-
-        ProviderClinicMembershipRecord? membership = await _memberships.GetForProviderAsync(
-            customerId,
-            providerId,
-            cancellationToken);
-
-        if (membership is null)
-            return (MobileSyncScope.FullClinic, 1, providerId);
-
-        return (
-            membership.SyncScope,
-            membership.ScopeVersion > 0 ? membership.ScopeVersion : 1,
-            providerId);
+        return Task.FromResult<(MobileSyncScope Scope, int Version, string? ProviderId)>(
+            (MobileSyncScope.FullClinic, 1, null));
     }
 }

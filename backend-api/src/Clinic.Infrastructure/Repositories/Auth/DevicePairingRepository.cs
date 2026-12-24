@@ -9,6 +9,17 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
 {
     private readonly ClinicDbContext _db = db;
 
+    public async Task<DevicePairingRecord?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        DevicePairing? pairing = await _db.DevicePairings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        return pairing is null ? null : Map(pairing);
+    }
+
     public async Task<IReadOnlyList<DevicePairingRecord>> ListByDeviceIdAsync(
         Guid deviceId,
         CancellationToken cancellationToken)
@@ -115,6 +126,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
 
         ApplyMetadata(entity, pairing);
         entity.UpdatedAt = failedAt;
+        entity.ConcurrencyVersion++;
 
         if (entity.IsLocked && entity.LockedUntil is { } lockedUntil && lockedUntil <= failedAt)
         {
@@ -123,6 +135,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
                 row.IsLocked = false;
                 row.LockedUntil = null;
                 row.FailedAttempts = 0;
+                row.ConcurrencyVersion++;
             }
 
             entity.IsLocked = false;
@@ -142,6 +155,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
                 row.IsLocked = true;
                 row.LockedUntil = entity.LockedUntil;
                 row.UpdatedAt = failedAt;
+                row.ConcurrencyVersion++;
             }
         }
 
@@ -178,6 +192,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         entity.LockedUntil = null;
         entity.PairedAt ??= succeededAt;
         entity.UpdatedAt = succeededAt;
+        entity.ConcurrencyVersion++;
 
         List<DevicePairing> otherRows = await _db.DevicePairings
             .Where(item => item.DeviceId == pairing.DeviceId && item.Id != entity.Id)
@@ -189,6 +204,7 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
             row.LockedUntil = null;
             row.FailedAttempts = 0;
             row.UpdatedAt = succeededAt;
+            row.ConcurrencyVersion++;
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -207,6 +223,29 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
 
         if (entity is null)
             return false;
+
+        if (!_db.Database.IsRelational())
+        {
+            List<SessionRefreshToken> tokens = await _db.SessionRefreshTokens
+                .Where(t => t.DevicePairingId == entity.Id)
+                .ToListAsync(cancellationToken);
+            _db.SessionRefreshTokens.RemoveRange(tokens);
+
+            List<DeviceSession> deviceSessions = await _db.DeviceSessions
+                .Where(s => s.DevicePairingId == entity.Id)
+                .ToListAsync(cancellationToken);
+            _db.DeviceSessions.RemoveRange(deviceSessions);
+
+            List<ProviderSession> providerSessions = await _db.ProviderSessions
+                .Where(s => s.DevicePairingId == entity.Id)
+                .ToListAsync(cancellationToken);
+            _db.ProviderSessions.RemoveRange(providerSessions);
+
+            List<RegistrationRecoveryCredential> recoveryCredentials = await _db.RegistrationRecoveryCredentials
+                .Where(c => c.DevicePairingId == entity.Id)
+                .ToListAsync(cancellationToken);
+            _db.RegistrationRecoveryCredentials.RemoveRange(recoveryCredentials);
+        }
 
         _db.DevicePairings.Remove(entity);
         await _db.SaveChangesAsync(cancellationToken);
