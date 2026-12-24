@@ -322,22 +322,6 @@ public sealed class AuthServiceTests
                 ? CreatePairing(customerId, deviceId)
                 : null);
 
-        public Task<DevicePairingRecord?> GetByApiKeyHashAsync(
-            string apiKeyHash,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<DevicePairingRecord?>(null);
-
-        public Task<DevicePairingRecord?> GetByRegistrationKeyHashAsync(
-            string registrationKeyHash,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<DevicePairingRecord?>(null);
-
-        public Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
-            string apiKeyHash,
-            Guid customerId,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<DevicePairingRecord?>(null);
-
         public Task<int> CountSuccessfulByCustomerAsync(
             Guid customerId,
             Guid? excludeDeviceId,
@@ -434,20 +418,16 @@ public sealed class AuthServiceTests
                     : null);
 
         public Task UpdateLoginSuccessAsync(
+            Guid customerId,
             string providerId,
             DateTimeOffset succeededAt,
             CancellationToken cancellationToken) =>
             Task.CompletedTask;
 
         public Task UpdateLoginFailureAsync(
+            Guid customerId,
             string providerId,
             DateTimeOffset failedAt,
-            CancellationToken cancellationToken) =>
-            Task.CompletedTask;
-
-        public Task UpdatePasswordHashAsync(
-            string providerId,
-            string passwordHash,
             CancellationToken cancellationToken) =>
             Task.CompletedTask;
     }
@@ -483,7 +463,8 @@ public sealed class AuthServiceTests
 
         public Task<SessionRefreshInspection> RotateAsync(
             string rawRefreshToken,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            Guid? expectedDeviceId = null) =>
             Task.FromResult(new SessionRefreshInspection
             {
                 Status = status,

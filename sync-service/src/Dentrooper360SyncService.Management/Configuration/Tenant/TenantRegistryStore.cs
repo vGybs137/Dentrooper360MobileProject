@@ -134,7 +134,10 @@ public sealed class TenantRegistryStore
         ArgumentNullException.ThrowIfNull(request);
 
         var customerId = RequireCustomerId(request.CustomerId);
-        var isNew = !IndexContains(customerId);
+        var existing = List().FirstOrDefault(tenant =>
+            !tenant.IsInstallationDefault
+            && string.Equals(tenant.Index.CustomerId, customerId, StringComparison.OrdinalIgnoreCase));
+        var isNew = existing is null;
         ValidateUpsert(request, isNew: isNew);
 
         var directoryName = NullIfWhiteSpace(request.Directory) ?? customerId;
@@ -152,6 +155,12 @@ public sealed class TenantRegistryStore
             ClinicCustomerId = NullIfWhiteSpace(request.ClinicCustomerId),
         };
 
+        var clinicSettingsChanged = isNew
+            || !string.IsNullOrWhiteSpace(request.ClinicApiKey)
+            || !string.Equals(existing!.Config.ClinicApiUrl ?? "", config.ClinicApiUrl ?? "", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(existing.Index.ProductId ?? existing.Config.ProductId ?? "", config.ProductId ?? "", StringComparison.Ordinal)
+            || !string.Equals(existing.Config.ClinicCustomerId ?? "", config.ClinicCustomerId ?? "", StringComparison.OrdinalIgnoreCase);
+
         var configPath = SyncServicePaths.TenantConfigPath(tenantDirectory);
         File.WriteAllText(configPath, JsonSerializer.Serialize(config, JsonConfig.Options));
 
@@ -168,6 +177,8 @@ public sealed class TenantRegistryStore
         {
             DpapiSecretStore.WriteClinicApiKey(tenantDirectory, request.ClinicApiKey, _serviceName, _applyAcl);
         }
+
+        ClinicRefreshStateStore.ResetIfBlockedOrChanged(tenantDirectory, clinicSettingsChanged);
 
         UpsertIndexEntry(new TenantIndexEntryDto
         {

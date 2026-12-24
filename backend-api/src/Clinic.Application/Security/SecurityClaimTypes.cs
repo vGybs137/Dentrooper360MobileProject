@@ -17,9 +17,6 @@ public static class SecurityClaimTypes
 
     public const string ScopeVersion = "scope_version";
 
-    /// <summary>Cross-clinic account identity (multi-clinic memberships).</summary>
-    public const string AccountId = "account_id";
-
     /// <summary>Normalized role name (e.g. PROVIDER).</summary>
     public const string Role = "role";
 

@@ -1,15 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { ApiError, httpClient } from "@/core/api";
+import { ApiError } from "@/core/api";
 import {
   clinicDatabaseManager,
   waitForClinicSyncIdle,
 } from "@/core/database";
 import {
-  AUTH_REFRESH_PATH,
   CredentialWriteRejectedError,
   getOrCreateDeviceId,
   persistClinicRefreshToken,
+  persistRegistrationRecoveryToken,
   readClinicRefreshToken,
   useAuthStore,
 } from "@/core/security";
@@ -26,10 +26,10 @@ import {
 } from "@/shared";
 
 import { switchClinicSession } from "./api/switchClinicSession";
-import type { WireAuthSession } from "./authWire.types";
 import { ClinicSwitchError } from "./ClinicSwitchError";
 import { finishClinicHandoff } from "./finishClinicHandoff";
-import { mapAuthSession } from "./mapAuthSession";
+import { isRecoverableRefreshFailure } from "./refresh/isRecoverableRefreshFailure";
+import { obtainClinicSession } from "./refresh/obtainClinicSession";
 import { sessionMessagesBinding } from "./sessionMessagesBinding";
 import { useClinicSwitchStore } from "./state/clinicSwitchStore";
 import type { SwitchClinicOptions } from "./switchClinic.types";
@@ -65,6 +65,7 @@ async function drainActiveClinic(activeCustomerId: string): Promise<void> {
  * (separate account on this device).
  */
 async function restoreClinicFromStoredRefresh(
+  failure: unknown,
   targetId: string,
   activeCustomerId: string,
   activeRefresh: string | null,
@@ -72,13 +73,20 @@ async function restoreClinicFromStoredRefresh(
   skipSync: boolean,
   capturedEpoch: number,
 ): Promise<{ restored: boolean; shouldSync: boolean }> {
-  if (useAuthStore.getState().logoutInProgress) {
-    throw new CredentialWriteRejectedError(null);
+  if (failure instanceof CredentialWriteRejectedError) {
+    throw failure;
+  }
+  const canRecoverMissing = failure instanceof ClinicSwitchError;
+  const canRecover401 =
+    failure instanceof ApiError &&
+    failure.status === 401 &&
+    isRecoverableRefreshFailure(failure);
+  if (!canRecoverMissing && !canRecover401) {
+    throw failure;
   }
 
-  const targetRefresh = await readClinicRefreshToken(targetId);
-  if (!targetRefresh) {
-    return { restored: false, shouldSync: false };
+  if (useAuthStore.getState().logoutInProgress) {
+    throw new CredentialWriteRejectedError(null);
   }
 
   if (activeCustomerId && activeRefresh) {
@@ -95,19 +103,28 @@ async function restoreClinicFromStoredRefresh(
   await drainActiveClinic(activeCustomerId);
 
   const deviceId = await getOrCreateDeviceId();
-  const response = await httpClient.post<WireAuthSession>(
-    AUTH_REFRESH_PATH,
-    { refresh_token: targetRefresh, device_id: deviceId },
-    { skipAuth: true },
-  );
-  const session = mapAuthSession(response.data);
+  const targetRefresh = canRecover401
+    ? null
+    : await readClinicRefreshToken(targetId);
+  const obtained = await obtainClinicSession({
+    customerId: targetId,
+    refreshToken: targetRefresh,
+    deviceId,
+  });
   const { shouldSync } = await finishClinicHandoff(
     targetId,
-    session,
+    obtained.session,
     queryClient,
     skipSync,
     capturedEpoch,
   );
+  if (obtained.rotatedRecoveryToken) {
+    await persistRegistrationRecoveryToken(
+      targetId,
+      obtained.rotatedRecoveryToken,
+      capturedEpoch,
+    );
+  }
   return { restored: true, shouldSync };
 }
 
@@ -181,14 +198,8 @@ export async function switchClinic({
         capturedEpoch,
       ));
     } catch (error) {
-      if (error instanceof CredentialWriteRejectedError) {
-        throw error;
-      }
-      if (!(error instanceof ApiError) || error.status !== 401) {
-        throw error;
-      }
-
       const restored = await restoreClinicFromStoredRefresh(
+        error,
         targetId,
         activeCustomerId,
         refreshToken,

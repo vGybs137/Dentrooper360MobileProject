@@ -127,7 +127,8 @@ public sealed class SessionRefreshTokenServiceTests
             TimeSpan deviceRefreshInactivity,
             Guid replacementTokenId,
             string replacementTokenHash,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            Guid? expectedDeviceId = null)
         {
             RotateCalls++;
             return Task.FromResult(new SessionRefreshInspection

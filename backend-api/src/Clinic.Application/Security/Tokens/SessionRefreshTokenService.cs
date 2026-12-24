@@ -176,7 +176,8 @@ public sealed class SessionRefreshTokenService : ISessionRefreshTokenService
 
     public async Task<SessionRefreshInspection> RotateAsync(
         string rawRefreshToken,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? expectedDeviceId = null)
     {
         if (!RefreshTokenGenerator.IsWellFormedOpaqueToken(rawRefreshToken))
         {
@@ -199,7 +200,8 @@ public sealed class SessionRefreshTokenService : ISessionRefreshTokenService
             TimeSpan.FromDays(_jwt.DeviceRefreshInactivityDays),
             replacementId,
             replacementHash,
-            cancellationToken);
+            cancellationToken,
+            expectedDeviceId);
 
         if (rotated.Status != SessionRefreshStatus.Rotated || rotated.Identity is null)
             return rotated;

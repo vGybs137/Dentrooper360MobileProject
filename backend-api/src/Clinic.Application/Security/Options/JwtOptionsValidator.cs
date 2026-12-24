@@ -4,9 +4,32 @@ using Microsoft.Extensions.Options;
 
 namespace Clinic.Application.Security.Options;
 
-public sealed class JwtOptionsValidator : IValidateOptions<JwtOptions>
+public sealed class JwtOptionsValidator(bool rejectDevelopmentPlaceholders = false) : IValidateOptions<JwtOptions>
 {
     public const int MinimumSigningKeyBytes = 32;
+
+    private static readonly string[] PlaceholderMarkers =
+    [
+        "dev-only-",
+        "change-in-production",
+        "changeme",
+        "replace-me",
+        "placeholder"
+    ];
+
+    public static bool ContainsDevelopmentPlaceholder(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return false;
+
+        foreach (string marker in PlaceholderMarkers)
+        {
+            if (key.Contains(marker, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
 
     public ValidateOptionsResult Validate(string? name, JwtOptions options)
     {
@@ -45,6 +68,15 @@ public sealed class JwtOptionsValidator : IValidateOptions<JwtOptions>
             SharedSecretComparer.Equals(options.CoreSigningKey, options.DeviceSigningKey))
         {
             failures.Add("Jwt:CoreSigningKey and Jwt:DeviceSigningKey must be independent keys.");
+        }
+
+        if (rejectDevelopmentPlaceholders)
+        {
+            if (ContainsDevelopmentPlaceholder(options.CoreSigningKey))
+                failures.Add("Jwt:CoreSigningKey must not use a development placeholder value.");
+
+            if (ContainsDevelopmentPlaceholder(options.DeviceSigningKey))
+                failures.Add("Jwt:DeviceSigningKey must not use a development placeholder value.");
         }
 
         if (options.CoreAccessTokenLifetimeMinutes is < 1 or > 1440)

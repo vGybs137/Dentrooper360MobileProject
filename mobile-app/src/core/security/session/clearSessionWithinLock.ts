@@ -1,5 +1,6 @@
 import { hydrateAuthStore, useAuthStore } from "../state/authStore";
 import { useProviderSessionStore } from "../state/providerSessionStore";
+import { clearClinicRefreshToken } from "../vault/clearClinicRefreshToken";
 import { clearProviderSession } from "../vault/clearProviderSession";
 import { clearRefreshTokenSecurely } from "../vault/clearRefreshTokenSecurely";
 
@@ -20,6 +21,7 @@ export async function clearSessionWithinLock(options?: {
 
   await clearRefreshTokenSecurely();
   if (customerId) {
+    await clearClinicRefreshToken(customerId);
     await clearProviderSession(customerId);
   }
   useProviderSessionStore.getState().clearSession();

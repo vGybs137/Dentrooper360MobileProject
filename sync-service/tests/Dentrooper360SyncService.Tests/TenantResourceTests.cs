@@ -231,6 +231,43 @@ public sealed class TenantResourceTests
         Assert.Equal(installationA, new FileCoreInstallationIdStore(dirA).GetOrCreate());
     }
 
+    [Fact]
+    public void Auth_session_provider_remove_deletes_persisted_block_before_session_is_loaded_in_memory()
+    {
+        using var root = new TempTenantRoot();
+        var customerId = Guid.NewGuid();
+        var dir = WriteCloudTenant(root, customerId, clinicApiUrl: "https://a.example/");
+        WriteSqlPassword(dir, "sql-a");
+        WriteClinicApiKey(dir, "key-a");
+
+        new DpapiCoreAuthRefreshTokenStore(dir).Write(new CoreAuthPersistedRefresh
+        {
+            FormatVersion = CoreAuthPersistedRefresh.CurrentFormatVersion,
+            CustomerId = customerId,
+            ProductId = "prod-a",
+            State = CoreAuthPersistedRefresh.BlockedState,
+            BlockedReason = CoreAuthErrorCodes.SessionRevoked,
+            UpdatedAt = DateTimeOffset.UtcNow,
+        });
+
+        var deployment = new ServiceDeployment(new ConfigurationBuilder().Build(), root.Path);
+        using var registry = new Dentrooper360SyncService.Worker.Configuration.Tenant.DeploymentTenantRegistry(
+            deployment,
+            NullLoggerFactory.Instance,
+            root.Path);
+        var clinicResolver = new TenantClinicSettingsResolver();
+        var provider = new TenantAuthSessionProvider(
+            new RecordingVerifyClinicApi(),
+            new TenantRefreshTokenStoreFactory(),
+            clinicResolver,
+            NullLoggerFactory.Instance,
+            registry);
+
+        Assert.False(provider.TryGet(customerId.ToString("D"), out _));
+        provider.Remove(customerId.ToString("D"));
+        Assert.Null(new DpapiCoreAuthRefreshTokenStore(dir).Read());
+    }
+
     private static string RefreshTokenFor(Guid customerId) => $"rt_{customerId:N}_{new string('A', 16)}";
 
     private static TenantRegistration CreateRegistration(

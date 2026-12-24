@@ -1,9 +1,12 @@
 import { ApiError, httpClient } from "@/core/api";
 import {
   AUTH_REFRESH_PATH,
+  clearClinicRefreshToken,
+  clearProviderSession,
   CredentialWriteRejectedError,
   getOrCreateDeviceId,
   hydrateAuthStore,
+  shouldDiscardStaleRefresh,
   useAuthStore,
   type AuthSession,
 } from "@/core/security";
@@ -11,8 +14,15 @@ import {
 import type { WireAuthSession } from "../authWire.types";
 import { mapAuthSession } from "../mapAuthSession";
 import { persistSession } from "../persistSession";
+import { isTerminalRefreshFailure } from "../refresh/refreshFailure";
 import { runRefreshWithRecovery } from "../refresh/runRefreshWithRecovery";
 import { recoverRegistration } from "./recoverRegistration";
+
+async function clearStaleClinicVault(customerId: string): Promise<never> {
+  await clearClinicRefreshToken(customerId);
+  await clearProviderSession(customerId);
+  throw new CredentialWriteRejectedError(null);
+}
 
 /**
  * Rotates the active clinic's device refresh token. The clinic and session
@@ -40,21 +50,32 @@ export async function refreshSession(options?: {
     options?.capturedCustomerId ?? useAuthStore.getState().customerId;
   const deviceId = await getOrCreateDeviceId();
 
-  return runRefreshWithRecovery({
-    refresh: async () => {
-      const response = await httpClient.post<WireAuthSession>(
-        AUTH_REFRESH_PATH,
-        { refresh_token: refreshToken, device_id: deviceId },
-        { skipAuth: true },
-      );
-      return persistSession(mapAuthSession(response.data), undefined, {
-        capturedCustomerId,
-        capturedEpoch,
-      });
-    },
-    recover: () =>
-      capturedCustomerId
-        ? recoverRegistration({ customerId: capturedCustomerId, capturedEpoch })
-        : Promise.resolve(null),
-  });
+  try {
+    return await runRefreshWithRecovery({
+      refresh: async () => {
+        const response = await httpClient.post<WireAuthSession>(
+          AUTH_REFRESH_PATH,
+          { refresh_token: refreshToken, device_id: deviceId },
+          { skipAuth: true },
+        );
+        return persistSession(mapAuthSession(response.data), undefined, {
+          capturedCustomerId,
+          capturedEpoch,
+        });
+      },
+      recover: () =>
+        capturedCustomerId
+          ? recoverRegistration({ customerId: capturedCustomerId, capturedEpoch })
+          : Promise.resolve(null),
+    });
+  } catch (error) {
+    if (
+      capturedCustomerId &&
+      isTerminalRefreshFailure(error) &&
+      shouldDiscardStaleRefresh(useAuthStore.getState().customerId, capturedCustomerId)
+    ) {
+      return clearStaleClinicVault(capturedCustomerId);
+    }
+    throw error;
+  }
 }

@@ -81,12 +81,15 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
     }
 
     public async Task UpdateLoginSuccessAsync(
+        Guid customerId,
         string providerId,
         DateTimeOffset succeededAt,
         CancellationToken cancellationToken)
     {
         Provider? provider = await _db.Providers
-            .FirstOrDefaultAsync(item => item.Id == providerId, cancellationToken);
+            .FirstOrDefaultAsync(
+                item => item.CustomerId == customerId && item.Id == providerId,
+                cancellationToken);
 
         if (provider is null)
             return;
@@ -100,12 +103,15 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
     }
 
     public async Task UpdateLoginFailureAsync(
+        Guid customerId,
         string providerId,
         DateTimeOffset failedAt,
         CancellationToken cancellationToken)
     {
         Provider? provider = await _db.Providers
-            .FirstOrDefaultAsync(item => item.Id == providerId, cancellationToken);
+            .FirstOrDefaultAsync(
+                item => item.CustomerId == customerId && item.Id == providerId,
+                cancellationToken);
 
         if (provider is null)
             return;
@@ -124,23 +130,6 @@ public sealed class AuthProviderRepository(ClinicDbContext db) : IAuthProviderRe
             provider.IsLocked = true;
             provider.LockedUntil = failedAt.Add(AuthLockoutDefaults.LockoutDuration);
         }
-
-        await _db.SaveChangesAsync(cancellationToken);
-    }
-
-    public async Task UpdatePasswordHashAsync(
-        string providerId,
-        string passwordHash,
-        CancellationToken cancellationToken)
-    {
-        Provider? provider = await _db.Providers
-            .FirstOrDefaultAsync(item => item.Id == providerId, cancellationToken);
-
-        if (provider is null)
-            return;
-
-        provider.Password = passwordHash;
-        provider.LastModifiedAt = DateTimeOffset.UtcNow;
 
         await _db.SaveChangesAsync(cancellationToken);
     }

@@ -13,6 +13,7 @@ import {
 } from "@/core/security";
 import { canonicalCustomerId, sameCustomerId } from "@/shared";
 
+import { handleStaleSessionWrite } from "./handleStaleSessionWrite";
 import { userForDeviceSession } from "./sessionUser";
 
 async function writeSession(
@@ -29,12 +30,7 @@ async function writeSession(
   }
 
   if (shouldDiscardStaleRefresh(store.customerId, capturedCustomerId)) {
-    return {
-      accessToken: store.accessToken ?? session.accessToken,
-      refreshToken: store.refreshToken ?? session.refreshToken,
-      expiresAt: store.expiresAt ? new Date(store.expiresAt) : session.expiresAt,
-      user: store.user,
-    };
+    return handleStaleSessionWrite(session, capturedCustomerId, capturedEpoch);
   }
 
   const previousCustomerId = store.customerId;

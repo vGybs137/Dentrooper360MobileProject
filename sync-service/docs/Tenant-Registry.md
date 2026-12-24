@@ -74,7 +74,7 @@ DPAPI LocalMachine-protected JSON, replaced atomically (temporary file in the sa
 | `state` | Meaning |
 | --- | --- |
 | `active` | `refresh_token` is the current Core refresh credential. `installation_id` is null for a session migrated from a legacy file that is not yet bound to this installation. |
-| `blocked` | No credential is stored. `blocked_reason` holds the backend error code. The Worker does not provision automatically until the file is deleted by saving the tenant in the Manager. |
+| `blocked` | No credential is stored. `blocked_reason` holds the backend error code. The Worker does not provision automatically until the file is deleted by saving the tenant or host in the Manager (works both while the Windows Service is running via `InvalidateCaches` and while stopped via `ClinicRefreshStateStore`). |
 
 Files without `format_version` are the legacy format (`refresh_token`, `customer_id`, `product_id`). They are migrated on first use. A file that cannot be unprotected or parsed stops authentication for that tenant; it is not overwritten.
 
@@ -117,13 +117,15 @@ The registry still skips an index entry with no customer id, a missing tenant di
 
 ## ACL requirements for the GUI
 
-When creating or updating tenant folders, apply the same ACL model as the Wizard:
+When creating or updating tenant folders, apply the same ACL model as the Wizard (`ProgramDataAcl.Protect`):
 
 - Administrators: FullControl
 - SYSTEM: FullControl
-- `NT SERVICE\Dentrooper360SyncService`: ReadAndExecute
+- `NT SERVICE\Dentrooper360SyncService`:
+  - `Modify` (`serviceWritable: true`) on `tenants\`, each `tenants\{directory}\` folder, and `first-sync.state.json` so the Worker can atomically write `clinic-core-refresh.bin`, `core-installation.json`, and sync checkpoint files.
+  - `ReadAndExecute` on static configuration and operator-managed secret files (`service-config.json`, `tenants.json`, `tenant-config.json`, `runtime-sql-secret.bin`, `clinic-api-secret.bin`).
 
-Protect the tenant directory and each secret file. Do not leave secrets world-readable.
+Protect the tenant directory and each secret file. Do not leave secrets world-readable. Uninstalling via the Wizard (`RuntimeConfigStore.DeleteRuntimeFiles`) removes `service-config.json`, `runtime-sql-secret.bin`, `clinic-api-secret.bin`, `clinic-core-refresh.bin`, `core-installation.json`, `first-sync.state.json`, `photo-sync.state.json`, `tenants.json`, and `tenants\`.
 
 ## Empty Cloud install
 

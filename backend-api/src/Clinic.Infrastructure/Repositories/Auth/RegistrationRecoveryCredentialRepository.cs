@@ -366,49 +366,6 @@ public sealed class RegistrationRecoveryCredentialRepository(ClinicDbContext db)
             cancellationToken);
     }
 
-    public async Task<int> RevokeByRegistrationAsync(
-        Guid devicePairingId,
-        DateTimeOffset revokedAt,
-        string reason,
-        CancellationToken cancellationToken)
-    {
-        if (_db.Database.IsRelational())
-        {
-            return await _db.RegistrationRecoveryCredentials
-                .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                .ExecuteUpdateAsync(
-                    setters => setters
-                        .SetProperty(item => item.RevokedAt, revokedAt)
-                        .SetProperty(item => item.RevocationReason, reason)
-                        .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
-                    cancellationToken);
-        }
-
-        await InMemoryGate.WaitAsync(cancellationToken);
-        try
-        {
-            List<RegistrationRecoveryCredential> credentials = await _db.RegistrationRecoveryCredentials
-                .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                .ToListAsync(cancellationToken);
-
-            foreach (RegistrationRecoveryCredential item in credentials)
-            {
-                item.RevokedAt = revokedAt;
-                item.RevocationReason = reason;
-                item.ConcurrencyVersion++;
-            }
-
-            if (credentials.Count > 0)
-                await _db.SaveChangesAsync(cancellationToken);
-
-            return credentials.Count;
-        }
-        finally
-        {
-            InMemoryGate.Release();
-        }
-    }
-
     private async Task<RegistrationRecoveryRotationResult> RecoverDeviceSessionRelationalAsync(
         string credentialHash,
         Guid expectedCustomerId,
@@ -939,6 +896,26 @@ public sealed class RegistrationRecoveryCredentialRepository(ClinicDbContext db)
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken)
     {
+        bool isCurrentActiveFamily = await _db.RegistrationRecoveryCredentials
+            .AnyAsync(
+                item => item.DevicePairingId == devicePairingId
+                    && item.FamilyId == familyId
+                    && item.RevokedAt == null,
+                cancellationToken);
+
+        if (!isCurrentActiveFamily)
+        {
+            await _db.RegistrationRecoveryCredentials
+                .Where(item => item.FamilyId == familyId && item.RevokedAt == null)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(item => item.RevokedAt, nowUtc)
+                        .SetProperty(item => item.RevocationReason, "recovery_reuse_detected")
+                        .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                    cancellationToken);
+            return;
+        }
+
         await _db.DeviceSessions
             .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
             .ExecuteUpdateAsync(
@@ -989,6 +966,32 @@ public sealed class RegistrationRecoveryCredentialRepository(ClinicDbContext db)
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken)
     {
+        bool isCurrentActiveFamily = await _db.RegistrationRecoveryCredentials
+            .AnyAsync(
+                item => item.DevicePairingId == devicePairingId
+                    && item.FamilyId == familyId
+                    && item.RevokedAt == null,
+                cancellationToken);
+
+        if (!isCurrentActiveFamily)
+        {
+            List<RegistrationRecoveryCredential> staleFamily = await _db.RegistrationRecoveryCredentials
+                .Where(item => item.FamilyId == familyId && item.RevokedAt == null)
+                .ToListAsync(cancellationToken);
+
+            foreach (RegistrationRecoveryCredential member in staleFamily)
+            {
+                member.RevokedAt = nowUtc;
+                member.RevocationReason = "recovery_reuse_detected";
+                member.ConcurrencyVersion++;
+            }
+
+            if (staleFamily.Count > 0)
+                await _db.SaveChangesAsync(cancellationToken);
+
+            return;
+        }
+
         bool changed = false;
 
         List<RegistrationRecoveryCredential> family = await _db.RegistrationRecoveryCredentials

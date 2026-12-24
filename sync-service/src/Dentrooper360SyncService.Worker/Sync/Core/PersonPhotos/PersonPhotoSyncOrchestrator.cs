@@ -56,7 +56,7 @@ public sealed class PersonPhotoSyncOrchestrator(
             if (initial.Status == PhotoSyncStatus.Completed && initial.UnresolvedPhotos.Count == 0)
                 return;
 
-            var retry = await RetryUnresolvedAsync(registration, customerId, initial, token);
+            var retry = await RetryUnresolvedAsync(registration, customerId, initial, deadline, token);
             if (retry == UnresolvedRetryOutcome.Stopped)
                 return;
 
@@ -108,6 +108,11 @@ public sealed class PersonPhotoSyncOrchestrator(
                 var plan = PersonPhotoBatchPlanner.Plan(page);
                 if (plan.ToSend.Count > 0)
                 {
+                    if (deadline - DateTimeOffset.UtcNow < TimeSpan.FromSeconds(5))
+                    {
+                        return;
+                    }
+
                     var response = await clinicApi.SyncPersonPhotosAsync(
                         new PersonPhotoSyncRequest
                         {
@@ -183,6 +188,7 @@ public sealed class PersonPhotoSyncOrchestrator(
         TenantRegistration registration,
         Guid customerId,
         PhotoSyncState state,
+        DateTimeOffset deadline,
         CancellationToken cancellationToken)
     {
         state.RestoreLegacyUnresolved();
@@ -229,6 +235,11 @@ public sealed class PersonPhotoSyncOrchestrator(
         {
             stateStore.Write(registration, state);
             return UnresolvedRetryOutcome.Continued;
+        }
+
+        if (deadline - DateTimeOffset.UtcNow < TimeSpan.FromSeconds(5))
+        {
+            return UnresolvedRetryOutcome.Stopped;
         }
 
         ClinicHttpResult<PersonPhotoSyncResponse> response;

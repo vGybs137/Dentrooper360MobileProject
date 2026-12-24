@@ -21,6 +21,7 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
     private static readonly TimeSpan MinimumAccessLifetime = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan InitialRetryDelay = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaximumRetryDelay = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan RefreshCompletionTimeout = TimeSpan.FromSeconds(30);
 
     private readonly ICoreAuthApi _authApi;
     private readonly ICoreAuthRefreshTokenStore _refreshTokenStore;
@@ -75,7 +76,7 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
         !_invalidated
         && _blockedReason is null
         && _customerId is not null
-        && !string.IsNullOrWhiteSpace(_accessToken);
+        && HasUsableAccessToken(_time.GetUtcNow());
 
     public async Task<CoreAuthSessionResult> EstablishAsync(
         Guid customerId,
@@ -283,11 +284,26 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
             return null;
         }
 
-        if (persisted.CustomerId != _customerId
-            || !string.Equals(persisted.ProductId, _productId, StringComparison.Ordinal))
+        if (persisted.CustomerId != _customerId)
         {
             _logger.LogWarning(
-                "Stored clinic credentials belong to a different customer or product and are ignored for customer {CustomerId}.",
+                "Stored clinic credentials belong to a different customer and are ignored for customer {CustomerId}.",
+                _customerId);
+            return null;
+        }
+
+        if (!persisted.IsLegacy && persisted.IsBlocked)
+        {
+            _blockedReason = string.IsNullOrWhiteSpace(persisted.BlockedReason)
+                ? CoreAuthPersistedRefresh.BlockedState
+                : persisted.BlockedReason;
+            return null;
+        }
+
+        if (!string.Equals(persisted.ProductId, _productId, StringComparison.Ordinal))
+        {
+            _logger.LogWarning(
+                "Stored clinic credentials belong to a different product and are ignored for customer {CustomerId}.",
                 _customerId);
             return null;
         }
@@ -309,14 +325,6 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
             _refreshToken = persisted.RefreshToken;
             _sessionInstallationId = null;
             _persistPending = true;
-            return null;
-        }
-
-        if (persisted.IsBlocked)
-        {
-            _blockedReason = string.IsNullOrWhiteSpace(persisted.BlockedReason)
-                ? CoreAuthPersistedRefresh.BlockedState
-                : persisted.BlockedReason;
             return null;
         }
 
@@ -406,13 +414,17 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
 
     private async Task<AuthOutcome> RefreshUnlockedAsync(string refreshToken, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var now = _time.GetUtcNow();
         ClinicHttpResult<RefreshResponse> result;
+        // Single-use refresh rotation must not be aborted mid-flight by a caller's short slice timer
+        // (e.g. historical photo sync), or the rotated token would be lost and trigger reuse detection.
+        using var refreshBudget = new CancellationTokenSource(RefreshCompletionTimeout);
         try
         {
-            result = await _authApi.RefreshAsync(refreshToken, cancellationToken);
+            result = await _authApi.RefreshAsync(refreshToken, refreshBudget.Token);
         }
-        catch (Exception exception) when (IsTransportFailure(exception, cancellationToken))
+        catch (Exception exception) when (IsTransportFailure(exception, CancellationToken.None))
         {
             return TransientFailure(now, "Clinic token refresh", exception);
         }
@@ -487,15 +499,26 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
     /// </summary>
     private async Task RebindUnlockedAsync(CancellationToken cancellationToken)
     {
+        var unboundAccessToken = _accessToken;
         var unboundRefreshToken = _refreshToken;
+        var unboundAccessExpiresAt = _accessExpiresAt;
+        var unboundRefreshDueAt = _refreshDueAt;
+        var unboundSessionInstallationId = _sessionInstallationId;
 
         var provisioned = await ProvisionUnlockedAsync(cancellationToken);
         if (!provisioned.Succeeded)
         {
-            if (_blockedReason is null && !_invalidated)
+            if (!_invalidated)
             {
+                _blockedReason = null;
+                _accessToken = unboundAccessToken;
+                _refreshToken = unboundRefreshToken;
+                _accessExpiresAt = unboundAccessExpiresAt;
+                _refreshDueAt = unboundRefreshDueAt;
+                _sessionInstallationId = unboundSessionInstallationId;
+                PersistActive();
                 _logger.LogWarning(
-                    "Core session for customer {CustomerId} could not be bound to this installation yet. {ErrorMessage}",
+                    "Core session for customer {CustomerId} could not be bound to this installation yet; keeping working unbound session. {ErrorMessage}",
                     _customerId,
                     provisioned.ErrorMessage);
             }

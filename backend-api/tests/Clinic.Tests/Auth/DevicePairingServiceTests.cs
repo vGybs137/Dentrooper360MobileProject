@@ -343,7 +343,8 @@ public sealed class DevicePairingServiceTests
 
         public Task<SessionRefreshInspection> RotateAsync(
             string rawRefreshToken,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            Guid? expectedDeviceId = null) =>
             throw new NotSupportedException();
 
         public Task<SessionRefreshIdentity?> RevokeByRefreshTokenAsync(
@@ -385,11 +386,12 @@ public sealed class DevicePairingServiceTests
             CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<int> RevokeByRegistrationAsync(
-            Guid devicePairingId,
-            string reason,
+        public Task<RegistrationRecoverySessionResult> RecoverExpiredSessionAsync(
+            Guid customerId,
+            Guid deviceId,
+            string rawCredential,
             CancellationToken cancellationToken) =>
-            Task.FromResult(0);
+            throw new NotSupportedException();
     }
 
     private sealed class RecordingAuthAuditService : IAuthAuditService
@@ -422,24 +424,6 @@ public sealed class DevicePairingServiceTests
             CancellationToken cancellationToken) =>
             Task.FromResult(Items.FirstOrDefault(item =>
                 item.DeviceId == deviceId && item.CustomerId == customerId));
-
-        public Task<DevicePairingRecord?> GetByApiKeyHashAsync(
-            string apiKeyHash,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(Items.FirstOrDefault(item => item.ApiKeyHash == apiKeyHash));
-
-        public Task<DevicePairingRecord?> GetByRegistrationKeyHashAsync(
-            string registrationKeyHash,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(Items.FirstOrDefault(item =>
-                item.RegistrationKeyHash == registrationKeyHash));
-
-        public Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
-            string apiKeyHash,
-            Guid customerId,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(Items.FirstOrDefault(item =>
-                item.ApiKeyHash == apiKeyHash && item.CustomerId == customerId));
 
         public Task<int> CountSuccessfulByCustomerAsync(
             Guid customerId,

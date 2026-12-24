@@ -22,7 +22,8 @@ public interface ISessionRefreshTokenService
 
     Task<SessionRefreshInspection> RotateAsync(
         string rawRefreshToken,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? expectedDeviceId = null);
 
     Task<SessionRefreshIdentity?> RevokeByRefreshTokenAsync(
         string rawRefreshToken,

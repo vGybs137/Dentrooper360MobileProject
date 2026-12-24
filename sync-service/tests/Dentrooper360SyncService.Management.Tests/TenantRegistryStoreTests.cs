@@ -185,4 +185,84 @@ public sealed class TenantRegistryStoreTests
             ClinicApiKey = "y",
         }));
     }
+
+    [Fact]
+    public void Upsert_clears_blocked_refresh_marker_when_reauthorizing_without_touching_active_refresh_on_sql_only_save()
+    {
+        using var temp = new TempDirectory();
+        TenantLayout.EnsureCloudLayout(temp.Path);
+        var store = new TenantRegistryStore(temp.Path, applyAcl: false);
+        var customerId = Guid.NewGuid().ToString("D");
+
+        var created = store.Upsert(new TenantUpsertRequest
+        {
+            CustomerId = customerId,
+            Enabled = true,
+            ProductId = "dentrooper360",
+            Server = "sql.example",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user",
+            ClinicApiUrl = "https://clinic.example/",
+            RuntimeSqlPassword = "sql-password",
+            ClinicApiKey = "clinic-key",
+        });
+
+        var refreshPath = SyncServicePaths.ClinicRefreshTokenPath(created.TenantDirectory);
+        File.WriteAllBytes(
+            refreshPath,
+            System.Security.Cryptography.ProtectedData.Protect(
+                System.Text.Encoding.UTF8.GetBytes(
+                    $$"""{"formatVersion":2,"customerId":"{{customerId}}","productId":"dentrooper360","state":"blocked","blockedReason":"SESSION_REVOKED"}"""),
+                null,
+                System.Security.Cryptography.DataProtectionScope.LocalMachine));
+        Assert.True(ClinicRefreshStateStore.HasBlockedOrUnreadableCredential(created.TenantDirectory));
+
+        // Saving in Manager with unchanged Clinic fields clears a terminal block marker even while stopped.
+        store.Upsert(new TenantUpsertRequest
+        {
+            CustomerId = customerId,
+            Enabled = true,
+            ProductId = "dentrooper360",
+            Server = "sql.example",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user",
+            ClinicApiUrl = "https://clinic.example/",
+        });
+        Assert.False(File.Exists(refreshPath));
+
+        // An active refresh credential is preserved when only SQL settings change, and cleared when a new API key is saved.
+        File.WriteAllBytes(
+            refreshPath,
+            System.Security.Cryptography.ProtectedData.Protect(
+                System.Text.Encoding.UTF8.GetBytes(
+                    $$"""{"formatVersion":2,"customerId":"{{customerId}}","productId":"dentrooper360","state":"active","refreshToken":"rt_active_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}"""),
+                null,
+                System.Security.Cryptography.DataProtectionScope.LocalMachine));
+        Assert.False(ClinicRefreshStateStore.HasBlockedOrUnreadableCredential(created.TenantDirectory));
+
+        store.Upsert(new TenantUpsertRequest
+        {
+            CustomerId = customerId,
+            Enabled = true,
+            ProductId = "dentrooper360",
+            Server = "sql2.example",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user",
+            ClinicApiUrl = "https://clinic.example/",
+        });
+        Assert.True(File.Exists(refreshPath));
+
+        store.Upsert(new TenantUpsertRequest
+        {
+            CustomerId = customerId,
+            Enabled = true,
+            ProductId = "dentrooper360",
+            Server = "sql2.example",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user",
+            ClinicApiUrl = "https://clinic.example/",
+            ClinicApiKey = "rotated-clinic-key",
+        });
+        Assert.False(File.Exists(refreshPath));
+    }
 }

@@ -10,9 +10,9 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
 | `SessionContextAuthorizationHandler` | Enforces `SessionContextRequirement` against `IAuthContextAccessor` (`CoreAuthContext`, `DeviceAuthContext`, `ProviderAuthContext`). |
 | `MobileSyncAuthorizeAttribute` | Applied to `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, and `POST /api/sync/mobile/patient-photos`. Enforces both `DeviceAuthContext` and `ProviderAuthContext`, verifies `customer_id` matches the active device/provider registration and live unlocked `DevicePairing`, attributes `MobileSyncDenied` audits to `ProviderId`, and returns `ApiResponse` JSON errors. |
 | `CoreSyncAuthorizeAttribute` | Applied to `POST /api/sync/core/push`, `POST /api/sync/core/first-sync`, `POST /api/sync/core/pull`, `POST /api/sync/core/ack`, and `POST /api/sync/core/person-photos`. Requires `CoreSession` matching `customer_id`. |
-| `CrmApiKeyAuthorizeAttribute` | Gates `GET /api/auth/verify-customer` and `GET /api/sync/core/status` with `X-Api-Key` / `X_API_KEY`, returning `AUTHENTICATION_REQUIRED` when missing and `INVALID_API_KEY` when invalid. |
-| `HttpContextAuthAuditDecorator` | Attaches client IP to durable `auth_audit_logs` records. |
-| `ClinicRateLimiter` | Auth: 30/min per client IP. Sync: 600/min per clinic or paired device; 30/min per client when anonymous. |
+| `CrmApiKeyAuthorizeAttribute` | Gates `GET /api/auth/verify-customer` with `X-Api-Key` / `X_API_KEY`, returning `AUTHENTICATION_REQUIRED` when missing and `INVALID_API_KEY` when invalid. |
+| `HttpContextAuthAuditDecorator` | Attaches client IP to durable `auth_audit_logs` records (with allowlisted classification metadata such as `token_kind` / `pair_kind` and strict secret/hash redaction). |
+| `ClinicRateLimiter` | Auth: 30/min per client IP across all 9 `AuthController` endpoints (`verify-customer`, `pair`, `recover-registration`, `login`, `me`, `refresh`, `logout`, `clinics`, `switch-clinic`, `unpair-clinic`). Sync: 600/min per clinic or paired device; 30/min per client when anonymous. |
 
 `UseForwardedHeaders` runs first and accepts `X-Forwarded-For` / `X-Forwarded-Proto` from loopback only (IIS reverse proxy on the same host, single hop).
 
@@ -44,7 +44,7 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
    - Response `200 OK` (`ApiResponse<AuthUserResponse>` + response header `X-Provider-Session`): provider profile plus `provider_session_token`, `provider_session_expires_at`, and `provider_session_absolute_expires_at`.
    - The provider session is inserted under the registration lock only while the authenticating `DeviceSession` is still active; a login racing a full device logout, reuse revocation or unpair returns `401 SESSION_REVOKED` instead of leaving an orphaned provider session.
 
-4. **Current Provider — `GET /api/auth/me`** (`ProviderSession` policy)
+4. **Current Provider — `GET /api/auth/me`** (`ProviderSession` policy, rate-limited)
    - Headers: `Authorization: Bearer <device_access_token>` + `X-Provider-Session: <provider_session_token>`
    - Response `200 OK` (`ApiResponse<AuthUserResponse>`).
 
@@ -52,21 +52,22 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
    - Request (`RefreshRequest`): `{ "refresh_token", "device_id" }`
    - Response `200 OK` (`ApiResponse<RefreshResponse>`): `{ "access_token", "refresh_token", "expires_at" }`
    - Rotates only the `DeviceSession` refresh family; **never** extends or renews `X-Provider-Session`.
+   - Enforces `device_id` binding inside the same SQL transaction as refresh rotation: a `device_id` mismatch atomically revokes the active registration without inserting or committing a replacement refresh token.
    - Returns `401 DEVICE_LOCKED` while the pairing is temporarily locked (for example after repeated failed pair attempts for the device). The refresh token is not consumed and no credential is revoked; retry after the lockout.
 
-6. **Logout — `POST /api/auth/logout`** (`Anonymous`)
+6. **Logout — `POST /api/auth/logout`** (`Anonymous`, rate-limited)
    - **Provider-only logout (recommended for user sign-out / provider switch on a shared clinic tablet):** send `X-Provider-Session: <provider_session_token>` with body `{}`. Returns `204 No Content`, revokes **only** that `ProviderSession`, preserves `DeviceSession`, `refresh_token`, other providers' sessions, and `registration_recovery_token`, and allows immediate subsequent `POST /api/auth/login` without re-pairing.
-   - **Full device registration session logout:** send body `{ "refresh_token": "<device_refresh_token>" }` (optionally with `X-Provider-Session`). Revokes, in one transaction, every `DeviceSession`, refresh token, `ProviderSession` and `registration_recovery_token` of that registration (requiring QR re-pairing afterward). Other clinic registrations on the same device are unaffected.
+   - **Full device registration session logout:** send body `{ "refresh_token": "<device_refresh_token>" }` (optionally with `X-Provider-Session`). When the token belongs to the registration's active `DeviceSession`, revokes in one transaction every `DeviceSession`, refresh token, `ProviderSession`, and `registration_recovery_token` of that registration (requiring QR re-pairing afterward). Historical tokens from already-revoked or pre-re-pair epochs are idempotent `204` no-ops and cannot wipe a newly re-paired registration. Other clinic registrations on the same device are unaffected.
 
-7. **List Paired Clinics — `GET /api/auth/clinics`** (`DeviceSession` policy; optional `X-Provider-Session`)
-   - Strictly returns pairings/memberships bound to the authenticated `DeviceSession.DeviceId`.
+7. **List Paired Clinics — `GET /api/auth/clinics`** (`DeviceSession` policy, rate-limited; optional `X-Provider-Session`)
+   - Strictly returns pairings/memberships bound to the authenticated `DeviceSession.DeviceId`. On `DeviceSession`-only endpoints (`login`, `clinics`, `switch-clinic`, `unpair-clinic`, `GET /api/sync`), a stale or expired `X-Provider-Session` header is ignored so device operations continue cleanly, whereas `ProviderSession` endpoints reject with `401 PROVIDER_SESSION_*`.
 
-8. **Switch Clinic — `POST /api/auth/switch-clinic`** (`DeviceSession` policy)
+8. **Switch Clinic — `POST /api/auth/switch-clinic`** (`DeviceSession` policy, rate-limited)
    - Headers: `Authorization: Bearer <current_device_access_token>`
    - Request (`SwitchClinicRequest`): `{ "customer_id": "<target_customer_id>", "device_id": "<device_id>", "refresh_token": "<target_clinic_device_refresh_token>" }`
    - Rotates **only** the target clinic registration's own `DeviceSession` (cross-registration credential issuance is rejected with `403 CLINIC_SWITCH_FORBIDDEN`) and preserves the source clinic's independent `DeviceSession`.
 
-9. **Unpair Clinic — `POST /api/auth/unpair-clinic`** (`DeviceSession` policy)
+9. **Unpair Clinic — `POST /api/auth/unpair-clinic`** (`DeviceSession` policy, rate-limited)
    - Request (`UnpairClinicRequest`): `{ "customer_id", "device_id", "refresh_token" }`
    - Returns `204 No Content` and deletes the `DevicePairing`; the FK cascade removes every `ProviderSession`, `DeviceSession`, `SessionRefreshToken`, and `RegistrationRecoveryCredential` of that `(device_id, customer_id)` registration in the same statement, so unpair is atomic. `refresh_token` is accepted for compatibility but is not required.
 

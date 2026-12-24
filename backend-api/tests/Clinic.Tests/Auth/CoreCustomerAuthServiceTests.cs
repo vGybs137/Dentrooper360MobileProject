@@ -117,7 +117,8 @@ public sealed class CoreCustomerAuthServiceTests
 
         public Task<SessionRefreshInspection> RotateAsync(
             string rawRefreshToken,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            Guid? expectedDeviceId = null) =>
             throw new NotSupportedException();
 
         public Task<SessionRefreshIdentity?> RevokeByRefreshTokenAsync(

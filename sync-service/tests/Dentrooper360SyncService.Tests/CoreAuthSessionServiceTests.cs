@@ -515,6 +515,76 @@ public sealed class CoreAuthSessionServiceTests
         Assert.Null(harness.Store.Current);
     }
 
+    [Fact]
+    public async Task Blocked_persisted_state_cannot_be_bypassed_by_changing_product_id_and_has_session_reflects_expiry()
+    {
+        var harness = new Harness();
+        Assert.True((await harness.Service.EstablishAsync(CustomerId, ProductId, CancellationToken.None)).Succeeded);
+        Assert.True(harness.Service.HasSession);
+
+        harness.Time.UtcNowValue = Start.AddMinutes(59);
+        Assert.False(harness.Service.HasSession);
+
+        harness.Api.RefreshFailure = (401, CoreAuthErrorCodes.RefreshTokenReuseDetected);
+        Assert.False((await harness.Service.EstablishAsync(CustomerId, ProductId, CancellationToken.None)).Succeeded);
+        AssertBlocked(harness.Store.Current, CoreAuthErrorCodes.RefreshTokenReuseDetected);
+
+        var restartedWithDifferentProduct = harness.Restart();
+        var result = await restartedWithDifferentProduct.Service.EstablishAsync(
+            CustomerId,
+            "dentrooper360-renamed",
+            CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(CoreAuthErrorCodes.RefreshTokenReuseDetected, result.ErrorMessage, StringComparison.Ordinal);
+        Assert.Empty(restartedWithDifferentProduct.Api.VerifyInstallationIds);
+    }
+
+    [Fact]
+    public async Task Legacy_rebind_terminal_provisioning_failure_preserves_working_unbound_session()
+    {
+        var harness = new Harness();
+        harness.Store.Current = LegacyRecord(Opaque("legacy-unbound"));
+        harness.Api.VerifyFailure = (401, CoreAuthErrorCodes.InvalidApiKey);
+
+        var established = await harness.Service.EstablishAsync(CustomerId, ProductId, CancellationToken.None);
+
+        Assert.True(established.Succeeded);
+        Assert.True(harness.Service.HasSession);
+        var token = await harness.Service.GetAccessTokenAsync(CancellationToken.None);
+        Assert.True(token.Succeeded);
+        Assert.Equal("access-r1", token.AccessToken);
+        Assert.NotNull(harness.Store.Current);
+        Assert.False(harness.Store.Current!.IsBlocked);
+        Assert.Equal(Opaque("r1"), harness.Store.Current.RefreshToken);
+    }
+
+    [Fact]
+    public async Task Short_lived_caller_cancellation_mid_refresh_does_not_abort_single_use_token_rotation()
+    {
+        var refreshEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseRefresh = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var harness = new Harness();
+        Assert.True((await harness.Service.EstablishAsync(CustomerId, ProductId, CancellationToken.None)).Succeeded);
+        harness.Time.UtcNowValue = Start.AddMinutes(59);
+        harness.Api.OnRefresh = async () =>
+        {
+            refreshEntered.TrySetResult();
+            await releaseRefresh.Task;
+        };
+
+        using var callerSlice = new CancellationTokenSource();
+        var pending = harness.Service.GetAccessTokenAsync(callerSlice.Token);
+        await refreshEntered.Task;
+        callerSlice.Cancel();
+        releaseRefresh.TrySetResult();
+
+        var rotated = await pending;
+        Assert.True(rotated.Succeeded);
+        Assert.Equal("access-r1", rotated.AccessToken);
+        Assert.Equal(Opaque("r1"), harness.Store.Current!.RefreshToken);
+    }
+
     [Theory]
     [InlineData(LegacyRefreshJwt, false)]
     [InlineData("short", false)]

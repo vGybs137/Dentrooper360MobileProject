@@ -17,11 +17,5 @@ public interface IRegistrationRecoveryCredentialService
         Guid customerId,
         Guid deviceId,
         string rawCredential,
-        CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
-
-    Task<int> RevokeByRegistrationAsync(
-        Guid devicePairingId,
-        string reason,
         CancellationToken cancellationToken);
 }

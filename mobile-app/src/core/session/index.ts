@@ -17,6 +17,7 @@ export {
   AUTH_ME_QUERY_KEY,
 } from "./constants/authQueryKeys.constants";
 export { activateClinicFromStoredRefresh } from "./activateClinicFromStoredRefresh";
+export { ensureClinicDeviceSession } from "./ensureClinicDeviceSession";
 export { ClinicSwitchError } from "./ClinicSwitchError";
 export { switchClinic } from "./switchClinic";
 export type { SwitchClinicOptions } from "./switchClinic.types";
@@ -55,10 +56,8 @@ export type {
   ClinicMembership,
   ClinicsList,
   LoginRequest,
-  LogoutRequest,
   PairRequest,
   PairResponse,
-  RefreshRequest,
   SwitchClinicRequest,
   UnpairClinicRequest,
 } from "./types";

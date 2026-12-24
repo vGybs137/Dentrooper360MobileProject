@@ -39,7 +39,6 @@ export {
 } from "./session/runProviderLogout";
 export { clearSessionWithinLock } from "./session/clearSessionWithinLock";
 export { getSessionSnapshot } from "./session/getSessionSnapshot";
-export { setSession } from "./session/setSession";
 export { hasUiRole } from "./rbac/hasUiRole";
 export { matchUiRole } from "./rbac/matchUiRole";
 export { useAuthRole } from "./rbac/useAuthRole";
@@ -105,7 +104,6 @@ export {
   useHasHydrated,
   useHasRefreshCredential,
   useOfflineAccessGranted,
-  useRefreshToken,
 } from "./state/authStore";
 export { useProviderSessionStore } from "./state/providerSessionStore";
 export type { AuthSession } from "./types/authSession";

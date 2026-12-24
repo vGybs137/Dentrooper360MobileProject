@@ -26,7 +26,8 @@ public interface ISessionRefreshTokenRepository
         TimeSpan deviceRefreshInactivity,
         Guid replacementTokenId,
         string replacementTokenHash,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? expectedDeviceId = null);
 
     Task<SessionRefreshIdentity?> RevokeFamilyByRefreshHashAsync(
         string tokenHash,

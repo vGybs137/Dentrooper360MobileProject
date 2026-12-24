@@ -1,12 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 
 import { ApiError } from "@/core/api";
-import {
-  getOrCreateDeviceId,
-  hydrateAuthStore,
-  useAuthStore,
-} from "@/core/security";
-import { login, restoreSavedSession } from "@/core/session";
+import { getOrCreateDeviceId } from "@/core/security";
+import { ensureClinicDeviceSession, login } from "@/core/session";
 import { t } from "@/localization";
 
 export function useLoginMutation(customerId: string | null | undefined) {
@@ -17,15 +13,7 @@ export function useLoginMutation(customerId: string | null | undefined) {
       }
 
       const deviceId = await getOrCreateDeviceId();
-
-      await hydrateAuthStore();
-      if (!useAuthStore.getState().accessToken) {
-        try {
-          await restoreSavedSession();
-        } catch {
-          // Timeout or server error. The stored refresh token stays put.
-        }
-      }
+      await ensureClinicDeviceSession(customerId);
 
       return login({
         customerId,

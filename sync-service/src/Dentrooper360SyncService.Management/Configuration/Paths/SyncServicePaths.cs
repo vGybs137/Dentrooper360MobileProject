@@ -27,6 +27,9 @@ public static class SyncServicePaths
     public static string ClinicApiSecretPath(string directory) =>
         Path.Combine(directory, TenantLayout.ClinicApiSecretFileName);
 
+    public static string ClinicRefreshTokenPath(string directory) =>
+        TenantLayout.ClinicRefreshTokenPath(directory);
+
     public static string TenantsIndexPath(string rootDirectory) =>
         TenantLayout.TenantsIndexPath(rootDirectory);
 

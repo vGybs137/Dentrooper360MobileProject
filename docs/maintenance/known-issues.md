@@ -2,7 +2,7 @@
 
 This register tracks findings discovered during structural cleanup. Recording an issue does not authorize remediation. Avoid including credentials, patient information or sensitive exploit details; report sensitive findings through an appropriate restricted channel.
 
-ISSUE-001 through ISSUE-050 are the register. Six are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, ISSUE-045, and ISSUE-049. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
+ISSUE-001 through ISSUE-069 are the register. Ten are Remediated: ISSUE-006, ISSUE-015, ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, ISSUE-045, ISSUE-049, ISSUE-060, and ISSUE-061. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
 
 Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
@@ -188,8 +188,8 @@ BE-029
 - Location (relative path and symbol/line): `src/Clinic.Infrastructure/Repositories/Auth/AuthProviderRepository.cs` `UpdateLoginSuccessAsync`, `UpdateLoginFailureAsync`, `UpdatePasswordHashAsync`
 - Category: Security
 - Severity: Medium
-- Confidence: Suspected
-- Status: Deferred
+- Confidence: Confirmed
+- Status: Remediated
 - Discovered during: Backend codebase assessment (BE-030)
 
 
@@ -209,6 +209,10 @@ If provider ids were ever reused across customers, a write could target the wron
 ### Suggested follow-up or investigation
 
 Confirm identifier uniqueness, then add tenant predicates only in an authorized remediation task.
+
+### Remediation evidence
+
+Recorded 2026-12-24 during Authentication Refactoring — Phase 5. `IAuthProviderRepository.UpdateLoginSuccessAsync` and `UpdateLoginFailureAsync` (and `AuthProviderRepository`) now require `Guid customerId` and filter by `item.CustomerId == customerId && item.Id == providerId`. Unreferenced `UpdatePasswordHashAsync` was removed.
 
 ### Related references
 
@@ -241,6 +245,10 @@ The development secret must not be reused outside local development.
 ### Suggested follow-up or investigation
 
 Review secret handling in a security task. Do not change configuration during cleanup.
+
+### Register note (2026-12-24)
+
+Authentication Refactoring — Phase 5 added `JwtOptionsValidator.ContainsDevelopmentPlaceholder` and a startup `IHostEnvironment` check (`ClinicAuthenticationExtensions.AddClinicAuthentication`) that refuses to start outside `Development`/`Testing` when `Jwt:CoreSigningKey` or `Jwt:DeviceSigningKey` contains development placeholder markers (`dev-only-`, `change-in-production`, `changeme`, `replace-me`, `placeholder`). `appsettings.Development.json` retains local-only development keys, so this entry stays Deferred as an operational hygiene note.
 
 ### Related references
 
@@ -1358,6 +1366,10 @@ Development logs can include clinical fields from non-sync requests.
 
 Review development logging in a dedicated security task. Do not change logging behavior during cleanup.
 
+### Register note (2026-12-24)
+
+Authentication Refactoring — Phase 5 expanded `REDACTED_KEYS` in `src/core/api/httpClient.ts` with `api_key` and `device_api_key`, parsed serialized JSON string bodies before redaction/summarization (preventing unredacted credential or clinical bodies when Axios retries serialized payloads after a 401 refresh), and enabled count-only payload summarization on `patient-photos` (`patientPhotoSync.ts`). Non-sync JSON endpoints in `__DEV__` still log non-credential fields, so this issue remains Deferred.
+
 ### Related references
 
 FE-026
@@ -2017,6 +2029,10 @@ A request issued just after a clinic switch can join a refresh started for the p
 
 Reassess the exception hash so the residual decode can be removed and the single flight keyed by clinic and session generation.
 
+### Register note (2026-12-24)
+
+Authentication Refactoring — Phase 5 added `handleStaleSessionWrite.ts` (archiving a rotated refresh token into `persistClinicRefreshToken(capturedCustomerId, ...)` when another clinic became active mid-flight while `capturedCustomerId` remains registered, or throwing `CredentialWriteRejectedError` for revocation if removed/wiped) and isolated terminal refresh failures in `refreshSession.ts` so a stale clinic refresh failure clears only that stale clinic's vault without wiping the active clinic (`phase5SessionIsolation.test.ts`). The hash-locked `sessionRefresh.ts` file itself remains unchanged (`Deferred`).
+
 ### Related references
 
 `mobile-app/src/core/session/refresh/runScopedRefresh.ts`; `mobile-app/architecture-policy.json` (pinned exceptions).
@@ -2136,6 +2152,10 @@ Synchronization for the tenant stops until an operator saves the tenant in the M
 ### Suggested follow-up or investigation
 
 Consider a short backend grace window that returns the same rotated pair for an immediate retry of the previous credential, or an idempotency key on refresh.
+
+### Register note (2026-12-24)
+
+Authentication Refactoring — Phase 5 isolated `CoreAuthSessionService.RefreshUnlockedAsync` from short-lived caller slice timers (such as `PersonPhotoSyncOrchestrator`'s 20-second slice budget) with a bounded 30-second rotation completion timeout, preventing client-side slice cancellation from dropping an in-flight single-use rotation (`CoreAuthSessionServiceTests.Short_lived_caller_cancellation_mid_refresh_does_not_abort_single_use_token_rotation`). True network drops or host crashes after server commit remain Deferred.
 
 ### Related references
 

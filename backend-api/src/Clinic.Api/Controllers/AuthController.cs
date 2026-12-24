@@ -101,6 +101,7 @@ public sealed class AuthController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("logout")]
     public async Task<ActionResult<ApiResponse<object?>>> Logout(
         [FromBody] LogoutRequest request,
@@ -154,6 +155,7 @@ public sealed class AuthController(
     }
 
     [Authorize(Policy = AuthPolicies.ProviderSession)]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpGet("me")]
     public async Task<ActionResult<ApiResponse<AuthUserResponse>>> Me(CancellationToken cancellationToken)
     {
@@ -163,6 +165,7 @@ public sealed class AuthController(
     }
 
     [Authorize(Policy = AuthPolicies.DeviceSession)]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpGet("clinics")]
     public async Task<ActionResult<ApiResponse<ClinicsResponse>>> Clinics(
         [FromQuery(Name = "device_id")] string? deviceId,
@@ -174,6 +177,7 @@ public sealed class AuthController(
     }
 
     [Authorize(Policy = AuthPolicies.DeviceSession)]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("switch-clinic")]
     public Task<ActionResult<ApiResponse<SwitchClinicResponse>>> SwitchClinic(
         [FromBody] SwitchClinicRequest request,
@@ -187,6 +191,7 @@ public sealed class AuthController(
     }
 
     [Authorize(Policy = AuthPolicies.DeviceSession)]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("unpair-clinic")]
     public Task<ActionResult<ApiResponse<object?>>> UnpairClinic(
         [FromBody] UnpairClinicRequest request,

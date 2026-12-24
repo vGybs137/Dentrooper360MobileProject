@@ -219,10 +219,6 @@ export function useAccessToken() {
   return useAuthStore((state) => state.accessToken);
 }
 
-export function useRefreshToken() {
-  return useAuthStore((state) => state.refreshToken);
-}
-
 export function useAccessTokenExpiresAt(): Date | null {
   const expiresAt = useAuthStore((state) => state.expiresAt);
   return expiresAt ? new Date(expiresAt) : null;

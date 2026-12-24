@@ -20,6 +20,8 @@ const REDACTED_KEYS = new Set([
   "registration_recovery_token",
   "recovery_token",
   "x-provider-session",
+  "api_key",
+  "device_api_key",
 ]);
 
 export const httpClient = createAxiosClient({
@@ -126,6 +128,38 @@ function countRows(value: unknown): number {
   return Array.isArray(value) ? value.length : 0;
 }
 
+function summarizePhotoPayload(
+  record: Record<string, unknown>,
+  nested: Record<string, unknown> | null,
+): { photos: number; hasMore: boolean } | null {
+  const photos = Array.isArray(record.photos)
+    ? record.photos
+    : nested && Array.isArray(nested.photos)
+      ? nested.photos
+      : null;
+  if (!photos) {
+    return null;
+  }
+
+  return {
+    photos: photos.length,
+    hasMore: Boolean(nested?.hasMore ?? record.hasMore),
+  };
+}
+
+function resolveChangesSource(
+  record: Record<string, unknown>,
+  nested: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  if (record.changes && typeof record.changes === "object") {
+    return record;
+  }
+  if (nested?.changes && typeof nested.changes === "object") {
+    return nested;
+  }
+  return null;
+}
+
 /** Counts only. A full pull body of thousands of rows must not hit the dev log. */
 function summarizeSyncPayload(data: unknown): unknown {
   if (!data || typeof data !== "object") {
@@ -137,14 +171,13 @@ function summarizeSyncPayload(data: unknown): unknown {
     record.data && typeof record.data === "object"
       ? (record.data as Record<string, unknown>)
       : null;
-  const changesSource =
-    record.changes && typeof record.changes === "object"
-      ? record
-      : nested?.changes && typeof nested.changes === "object"
-        ? nested
-        : null;
+  const photoSummary = summarizePhotoPayload(record, nested);
+  if (photoSummary) {
+    return photoSummary;
+  }
 
-  if (!changesSource || !changesSource.changes) {
+  const changesSource = resolveChangesSource(record, nested);
+  if (!changesSource) {
     return { keys: Object.keys(record) };
   }
 
@@ -174,15 +207,28 @@ function summarizeSyncPayload(data: unknown): unknown {
   };
 }
 
+function parseBodyForLog(data: unknown): unknown {
+  if (typeof data !== "string") {
+    return data;
+  }
+
+  try {
+    return JSON.parse(data) as unknown;
+  } catch {
+    return "[serialized-body]";
+  }
+}
+
 function logBody(
   config: Pick<InternalAxiosRequestConfig, "summarizeLogBody"> | undefined,
   data: unknown,
 ): unknown {
+  const normalized = parseBodyForLog(data);
   if (config?.summarizeLogBody) {
-    return summarizeSyncPayload(data);
+    return summarizeSyncPayload(normalized);
   }
 
-  return redact(data);
+  return redact(normalized);
 }
 
 function redact(value: unknown): unknown {

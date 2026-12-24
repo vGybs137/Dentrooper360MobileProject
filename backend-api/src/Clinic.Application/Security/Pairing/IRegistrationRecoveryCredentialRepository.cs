@@ -27,12 +27,5 @@ public interface IRegistrationRecoveryCredentialRepository
         Guid newDeviceSessionId,
         Guid newRefreshTokenId,
         string newRefreshTokenHash,
-        CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
-
-    Task<int> RevokeByRegistrationAsync(
-        Guid devicePairingId,
-        DateTimeOffset revokedAt,
-        string reason,
         CancellationToken cancellationToken);
 }

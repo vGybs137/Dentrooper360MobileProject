@@ -16,13 +16,14 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
     private readonly ITenantClinicSettingsResolver _clinicSettingsResolver;
     private readonly ILoggerFactory _loggerFactory;
     private readonly TimeProvider _timeProvider;
+    private readonly ITenantRegistry? _tenantRegistry;
 
     public TenantAuthSessionProvider(
         ICoreAuthApi authApi,
         ITenantRefreshTokenStoreFactory refreshTokenStoreFactory,
         ITenantClinicSettingsResolver clinicSettingsResolver,
         ILoggerFactory loggerFactory)
-        : this(authApi, refreshTokenStoreFactory, clinicSettingsResolver, loggerFactory, TimeProvider.System)
+        : this(authApi, refreshTokenStoreFactory, clinicSettingsResolver, loggerFactory, tenantRegistry: null, TimeProvider.System)
     {
     }
 
@@ -31,6 +32,27 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
         ITenantRefreshTokenStoreFactory refreshTokenStoreFactory,
         ITenantClinicSettingsResolver clinicSettingsResolver,
         ILoggerFactory loggerFactory,
+        ITenantRegistry tenantRegistry)
+        : this(authApi, refreshTokenStoreFactory, clinicSettingsResolver, loggerFactory, tenantRegistry, TimeProvider.System)
+    {
+    }
+
+    public TenantAuthSessionProvider(
+        ICoreAuthApi authApi,
+        ITenantRefreshTokenStoreFactory refreshTokenStoreFactory,
+        ITenantClinicSettingsResolver clinicSettingsResolver,
+        ILoggerFactory loggerFactory,
+        TimeProvider timeProvider)
+        : this(authApi, refreshTokenStoreFactory, clinicSettingsResolver, loggerFactory, tenantRegistry: null, timeProvider)
+    {
+    }
+
+    public TenantAuthSessionProvider(
+        ICoreAuthApi authApi,
+        ITenantRefreshTokenStoreFactory refreshTokenStoreFactory,
+        ITenantClinicSettingsResolver clinicSettingsResolver,
+        ILoggerFactory loggerFactory,
+        ITenantRegistry? tenantRegistry,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(authApi);
@@ -43,6 +65,7 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
         _refreshTokenStoreFactory = refreshTokenStoreFactory;
         _clinicSettingsResolver = clinicSettingsResolver;
         _loggerFactory = loggerFactory;
+        _tenantRegistry = tenantRegistry;
         _timeProvider = timeProvider;
     }
 
@@ -70,14 +93,23 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
     public void Remove(string customerId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(customerId);
-        if (!_sessions.TryGetValue(customerId, out var session))
+        var trimmed = customerId.Trim();
+        if (_sessions.TryGetValue(trimmed, out var session))
         {
+            try
+            {
+                // Invalidate before removal so a replacement session cannot read credentials that are being deleted.
+                session.Invalidate();
+            }
+            finally
+            {
+                _sessions.TryRemove(new KeyValuePair<string, ICoreAuthSessionService>(trimmed, session));
+            }
+
             return;
         }
 
-        // Invalidate before removal so a replacement session cannot read credentials that are being deleted.
-        session.Invalidate();
-        _sessions.TryRemove(new KeyValuePair<string, ICoreAuthSessionService>(customerId, session));
+        DeletePersistedCredentialIfRegistered(trimmed);
     }
 
     public void Clear()
@@ -85,6 +117,35 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
         foreach (var customerId in _sessions.Keys.ToArray())
         {
             Remove(customerId);
+        }
+
+        if (_tenantRegistry is null)
+        {
+            return;
+        }
+
+        foreach (var tenant in _tenantRegistry.GetAllTenants())
+        {
+            if (!string.IsNullOrWhiteSpace(tenant.ConfigDirectory))
+            {
+                _refreshTokenStoreFactory.Create(tenant.ConfigDirectory).Delete();
+            }
+        }
+    }
+
+    private void DeletePersistedCredentialIfRegistered(string customerId)
+    {
+        if (_tenantRegistry is null)
+        {
+            return;
+        }
+
+        _tenantRegistry.Reload();
+        var registration = _tenantRegistry.GetAllTenants().FirstOrDefault(tenant =>
+            string.Equals(tenant.CustomerId, customerId, StringComparison.OrdinalIgnoreCase));
+        if (registration is not null && !string.IsNullOrWhiteSpace(registration.ConfigDirectory))
+        {
+            _refreshTokenStoreFactory.Create(registration.ConfigDirectory).Delete();
         }
     }
 

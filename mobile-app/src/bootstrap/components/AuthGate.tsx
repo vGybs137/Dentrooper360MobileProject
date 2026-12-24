@@ -4,6 +4,7 @@ import { type ReactNode, useEffect } from "react";
 import {
   resolveAuthGateState,
   useAuthStore,
+  useHasActiveProviderSession,
   useHasHydrated,
   type AuthGateState,
 } from "@/core/security";
@@ -40,6 +41,7 @@ export function AuthGate({ children, blockUntilReady = true }: AuthGateProps) {
   const user = useAuthStore((s) => s.user);
   const hasRefreshCredential = useAuthStore((s) => s.hasRefreshCredential);
   const offlineAccessGranted = useAuthStore((s) => s.offlineAccessGranted);
+  const hasProviderSession = useHasActiveProviderSession();
   const router = useRouter();
 
   const gate = resolveAuthGateState();
@@ -55,6 +57,7 @@ export function AuthGate({ children, blockUntilReady = true }: AuthGateProps) {
     accessToken,
     customerId,
     hasHydrated,
+    hasProviderSession,
     hasRefreshCredential,
     offlineAccessGranted,
     redirectTo,

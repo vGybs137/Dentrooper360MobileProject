@@ -27,6 +27,12 @@ public static class TenantLayout
     public static string TenantConfigPath(string tenantDirectory) =>
         Path.Combine(tenantDirectory, TenantConfigFileName);
 
+    public static string ClinicRefreshTokenPath(string directory) =>
+        Path.Combine(directory, ClinicRefreshTokenFileName);
+
+    public static string CoreInstallationPath(string directory) =>
+        Path.Combine(directory, CoreInstallationFileName);
+
     public static string FirstSyncStatePath(string tenantDirectory) =>
         Path.Combine(tenantDirectory, FirstSyncStateFileName);
 

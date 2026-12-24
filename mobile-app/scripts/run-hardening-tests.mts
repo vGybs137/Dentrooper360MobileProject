@@ -49,6 +49,7 @@ const tests = [
   "src/core/session/runBiometricLogin.test.ts",
   "src/core/security/session/providerLogout.test.ts",
   "src/core/security/session/providerSessionRestore.test.ts",
+  "src/core/session/phase5SessionIsolation.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");

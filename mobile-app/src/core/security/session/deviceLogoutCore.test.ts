@@ -1,15 +1,34 @@
 import assert from "node:assert/strict";
 
+import { useAuthStore } from "../state/authStore";
+import { clearAllSecurityState } from "./clearAllSecurityState";
 import { commitCredentialWrite } from "./commitCredentialWrite";
 import { CredentialWriteRejectedError } from "./CredentialWriteRejectedError";
 import { resumePendingLogout } from "./resumePendingLogout";
+import { shouldDiscardStaleRefresh } from "./shouldDiscardStaleRefresh";
 
 async function main(): Promise<void> {
   await testStaleEpochDoesNotWriteAndRevokes();
   await testMatchingEpochWrites();
   await testResumePendingLogoutBlocksRestore();
   await testInProgressLogoutBlocksRestoreWithoutSecondWipe();
+  await testStaleRefreshDiscardedAcrossSwitchAndWipe();
+  await testClearAllSecurityStateBumpsEpoch();
   console.log("deviceLogout: all assertions passed");
+}
+
+async function testStaleRefreshDiscardedAcrossSwitchAndWipe(): Promise<void> {
+  assert.equal(shouldDiscardStaleRefresh("clinic-a", "clinic-a"), false);
+  assert.equal(shouldDiscardStaleRefresh("clinic-b", "clinic-a"), true);
+  assert.equal(shouldDiscardStaleRefresh(null, "clinic-a"), false);
+  assert.equal(shouldDiscardStaleRefresh(null, null), false);
+}
+
+async function testClearAllSecurityStateBumpsEpoch(): Promise<void> {
+  const before = useAuthStore.getState().sessionEpoch;
+  await clearAllSecurityState();
+  assert.equal(useAuthStore.getState().sessionEpoch, before + 1);
+  assert.equal(useAuthStore.getState().logoutInProgress, false);
 }
 
 async function testStaleEpochDoesNotWriteAndRevokes(): Promise<void> {

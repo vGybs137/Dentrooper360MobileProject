@@ -24,9 +24,15 @@ public interface IAuthProviderRepository
         CancellationToken cancellationToken) =>
         GetByIdAsync(customerId, providerId, cancellationToken);
 
-    Task UpdateLoginSuccessAsync(string providerId, DateTimeOffset succeededAt, CancellationToken cancellationToken);
+    Task UpdateLoginSuccessAsync(
+        Guid customerId,
+        string providerId,
+        DateTimeOffset succeededAt,
+        CancellationToken cancellationToken);
 
-    Task UpdateLoginFailureAsync(string providerId, DateTimeOffset failedAt, CancellationToken cancellationToken);
-
-    Task UpdatePasswordHashAsync(string providerId, string passwordHash, CancellationToken cancellationToken);
+    Task UpdateLoginFailureAsync(
+        Guid customerId,
+        string providerId,
+        DateTimeOffset failedAt,
+        CancellationToken cancellationToken);
 }

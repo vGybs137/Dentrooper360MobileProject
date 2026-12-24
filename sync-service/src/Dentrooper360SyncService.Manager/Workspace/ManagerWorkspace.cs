@@ -1,5 +1,6 @@
 using Dentrooper360SyncService.Management.Configuration.Host;
 using Dentrooper360SyncService.Management.Configuration.Paths;
+using Dentrooper360SyncService.Management.Configuration.Security;
 using Dentrooper360SyncService.Management.Configuration.Tenant;
 using Dentrooper360SyncService.Management.Diagnostics;
 using Dentrooper360SyncService.Management.Ipc;
@@ -59,6 +60,8 @@ internal sealed class ManagerWorkspace
         _diagnostics = diagnostics;
         _ipc = ipc;
     }
+
+    public string RootDirectory => _rootDirectory;
 
     public Task<ServiceSnapshot> GetServiceStatusAsync(CancellationToken cancellationToken = default) =>
         Task.Run(() => new ServiceSnapshot(_windowsService.GetStatus()), cancellationToken);
@@ -129,8 +132,18 @@ internal sealed class ManagerWorkspace
     public Task SetTenantEnabledAsync(string customerId, bool enabled, CancellationToken cancellationToken = default) =>
         RunStoreAsync(() => _tenantStore.SetEnabled(customerId, enabled), cancellationToken);
 
-    public Task RemoveTenantAsync(string customerId, CancellationToken cancellationToken = default) =>
-        RunStoreAsync(() => _tenantStore.Remove(customerId, deleteFiles: true), cancellationToken);
+    public async Task RemoveTenantAsync(string customerId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _ipc.InvalidateCachesAsync(customerId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+        }
+
+        await RunStoreAsync(() => _tenantStore.Remove(customerId, deleteFiles: true), cancellationToken).ConfigureAwait(false);
+    }
 
     public Task<string> InvalidateCachesAsync(string? customerId = null, CancellationToken cancellationToken = default) =>
         _ipc.InvalidateCachesAsync(customerId, cancellationToken);
@@ -173,16 +186,20 @@ internal sealed class ManagerWorkspace
     {
         if (existing is null
             || !string.IsNullOrWhiteSpace(request.RuntimeSqlPassword)
-            || !string.IsNullOrWhiteSpace(request.ClinicApiKey))
+            || !string.IsNullOrWhiteSpace(request.ClinicApiKey)
+            || ClinicRefreshStateStore.HasBlockedOrUnreadableCredential(existing.TenantDirectory))
         {
             return true;
         }
 
         var config = existing.Config;
+        var existingProductId = existing.Index.ProductId ?? config.ProductId ?? "";
         return !string.Equals(config.Server, request.Server.Trim(), StringComparison.OrdinalIgnoreCase)
             || !string.Equals(config.Database, request.Database.Trim(), StringComparison.OrdinalIgnoreCase)
             || !string.Equals(config.RuntimeSqlLogin, request.RuntimeSqlLogin.Trim(), StringComparison.Ordinal)
-            || !string.Equals(config.ClinicApiUrl ?? "", request.ClinicApiUrl?.Trim() ?? "", StringComparison.OrdinalIgnoreCase);
+            || !string.Equals(config.ClinicApiUrl ?? "", request.ClinicApiUrl?.Trim() ?? "", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(existingProductId, request.ProductId?.Trim() ?? "", StringComparison.Ordinal)
+            || !string.Equals(config.ClinicCustomerId ?? "", request.ClinicCustomerId?.Trim() ?? "", StringComparison.OrdinalIgnoreCase);
     }
 
     private Task<T> RunStoreAsync<T>(Func<T> action, CancellationToken cancellationToken) =>

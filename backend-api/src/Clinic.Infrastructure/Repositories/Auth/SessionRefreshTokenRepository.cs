@@ -103,7 +103,8 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
         TimeSpan deviceRefreshInactivity,
         Guid replacementTokenId,
         string replacementTokenHash,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? expectedDeviceId = null)
     {
         if (_db.Database.IsRelational())
         {
@@ -114,6 +115,7 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
                 deviceRefreshInactivity,
                 replacementTokenId,
                 replacementTokenHash,
+                expectedDeviceId,
                 cancellationToken);
         }
 
@@ -124,6 +126,7 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
             deviceRefreshInactivity,
             replacementTokenId,
             replacementTokenHash,
+            expectedDeviceId,
             cancellationToken);
     }
 
@@ -151,7 +154,35 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
                 }
 
                 if (existing.DevicePairingId is Guid registrationId)
+                {
                     await AcquireRegistrationLockAsync(registrationId, cancellationToken);
+                    await AcquireDeviceSessionLockAsync(existing.SessionId, cancellationToken);
+
+                    DeviceSession? deviceSession = await _db.DeviceSessions
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(item => item.Id == existing.SessionId, cancellationToken);
+
+                    if (deviceSession is null || deviceSession.RevokedAt is not null)
+                    {
+                        await tx.CommitAsync(cancellationToken);
+                        return null;
+                    }
+
+                    await RevokeRegistrationRelationalAsync(registrationId, revokedAt, reason, cancellationToken);
+                    await tx.CommitAsync(cancellationToken);
+                    return ToIdentity(existing, existing.ExpiresAt);
+                }
+
+                await AcquireCoreSessionLockAsync(existing.SessionId, cancellationToken);
+                CoreSession? coreSession = await _db.CoreSessions
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(item => item.Id == existing.SessionId, cancellationToken);
+
+                if (coreSession is null || coreSession.RevokedAt is not null)
+                {
+                    await tx.CommitAsync(cancellationToken);
+                    return null;
+                }
 
                 await RevokeSessionFamilyRelationalAsync(
                     existing.SessionId,
@@ -170,6 +201,22 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
             SessionRefreshToken? existing = await _db.SessionRefreshTokens
                 .FirstOrDefaultAsync(item => item.TokenHash == tokenHash, cancellationToken);
             if (existing is null)
+                return null;
+
+            if (existing.DevicePairingId is Guid registrationId)
+            {
+                DeviceSession? deviceSession = await _db.DeviceSessions
+                    .FirstOrDefaultAsync(item => item.Id == existing.SessionId, cancellationToken);
+                if (deviceSession is null || deviceSession.RevokedAt is not null)
+                    return null;
+
+                await RevokeRegistrationInMemoryAsync(registrationId, revokedAt, reason, cancellationToken);
+                return ToIdentity(existing, existing.ExpiresAt);
+            }
+
+            CoreSession? coreSession = await _db.CoreSessions
+                .FirstOrDefaultAsync(item => item.Id == existing.SessionId, cancellationToken);
+            if (coreSession is null || coreSession.RevokedAt is not null)
                 return null;
 
             await RevokeSessionFamilyInMemoryAsync(
@@ -247,101 +294,24 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
                 await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
 
                 await AcquireRegistrationLockAsync(devicePairingId, cancellationToken);
-
-                int sessions = await _db.DeviceSessions
-                    .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                    .ExecuteUpdateAsync(
-                        setters => setters
-                            .SetProperty(item => item.RevokedAt, revokedAt)
-                            .SetProperty(item => item.RevocationReason, reason)
-                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
-                        cancellationToken);
-
-                await _db.ProviderSessions
-                    .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                    .ExecuteUpdateAsync(
-                        setters => setters
-                            .SetProperty(item => item.RevokedAt, revokedAt)
-                            .SetProperty(item => item.RevocationReason, reason)
-                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
-                        cancellationToken);
-
-                int tokens = await _db.SessionRefreshTokens
-                    .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                    .ExecuteUpdateAsync(
-                        setters => setters
-                            .SetProperty(item => item.RevokedAt, revokedAt)
-                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
-                        cancellationToken);
-
-                await _db.RegistrationRecoveryCredentials
-                    .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                    .ExecuteUpdateAsync(
-                        setters => setters
-                            .SetProperty(item => item.RevokedAt, revokedAt)
-                            .SetProperty(item => item.RevocationReason, reason)
-                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
-                        cancellationToken);
-
+                int changed = await RevokeRegistrationRelationalAsync(
+                    devicePairingId,
+                    revokedAt,
+                    reason,
+                    cancellationToken);
                 await tx.CommitAsync(cancellationToken);
-                return sessions + tokens;
+                return changed;
             });
         }
 
         await InMemoryGate.WaitAsync(cancellationToken);
         try
         {
-            int count = 0;
-
-            List<DeviceSession> sessions = await _db.DeviceSessions
-                .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                .ToListAsync(cancellationToken);
-
-            foreach (DeviceSession session in sessions)
-            {
-                session.RevokedAt = revokedAt;
-                session.RevocationReason = reason;
-                session.ConcurrencyVersion++;
-                count++;
-            }
-
-            List<ProviderSession> providerSessions = await _db.ProviderSessions
-                .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                .ToListAsync(cancellationToken);
-
-            foreach (ProviderSession providerSession in providerSessions)
-            {
-                providerSession.RevokedAt = revokedAt;
-                providerSession.RevocationReason = reason;
-                providerSession.ConcurrencyVersion++;
-            }
-
-            List<SessionRefreshToken> tokens = await _db.SessionRefreshTokens
-                .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                .ToListAsync(cancellationToken);
-
-            foreach (SessionRefreshToken token in tokens)
-            {
-                token.RevokedAt = revokedAt;
-                token.ConcurrencyVersion++;
-                count++;
-            }
-
-            List<RegistrationRecoveryCredential> recoveryCredentials = await _db.RegistrationRecoveryCredentials
-                .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                .ToListAsync(cancellationToken);
-
-            foreach (RegistrationRecoveryCredential credential in recoveryCredentials)
-            {
-                credential.RevokedAt = revokedAt;
-                credential.RevocationReason = reason;
-                credential.ConcurrencyVersion++;
-            }
-
-            if (count > 0 || providerSessions.Count > 0 || recoveryCredentials.Count > 0)
-                await _db.SaveChangesAsync(cancellationToken);
-
-            return count;
+            return await RevokeRegistrationInMemoryAsync(
+                devicePairingId,
+                revokedAt,
+                reason,
+                cancellationToken);
         }
         finally
         {
@@ -356,6 +326,7 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
         TimeSpan deviceRefreshInactivity,
         Guid replacementTokenId,
         string replacementTokenHash,
+        Guid? expectedDeviceId,
         CancellationToken cancellationToken)
     {
         IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
@@ -387,6 +358,47 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
             else if (string.Equals(candidate.TokenKind, AuthTokenKinds.DeviceRefresh, StringComparison.Ordinal))
                 await AcquireDeviceSessionLockAsync(candidate.SessionId, cancellationToken);
 
+            if (expectedDeviceId is Guid reqDeviceId)
+            {
+                if (!string.Equals(candidate.TokenKind, AuthTokenKinds.DeviceRefresh, StringComparison.Ordinal))
+                {
+                    await tx.CommitAsync(cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Invalid,
+                        Identity = ToIdentity(candidate, candidate.ExpiresAt)
+                    };
+                }
+
+                if (candidate.DeviceId != reqDeviceId)
+                {
+                    if (candidate.DevicePairingId is Guid mismatchRegId &&
+                        await BelongsToActivePairingEpochRelationalAsync(candidate.SessionId, cancellationToken))
+                    {
+                        await RevokeRegistrationRelationalAsync(
+                            mismatchRegId,
+                            nowUtc,
+                            "device_binding_mismatch",
+                            cancellationToken);
+                    }
+                    else
+                    {
+                        await RevokeSessionFamilyRelationalAsync(
+                            candidate.SessionId,
+                            nowUtc,
+                            "device_binding_mismatch",
+                            cancellationToken);
+                    }
+
+                    await tx.CommitAsync(cancellationToken);
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.DeviceMismatch,
+                        Identity = ToIdentity(candidate, candidate.ExpiresAt)
+                    };
+                }
+            }
+
             int consumedRows = await _db.SessionRefreshTokens
                 .Where(item => item.Id == candidate.Id
                     && item.ConsumedAt == null
@@ -410,12 +422,23 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
                 if (existing.ConsumedAt is not null || existing.ReplacedByTokenId is not null)
                 {
-                    await RevokeSessionFamilyRelationalAsync(
-                        existing.SessionId,
-                        nowUtc,
-                        "refresh_reuse_detected",
-                        cancellationToken,
-                        compromisedRegistrationId: existing.DevicePairingId);
+                    if (existing.DevicePairingId is Guid reuseRegId &&
+                        await BelongsToActivePairingEpochRelationalAsync(existing.SessionId, cancellationToken))
+                    {
+                        await RevokeRegistrationRelationalAsync(
+                            reuseRegId,
+                            nowUtc,
+                            "refresh_reuse_detected",
+                            cancellationToken);
+                    }
+                    else
+                    {
+                        await RevokeSessionFamilyRelationalAsync(
+                            existing.SessionId,
+                            nowUtc,
+                            "refresh_reuse_detected",
+                            cancellationToken);
+                    }
 
                     await tx.CommitAsync(cancellationToken);
                     return new SessionRefreshInspection
@@ -626,6 +649,7 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
         TimeSpan deviceRefreshInactivity,
         Guid replacementTokenId,
         string replacementTokenHash,
+        Guid? expectedDeviceId,
         CancellationToken cancellationToken)
     {
         await InMemoryGate.WaitAsync(cancellationToken);
@@ -644,14 +668,64 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
             SessionRefreshIdentity existingIdentity = ToIdentity(existing, existing.ExpiresAt);
 
+            if (expectedDeviceId is Guid reqDeviceId)
+            {
+                if (!string.Equals(existing.TokenKind, AuthTokenKinds.DeviceRefresh, StringComparison.Ordinal))
+                {
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.Invalid,
+                        Identity = existingIdentity
+                    };
+                }
+
+                if (existing.DeviceId != reqDeviceId)
+                {
+                    if (existing.DevicePairingId is Guid mismatchRegId &&
+                        await BelongsToActivePairingEpochInMemoryAsync(existing.SessionId, cancellationToken))
+                    {
+                        await RevokeRegistrationInMemoryAsync(
+                            mismatchRegId,
+                            nowUtc,
+                            "device_binding_mismatch",
+                            cancellationToken);
+                    }
+                    else
+                    {
+                        await RevokeSessionFamilyInMemoryAsync(
+                            existing.SessionId,
+                            nowUtc,
+                            "device_binding_mismatch",
+                            cancellationToken);
+                    }
+
+                    return new SessionRefreshInspection
+                    {
+                        Status = SessionRefreshStatus.DeviceMismatch,
+                        Identity = existingIdentity
+                    };
+                }
+            }
+
             if (existing.ConsumedAt is not null || existing.ReplacedByTokenId is not null)
             {
-                await RevokeSessionFamilyInMemoryAsync(
-                    existing.SessionId,
-                    nowUtc,
-                    "refresh_reuse_detected",
-                    cancellationToken,
-                    compromisedRegistrationId: existing.DevicePairingId);
+                if (existing.DevicePairingId is Guid reuseRegId &&
+                    await BelongsToActivePairingEpochInMemoryAsync(existing.SessionId, cancellationToken))
+                {
+                    await RevokeRegistrationInMemoryAsync(
+                        reuseRegId,
+                        nowUtc,
+                        "refresh_reuse_detected",
+                        cancellationToken);
+                }
+                else
+                {
+                    await RevokeSessionFamilyInMemoryAsync(
+                        existing.SessionId,
+                        nowUtc,
+                        "refresh_reuse_detected",
+                        cancellationToken);
+                }
 
                 return new SessionRefreshInspection
                 {
@@ -903,6 +977,169 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
         }
 
         return coreRows > 0 || deviceRows > 0 || tokenRows > 0;
+    }
+
+    private async Task<bool> BelongsToActivePairingEpochRelationalAsync(
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        DeviceSession? session = await _db.DeviceSessions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == sessionId, cancellationToken);
+
+        if (session is null)
+            return false;
+
+        if (session.RevokedAt is null)
+            return true;
+
+        if (!string.Equals(session.RevocationReason, "superseded_by_recovery", StringComparison.Ordinal))
+            return false;
+
+        DateTimeOffset supersededAt = session.RevokedAt.Value;
+        bool epochTerminatedLater = await _db.DeviceSessions
+            .AsNoTracking()
+            .AnyAsync(
+                item => item.DevicePairingId == session.DevicePairingId
+                    && item.Id != session.Id
+                    && item.CreatedAt >= supersededAt
+                    && item.RevokedAt != null
+                    && item.RevocationReason != "superseded_by_recovery",
+                cancellationToken);
+
+        return !epochTerminatedLater;
+    }
+
+    private async Task<bool> BelongsToActivePairingEpochInMemoryAsync(
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        DeviceSession? session = await _db.DeviceSessions
+            .FirstOrDefaultAsync(item => item.Id == sessionId, cancellationToken);
+
+        if (session is null)
+            return false;
+
+        if (session.RevokedAt is null)
+            return true;
+
+        if (!string.Equals(session.RevocationReason, "superseded_by_recovery", StringComparison.Ordinal))
+            return false;
+
+        DateTimeOffset supersededAt = session.RevokedAt.Value;
+        bool epochTerminatedLater = await _db.DeviceSessions
+            .AnyAsync(
+                item => item.DevicePairingId == session.DevicePairingId
+                    && item.Id != session.Id
+                    && item.CreatedAt >= supersededAt
+                    && item.RevokedAt != null
+                    && item.RevocationReason != "superseded_by_recovery",
+                cancellationToken);
+
+        return !epochTerminatedLater;
+    }
+
+    private async Task<int> RevokeRegistrationRelationalAsync(
+        Guid devicePairingId,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        int sessions = await _db.DeviceSessions
+            .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(item => item.RevokedAt, revokedAt)
+                    .SetProperty(item => item.RevocationReason, reason)
+                    .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                cancellationToken);
+
+        await _db.ProviderSessions
+            .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(item => item.RevokedAt, revokedAt)
+                    .SetProperty(item => item.RevocationReason, reason)
+                    .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                cancellationToken);
+
+        int tokens = await _db.SessionRefreshTokens
+            .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(item => item.RevokedAt, revokedAt)
+                    .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                cancellationToken);
+
+        await _db.RegistrationRecoveryCredentials
+            .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(item => item.RevokedAt, revokedAt)
+                    .SetProperty(item => item.RevocationReason, reason)
+                    .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                cancellationToken);
+
+        return sessions + tokens;
+    }
+
+    private async Task<int> RevokeRegistrationInMemoryAsync(
+        Guid devicePairingId,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        int count = 0;
+
+        List<DeviceSession> sessions = await _db.DeviceSessions
+            .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (DeviceSession session in sessions)
+        {
+            session.RevokedAt = revokedAt;
+            session.RevocationReason = reason;
+            session.ConcurrencyVersion++;
+            count++;
+        }
+
+        List<ProviderSession> providerSessions = await _db.ProviderSessions
+            .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (ProviderSession providerSession in providerSessions)
+        {
+            providerSession.RevokedAt = revokedAt;
+            providerSession.RevocationReason = reason;
+            providerSession.ConcurrencyVersion++;
+        }
+
+        List<SessionRefreshToken> tokens = await _db.SessionRefreshTokens
+            .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (SessionRefreshToken token in tokens)
+        {
+            token.RevokedAt = revokedAt;
+            token.ConcurrencyVersion++;
+            count++;
+        }
+
+        List<RegistrationRecoveryCredential> recoveryCredentials = await _db.RegistrationRecoveryCredentials
+            .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (RegistrationRecoveryCredential credential in recoveryCredentials)
+        {
+            credential.RevokedAt = revokedAt;
+            credential.RevocationReason = reason;
+            credential.ConcurrencyVersion++;
+        }
+
+        if (count > 0 || providerSessions.Count > 0 || recoveryCredentials.Count > 0)
+            await _db.SaveChangesAsync(cancellationToken);
+
+        return count;
     }
 
     private static bool IsPairingLocked(DevicePairing pairing, DateTimeOffset nowUtc) =>

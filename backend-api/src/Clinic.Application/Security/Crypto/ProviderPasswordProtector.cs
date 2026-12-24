@@ -96,22 +96,19 @@ public sealed partial class ProviderPasswordProtector : IProviderPasswordProtect
         byte[] saltBytes = new byte[hashWithSaltBytes.Length - hashSizeInBytes];
         Buffer.BlockCopy(hashWithSaltBytes, hashSizeInBytes, saltBytes, 0, saltBytes.Length);
 
-        return hashValue == ComputeSaltedHash(plainText, hashAlgorithm, saltBytes);
+        byte[] expectedDigest = hashWithSaltBytes[..hashSizeInBytes];
+        byte[] computedDigest = ComputeSaltedDigest(plainText, hashAlgorithm, saltBytes);
+        return CryptographicOperations.FixedTimeEquals(expectedDigest, computedDigest);
     }
 
-    private static string ComputeSaltedHash(string plainText, string hashAlgorithm, byte[] saltBytes)
+    private static byte[] ComputeSaltedDigest(string plainText, string hashAlgorithm, byte[] saltBytes)
     {
         byte[] plainTextBytes = Encoding.UTF8.GetBytes(plainText);
         byte[] plainTextSaltBytes = new byte[plainTextBytes.Length + saltBytes.Length];
         Buffer.BlockCopy(plainTextBytes, 0, plainTextSaltBytes, 0, plainTextBytes.Length);
         Buffer.BlockCopy(saltBytes, 0, plainTextSaltBytes, plainTextBytes.Length, saltBytes.Length);
 
-        byte[] hashBytes = HashData(hashAlgorithm, plainTextSaltBytes);
-        byte[] hashSaltBytes = new byte[hashBytes.Length + saltBytes.Length];
-        Buffer.BlockCopy(hashBytes, 0, hashSaltBytes, 0, hashBytes.Length);
-        Buffer.BlockCopy(saltBytes, 0, hashSaltBytes, hashBytes.Length, saltBytes.Length);
-
-        return Convert.ToBase64String(hashSaltBytes);
+        return HashData(hashAlgorithm, plainTextSaltBytes);
     }
 
     private static bool VerifyUnsaltedSha256Hex(string password, string passwordHash)

@@ -28,6 +28,19 @@ public static class ClinicAuthenticationExtensions
     {
         services.AddScoped<IAuthorizationHandler, SessionContextAuthorizationHandler>();
 
+        services.AddOptions<JwtOptions>()
+            .Validate<IHostEnvironment>((options, env) =>
+            {
+                if (env.IsDevelopment() ||
+                    string.Equals(env.EnvironmentName, "Testing", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                return !JwtOptionsValidator.ContainsDevelopmentPlaceholder(options.CoreSigningKey) &&
+                       !JwtOptionsValidator.ContainsDevelopmentPlaceholder(options.DeviceSigningKey);
+            }, "Jwt:CoreSigningKey and Jwt:DeviceSigningKey must not use development placeholder values outside Development.");
+
         services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = AuthSchemes.BearerSelector;
@@ -527,6 +540,9 @@ public static class ClinicAuthenticationExtensions
         if (providerResult.Status != ProviderSessionValidationStatus.Valid ||
             providerResult.Context is null)
         {
+            if (!endpointRequiresProviderSession)
+                return;
+
             (string code, string message) = providerResult.Status switch
             {
                 ProviderSessionValidationStatus.Expired => (

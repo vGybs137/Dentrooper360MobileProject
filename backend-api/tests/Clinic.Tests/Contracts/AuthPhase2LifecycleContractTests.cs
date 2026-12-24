@@ -440,6 +440,186 @@ public sealed class AuthPhase2LifecycleContractTests : IDisposable
             providerSessionToken: providerToken);
         Assert.Equal(HttpStatusCode.Unauthorized, expiredProviderResp.StatusCode);
         Assert.Contains(AuthErrorCodes.ProviderSessionExpired, CorePushHttp.ErrorCodes(expiredProviderBody));
+
+        // Stale/expired X-Provider-Session header must NOT block DeviceSession-only endpoints (login, clinics)
+        var (clinicsWithStaleProviderResp, _) = await CorePushHttp.GetJsonAsync(
+            _client,
+            "/api/auth/clinics",
+            bearerToken: freshDeviceJwt,
+            providerSessionToken: providerToken);
+        Assert.Equal(HttpStatusCode.OK, clinicsWithStaleProviderResp.StatusCode);
+
+        var (reloginWithStaleProviderResp, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/login",
+            $$"""
+            {
+              "username": "{{AuthTestSeed.Username}}",
+              "password": "{{AuthTestSeed.Password}}",
+              "customer_id": "{{user.CustomerId}}",
+              "device_id": "{{deviceId}}"
+            }
+            """,
+            bearerToken: freshDeviceJwt,
+            providerSessionToken: providerToken);
+        Assert.Equal(HttpStatusCode.OK, reloginWithStaleProviderResp.StatusCode);
+    }
+
+    [Fact]
+    public async Task QrRepair_IsolatesPostRepairRegistrationFromHistoricalRefreshLogoutAndReplay()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory.Services);
+        Guid deviceId = Guid.NewGuid();
+
+        // Epoch 1: pair, rotate refresh once, and consume recovery once after 31d idle
+        var (pair1Resp, pair1Body) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, user.CustomerId));
+        Assert.Equal(HttpStatusCode.OK, pair1Resp.StatusCode);
+        JsonElement pair1Data = CorePushHttp.Data(pair1Body);
+        string epoch1Refresh0 = pair1Data.GetProperty("refresh_token").GetString()!;
+        string epoch1Recovery0 = pair1Data.GetProperty("registration_recovery_token").GetString()!;
+
+        var (rot1Resp, rot1Body) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{epoch1Refresh0}}", "device_id": "{{deviceId}}" }""");
+        Assert.Equal(HttpStatusCode.OK, rot1Resp.StatusCode);
+        string epoch1Refresh1 = CorePushHttp.Data(rot1Body).GetProperty("refresh_token").GetString()!;
+
+        _factory.Clock.Advance(TimeSpan.FromDays(31));
+        var (rec1Resp, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/recover-registration",
+            $$"""
+            {
+              "customer_id": "{{user.CustomerId}}",
+              "device_id": "{{deviceId}}",
+              "recovery_token": "{{epoch1Recovery0}}"
+            }
+            """);
+        Assert.Equal(HttpStatusCode.OK, rec1Resp.StatusCode);
+
+        // Epoch 2: explicit QR re-pair establishes a fresh registration epoch
+        var (pair2Resp, pair2Body) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, user.CustomerId));
+        Assert.Equal(HttpStatusCode.OK, pair2Resp.StatusCode);
+        JsonElement pair2Data = CorePushHttp.Data(pair2Body);
+        string epoch2Jwt = pair2Data.GetProperty("access_token").GetString()!;
+        string epoch2Refresh = pair2Data.GetProperty("refresh_token").GetString()!;
+        string epoch2Recovery = pair2Data.GetProperty("registration_recovery_token").GetString()!;
+        string epoch2Provider = await LoginProviderAsync(epoch2Jwt, user.CustomerId, deviceId, AuthTestSeed.Username);
+
+        // 1. Anonymous logout with pre-re-pair refresh token MUST NOT revoke Epoch 2!
+        var (oldLogoutResp, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/logout",
+            $$"""{ "refresh_token": "{{epoch1Refresh1}}" }""");
+        Assert.Equal(HttpStatusCode.NoContent, oldLogoutResp.StatusCode);
+
+        // 2. Replaying consumed pre-re-pair refresh token MUST NOT revoke Epoch 2!
+        var (oldRefreshReplay, oldRefreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{epoch1Refresh0}}", "device_id": "{{deviceId}}" }""");
+        Assert.Equal(HttpStatusCode.Unauthorized, oldRefreshReplay.StatusCode);
+        Assert.Contains(AuthErrorCodes.RefreshTokenReuseDetected, CorePushHttp.ErrorCodes(oldRefreshBody));
+
+        // 3. Replaying consumed pre-re-pair recovery token MUST NOT revoke Epoch 2!
+        var (oldRecoveryReplay, oldRecoveryBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/recover-registration",
+            $$"""
+            {
+              "customer_id": "{{user.CustomerId}}",
+              "device_id": "{{deviceId}}",
+              "recovery_token": "{{epoch1Recovery0}}"
+            }
+            """);
+        Assert.Equal(HttpStatusCode.Unauthorized, oldRecoveryReplay.StatusCode);
+        Assert.Contains(AuthErrorCodes.RecoveryCredentialReuseDetected, CorePushHttp.ErrorCodes(oldRecoveryBody));
+
+        // Verify Epoch 2 DeviceSession, ProviderSession, RefreshToken, and RecoveryToken remain 100% live!
+        var (meAfterResp, _) = await CorePushHttp.GetJsonAsync(
+            _client,
+            "/api/auth/me",
+            bearerToken: epoch2Jwt,
+            providerSessionToken: epoch2Provider);
+        Assert.Equal(HttpStatusCode.OK, meAfterResp.StatusCode);
+
+        var (refresh2Resp, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{epoch2Refresh}}", "device_id": "{{deviceId}}" }""");
+        Assert.Equal(HttpStatusCode.OK, refresh2Resp.StatusCode);
+
+        _factory.Clock.Advance(TimeSpan.FromDays(31));
+        var (recover2Resp, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/recover-registration",
+            $$"""
+            {
+              "customer_id": "{{user.CustomerId}}",
+              "device_id": "{{deviceId}}",
+              "recovery_token": "{{epoch2Recovery}}"
+            }
+            """);
+        Assert.Equal(HttpStatusCode.OK, recover2Resp.StatusCode);
+    }
+
+    [Fact]
+    public async Task Refresh_DeviceMismatch_AtomicallyRevokesRegistrationWithoutIssuingReplacementToken_AndAuditPreservesTokenKind()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory.Services);
+        Guid deviceId = Guid.NewGuid();
+        Guid wrongDeviceId = Guid.NewGuid();
+
+        var (_, pairBody) = await CorePushHttp.PostPairAsync(
+            _client,
+            CorePushHttp.PairRequest(deviceId, user.CustomerId));
+        JsonElement pairData = CorePushHttp.Data(pairBody);
+        string refresh0 = pairData.GetProperty("refresh_token").GetString()!;
+
+        // Valid refresh records token_kind in auth_audit_logs metadata
+        var (okRefreshResp, okRefreshBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{refresh0}}", "device_id": "{{deviceId}}" }""");
+        Assert.Equal(HttpStatusCode.OK, okRefreshResp.StatusCode);
+        string refresh1 = CorePushHttp.Data(okRefreshBody).GetProperty("refresh_token").GetString()!;
+
+        int tokenCountBeforeMismatch;
+        using (IServiceScope beforeScope = _factory.Services.CreateScope())
+        {
+            ClinicDbContext db = beforeScope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            tokenCountBeforeMismatch = await db.SessionRefreshTokens
+                .CountAsync(t => t.CustomerId == user.CustomerId && t.DeviceId == deviceId);
+
+            AuthAuditLog refreshAudit = await db.AuthAuditLogs
+                .OrderByDescending(a => a.OccurredAt)
+                .FirstAsync(a => a.CustomerId == user.CustomerId && a.EventType == "RefreshSucceeded");
+            Assert.NotNull(refreshAudit.MetadataJson);
+            Assert.Contains("\"token_kind\":\"device\"", refreshAudit.MetadataJson);
+        }
+
+        // Mismatched device_id revokes registration in one transaction without inserting a replacement token
+        var (mismatchResp, mismatchBody) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/auth/refresh",
+            $$"""{ "refresh_token": "{{refresh1}}", "device_id": "{{wrongDeviceId}}" }""");
+        Assert.Equal(HttpStatusCode.Unauthorized, mismatchResp.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidRefreshToken, CorePushHttp.ErrorCodes(mismatchBody));
+
+        using IServiceScope afterScope = _factory.Services.CreateScope();
+        ClinicDbContext afterDb = afterScope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        int tokenCountAfterMismatch = await afterDb.SessionRefreshTokens
+            .CountAsync(t => t.CustomerId == user.CustomerId && t.DeviceId == deviceId);
+        Assert.Equal(tokenCountBeforeMismatch, tokenCountAfterMismatch);
+        Assert.False(await afterDb.DeviceSessions.AnyAsync(
+            s => s.CustomerId == user.CustomerId && s.DeviceId == deviceId && s.RevokedAt == null));
+        Assert.False(await afterDb.RegistrationRecoveryCredentials.AnyAsync(
+            c => c.CustomerId == user.CustomerId && c.DeviceId == deviceId && c.RevokedAt == null));
     }
 
     private async Task<string> LoginProviderAsync(

@@ -15,17 +15,6 @@ public interface IDevicePairingRepository
         Guid customerId,
         CancellationToken cancellationToken);
 
-    Task<DevicePairingRecord?> GetByApiKeyHashAsync(string apiKeyHash, CancellationToken cancellationToken);
-
-    Task<DevicePairingRecord?> GetByRegistrationKeyHashAsync(
-        string registrationKeyHash,
-        CancellationToken cancellationToken);
-
-    Task<DevicePairingRecord?> GetByApiKeyHashAndCustomerAsync(
-        string apiKeyHash,
-        Guid customerId,
-        CancellationToken cancellationToken);
-
     Task<int> CountSuccessfulByCustomerAsync(
         Guid customerId,
         Guid? excludeDeviceId,

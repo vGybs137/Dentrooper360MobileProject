@@ -14,6 +14,8 @@ import {
 } from "@/core/security";
 import {
   cancelRequestSync,
+  stopConnectivitySync,
+  stopPeriodicSync,
   useSyncStatusStore,
 } from "@/core/sync";
 import {
@@ -47,8 +49,14 @@ import {
  * pairing secrets, auth / preference stores, and device id.
  * Caller should clear React Query and navigate to onboarding after this resolves.
  */
-export async function clearApplicationData(): Promise<void> {
+function stopAllSyncDrivers(): void {
+  stopPeriodicSync();
+  stopConnectivitySync();
   cancelRequestSync();
+}
+
+export async function clearApplicationData(): Promise<void> {
+  stopAllSyncDrivers();
   await waitForAllClinicSyncsIdle();
 
   const registry = await loadClinicRegistry();

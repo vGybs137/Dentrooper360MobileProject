@@ -159,7 +159,7 @@ public sealed class AuthService(
 
         if (!_passwordProtector.VerifyPlaintext(request.Password, provider.Password))
         {
-            await _providers.UpdateLoginFailureAsync(provider.Id, now, cancellationToken);
+            await _providers.UpdateLoginFailureAsync(provider.CustomerId, provider.Id, now, cancellationToken);
             if (WillLockAfterFailure(provider, now))
             {
                 await AuditAccountLockedAsync(provider, normalizedDeviceId, now, cancellationToken);
@@ -176,7 +176,7 @@ public sealed class AuthService(
             return InvalidCredentials<AuthUserResponse>();
         }
 
-        await _providers.UpdateLoginSuccessAsync(provider.Id, now, cancellationToken);
+        await _providers.UpdateLoginSuccessAsync(provider.CustomerId, provider.Id, now, cancellationToken);
 
         IssuedProviderSession? providerSession = await _providerSessions.IssueAsync(
             provider.Id,
@@ -242,13 +242,45 @@ public sealed class AuthService(
             return InvalidRefreshToken<RefreshResponse>();
         }
 
+        Guid? expectedDeviceId = null;
+        if (requestDeviceId is not null)
+        {
+            if (!Guid.TryParse(requestDeviceId, out Guid parsedRequestDeviceId) || parsedRequestDeviceId == Guid.Empty)
+            {
+                await AuditRefreshFailedAsync(
+                    requestDeviceId,
+                    customerId: null,
+                    sessionId: null,
+                    AuthErrorCodes.InvalidRefreshToken,
+                    now,
+                    cancellationToken);
+                return InvalidRefreshToken<RefreshResponse>();
+            }
+
+            expectedDeviceId = parsedRequestDeviceId;
+        }
+
         SessionRefreshInspection rotated = await _sessionRefresh.RotateAsync(
             request.RefreshToken.Trim(),
-            cancellationToken);
+            cancellationToken,
+            expectedDeviceId);
 
         SessionRefreshIdentity? identity = rotated.Identity;
         string? auditDeviceId = identity?.DeviceId?.ToString("D") ?? requestDeviceId;
         string? auditSessionId = identity?.SessionId.ToString("D");
+
+        if (rotated.Status == SessionRefreshStatus.DeviceMismatch)
+        {
+            await AuditRefreshFailedAsync(
+                requestDeviceId,
+                identity?.CustomerId,
+                auditSessionId,
+                AuthErrorCodes.InvalidRefreshToken,
+                now,
+                cancellationToken);
+
+            return InvalidRefreshToken<RefreshResponse>();
+        }
 
         if (rotated.Status == SessionRefreshStatus.ReuseDetected)
         {
@@ -336,41 +368,6 @@ public sealed class AuthService(
             return InvalidRefreshToken<RefreshResponse>();
         }
 
-        if (requestDeviceId is not null)
-        {
-            bool deviceMatches = identity.DeviceId is Guid boundDeviceId
-                && Guid.TryParse(requestDeviceId, out Guid parsedRequestDeviceId)
-                && parsedRequestDeviceId == boundDeviceId;
-
-            if (!deviceMatches)
-            {
-                if (identity.RegistrationId is Guid mismatchRegistrationId)
-                {
-                    await _sessionRefresh.RevokeByRegistrationAsync(
-                        mismatchRegistrationId,
-                        "device_binding_mismatch",
-                        cancellationToken);
-                }
-                else
-                {
-                    await _sessionRefresh.RevokeSessionFamilyAsync(
-                        identity.SessionId,
-                        "device_binding_mismatch",
-                        cancellationToken);
-                }
-
-                await AuditRefreshFailedAsync(
-                    requestDeviceId,
-                    identity.CustomerId,
-                    auditSessionId,
-                    AuthErrorCodes.InvalidRefreshToken,
-                    now,
-                    cancellationToken);
-
-                return InvalidRefreshToken<RefreshResponse>();
-            }
-        }
-
         string tokenKindLabel = string.Equals(identity.TokenKind, AuthTokenKinds.CoreRefresh, StringComparison.Ordinal)
             ? AuthTokenKinds.Core
             : AuthTokenKinds.Device;
@@ -411,56 +408,51 @@ public sealed class AuthService(
         SessionRefreshIdentity? revokedSession = null;
         ProviderSessionRecord? revokedProvider = null;
 
+        bool hadCredentialInput = false;
+
         if (!string.IsNullOrWhiteSpace(request.RefreshToken))
         {
-            string refreshToken = request.RefreshToken.Trim();
-            SessionRefreshIdentity? inspected = await _sessionRefresh.InspectAsync(
-                refreshToken,
+            hadCredentialInput = true;
+            revokedSession = await _sessionRefresh.RevokeByRefreshTokenAsync(
+                request.RefreshToken.Trim(),
+                "logout",
                 cancellationToken);
-
-            if (inspected?.RegistrationId is Guid registrationId)
-            {
-                await _sessionRefresh.RevokeByRegistrationAsync(
-                    registrationId,
-                    "logout",
-                    cancellationToken);
-                revokedSession = inspected;
-            }
-            else
-            {
-                revokedSession = await _sessionRefresh.RevokeByRefreshTokenAsync(
-                    refreshToken,
-                    "logout",
-                    cancellationToken);
-            }
         }
 
         if (!string.IsNullOrWhiteSpace(providerSessionCredential))
         {
+            hadCredentialInput = true;
             revokedProvider = await _providerSessions.RevokeByCredentialAsync(
                 providerSessionCredential.Trim(),
                 "logout",
                 cancellationToken);
         }
 
-        await _audit.RecordAsync(
-            new AuthAuditEvent
-            {
-                EventType = AuthAuditEventType.Logout,
-                OccurredAt = now,
-                ProviderId = revokedProvider?.ProviderId ?? _authContext.Provider?.ProviderId,
-                CustomerId = revokedSession?.CustomerId
-                    ?? revokedProvider?.CustomerId
-                    ?? _authContext.Provider?.CustomerId
-                    ?? _authContext.Device?.CustomerId
-                    ?? _authContext.Core?.CustomerId,
-                DeviceId = (revokedSession?.DeviceId
-                    ?? revokedProvider?.DeviceId
-                    ?? _authContext.Device?.DeviceId)?.ToString("D"),
-                SessionId = (revokedProvider?.Id ?? revokedSession?.SessionId)?.ToString("D"),
-                Succeeded = true
-            },
-            cancellationToken);
+        bool hasAuthenticatedContext = _authContext.Provider is not null
+            || _authContext.Device is not null
+            || _authContext.Core is not null;
+
+        if (revokedSession is not null || revokedProvider is not null || hadCredentialInput || hasAuthenticatedContext)
+        {
+            await _audit.RecordAsync(
+                new AuthAuditEvent
+                {
+                    EventType = AuthAuditEventType.Logout,
+                    OccurredAt = now,
+                    ProviderId = revokedProvider?.ProviderId ?? _authContext.Provider?.ProviderId,
+                    CustomerId = revokedSession?.CustomerId
+                        ?? revokedProvider?.CustomerId
+                        ?? _authContext.Provider?.CustomerId
+                        ?? _authContext.Device?.CustomerId
+                        ?? _authContext.Core?.CustomerId,
+                    DeviceId = (revokedSession?.DeviceId
+                        ?? revokedProvider?.DeviceId
+                        ?? _authContext.Device?.DeviceId)?.ToString("D"),
+                    SessionId = (revokedProvider?.Id ?? revokedSession?.SessionId)?.ToString("D"),
+                    Succeeded = true
+                },
+                cancellationToken);
+        }
 
         return ServiceResponse.Success<object?>(null, 204);
     }

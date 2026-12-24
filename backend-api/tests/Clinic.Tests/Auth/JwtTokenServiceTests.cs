@@ -144,6 +144,17 @@ public sealed class JwtTokenServiceTests
             ProviderSessionAbsoluteLifetimeDays = 30
         };
         Assert.True(validator.Validate(null, invertedProviderLifetimes).Failed);
+
+        JwtOptions devPlaceholderKeys = new()
+        {
+            Issuer = TestJwt.Issuer,
+            CoreAudience = TestJwt.CoreAudience,
+            DeviceAudience = TestJwt.DeviceAudience,
+            CoreSigningKey = "dev-only-core-jwt-signing-key-32-bytes-minimum-change-in-production",
+            DeviceSigningKey = "dev-only-device-jwt-signing-key-32-bytes-minimum-change-in-production"
+        };
+        Assert.True(validator.Validate(null, devPlaceholderKeys).Succeeded);
+        Assert.True(new JwtOptionsValidator(rejectDevelopmentPlaceholders: true).Validate(null, devPlaceholderKeys).Failed);
     }
 
     private static TokenValidationParameters BuildValidation(

@@ -6,6 +6,7 @@ using System.Text.Json;
 using Dentrooper360SyncService.Worker.Configuration;
 using Dentrooper360SyncService.Worker.Data;
 using Dentrooper360SyncService.Sync.ManagementIpc;
+using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Scheduling;
 using Dentrooper360SyncService.Sync.Status;
 
@@ -20,6 +21,7 @@ public sealed class ManagementIpcHostedService(
     SchedulerRuntimeSettings runtimeSettings,
     HostSchedulerSettingsApplier settingsApplier,
     TenantResourceCacheInvalidator cacheInvalidator,
+    ITenantRegistry tenantRegistry,
     ILogger<ManagementIpcHostedService> logger) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -220,6 +222,7 @@ public sealed class ManagementIpcHostedService(
         if (string.Equals(request.Kind, ManagementIpcProtocol.KindReloadHostSettings, StringComparison.OrdinalIgnoreCase))
         {
             settingsApplier.ReloadFromDisk();
+            tenantRegistry.Reload();
             return new ManagementIpcResponse
             {
                 Ok = true,
@@ -231,6 +234,7 @@ public sealed class ManagementIpcHostedService(
 
         if (string.Equals(request.Kind, ManagementIpcProtocol.KindInvalidateCaches, StringComparison.OrdinalIgnoreCase))
         {
+            tenantRegistry.Reload();
             cacheInvalidator.Invalidate(request.CustomerId);
             return new ManagementIpcResponse
             {

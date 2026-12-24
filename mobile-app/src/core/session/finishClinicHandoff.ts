@@ -45,7 +45,7 @@ export async function finishClinicHandoff(
   await persistSession(session, targetId, { capturedEpoch });
   await clinicDatabaseManager.setActive(targetId);
   await hydrateActiveClinicSyncStatus(targetId);
-  await restoreClinicProviderSession(targetId);
+  const providerRestored = await restoreClinicProviderSession(targetId);
 
-  return { shouldSync: wasCold || !skipSync };
+  return { shouldSync: providerRestored && (wasCold || !skipSync) };
 }

@@ -18,11 +18,6 @@ public sealed class DpapiCoreAuthRefreshTokenStore : ICoreAuthRefreshTokenStore
 
     private readonly string _directory;
 
-    public DpapiCoreAuthRefreshTokenStore()
-        : this(InstalledServiceSettings.DefaultDirectory)
-    {
-    }
-
     public DpapiCoreAuthRefreshTokenStore(string directory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);

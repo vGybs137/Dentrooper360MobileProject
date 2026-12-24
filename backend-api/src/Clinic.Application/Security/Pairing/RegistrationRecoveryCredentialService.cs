@@ -211,19 +211,4 @@ public sealed class RegistrationRecoveryCredentialService : IRegistrationRecover
             }
         };
     }
-
-    public Task<int> RevokeByRegistrationAsync(
-        Guid devicePairingId,
-        string reason,
-        CancellationToken cancellationToken)
-    {
-        if (devicePairingId == Guid.Empty)
-            return Task.FromResult(0);
-
-        return _repository.RevokeByRegistrationAsync(
-            devicePairingId,
-            _timeProvider.GetUtcNow(),
-            reason,
-            cancellationToken);
-    }
 }
