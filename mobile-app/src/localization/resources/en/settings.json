@@ -8,7 +8,7 @@
     "logoutTitle": "Log out",
     "logoutConfirm": "Yes, log out",
     "logoutMessage": "Are you sure you want to log out of this device.",
-    "logoutMessageUnsynced": "You have local changes that haven't synced yet. Logging out will try to sync first, then clear this device even if sync fails.",
+    "logoutMessageUnsynced": "You have local changes that haven't synced yet. Logging out will try to sync first. Changes that can't sync stay on this device and sync after the next sign-in.",
     "logoutError": "Unable to finish logging out. Please try again.",
     "addAccount": "Add account",
     "addAccountDescription": "Pair another clinic account on this device"

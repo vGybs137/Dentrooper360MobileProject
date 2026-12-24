@@ -16,6 +16,10 @@ const REDACTED_KEYS = new Set([
   "access_token",
   "refresh_token",
   "token",
+  "provider_session_token",
+  "registration_recovery_token",
+  "recovery_token",
+  "x-provider-session",
 ]);
 
 export const httpClient = createAxiosClient({

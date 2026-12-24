@@ -1,9 +1,13 @@
-import { useAuthStore } from "@/core/security";
+import { hasActiveProviderSession, useAuthStore } from "@/core/security";
 
-/** Allow local clinic screens. No-op once a real access token exists. */
+/**
+ * Allow local clinic screens for the provider whose stored session was restored.
+ * No-op once a real access token exists.
+ */
 export function grantOfflineAccess(): boolean {
   const state = useAuthStore.getState();
   if (
+    !hasActiveProviderSession() ||
     state.logoutInProgress ||
     state.accessToken ||
     !state.user ||

@@ -1,0 +1,66 @@
+import { waitForClinicSyncIdle } from "@/core/database";
+import {
+  clearLogoutPending,
+  forgetProviderSession,
+  hasActiveProviderSession,
+  hydrateAuthStore,
+  markLogoutPending,
+  readProviderSession,
+  revokeProviderSessionBestEffort,
+  runProviderLogout,
+  useAuthStore,
+  useProviderSessionStore,
+} from "@/core/security";
+import {
+  cancelRequestSync,
+  stopConnectivitySync,
+  stopPeriodicSync,
+  synchronize,
+} from "@/core/sync";
+
+import { clearUserRuntimeState } from "./clearUserRuntimeState";
+import { stopTokenRefreshService } from "./refresh/tokenRefresh";
+
+/**
+ * Marker first, then a final sync, then provider revocation and local deletion.
+ * Device refresh, recovery and pairing state stay, so the next login needs no pairing.
+ */
+export async function completeProviderLogout(): Promise<void> {
+  await hydrateAuthStore();
+  const customerId = useAuthStore.getState().customerId;
+  const session =
+    useProviderSessionStore.getState().session ??
+    (customerId ? await readProviderSession(customerId) : null);
+
+  await runProviderLogout({
+    markPending: markLogoutPending,
+    stopSync: () => {
+      cancelRequestSync();
+      stopPeriodicSync();
+      stopConnectivitySync();
+      stopTokenRefreshService();
+    },
+    finalSync: async () => {
+      if (customerId && hasActiveProviderSession()) {
+        await synchronize(customerId);
+      }
+    },
+    begin: () => useProviderSessionStore.getState().beginLogout(),
+    waitForSyncIdle: async () => {
+      if (customerId) {
+        await waitForClinicSyncIdle(customerId);
+      }
+    },
+    revoke: () => revokeProviderSessionBestEffort(session?.token),
+    clearLocal: async () => {
+      await forgetProviderSession(customerId);
+      try {
+        clearUserRuntimeState();
+      } catch {
+        // The provider credential is already gone. A cache clear must not undo that.
+      }
+    },
+    clearMarker: clearLogoutPending,
+    end: () => useProviderSessionStore.getState().endLogout(),
+  });
+}

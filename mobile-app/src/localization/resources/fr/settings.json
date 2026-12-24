@@ -8,7 +8,7 @@
     "logoutTitle": "Se déconnecter",
     "logoutConfirm": "Oui, se déconnecter",
     "logoutMessage": "Voulez-vous vraiment vous déconnecter de cet appareil ?",
-    "logoutMessageUnsynced": "Des modifications locales n'ont pas encore été synchronisées. La déconnexion tentera d'abord une synchronisation, puis effacera cet appareil même en cas d'échec.",
+    "logoutMessageUnsynced": "Des modifications locales n'ont pas encore été synchronisées. La déconnexion tentera d'abord une synchronisation. Les modifications non synchronisées restent sur cet appareil et seront synchronisées après la prochaine connexion.",
     "logoutError": "Impossible de terminer la déconnexion. Veuillez réessayer.",
     "addAccount": "Ajouter un compte",
     "addAccountDescription": "Associer un autre compte de clinique à cet appareil"

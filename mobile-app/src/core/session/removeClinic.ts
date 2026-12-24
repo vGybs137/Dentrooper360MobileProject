@@ -9,9 +9,10 @@ import {
 } from "@/core/database";
 import {
   clearAllSecurityState,
-  clearClinicRefreshToken,
+  clearClinicCredentials,
   clearSession,
   getOrCreateDeviceId,
+  hasActiveProviderSession,
   persistClinicRefreshToken,
   readClinicRefreshToken,
   revokeRefreshTokenBestEffort,
@@ -206,13 +207,13 @@ export async function removeClinic(
 
   // File unlink only — do not call synchronize after this.
   await clinicDatabaseManager.deleteClinicData(normalized);
-  await clearClinicRefreshToken(normalized);
+  await clearClinicCredentials(normalized);
 
   options.queryClient?.clear();
 
   if (!isActive) {
     const stillActive = useAuthStore.getState();
-    if (stillActive.customerId && stillActive.accessToken && stillActive.user) {
+    if (stillActive.customerId && stillActive.accessToken && hasActiveProviderSession()) {
       startPeriodicSync(stillActive.customerId);
       startConnectivitySync(stillActive.customerId);
     }

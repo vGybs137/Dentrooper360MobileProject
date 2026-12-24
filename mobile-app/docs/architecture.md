@@ -32,7 +32,7 @@ Feature folders may contain `screens`, `components`, `hooks`, `state`, `services
 Ownership boundaries:
 - `appointments` owns calendar, schedule views, quick-add parsing, availability, and scheduling workflows.
 - `clinics` owns clinic selection and membership UI.
-- `core/session` owns clinic switching, clinic removal, token refresh, offline unlock, and logout orchestration.
+- `core/session` owns clinic switching, clinic removal, token refresh, registration recovery, offline unlock, and provider logout orchestration.
 - `settings` composes public feature and core controls.
 - `authentication` owns sign-in UI and auth transitions; `onboarding` owns QR pairing UI; `core/security` owns credential vaults, biometrics, auth gates, and RBAC helpers.
 - `bootstrap` owns startup recovery, root provider composition, and cross-layer port binding (`bindCoreServices.ts`, `bindFeatureServices.ts`).

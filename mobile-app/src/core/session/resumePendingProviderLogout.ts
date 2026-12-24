@@ -1,0 +1,53 @@
+import {
+  clearLogoutPending,
+  forgetProviderSession,
+  hydrateAuthStore,
+  isLogoutPending,
+  readProviderSession,
+  resumePendingLogout,
+  revokeProviderSessionBestEffort,
+  useAuthStore,
+  useProviderSessionStore,
+} from "@/core/security";
+import { stopConnectivitySync, stopPeriodicSync } from "@/core/sync";
+
+import { clearUserRuntimeState } from "./clearUserRuntimeState";
+
+/**
+ * Finishes a provider logout that died before the provider session was deleted.
+ * Returns true when a logout was pending or still running. Device credentials stay.
+ */
+export async function resumePendingProviderLogout(): Promise<boolean> {
+  let pending = false;
+  try {
+    pending = await isLogoutPending();
+  } catch {
+    return false;
+  }
+
+  return resumePendingLogout({
+    pending,
+    logoutInProgress: useProviderSessionStore.getState().logoutInProgress,
+    begin: () => {
+      useProviderSessionStore.getState().beginLogout();
+    },
+    end: () => {
+      useProviderSessionStore.getState().endLogout();
+    },
+    wipe: async () => {
+      stopPeriodicSync();
+      stopConnectivitySync();
+      await hydrateAuthStore();
+      const customerId = useAuthStore.getState().customerId;
+      const stored = customerId ? await readProviderSession(customerId) : null;
+      await revokeProviderSessionBestEffort(stored?.token);
+      await forgetProviderSession(customerId);
+      try {
+        clearUserRuntimeState();
+      } catch {
+        // The provider credential deletion is the part that has to finish.
+      }
+    },
+    clearMarker: clearLogoutPending,
+  });
+}

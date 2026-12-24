@@ -6,7 +6,7 @@ import {
 } from "@/core/database";
 import {
   clearAllSecurityState,
-  clearClinicRefreshToken,
+  clearClinicCredentials,
   clearDeviceId,
   DEFAULT_APP_LOCK_TIMEOUT_MS,
   useAppLockStore,
@@ -62,7 +62,7 @@ export async function clearApplicationData(): Promise<void> {
   }
 
   for (const customerId of customerIds) {
-    await clearClinicRefreshToken(customerId);
+    await clearClinicCredentials(customerId);
   }
 
   // Stop ClinicSessionProvider from reopening SQLite while we unlink files.

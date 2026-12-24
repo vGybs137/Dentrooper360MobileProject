@@ -241,20 +241,7 @@ export function useHasRefreshCredential() {
   return useAuthStore((state) => state.hasRefreshCredential);
 }
 
-export function useIsAuthenticated() {
-  return useAuthStore((state) => Boolean(state.accessToken && state.user));
-}
-
 /** Local clinic data may be shown; this is not an access token. */
 export function useOfflineAccessGranted() {
   return useAuthStore((state) => state.offlineAccessGranted);
-}
-
-/** Session can be restored from the device refresh-token vault (cold start). */
-export function useCanUnlockSession() {
-  return useAuthStore(
-    (state) =>
-      Boolean(state.hasRefreshCredential && state.user && state.customerId) &&
-      !state.accessToken,
-  );
 }

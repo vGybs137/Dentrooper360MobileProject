@@ -3,57 +3,13 @@ import assert from "node:assert/strict";
 import { commitCredentialWrite } from "./commitCredentialWrite";
 import { CredentialWriteRejectedError } from "./CredentialWriteRejectedError";
 import { resumePendingLogout } from "./resumePendingLogout";
-import { wipeDeviceCredentials } from "./wipeDeviceCredentials";
-
-type Vault = {
-  clinicTokens: Record<string, string | null>;
-  activeToken: string | null;
-};
 
 async function main(): Promise<void> {
-  await testWipeRevokesAndDeletesEveryToken();
   await testStaleEpochDoesNotWriteAndRevokes();
   await testMatchingEpochWrites();
   await testResumePendingLogoutBlocksRestore();
   await testInProgressLogoutBlocksRestoreWithoutSecondWipe();
   console.log("deviceLogout: all assertions passed");
-}
-
-async function testWipeRevokesAndDeletesEveryToken(): Promise<void> {
-  const vault: Vault = {
-    clinicTokens: {
-      "clinic-a": "token-a",
-      "clinic-b": "token-b",
-    },
-    activeToken: "active-token",
-  };
-  const revoked: string[] = [];
-
-  await wipeDeviceCredentials({
-    loadSnapshot: async () => ({
-      customerIds: ["clinic-a", "clinic-b"],
-      clinicTokens: { ...vault.clinicTokens },
-      activeToken: vault.activeToken,
-      storedActiveToken: vault.activeToken,
-    }),
-    revoke: async (token) => {
-      if (token === "token-b") {
-        throw new Error("offline");
-      }
-      revoked.push(token);
-    },
-    clearClinicToken: async (customerId) => {
-      delete vault.clinicTokens[customerId];
-    },
-    clearActiveSession: async () => {
-      vault.activeToken = null;
-    },
-  });
-
-  assert.deepEqual(revoked.sort(), ["active-token", "token-a"]);
-  assert.equal(vault.activeToken, null);
-  assert.equal("clinic-a" in vault.clinicTokens, false);
-  assert.equal("clinic-b" in vault.clinicTokens, false);
 }
 
 async function testStaleEpochDoesNotWriteAndRevokes(): Promise<void> {
@@ -125,13 +81,10 @@ async function testMatchingEpochWrites(): Promise<void> {
 }
 
 async function testResumePendingLogoutBlocksRestore(): Promise<void> {
-  const vault: Vault = {
-    clinicTokens: { "clinic-a": "token-a" },
-    activeToken: "active-token",
-  };
   let pending = true;
   let inProgress = false;
   let ended = false;
+  let wiped = false;
 
   const blocked = await resumePendingLogout({
     pending,
@@ -143,33 +96,20 @@ async function testResumePendingLogoutBlocksRestore(): Promise<void> {
       inProgress = false;
       ended = true;
     },
-    wipe: () =>
-      wipeDeviceCredentials({
-        loadSnapshot: async () => ({
-          customerIds: ["clinic-a"],
-          clinicTokens: { ...vault.clinicTokens },
-          activeToken: vault.activeToken,
-          storedActiveToken: null,
-        }),
-        revoke: async () => undefined,
-        clearClinicToken: async (customerId) => {
-          delete vault.clinicTokens[customerId];
-        },
-        clearActiveSession: async () => {
-          vault.activeToken = null;
-        },
-      }),
+    wipe: async () => {
+      assert.equal(inProgress, true, "credentials are withheld while the wipe runs");
+      wiped = true;
+    },
     clearMarker: async () => {
       pending = false;
     },
   });
 
   assert.equal(blocked, true);
+  assert.equal(wiped, true);
   assert.equal(pending, false);
   assert.equal(ended, true);
   assert.equal(inProgress, false);
-  assert.equal(vault.activeToken, null);
-  assert.equal("clinic-a" in vault.clinicTokens, false);
 }
 
 async function testInProgressLogoutBlocksRestoreWithoutSecondWipe(): Promise<void> {

@@ -8,6 +8,11 @@ export type WireAuthUser = {
   sync_scope?: string | null;
   scope_version?: number | null;
   role_name?: string | null;
+  provider_session_id?: string | null;
+  /** Returned by login only. */
+  provider_session_token?: string | null;
+  provider_session_expires_at?: string | null;
+  provider_session_absolute_expires_at?: string | null;
 };
 
 export type WireAuthSession = {
@@ -15,6 +20,11 @@ export type WireAuthSession = {
   refresh_token: string;
   expires_at: string;
   user?: WireAuthUser | null;
+};
+
+export type WireRecoverRegistrationResponse = WireAuthSession & {
+  registration_recovery_token: string;
+  registration_recovery_expires_at: string;
 };
 
 export type WireClinicMembership = {

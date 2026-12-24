@@ -7,7 +7,9 @@ import {
 import {
   AUTH_PAIR_PATH,
   CredentialWriteRejectedError,
+  forgetProviderSession,
   persistClinicRefreshToken,
+  persistRegistrationRecoveryToken,
   revokeRefreshTokenBestEffort,
   useAuthStore,
 } from "@/core/security";
@@ -57,6 +59,16 @@ export async function pairDevice(
     }
   }
 
+  // Pairing replaced the clinic's registration, so its provider sessions are gone server-side.
+  await forgetProviderSession(pairResponse.customerId);
+  const recoveryToken = response.data.registration_recovery_token;
+  if (recoveryToken) {
+    await persistRegistrationRecoveryToken(
+      pairResponse.customerId,
+      recoveryToken,
+      capturedEpoch,
+    );
+  }
   await clearClinicPendingRemoval(pairResponse.customerId);
 
   return pairResponse;

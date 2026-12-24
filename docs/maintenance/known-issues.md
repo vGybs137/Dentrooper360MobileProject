@@ -1983,6 +1983,96 @@ Decide whether pairing brute-force protection should count failures only against
 
 `backend-api/src/Clinic.Api/Security/MODULE.md` (`DEVICE_LOCKED`)
 
+## ISSUE-063 — Policy-pinned token recycle still decodes the refresh token and is not scoped
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/core/session/refresh/sessionRefresh.ts` (`performSessionRefresh`, `recycleTokens`)
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 3 (mobile integration)
+
+### Description
+
+`sessionRefresh.ts` is covered by a hash-locked architecture exception, so Phase 3 did not edit it. It still calls `readAccessTokenCustomerId(refreshToken)` to capture the clinic, and `recycleTokens` keeps one process-wide single-flight promise that is not keyed by clinic, provider or session generation.
+
+### Evidence (sanitized)
+
+Refresh tokens are opaque, so the decode always returns `null`. `refreshSession` now treats a `null` capture as "use the active clinic", so the decode has no effect. Request retries are scoped outside this file by `runScopedRefresh` and `retryUnauthorizedRequest`, which refuse to refresh or retry once the request's scope has changed. `scopedRequestRetry.test.ts` covers stale scopes.
+
+### Potential impact
+
+A request issued just after a clinic switch can join a refresh started for the previous clinic. `persistSession` discards that stale result, so no credential crosses clinics, but the request may fail once and be returned to the caller instead of being retried.
+
+### Suggested follow-up or investigation
+
+Reassess the exception hash so the residual decode can be removed and the single flight keyed by clinic and session generation.
+
+### Related references
+
+`mobile-app/src/core/session/refresh/runScopedRefresh.ts`; `mobile-app/architecture-policy.json` (pinned exceptions).
+
+## ISSUE-064 — Unsynced changes left after provider logout are pushed under the next provider's session
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/core/session/completeProviderLogout.ts`; `mobile-app/src/core/sync/synchronize.ts`
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 3 (mobile integration)
+
+### Description
+
+Provider logout attempts a final synchronization with the departing provider's session, then keeps the clinic database. Changes that could not be pushed (offline, server error) stay local and are pushed after the next sign-in, under whichever provider signs in next.
+
+### Evidence (sanitized)
+
+The previous full device logout deleted those changes after a failed sync. Phase 3 keeps the device and its data; the unsynced-change confirmation now says changes sync after the next sign-in. Provider-specific data filtering is deferred by the Phase 3 scope.
+
+### Potential impact
+
+Server audit attribution for those changes names the next provider rather than the author.
+
+### Suggested follow-up or investigation
+
+Record the authoring provider on local changes and have the server attribute pushes by row author, or block provider logout while unsynced changes remain, as part of the deferred provider-specific data work.
+
+### Related references
+
+`mobile-app/src/core/security/MODULE.md` (Provider logout).
+
+## ISSUE-065 — Offline provider logout does not retry server revocation
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/core/security/session/revokeProviderSessionBestEffort.ts`
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 3 (mobile integration)
+
+### Description
+
+Provider logout revokes the provider session best-effort. When the device is offline, the local credential is deleted but the server-side session is not revoked, and the client keeps no record to retry the revocation later.
+
+### Evidence (sanitized)
+
+The token is deleted from SecureStore and memory, so this device can no longer present it. The server session ends at its idle or absolute expiry.
+
+### Potential impact
+
+A copy of the provider session token obtained before logout stays valid on the server until it expires.
+
+### Suggested follow-up or investigation
+
+Queue revocation of the provider session identifier (not the token) for the next online launch, or have the server revoke provider sessions on the next device refresh after logout.
+
+### Related references
+
+ISSUE-064.
+
 ## Entry template
 
 Copy this template for each distinct finding. Use a stable unique identifier and link related entries rather than duplicating them.

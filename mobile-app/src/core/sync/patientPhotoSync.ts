@@ -53,6 +53,7 @@ async function fetchPatientPhotoPage(
           }
         : {}),
     },
+    { withProviderSession: true },
   );
 
   const photos = (response.data.photos ?? []).flatMap((photo) => {

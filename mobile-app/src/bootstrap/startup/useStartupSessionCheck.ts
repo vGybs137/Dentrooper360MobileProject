@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ApiError } from "@/core/api";
 import {
+  forgetProviderSession,
   useAuthStore,
   useCustomerId,
   useHasHydrated,
@@ -10,6 +11,7 @@ import {
 } from "@/core/security";
 import {
   AUTH_ME_QUERY_KEY,
+  getCurrentUser,
   isTerminalRefreshFailure,
   refreshSession,
 } from "@/core/session";
@@ -24,17 +26,22 @@ function cachedUserOrThrow(error: unknown): AuthUser {
 }
 
 /**
- * Confirms the device is still paired by refreshing its session.
- * The provider saved at login stays; this does not call GET /api/auth/me.
+ * Confirms the device is still paired by refreshing its session, then validates
+ * the provider session with GET /api/auth/me. A rejected provider session signs
+ * the provider out through the API client; a network or server error keeps the
+ * provider saved at login.
  */
 async function validateSession(): Promise<AuthUser> {
   try {
-    const session = await refreshSession();
-    const user = session.user ?? useAuthStore.getState().user;
-    if (!user) {
-      throw new ApiError("Session has no user profile.", 401);
+    await refreshSession();
+    const user = await getCurrentUser();
+    const saved = useAuthStore.getState().user;
+    if (!saved || saved.id !== user.id) {
+      await forgetProviderSession(useAuthStore.getState().customerId);
+      throw new ApiError("The provider session belongs to another provider.", 401);
     }
 
+    useAuthStore.getState().setUser(user);
     return user;
   } catch (error) {
     if (!isTerminalRefreshFailure(error)) {
