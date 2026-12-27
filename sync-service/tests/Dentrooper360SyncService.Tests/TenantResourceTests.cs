@@ -222,6 +222,7 @@ public sealed class TenantResourceTests
         Assert.Equal(installationA, new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.InstallationId);
 
         provider.Remove(customerA.ToString("D"));
+        Assert.Contains(RefreshTokenFor(customerA), api.RevokedRefreshTokens);
         Assert.False(provider.TryGet(customerA.ToString("D"), out _));
         Assert.Null(new DpapiCoreAuthRefreshTokenStore(dirA).Read());
         Assert.NotNull(new DpapiCoreAuthRefreshTokenStore(dirB).Read());
@@ -350,7 +351,12 @@ public sealed class TenantResourceTests
         public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
             Task.FromResult(new ClinicHttpResult<RefreshResponse>(false, 401, null, "unused"));
 
-        public Task<bool> RevokeAsync(string refreshToken, CancellationToken cancellationToken) =>
-            Task.FromResult(true);
+        public List<string> RevokedRefreshTokens { get; } = [];
+
+        public Task<bool> RevokeAsync(string refreshToken, CancellationToken cancellationToken)
+        {
+            RevokedRefreshTokens.Add(refreshToken);
+            return Task.FromResult(true);
+        }
     }
 }

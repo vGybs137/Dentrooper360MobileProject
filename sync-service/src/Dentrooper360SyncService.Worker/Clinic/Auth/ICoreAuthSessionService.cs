@@ -22,4 +22,10 @@ public interface ICoreAuthSessionService
 
     /// <summary>Deletes stored credentials and permanently disables this instance.</summary>
     void Invalidate();
+
+    /// <summary>
+    /// Quiesces in-flight renewals, deletes stored credentials, and returns the
+    /// refresh token that should be revoked on the server, if one was still active.
+    /// </summary>
+    string? InvalidateAndTakeRefreshToken();
 }

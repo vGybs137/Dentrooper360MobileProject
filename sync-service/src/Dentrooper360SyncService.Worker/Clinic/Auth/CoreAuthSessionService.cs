@@ -238,7 +238,9 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
         }
     }
 
-    public void Invalidate()
+    public void Invalidate() => InvalidateAndTakeRefreshToken();
+
+    public string? InvalidateAndTakeRefreshToken()
     {
         // Set before waiting so an in-flight renewal cannot persist credentials after this call returns.
         _invalidated = true;
@@ -246,7 +248,26 @@ public sealed class CoreAuthSessionService : ICoreAuthSessionService
         try
         {
             ClearMemory();
+            string? refreshToken = null;
+            try
+            {
+                var persisted = _refreshTokenStore.Read();
+                if (persisted is { IsBlocked: false }
+                    && !string.IsNullOrWhiteSpace(persisted.RefreshToken))
+                {
+                    refreshToken = persisted.RefreshToken;
+                }
+            }
+            catch (Exception exception) when (
+                exception is IOException
+                    or UnauthorizedAccessException
+                    or InvalidOperationException)
+            {
+                _logger.LogWarning(exception, "Core refresh credential could not be read before local reset.");
+            }
+
             _refreshTokenStore.Delete();
+            return refreshToken;
         }
         finally
         {

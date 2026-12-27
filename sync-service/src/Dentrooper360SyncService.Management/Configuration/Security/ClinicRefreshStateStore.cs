@@ -55,6 +55,44 @@ public static class ClinicRefreshStateStore
         }
     }
 
+    public static string? TryReadActiveRefreshToken(string directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory) || HasBlockedOrUnreadableCredential(directory))
+        {
+            return null;
+        }
+
+        var path = SyncServicePaths.ClinicRefreshTokenPath(directory);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var protectedBytes = File.ReadAllBytes(path);
+            var json = Encoding.UTF8.GetString(
+                ProtectedData.Unprotect(protectedBytes, null, DataProtectionScope.LocalMachine));
+            using var document = JsonDocument.Parse(json);
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if ((string.Equals(property.Name, "refresh_token", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(property.Name, "refreshToken", StringComparison.OrdinalIgnoreCase))
+                    && property.Value.ValueKind == JsonValueKind.String)
+                {
+                    var token = property.Value.GetString();
+                    return string.IsNullOrWhiteSpace(token) ? null : token.Trim();
+                }
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or JsonException)
+        {
+            return null;
+        }
+    }
+
     public static bool ResetIfBlockedOrChanged(string directory, bool clinicSettingsChanged)
     {
         if (string.IsNullOrWhiteSpace(directory))

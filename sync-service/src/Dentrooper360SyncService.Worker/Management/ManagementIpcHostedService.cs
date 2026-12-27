@@ -174,7 +174,7 @@ public sealed class ManagementIpcHostedService(
                 return;
             }
 
-            var response = Dispatch(request);
+            var response = await DispatchAsync(request, cancellationToken);
             await WriteAsync(writer, response, cancellationToken);
         }
         finally
@@ -190,7 +190,9 @@ public sealed class ManagementIpcHostedService(
         }
     }
 
-    private ManagementIpcResponse Dispatch(ManagementIpcRequest request)
+    private async Task<ManagementIpcResponse> DispatchAsync(
+        ManagementIpcRequest request,
+        CancellationToken cancellationToken)
     {
         if (string.Equals(request.Kind, ManagementIpcProtocol.KindGetStatus, StringComparison.OrdinalIgnoreCase))
         {
@@ -235,7 +237,7 @@ public sealed class ManagementIpcHostedService(
         if (string.Equals(request.Kind, ManagementIpcProtocol.KindInvalidateCaches, StringComparison.OrdinalIgnoreCase))
         {
             tenantRegistry.Reload();
-            cacheInvalidator.Invalidate(request.CustomerId);
+            await cacheInvalidator.InvalidateAsync(request.CustomerId, cancellationToken);
             return new ManagementIpcResponse
             {
                 Ok = true,

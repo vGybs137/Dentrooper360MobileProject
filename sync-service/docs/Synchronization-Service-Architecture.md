@@ -42,11 +42,11 @@ Failure handling is decided by the backend `errors[].code`:
 | No response, `408`, `429`, `5xx`, `CUSTOMER_VALIDATION_UNAVAILABLE` | Transient: credentials are kept. Retries back off from 30 seconds, doubling up to 15 minutes |
 | Anything else | Fails the operation without changing credentials, with the same backoff |
 
-A blocked tenant is reset by the operator. Saving the tenant or host in the Manager clears any blocked `clinic-core-refresh.bin` on disk (`ClinicRefreshStateStore`) even when the Windows Service is stopped, and sends `InvalidateCaches` when the service is running, which reloads `ITenantRegistry` and calls `TenantAuthSessionProvider.Remove` (invalidating any cached session so in-flight renewals are discarded, and deleting `clinic-core-refresh.bin`). The installation identifier is kept.
+A blocked tenant is reset by the operator. Saving the tenant or host in the Manager clears any blocked `clinic-core-refresh.bin` on disk (`ClinicRefreshStateStore`) even when the Windows Service is stopped, and sends `InvalidateCaches` when the service is running, which reloads `ITenantRegistry` and calls `TenantAuthSessionProvider.RemoveAsync`. Reset and tenant removal first attempt `POST /api/auth/logout` with the stored Core refresh credential (2-second timeout). Local deletion still proceeds when the network call fails, the clinic URL is missing, or the credential is already blocked; the previous server session then ends at the 90-day inactivity limit. In-flight renewals are discarded before the file is deleted. The installation identifier is kept.
 
 Legacy credential files (no `format_version`) are migrated on first use. A legacy refresh JWT is not sent; a new installation-bound session is provisioned and the legacy file is replaced only on success. A legacy opaque credential is refreshed, then opportunistically replaced by an installation-bound session (keeping the working unbound session if provisioning fails, e.g., when a provisioning key was rotated), and the old session is revoked through `POST api/auth/logout` (best effort).
 
-Known limitations are recorded in `docs/maintenance/known-issues.md` (ISSUE-066 to ISSUE-069). In particular, provisioning needs only the shared Clinic API key, so a revoked installation cannot be prevented from provisioning again by anyone who holds that key (ISSUE-066).
+Known limitations are recorded in `docs/maintenance/known-issues.md` (ISSUE-066 and ISSUE-067). Tenant directories that overlap are rejected or skipped so two customers cannot share `clinic-core-refresh.bin`. Provisioning still needs only the shared Clinic API key, so a revoked installation cannot be prevented from provisioning again by anyone who holds that key (ISSUE-066).
 
 ---
 

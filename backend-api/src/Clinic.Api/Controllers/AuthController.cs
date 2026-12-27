@@ -72,18 +72,11 @@ public sealed class AuthController(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        ActionResult<ApiResponse<AuthUserResponse>> result = await ExecuteAsync(
+        return await ExecuteAsync(
             request,
             _loginValidator,
             (payload, token) => _sessionService.LoginAsync(User, payload, token),
-            cancellationToken,
-            onSuccess: user =>
-            {
-                if (!string.IsNullOrWhiteSpace(user?.ProviderSessionToken))
-                    Response.Headers[AuthHeaders.ProviderSession] = user.ProviderSessionToken;
-            });
-
-        return result;
+            cancellationToken);
     }
 
     [AllowAnonymous]

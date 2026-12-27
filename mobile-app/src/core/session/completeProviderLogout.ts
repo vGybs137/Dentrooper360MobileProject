@@ -1,10 +1,12 @@
 import { waitForClinicSyncIdle } from "@/core/database";
 import {
   clearLogoutPending,
+  clearPendingProviderRevocation,
   forgetProviderSession,
   hasActiveProviderSession,
   hydrateAuthStore,
   markLogoutPending,
+  persistPendingProviderRevocation,
   readProviderSession,
   revokeProviderSessionBestEffort,
   runProviderLogout,
@@ -51,7 +53,18 @@ export async function completeProviderLogout(): Promise<void> {
         await waitForClinicSyncIdle(customerId);
       }
     },
-    revoke: () => revokeProviderSessionBestEffort(session?.token),
+    revoke: async () => {
+      if (session?.token && session.providerId && session.customerId) {
+        await persistPendingProviderRevocation(session);
+      }
+      const revoked = await revokeProviderSessionBestEffort(session?.token);
+      if (revoked && session?.customerId && session.providerId) {
+        await clearPendingProviderRevocation({
+          customerId: session.customerId,
+          providerId: session.providerId,
+        });
+      }
+    },
     clearLocal: async () => {
       await forgetProviderSession(customerId);
       try {

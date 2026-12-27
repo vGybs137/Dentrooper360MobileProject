@@ -25,11 +25,14 @@ async function writeSession(
   await hydrateAuthStore();
 
   const store = useAuthStore.getState();
-  if (store.logoutInProgress || store.sessionEpoch !== capturedEpoch) {
+  if (store.logoutInProgress) {
     throw new CredentialWriteRejectedError(session.refreshToken || null);
   }
 
-  if (shouldDiscardStaleRefresh(store.customerId, capturedCustomerId)) {
+  if (
+    store.sessionEpoch !== capturedEpoch ||
+    shouldDiscardStaleRefresh(store.customerId, capturedCustomerId)
+  ) {
     return handleStaleSessionWrite(session, capturedCustomerId, capturedEpoch);
   }
 
@@ -108,7 +111,9 @@ export async function persistSession(
     const state = useAuthStore.getState();
     return commitCredentialWrite({
       logoutInProgress: state.logoutInProgress,
-      sessionEpoch: state.sessionEpoch,
+      // Epoch and clinic handoff are handled inside writeSession so a still
+      // registered clinic can archive a rotated token instead of revoking it.
+      sessionEpoch: capturedEpoch,
       capturedEpoch,
       refreshToken: session.refreshToken || null,
       revoke: revokeRefreshTokenBestEffort,

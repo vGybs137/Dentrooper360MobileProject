@@ -117,11 +117,17 @@ public sealed class ClinicApiClient(
             cancellationToken);
     }
 
-    public async Task<bool> RevokeAsync(string refreshToken, CancellationToken cancellationToken)
+    public Task<bool> RevokeAsync(string refreshToken, CancellationToken cancellationToken) =>
+        RevokeAsync(refreshToken, clinicApiBaseUrl: null, cancellationToken);
+
+    public async Task<bool> RevokeAsync(
+        string refreshToken,
+        string? clinicApiBaseUrl,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(refreshToken);
 
-        if (!TryCreateRequestUri("api/auth/logout", out var requestUri, out _))
+        if (!TryCreateRequestUri("api/auth/logout", clinicApiBaseUrl, out var requestUri, out _))
         {
             return false;
         }
@@ -236,7 +242,7 @@ public sealed class ClinicApiClient(
         string? bearerToken,
         CancellationToken cancellationToken)
     {
-        if (!TryCreateRequestUri(path, out var requestUri, out var uriError))
+        if (!TryCreateRequestUri(path, clinicApiBaseUrl: null, out var requestUri, out var uriError))
         {
             return new ClinicHttpResult<TResponse>(false, 0, default, uriError);
         }
@@ -276,12 +282,18 @@ public sealed class ClinicApiClient(
     private string? ResolveBaseUrl() =>
         runtimeAccessor.Current?.Clinic.BaseUrl ?? settings.BaseUrl;
 
-    private bool TryCreateRequestUri(string path, out Uri? requestUri, out string? error)
+    private bool TryCreateRequestUri(
+        string path,
+        string? clinicApiBaseUrl,
+        out Uri? requestUri,
+        out string? error)
     {
         requestUri = null;
         error = null;
 
-        var baseUrl = ResolveBaseUrl();
+        var baseUrl = string.IsNullOrWhiteSpace(clinicApiBaseUrl)
+            ? ResolveBaseUrl()
+            : clinicApiBaseUrl;
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
             error = "Clinic API base URL is not configured.";

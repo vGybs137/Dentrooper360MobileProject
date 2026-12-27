@@ -202,18 +202,23 @@ async function main(): Promise<void> {
   await getOrCreateClinicRegistryEntry(CLINIC_B);
   await markClinicPendingRemoval(CLINIC_B);
 
-  await handleStaleSessionWrite(
-    {
-      accessToken: "rotated-access-a",
-      refreshToken: "rotated-refresh-a",
-      expiresAt: new Date(Date.now() + 600_000),
-      user: null,
-    },
-    CLINIC_A,
-    epoch,
+  await assert.rejects(
+    handleStaleSessionWrite(
+      {
+        accessToken: "rotated-access-a",
+        refreshToken: "rotated-refresh-a",
+        expiresAt: new Date(Date.now() + 600_000),
+        user: null,
+      },
+      CLINIC_A,
+      epoch,
+    ),
+    (err: unknown) =>
+      err instanceof CredentialWriteRejectedError && err.refreshToken === null,
   );
   assert.equal(await readClinicRefreshToken(CLINIC_A), "rotated-refresh-a");
   assert.equal(useAuthStore.getState().accessToken, "access-b-recovered");
+  assert.equal(useAuthStore.getState().refreshToken !== "rotated-refresh-a", true);
 
   await assert.rejects(
     handleStaleSessionWrite(

@@ -169,6 +169,42 @@ public sealed class TenantRegistryStoreTests
     }
 
     [Fact]
+    public void Upsert_rejects_a_directory_that_overlaps_another_tenant()
+    {
+        using var temp = new TempDirectory();
+        TenantLayout.EnsureCloudLayout(temp.Path);
+        var store = new TenantRegistryStore(temp.Path, applyAcl: false);
+        var firstId = Guid.NewGuid().ToString("D");
+        var secondId = Guid.NewGuid().ToString("D");
+
+        store.Upsert(new TenantUpsertRequest
+        {
+            CustomerId = firstId,
+            Enabled = true,
+            Server = "sql.example",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user",
+            ClinicApiUrl = "https://clinic.example/",
+            RuntimeSqlPassword = "sql-password",
+            ClinicApiKey = "clinic-key",
+        });
+
+        var overlap = Assert.Throws<InvalidOperationException>(() => store.Upsert(new TenantUpsertRequest
+        {
+            CustomerId = secondId,
+            Enabled = true,
+            Directory = firstId,
+            Server = "sql.example",
+            Database = "ClinicCore",
+            RuntimeSqlLogin = "sync_user_b",
+            ClinicApiUrl = "https://clinic.example/",
+            RuntimeSqlPassword = "sql-password",
+            ClinicApiKey = "clinic-key",
+        }));
+        Assert.Contains("overlaps", overlap.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Upsert_rejects_invalid_customer_id()
     {
         using var temp = new TempDirectory();

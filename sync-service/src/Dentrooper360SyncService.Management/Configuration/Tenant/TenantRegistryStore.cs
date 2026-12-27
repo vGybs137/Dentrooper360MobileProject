@@ -52,7 +52,7 @@ public sealed class TenantRegistryStore
             }
 
             var directoryName = NullIfWhiteSpace(entry.Directory) ?? customerId;
-            var tenantDirectory = ResolveTenantDirectory(directoryName);
+            var tenantDirectory = TenantLayout.ResolveTenantDirectory(_rootDirectory, directoryName);
             var config = ReadTenantConfig(tenantDirectory) ?? new TenantConfig();
             results.Add(new ManagedTenant
             {
@@ -141,7 +141,8 @@ public sealed class TenantRegistryStore
         ValidateUpsert(request, isNew: isNew);
 
         var directoryName = NullIfWhiteSpace(request.Directory) ?? customerId;
-        var tenantDirectory = ResolveTenantDirectory(directoryName);
+        var tenantDirectory = TenantLayout.ResolveTenantDirectory(_rootDirectory, directoryName);
+        EnsureDirectoryIsExclusive(customerId, tenantDirectory);
         Directory.CreateDirectory(SyncServicePaths.TenantsDirectory(_rootDirectory));
         Directory.CreateDirectory(tenantDirectory);
 
@@ -241,7 +242,7 @@ public sealed class TenantRegistryStore
         }
 
         var directoryName = NullIfWhiteSpace(entry.Directory) ?? id;
-        var tenantDirectory = ResolveTenantDirectory(directoryName);
+        var tenantDirectory = TenantLayout.ResolveTenantDirectory(_rootDirectory, directoryName);
 
         index.Tenants!.RemoveAll(item =>
             string.Equals(item.CustomerId, id, StringComparison.OrdinalIgnoreCase));
@@ -354,10 +355,23 @@ public sealed class TenantRegistryStore
         }
     }
 
-    private string ResolveTenantDirectory(string directoryName) =>
-        Path.IsPathRooted(directoryName)
-            ? directoryName
-            : SyncServicePaths.TenantDirectory(_rootDirectory, directoryName);
+    private void EnsureDirectoryIsExclusive(string customerId, string tenantDirectory)
+    {
+        foreach (var tenant in List())
+        {
+            if (tenant.IsInstallationDefault
+                || string.Equals(tenant.Index.CustomerId, customerId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (TenantLayout.DirectoriesOverlap(tenant.TenantDirectory, tenantDirectory))
+            {
+                throw new InvalidOperationException(
+                    $"Tenant directory '{tenantDirectory}' overlaps the configuration directory of customer '{tenant.Index.CustomerId}'.");
+            }
+        }
+    }
 
     private static string RequireCustomerId(string customerId)
     {

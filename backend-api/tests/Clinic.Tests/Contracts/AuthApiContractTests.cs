@@ -49,8 +49,7 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         string providerToken = profile.GetProperty("provider_session_token").GetString()!;
         Assert.True(RefreshTokenGenerator.IsWellFormedOpaqueToken(providerToken));
         Assert.DoesNotContain('.', providerToken);
-        Assert.True(response.Headers.TryGetValues(AuthHeaders.ProviderSession, out IEnumerable<string>? headerValues));
-        Assert.Equal(providerToken, headerValues!.Single());
+        Assert.False(response.Headers.Contains(AuthHeaders.ProviderSession));
 
         DateTimeOffset expiresAt = profile.GetProperty("provider_session_expires_at").GetDateTimeOffset();
         DateTimeOffset absoluteExpiresAt = profile.GetProperty("provider_session_absolute_expires_at").GetDateTimeOffset();

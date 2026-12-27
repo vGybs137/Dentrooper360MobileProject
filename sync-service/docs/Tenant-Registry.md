@@ -35,7 +35,7 @@ On-premise installs keep using the root `service-config.json` + `runtime-sql-sec
 |-------|----------|-------|
 | `customerId` | yes | Clinic customer GUID string |
 | `enabled` | no | Defaults to `true` |
-| `directory` | no | Folder name under `tenants\`, or absolute path. Defaults to `customerId` |
+| `directory` | no | Folder name under `tenants\`, or absolute path. Defaults to `customerId`. Two tenants must not resolve to the same folder or to nested folders; the Manager rejects that on save and the Worker skips the overlapping entry. |
 | `productId` | no | Overridden by `tenant-config.json` when present |
 
 The Worker hot-reloads this index. The GUI may add/update/remove entries without restarting the service.

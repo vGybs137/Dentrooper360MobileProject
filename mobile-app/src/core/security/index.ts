@@ -61,9 +61,14 @@ export { clearProviderSession } from "./vault/clearProviderSession";
 export { clearRegistrationRecoveryToken } from "./vault/clearRegistrationRecoveryToken";
 export { persistClinicRefreshToken } from "./vault/persistClinicRefreshToken";
 export { persistRegistrationRecoveryToken } from "./vault/persistRegistrationRecoveryToken";
+export { archiveClinicRefreshToken } from "./vault/archiveClinicRefreshToken";
+export { archiveRegistrationRecoveryToken } from "./vault/archiveRegistrationRecoveryToken";
 export { readClinicRefreshToken } from "./vault/readClinicRefreshToken";
 export { readProviderSession } from "./vault/readProviderSession";
 export { readRegistrationRecoveryToken } from "./vault/readRegistrationRecoveryToken";
+export { readPendingProviderRevocations } from "./vault/readPendingProviderRevocations";
+export { persistPendingProviderRevocation } from "./session/persistPendingProviderRevocation";
+export { clearPendingProviderRevocation } from "./session/clearPendingProviderRevocation";
 export {
   ACCESS_TOKEN_LIFETIME_MS,
   AUTH_CLINICS_PATH,

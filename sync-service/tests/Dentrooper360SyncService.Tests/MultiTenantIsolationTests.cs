@@ -512,6 +512,12 @@ public sealed class MultiTenantIsolationTests
             Task.FromResult(CoreAuthTokenResult.Failure("not renewed"));
 
         public void Invalidate() => HasSession = false;
+
+        public string? InvalidateAndTakeRefreshToken()
+        {
+            Invalidate();
+            return null;
+        }
     }
 
     private sealed class CapturingPatientApplicator(ITenantRuntimeAccessor runtime) : ICorePullPatientApplicator

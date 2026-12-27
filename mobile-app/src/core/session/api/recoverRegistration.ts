@@ -1,4 +1,6 @@
 import {
+  archiveRegistrationRecoveryToken,
+  CredentialWriteRejectedError,
   getOrCreateDeviceId,
   persistRegistrationRecoveryToken,
   type AuthSession,
@@ -25,14 +27,28 @@ export async function recoverRegistration(input: {
     return null;
   }
 
-  const session = await persistSession(exchanged.session, input.customerId, {
-    capturedCustomerId: input.customerId,
-    capturedEpoch: input.capturedEpoch,
-  });
-  await persistRegistrationRecoveryToken(
-    input.customerId,
-    exchanged.recoveryToken,
-    input.capturedEpoch,
-  );
-  return session;
+  try {
+    const session = await persistSession(exchanged.session, input.customerId, {
+      capturedCustomerId: input.customerId,
+      capturedEpoch: input.capturedEpoch,
+    });
+    await persistRegistrationRecoveryToken(
+      input.customerId,
+      exchanged.recoveryToken,
+      input.capturedEpoch,
+    );
+    return session;
+  } catch (error) {
+    if (
+      error instanceof CredentialWriteRejectedError &&
+      error.refreshToken === null &&
+      exchanged.recoveryToken
+    ) {
+      await archiveRegistrationRecoveryToken(
+        input.customerId,
+        exchanged.recoveryToken,
+      );
+    }
+    throw error;
+  }
 }

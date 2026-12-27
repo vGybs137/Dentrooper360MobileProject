@@ -2070,28 +2070,28 @@ Record the authoring provider on local changes and have the server attribute pus
 ## ISSUE-065 — Offline provider logout does not retry server revocation
 
 - Project: mobile-app
-- Location (relative path and symbol/line): `mobile-app/src/core/security/session/revokeProviderSessionBestEffort.ts`
+- Location (relative path and symbol/line): `mobile-app/src/core/security/session/revokeProviderSessionBestEffort.ts`; `persistPendingProviderRevocation.ts`; `retryPendingProviderRevocations.ts`
 - Category: Security
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Authentication Refactoring — Phase 3 (mobile integration)
 
 ### Description
 
-Provider logout revokes the provider session best-effort. When the device is offline, the local credential is deleted but the server-side session is not revoked, and the client keeps no record to retry the revocation later.
+Provider logout revokes the provider session best-effort. When the device is offline, the local credential is deleted but the server-side session is not revoked, and the client previously kept no record to retry the revocation later.
 
 ### Evidence (sanitized)
 
-The token is deleted from SecureStore and memory, so this device can no longer present it. The server session ends at its idle or absolute expiry.
+Final Acceptance Hardening records a revocation-only SecureStore obligation before local deletion. The live provider session is removed, so the logged-out account is not usable. The next launch retries `POST /api/auth/logout` with `X-Provider-Session` and drops the record on success or a terminal 401. `finalAcceptanceHardening.test.ts` covers the offline queue and retry.
 
 ### Potential impact
 
-A copy of the provider session token obtained before logout stays valid on the server until it expires.
+Until the retry succeeds, a copy of the provider session token obtained before logout remains valid on the server.
 
 ### Suggested follow-up or investigation
 
-Queue revocation of the provider session identifier (not the token) for the next online launch, or have the server revoke provider sessions on the next device refresh after logout.
+None for the client retry path. A stolen copy still works until revocation succeeds or the session expires.
 
 ### Related references
 
@@ -2164,28 +2164,28 @@ Authentication Refactoring — Phase 5 isolated `CoreAuthSessionService.RefreshU
 ## ISSUE-068 — Resetting tenant credentials does not revoke the server-side Core session
 
 - Project: sync-service
-- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/Auth/CoreAuthSessionService.cs` (`Invalidate`); `TenantResourceCacheInvalidator`
+- Location (relative path and symbol/line): `TenantAuthSessionProvider.RemoveAsync`; `CoreSessionRevoker`; `ManagerWorkspace`
 - Category: Security
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
 
 ### Description
 
-Saving a tenant in the Manager sends `InvalidateCaches`, which deletes `clinic-core-refresh.bin` and clears the in-memory session. It does not call `POST /api/auth/logout`, because invalidation is synchronous and must not depend on the network.
+Saving a tenant in the Manager previously deleted `clinic-core-refresh.bin` without calling `POST /api/auth/logout`.
 
 ### Evidence (sanitized)
 
-`Invalidate` waits for in-flight renewals, discards their results, clears memory and deletes the file. The previous `CoreSession` stays valid on the server until its refresh credential reaches the 90-day inactivity limit.
+Final Acceptance Hardening quiesces the session, reads the active refresh credential, attempts logout with a 2-second timeout, then deletes the local file. The Manager performs the same best-effort revoke when the service is stopped. Network failure, a missing clinic URL, or an already blocked record still allow the local reset. The leftover server session then ends at the 90-day inactivity limit. `TenantResourceTests` and `CoreSessionRevokerTests` cover the success path and the non-blocking failure path.
 
 ### Potential impact
 
-A copy of the deleted refresh credential obtained before the reset would remain usable until it expires. The credential file is DPAPI LocalMachine protected, which limits who could hold such a copy.
+If revocation cannot reach the server, a copied refresh credential obtained before the reset remains usable until it expires.
 
 ### Suggested follow-up or investigation
 
-Revoke the previous session in the background before deleting the credential, or revoke sessions server-side by installation when a new session is provisioned for the same installation.
+None for the local reset path. Enforceable installation revocation still depends on ISSUE-066.
 
 ### Related references
 
@@ -2194,28 +2194,28 @@ Revoke the previous session in the background before deleting the credential, or
 ## ISSUE-069 — Tenants that share a configuration directory share Core credential files
 
 - Project: sync-service
-- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/Auth/TenantRefreshTokenStoreFactory.cs`; `tenants.json` `directory`
+- Location (relative path and symbol/line): `TenantLayout.DirectoriesOverlap`; `TenantRegistryStore.Upsert`; `FileTenantRegistry`
 - Category: Bug
 - Severity: Low
-- Confidence: Suspected
-- Status: Deferred
+- Confidence: Confirmed
+- Status: Remediated
 - Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
 
 ### Description
 
-Credential and installation files are stored per tenant configuration directory, not per customer. `tenants.json` allows `directory` to be an absolute path, so two entries can point at the same folder. Those tenants would share one `clinic-core-refresh.bin` and one installation identifier.
+Credential and installation files are stored per tenant configuration directory. `tenants.json` previously allowed two entries to resolve to the same folder or to nested folders.
 
 ### Evidence (sanitized)
 
-`CoreAuthSessionService` ignores a stored record whose customer or product does not match, so one tenant cannot use the other's credential. Each tenant would overwrite the other's record on provisioning, causing repeated provisioning. This configuration has not been observed.
+Final Acceptance Hardening canonicalizes resolved directories. The Manager rejects an upsert whose directory overlaps another tenant. The Worker skips a later index entry that overlaps an already loaded tenant. `TenantRegistryStoreTests` and `TenantRegistryTests` cover both paths.
 
 ### Potential impact
 
-Extra Core sessions and failed refreshes for the affected tenants. No cross-tenant credential use.
+None while the overlap checks remain in the Manager and Worker.
 
 ### Suggested follow-up or investigation
 
-Reject duplicate tenant directories in the registry, or include the customer id in the credential file name.
+None.
 
 ### Related references
 

@@ -670,6 +670,12 @@ public sealed class ClinicSyncEngineTests
             Task.FromResult(CoreAuthTokenResult.Failure("not renewed"));
 
         public void Invalidate() => HasSession = false;
+
+        public string? InvalidateAndTakeRefreshToken()
+        {
+            Invalidate();
+            return null;
+        }
     }
 
     private sealed class FakePushOrchestrator : ICorePushSyncOrchestrator

@@ -464,6 +464,8 @@ public sealed class ClinicApiClientAuthTests
         public void Invalidate()
         {
         }
+
+        public string? InvalidateAndTakeRefreshToken() => null;
     }
 
     private sealed class RecordingHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

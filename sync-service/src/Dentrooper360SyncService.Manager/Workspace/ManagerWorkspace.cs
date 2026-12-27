@@ -92,6 +92,27 @@ internal sealed class ManagerWorkspace
         bool invalidateCaches,
         CancellationToken cancellationToken = default)
     {
+        HostServiceConfig? existingHost = null;
+        try
+        {
+            existingHost = await RunStoreAsync(() => _hostStore.TryRead(), cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            existingHost = null;
+        }
+        var hostClinicChanged = existingHost is null
+            || !string.IsNullOrWhiteSpace(clinicApiKey)
+            || !string.Equals(existingHost.ClinicApiUrl ?? "", config.ClinicApiUrl ?? "", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(existingHost.ClinicCustomerId ?? "", config.ClinicCustomerId ?? "", StringComparison.OrdinalIgnoreCase);
+        if (hostClinicChanged)
+        {
+            await CoreSessionRevoker.TryRevokeAsync(
+                _rootDirectory,
+                existingHost?.ClinicApiUrl ?? config.ClinicApiUrl,
+                cancellationToken).ConfigureAwait(false);
+        }
+
         await RunStoreAsync(
             () => _hostStore.Save(config, runtimeSqlPassword, clinicApiKey),
             cancellationToken).ConfigureAwait(false);
@@ -126,14 +147,53 @@ internal sealed class ManagerWorkspace
     public Task<TenantListSnapshot> LoadTenantsAsync(CancellationToken cancellationToken = default) =>
         RunStoreAsync(() => new TenantListSnapshot(_tenantStore.List()), cancellationToken);
 
-    public Task<ManagedTenant> UpsertTenantAsync(TenantUpsertRequest request, CancellationToken cancellationToken = default) =>
-        RunStoreAsync(() => _tenantStore.Upsert(request), cancellationToken);
+    public async Task<ManagedTenant> UpsertTenantAsync(
+        TenantUpsertRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = (await LoadTenantsAsync(cancellationToken).ConfigureAwait(false))
+            .Tenants.FirstOrDefault(tenant =>
+                !tenant.IsInstallationDefault
+                && string.Equals(tenant.Index.CustomerId, request.CustomerId.Trim(), StringComparison.OrdinalIgnoreCase));
+        var clinicChanged = existing is null
+            || !string.IsNullOrWhiteSpace(request.ClinicApiKey)
+            || ClinicRefreshStateStore.HasBlockedOrUnreadableCredential(existing.TenantDirectory)
+            || !string.Equals(existing.Config.ClinicApiUrl ?? "", request.ClinicApiUrl?.Trim() ?? "", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(
+                existing.Index.ProductId ?? existing.Config.ProductId ?? "",
+                request.ProductId?.Trim() ?? "",
+                StringComparison.Ordinal)
+            || !string.Equals(
+                existing.Config.ClinicCustomerId ?? "",
+                request.ClinicCustomerId?.Trim() ?? "",
+                StringComparison.OrdinalIgnoreCase);
+        if (existing is not null && clinicChanged)
+        {
+            await CoreSessionRevoker.TryRevokeAsync(
+                existing.TenantDirectory,
+                existing.Config.ClinicApiUrl,
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return await RunStoreAsync(() => _tenantStore.Upsert(request), cancellationToken).ConfigureAwait(false);
+    }
 
     public Task SetTenantEnabledAsync(string customerId, bool enabled, CancellationToken cancellationToken = default) =>
         RunStoreAsync(() => _tenantStore.SetEnabled(customerId, enabled), cancellationToken);
 
     public async Task RemoveTenantAsync(string customerId, CancellationToken cancellationToken = default)
     {
+        var existing = (await LoadTenantsAsync(cancellationToken).ConfigureAwait(false))
+            .Tenants.FirstOrDefault(tenant =>
+                string.Equals(tenant.Index.CustomerId, customerId, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            await CoreSessionRevoker.TryRevokeAsync(
+                existing.TenantDirectory,
+                existing.Config.ClinicApiUrl,
+                cancellationToken).ConfigureAwait(false);
+        }
+
         try
         {
             await _ipc.InvalidateCachesAsync(customerId, cancellationToken).ConfigureAwait(false);

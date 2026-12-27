@@ -1,7 +1,7 @@
 # Authentication Refactoring — Phase 5 Security & Regression Audit Report
 
 - **Branch:** `refactor/authentication-security-architecture`
-- **Date:** 2026-12-24
+- **Date:** 2026-12-24 (Phase 5); Final Acceptance Hardening update 2026-12-27
 - **Audited Systems:** `backend-api/` (.NET 9 API, Application, Domain, Contracts, Infrastructure, Sync), `mobile-app/` (Expo / React Native), `sync-service/` (.NET 10 Windows Worker, Sync, Management, Manager, Wizard, WiX Installer)
 - **Prior Phase Commits Verified on Branch:**
   - `890f5614` — Phase 1 (`backend-api`: independent `CoreSession`, `DeviceSession`, and `ProviderSession` persistence; EF migration `20261223202456_RefactorAuthenticationPhase1Sessions`)
@@ -148,20 +148,25 @@ All **14** confirmed defects discovered during the Phase 5 audit were remediated
 | `ISSUE-042` | `__DEV__` HTTP logging of non-sync fields | **Deferred (Auth/Photo Mitigated in Phase 5)** | Stringified retry bodies, `api_key`/`device_api_key`, and `patient-photos` payloads are now redacted/summarized. |
 | `ISSUE-043`, `ISSUE-044` | Preference storage via SecureStore helper & web `sessionStorage` fallback | **Deferred** | Production mobile targets are native iOS/Android only (`ISSUE-038`). |
 | `ISSUE-062` | Anonymous failed `pair` attempts with known `device_id` can trigger 10m temporary `DEVICE_LOCKED` | **Deferred (Low)** | Rate-limited (`30/min/IP`) and non-destructive (never overwrites registration or revokes refresh/recovery tokens). |
-| `ISSUE-063` | Hash-pinned `sessionRefresh.ts` single-flight promise not keyed by clinic | **Deferred (Mitigated in Phase 5)** | Phase 5 `handleStaleSessionWrite` + stale-failure isolation prevent any cross-clinic credential loss or active-clinic wipe. |
-| `ISSUE-064` | Unsynced offline rows after provider logout sync under next signed-in provider | **Deferred (Out of Scope)** | Tied to deferred local hybrid database isolation / per-row authoring attribution. |
-| `ISSUE-065` | Offline provider logout deletes local token immediately without queued server revocation | **Deferred (Low)** | Local token is erased; server session expires at 7d idle / 30d absolute limit. |
-| `ISSUE-067` | Network drop after server commits refresh rotation triggers reuse block on next refresh | **Deferred (Mitigated in Phase 5)** | Phase 5 eliminated local background photo slice cancellation as a cause; true network-drop grace window remains optional future work. |
-| `ISSUE-068` | Manager cache reset deletes local `clinic-core-refresh.bin` without calling `/api/auth/logout` | **Deferred (Low)** | Synchronous IPC invalidation avoids network dependency; DPAPI `LocalMachine` protects file at rest. |
-| `ISSUE-069` | Custom `tenants.json` entries manually pointed at identical `directory` path share credential files | **Deferred (Low)** | Customer mismatch check prevents cross-tenant token use; standard Manager upserts isolate directories per customer. |
+| `ISSUE-063` | Hash-pinned `sessionRefresh.ts` single-flight promise not keyed by clinic | **Deferred (Mitigated)** | Stale writes now archive into the captured clinic vault and reject the mixed result. The hash-locked recycle path itself is unchanged. |
+| `ISSUE-064` | Unsynced offline rows after provider logout sync under next signed-in provider | **Deferred (Production limitation)** | Local database isolation and per-row authoring attribution remain out of this authentication scope. |
+| `ISSUE-065` | Offline provider logout deletes local token immediately without queued server revocation | **Remediated (Final Acceptance Hardening)** | Durable revocation-only obligation; live session access is removed immediately. |
+| `ISSUE-067` | Network drop after server commits refresh rotation triggers reuse block on next refresh | **Deferred (Production limitation)** | Phase 5 removed photo-slice cancellation as a cause. A lost refresh response can still block Windows authentication until an operator reset. |
+| `ISSUE-068` | Manager cache reset deletes local `clinic-core-refresh.bin` without calling `/api/auth/logout` | **Remediated (Final Acceptance Hardening)** | Best-effort server revoke with documented local-reset fallback. |
+| `ISSUE-069` | Custom `tenants.json` entries manually pointed at identical `directory` path share credential files | **Remediated (Final Acceptance Hardening)** | Overlapping tenant directories are rejected or skipped. |
 
-### 4.2 Remaining Release Blockers
+### 4.2 Authentication completion and production readiness
 
-- **Authentication Architecture Release Blockers:** **None (`0`)** in code. All Phase 1–5 functional, cryptographic, session-isolation, concurrency, and cutover requirements are implemented and verified.
-- **Pre-Release Operational / Repository Gate Items Requiring Maintainer Sign-Off Before Production Cutover:**
-  1. **Real-Device / Host Manual Smoke Verification** on physical iOS, Android, and Windows Server/Desktop environments (Section 5 below — cannot be executed inside headless CI).
-  2. **Pre-Existing Dependency & Non-Auth Test Triage** (unchanged from baseline, outside Phase 5 scope): `ISSUE-004` (`backend-api` transitive `Microsoft.Bcl.Cryptography`), `ISSUE-019` (`sync-service` transitive `System.Security.Cryptography.Pkcs`), `ISSUE-032` (`mobile-app` `npm run audit:ci` advisories / pending exception approvals), and `ISSUE-001` (`CorePushEngineTests.Payment_MissingRequiredCurrency_SkipsTheRow`).
-  3. **Production Secret Provisioning & One-Time Mobile QR Re-Pair Communication** (Section 6 checklist).
+Authentication refactoring acceptance for Phases 1–5, plus the Final Acceptance Hardening items on this branch, is complete for the scoped session, pairing, recovery, provider-logout, and Windows credential-isolation work. That completion is not production readiness.
+
+- **Authentication architecture acceptance:** the scoped authentication defects recorded for this refactoring, including the Final Acceptance Hardening findings, are implemented and covered by the targeted suites listed in Section 7.
+- **Production readiness limitations that remain:**
+  1. **`ISSUE-066`:** Core provisioning still trusts the shared Clinic API key. Revoking a `CoreSession` does not prevent a holder of that key from provisioning a new session.
+  2. **`ISSUE-067`:** A lost Core refresh response after the server commits rotation still blocks Windows Sync Service authentication until an operator reset.
+  3. **Deferred clinical authorization (`ISSUE-013`):** authenticated callers are not yet constrained by fine-grained clinical permissions.
+  4. **Local database isolation (`ISSUE-064` and related provider-data work):** clinic databases remain shared across providers on a paired device. Unsynced rows left after provider logout can be pushed under the next signed-in provider.
+  5. Real-device / host smoke verification, production secret provisioning, and the one-time mobile QR re-pair communication in Sections 5 and 6.
+  6. Pre-existing non-auth repository gates: `ISSUE-001` / `ISSUE-014`, `ISSUE-004`, `ISSUE-019`, and `ISSUE-032`.
 
 ---
 
@@ -223,3 +228,21 @@ Execute the following manual verification pass on development/staging builds con
    - Notify clinics that existing paired mobile devices perform a **one-time QR re-pair** after cutover (re-using their existing `(DeviceId, CustomerId)` slot without consuming extra device slots) to receive their persisted `DeviceSession` and 365-day `registration_recovery_token`; thereafter, routine provider sign-outs and 30-to-365-day inactivity recovery require **no** QR re-scanning.
 6. **Post-Cutover Monitoring:**
    - Monitor `auth_audit_logs` for unexpected spikes in `RefreshReuseDetected`, `RecoveryReuseDetected`, `DeviceMismatch`, or `503 CUSTOMER_VALIDATION_UNAVAILABLE`, and verify `ISSUE-066` readiness (`core_sessions.installation_id` populated across all active Windows Sync Service hosts) before scheduling mandatory `installationId` enforcement in a future phase.
+
+---
+
+## 7. Final Acceptance Hardening (2026-12-27)
+
+Targeted verification of the remaining acceptance findings on commit `05b76f3e`. This pass did not repeat the full repository audit and did not redesign CRM provisioning, QR pairing, offline grants, or clinical authorization.
+
+| Finding | Result | Evidence |
+| --- | --- | --- |
+| Stale session writes | Confirmed defect, fixed. `handleStaleSessionWrite` previously returned a session that could mix the active clinic's access token with another clinic's refresh token, and `persistSession` revoked a still-registered clinic's rotated token after a generation change. Stale writes now archive into the captured clinic vault and reject the result. | `persistSession.ts`; `handleStaleSessionWrite.ts`; `recoverRegistration.ts`; `phase5SessionIsolation.test.ts`; `finalAcceptanceHardening.test.ts` |
+| Offline provider logout | Confirmed defect, fixed (`ISSUE-065`). Logout now stores a revocation-only obligation, deletes the live provider session, and retries on the next launch. The pending token is not restored and is not attached to clinical requests. | `completeProviderLogout.ts`; `retryPendingProviderRevocations.ts`; `finalAcceptanceHardening.test.ts` |
+| Tenant directory overlap | Confirmed defect, fixed (`ISSUE-069`). Manager upsert rejects overlapping directories. Worker skips a later overlapping index entry. | `TenantLayout.cs`; `TenantRegistryStore.cs`; `FileTenantRegistry.cs`; registry tests |
+| Windows credential reset / tenant removal | Confirmed defect, fixed (`ISSUE-068`). Best-effort `POST /api/auth/logout` runs before local deletion. Failure does not block the local reset; the leftover server session then ends at the 90-day inactivity limit. | `TenantAuthSessionProvider.RemoveAsync`; `CoreSessionRevoker`; `ManagerWorkspace`; `TenantResourceTests`; `CoreSessionRevokerTests` |
+| Provider session delivery | Confirmed contract inconsistency, fixed. Login returns `provider_session_token` in the body only. `X-Provider-Session` remains a request header. | `AuthController.Login`; `AuthApiContractTests.Login_ValidCredentials_ReturnsProviderProfileAndOpaqueProviderSession` |
+
+Verification for this pass: backend Release build `0` warnings/`0` errors; safe backend tests `374` passed, `8` skipped, `1` pre-existing failure (`Payment_MissingRequiredCurrency_SkipsTheRow`); mobile `npm run check` exit `0` including `finalAcceptanceHardening.test.ts`; sync-service Release build succeeded with the pre-existing `System.Security.Cryptography.Pkcs` advisories; Worker `236`, Wizard `159`, Management `24`, and Sync `15` tests passed. SQL Server auth integration tests were not re-run because this pass did not change backend persistence. `npm run audit:ci` was not re-run; ISSUE-032 remains.
+
+Remaining limitations after this hardening are the production-readiness items in Section 4.2, not unfinished authentication-acceptance defects from the six findings above.

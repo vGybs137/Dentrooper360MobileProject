@@ -90,33 +90,44 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
         return false;
     }
 
-    public void Remove(string customerId)
+    public void Remove(string customerId) =>
+        RemoveAsync(customerId).GetAwaiter().GetResult();
+
+    public async Task RemoveAsync(string customerId, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(customerId);
         var trimmed = customerId.Trim();
+        var registration = FindRegistration(trimmed);
+        string? refreshToken = null;
+
         if (_sessions.TryGetValue(trimmed, out var session))
         {
             try
             {
-                // Invalidate before removal so a replacement session cannot read credentials that are being deleted.
-                session.Invalidate();
+                // Quiesce first so a completed renewal cannot persist a token we then fail to revoke.
+                refreshToken = session.InvalidateAndTakeRefreshToken();
             }
             finally
             {
                 _sessions.TryRemove(new KeyValuePair<string, ICoreAuthSessionService>(trimmed, session));
             }
-
-            return;
+        }
+        else
+        {
+            refreshToken = TakePersistedRefreshToken(registration);
         }
 
-        DeletePersistedCredentialIfRegistered(trimmed);
+        await RevokeBestEffortAsync(refreshToken, registration, cancellationToken);
     }
 
-    public void Clear()
+    public void Clear() =>
+        ClearAsync().GetAwaiter().GetResult();
+
+    public async Task ClearAsync(CancellationToken cancellationToken = default)
     {
         foreach (var customerId in _sessions.Keys.ToArray())
         {
-            Remove(customerId);
+            await RemoveAsync(customerId, cancellationToken);
         }
 
         if (_tenantRegistry is null)
@@ -126,26 +137,86 @@ public sealed class TenantAuthSessionProvider : ITenantAuthSessionProvider
 
         foreach (var tenant in _tenantRegistry.GetAllTenants())
         {
-            if (!string.IsNullOrWhiteSpace(tenant.ConfigDirectory))
+            if (string.IsNullOrWhiteSpace(tenant.CustomerId) || _sessions.ContainsKey(tenant.CustomerId))
             {
-                _refreshTokenStoreFactory.Create(tenant.ConfigDirectory).Delete();
+                continue;
             }
+
+            await RemoveAsync(tenant.CustomerId, cancellationToken);
         }
     }
 
-    private void DeletePersistedCredentialIfRegistered(string customerId)
+    private TenantRegistration? FindRegistration(string customerId)
     {
         if (_tenantRegistry is null)
+        {
+            return null;
+        }
+
+        _tenantRegistry.Reload();
+        return _tenantRegistry.GetAllTenants().FirstOrDefault(tenant =>
+            string.Equals(tenant.CustomerId, customerId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private string? TakePersistedRefreshToken(TenantRegistration? registration)
+    {
+        if (registration is null || string.IsNullOrWhiteSpace(registration.ConfigDirectory))
+        {
+            return null;
+        }
+
+        var store = _refreshTokenStoreFactory.Create(registration.ConfigDirectory);
+        string? refreshToken = null;
+        try
+        {
+            var persisted = store.Read();
+            if (persisted is { IsBlocked: false }
+                && !string.IsNullOrWhiteSpace(persisted.RefreshToken))
+            {
+                refreshToken = persisted.RefreshToken;
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Unreadable credentials cannot be revoked. Local deletion still proceeds.
+        }
+
+        store.Delete();
+        return refreshToken;
+    }
+
+    private async Task RevokeBestEffortAsync(
+        string? refreshToken,
+        TenantRegistration? registration,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
         {
             return;
         }
 
-        _tenantRegistry.Reload();
-        var registration = _tenantRegistry.GetAllTenants().FirstOrDefault(tenant =>
-            string.Equals(tenant.CustomerId, customerId, StringComparison.OrdinalIgnoreCase));
-        if (registration is not null && !string.IsNullOrWhiteSpace(registration.ConfigDirectory))
+        var clinicApiBaseUrl = registration is null
+            ? null
+            : _clinicSettingsResolver.Resolve(registration).BaseUrl;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(2));
+        try
         {
-            _refreshTokenStoreFactory.Create(registration.ConfigDirectory).Delete();
+            var revoked = await _authApi.RevokeAsync(refreshToken, clinicApiBaseUrl, timeout.Token);
+            if (!revoked)
+            {
+                _loggerFactory.CreateLogger<TenantAuthSessionProvider>().LogWarning(
+                    "Core session revocation did not succeed for customer {CustomerId}. Local credentials were still deleted.",
+                    registration?.CustomerId);
+            }
+        }
+        catch (Exception exception) when (
+            exception is OperationCanceledException or HttpRequestException or TaskCanceledException)
+        {
+            _loggerFactory.CreateLogger<TenantAuthSessionProvider>().LogWarning(
+                exception,
+                "Core session revocation failed for customer {CustomerId}. Local credentials were still deleted.",
+                registration?.CustomerId);
         }
     }
 

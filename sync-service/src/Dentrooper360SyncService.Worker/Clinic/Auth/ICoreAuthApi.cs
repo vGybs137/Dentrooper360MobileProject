@@ -20,4 +20,10 @@ public interface ICoreAuthApi
 
     /// <summary><c>POST api/auth/logout</c>; revokes the Core session that owns the refresh credential.</summary>
     Task<bool> RevokeAsync(string refreshToken, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Revokes the Core session against an explicit clinic URL. Used when no tenant runtime is active.
+    /// </summary>
+    Task<bool> RevokeAsync(string refreshToken, string? clinicApiBaseUrl, CancellationToken cancellationToken) =>
+        RevokeAsync(refreshToken, cancellationToken);
 }

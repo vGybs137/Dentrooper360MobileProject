@@ -1,8 +1,10 @@
 import {
   clearLogoutPending,
+  clearPendingProviderRevocation,
   forgetProviderSession,
   hydrateAuthStore,
   isLogoutPending,
+  persistPendingProviderRevocation,
   readProviderSession,
   resumePendingLogout,
   revokeProviderSessionBestEffort,
@@ -12,6 +14,7 @@ import {
 import { stopConnectivitySync, stopPeriodicSync } from "@/core/sync";
 
 import { clearUserRuntimeState } from "./clearUserRuntimeState";
+import { retryPendingProviderRevocations } from "./retryPendingProviderRevocations";
 
 /**
  * Finishes a provider logout that died before the provider session was deleted.
@@ -40,7 +43,16 @@ export async function resumePendingProviderLogout(): Promise<boolean> {
       await hydrateAuthStore();
       const customerId = useAuthStore.getState().customerId;
       const stored = customerId ? await readProviderSession(customerId) : null;
-      await revokeProviderSessionBestEffort(stored?.token);
+      if (stored) {
+        await persistPendingProviderRevocation(stored);
+      }
+      const revoked = await revokeProviderSessionBestEffort(stored?.token);
+      if (revoked && stored) {
+        await clearPendingProviderRevocation({
+          customerId: stored.customerId,
+          providerId: stored.providerId,
+        });
+      }
       await forgetProviderSession(customerId);
       try {
         clearUserRuntimeState();
@@ -49,5 +61,11 @@ export async function resumePendingProviderLogout(): Promise<boolean> {
       }
     },
     clearMarker: clearLogoutPending,
+  }).finally(async () => {
+    try {
+      await retryPendingProviderRevocations();
+    } catch {
+      // The pending revocation record stays for the next online launch.
+    }
   });
 }

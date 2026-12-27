@@ -7,6 +7,7 @@ import {
   reconcilePairedClinicBinding,
   resumePendingClinicRemovals,
   resumePendingProviderLogout,
+  retryPendingProviderRevocations,
 } from "@/core/session";
 
 import { clearForcedApplicationData } from "./clearForcedApplicationData";
@@ -53,6 +54,12 @@ export function useStartupRecovery(
         await resumePendingProviderLogout();
       } catch {
         // The marker stays set so the next launch deletes the provider session.
+      }
+
+      try {
+        await retryPendingProviderRevocations();
+      } catch {
+        // The pending revocation record stays for a later online launch.
       }
 
       await resumePendingClinicRemovals({ queryClient });

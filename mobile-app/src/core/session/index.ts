@@ -46,6 +46,7 @@ export { grantOfflineAccess } from "./grantOfflineAccess";
 export { prepareOfflineScheduleEntry } from "./prepareOfflineScheduleEntry";
 export { isTerminalRefreshFailure } from "./refresh/refreshFailure";
 export { resumePendingProviderLogout } from "./resumePendingProviderLogout";
+export { retryPendingProviderRevocations } from "./retryPendingProviderRevocations";
 export { rejectProviderSession } from "./rejectProviderSession";
 export { refreshForRequestScope } from "./refresh/refreshForRequestScope";
 export { resumePendingClinicRemovals } from "./resumePendingClinicRemovals";

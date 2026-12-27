@@ -10,6 +10,7 @@ import {
 
 import { refreshSession } from "../api/refreshSession";
 import { resumePendingProviderLogout } from "../resumePendingProviderLogout";
+import { retryPendingProviderRevocations } from "../retryPendingProviderRevocations";
 import { isTerminalRefreshFailure } from "./refreshFailure";
 
 let unlockPromise: Promise<AuthSession | null> | null = null;
@@ -17,6 +18,11 @@ let unlockPromise: Promise<AuthSession | null> | null = null;
 async function restoreStoredProvider(): Promise<void> {
   try {
     await resumePendingProviderLogout();
+    try {
+      await retryPendingProviderRevocations();
+    } catch {
+      // The pending revocation record stays for a later launch.
+    }
   } catch {
     // The marker stays; the provider session is not restored while it is set.
   }

@@ -41,7 +41,7 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
 3. **Provider Login — `POST /api/auth/login`** (`DeviceSession` policy, rate-limited)
    - Headers: `Authorization: Bearer <device_access_token>`
    - Request (`LoginRequest`): `{ "username", "password", "customer_id", "device_id" }`
-   - Response `200 OK` (`ApiResponse<AuthUserResponse>` + response header `X-Provider-Session`): provider profile plus `provider_session_token`, `provider_session_expires_at`, and `provider_session_absolute_expires_at`.
+   - Response `200 OK` (`ApiResponse<AuthUserResponse>`): provider profile plus `provider_session_token`, `provider_session_expires_at`, and `provider_session_absolute_expires_at` in the body. The provider session is delivered only in that body. `X-Provider-Session` is a request header for subsequent authenticated calls.
    - The provider session is inserted under the registration lock only while the authenticating `DeviceSession` is still active; a login racing a full device logout, reuse revocation or unpair returns `401 SESSION_REVOKED` instead of leaving an orphaned provider session.
 
 4. **Current Provider — `GET /api/auth/me`** (`ProviderSession` policy, rate-limited)
