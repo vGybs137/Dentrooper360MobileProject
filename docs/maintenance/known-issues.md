@@ -2,7 +2,7 @@
 
 This register tracks findings discovered during structural cleanup. Recording an issue does not authorize remediation. Avoid including credentials, patient information or sensitive exploit details; report sensitive findings through an appropriate restricted channel.
 
-ISSUE-001 through ISSUE-069 are the register. Ten are Remediated: ISSUE-006, ISSUE-015, ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, ISSUE-045, ISSUE-049, ISSUE-060, and ISSUE-061. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
+ISSUE-001 through ISSUE-069 are the register. Thirteen are Remediated: ISSUE-006, ISSUE-015, ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, ISSUE-045, ISSUE-049, ISSUE-060, ISSUE-061, ISSUE-065, ISSUE-068, and ISSUE-069. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
 
 Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
