@@ -24,7 +24,7 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
     public async Task FirstPull_DeviceSession_ReturnsAllAppointmentsAndPatients()
     {
         SeededClinic clinic = SeedMultiProviderClinic(MobileSyncScope.ProviderPanel);
-        string accessToken = LoginAccessToken(clinic.CustomerId);
+        (string accessToken, string providerSessionToken) = LoginMobileCredentials(clinic.CustomerId);
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -35,7 +35,8 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
               "last_pulled_at": 0
             }
             """,
-            bearerToken: accessToken);
+            bearerToken: accessToken,
+            providerSessionToken: providerSessionToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement data = CorePushHttp.Data(body);
@@ -55,7 +56,7 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
     public async Task FirstPull_FullClinic_ReturnsAllProvidersAppointments()
     {
         SeededClinic clinic = SeedMultiProviderClinic(MobileSyncScope.FullClinic);
-        string accessToken = LoginAccessToken(clinic.CustomerId);
+        (string accessToken, string providerSessionToken) = LoginMobileCredentials(clinic.CustomerId);
 
         var (response, body) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -66,7 +67,8 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
               "last_pulled_at": 0
             }
             """,
-            bearerToken: accessToken);
+            bearerToken: accessToken,
+            providerSessionToken: providerSessionToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement data = CorePushHttp.Data(body);
@@ -81,7 +83,7 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
     public async Task IncrementalPull_DeviceSession_KeepsReassignedAppointment()
     {
         SeededClinic clinic = SeedMultiProviderClinic(MobileSyncScope.ProviderPanel);
-        string accessToken = LoginAccessToken(clinic.CustomerId);
+        (string accessToken, string providerSessionToken) = LoginMobileCredentials(clinic.CustomerId);
 
         var (firstResponse, firstBody) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -92,7 +94,8 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
               "last_pulled_at": 0
             }
             """,
-            bearerToken: accessToken);
+            bearerToken: accessToken,
+            providerSessionToken: providerSessionToken);
 
         Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
         long timestamp = CorePushHttp.Data(firstBody).GetProperty("timestamp").GetInt64();
@@ -108,7 +111,8 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
               "last_pulled_at": {{timestamp}}
             }
             """,
-            bearerToken: accessToken);
+            bearerToken: accessToken,
+            providerSessionToken: providerSessionToken);
 
         Assert.Equal(HttpStatusCode.OK, secondResponse.StatusCode);
         JsonElement changes = CorePushHttp.Data(secondBody).GetProperty("changes");
@@ -297,8 +301,13 @@ public sealed class MobilePullProviderPanelTests : IClassFixture<CorePushWebAppl
         db.SaveChanges();
     }
 
-    private string LoginAccessToken(Guid customerId) =>
-        CorePushHttp.IssuePairedDeviceToken(_factory, customerId);
+    private (string AccessToken, string ProviderSessionToken) LoginMobileCredentials(Guid customerId)
+    {
+        var (deviceSession, providerSession) = AuthTestSeed.IssueAuthenticatedProviderAsync(_factory, customerId)
+            .GetAwaiter()
+            .GetResult();
+        return (deviceSession.AccessToken, providerSession.RawToken);
+    }
 
     private static HashSet<string> CollectRowIds(JsonElement changes, string table)
     {

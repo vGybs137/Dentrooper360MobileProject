@@ -33,4 +33,12 @@ public sealed class DevicePairing
     public bool IsLocked { get; set; }
 
     public DateTimeOffset? LockedUntil { get; set; }
+
+    public long ConcurrencyVersion { get; set; } = 1;
+
+    public ICollection<DeviceSession> DeviceSessions { get; set; } = [];
+
+    public ICollection<ProviderSession> ProviderSessions { get; set; } = [];
+
+    public ICollection<RegistrationRecoveryCredential> RecoveryCredentials { get; set; } = [];
 }

@@ -46,10 +46,17 @@ public sealed class CrmCustomerValidationClientTests
         Assert.False(result.IsValid);
     }
 
-    [Fact]
-    public async Task ValidateAsync_TreatsServerErrorsAsInvalid()
+    [Theory]
+    [InlineData(HttpStatusCode.BadGateway, "{}")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "{}")]
+    [InlineData(HttpStatusCode.TooManyRequests, "{}")]
+    [InlineData(HttpStatusCode.Unauthorized, "{}")]
+    [InlineData(HttpStatusCode.Forbidden, "{}")]
+    [InlineData(HttpStatusCode.OK, "not json")]
+    [InlineData(HttpStatusCode.OK, "null")]
+    public async Task ValidateAsync_ReportsUnavailableWhenCrmGivesNoVerdict(HttpStatusCode statusCode, string body)
     {
-        StubHandler handler = new(HttpStatusCode.BadGateway, "{}");
+        StubHandler handler = new(statusCode, body);
         CrmCustomerValidationClient client = CreateClient(handler);
 
         CrmCustomerValidationResult result = await client.ValidateAsync(
@@ -58,9 +65,39 @@ public sealed class CrmCustomerValidationClientTests
             CancellationToken.None);
 
         Assert.False(result.IsValid);
+        Assert.True(result.IsUnavailable);
     }
 
-    private static CrmCustomerValidationClient CreateClient(StubHandler handler)
+    [Fact]
+    public async Task ValidateAsync_ReportsUnavailableOnTransportFailure()
+    {
+        CrmCustomerValidationClient client = CreateClient(new ThrowingHandler());
+
+        CrmCustomerValidationResult result = await client.ValidateAsync(
+            Guid.NewGuid().ToString("D"),
+            "dentrooper360",
+            CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.True(result.IsUnavailable);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_TreatsUnknownCustomerAsInvalidNotUnavailable()
+    {
+        StubHandler handler = new(HttpStatusCode.NotFound, "{}");
+        CrmCustomerValidationClient client = CreateClient(handler);
+
+        CrmCustomerValidationResult result = await client.ValidateAsync(
+            Guid.NewGuid().ToString("D"),
+            "dentrooper360",
+            CancellationToken.None);
+
+        Assert.False(result.IsValid);
+        Assert.False(result.IsUnavailable);
+    }
+
+    private static CrmCustomerValidationClient CreateClient(HttpMessageHandler handler)
     {
         HttpClient httpClient = new(handler)
         {
@@ -100,5 +137,13 @@ public sealed class CrmCustomerValidationClientTests
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             });
         }
+    }
+
+    private sealed class ThrowingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) =>
+            throw new HttpRequestException("CRM unreachable.");
     }
 }

@@ -4,15 +4,27 @@ public sealed class JwtOptions
 {
     public const string SectionName = "Jwt";
 
-    public required string Secret { get; init; }
-
     public required string Issuer { get; init; }
 
-    public required string Audience { get; init; }
+    public required string CoreAudience { get; init; }
 
-    public int AccessTokenLifetimeMinutes { get; init; } = 10;
+    public required string DeviceAudience { get; init; }
 
-    public int CoreAccessTokenLifetimeHours { get; init; } = 6;
+    public required string CoreSigningKey { get; init; }
 
-    public int RefreshTokenLifetimeDays { get; init; } = 7;
+    public required string DeviceSigningKey { get; init; }
+
+    public int CoreAccessTokenLifetimeMinutes { get; init; } = 60;
+
+    public int CoreRefreshInactivityDays { get; init; } = 90;
+
+    public int DeviceAccessTokenLifetimeMinutes { get; init; } = 10;
+
+    public int DeviceRefreshInactivityDays { get; init; } = 30;
+
+    public int ProviderSessionInactivityDays { get; init; } = 7;
+
+    public int ProviderSessionAbsoluteLifetimeDays { get; init; } = 30;
+
+    public int RegistrationRecoveryInactivityDays { get; init; } = 365;
 }

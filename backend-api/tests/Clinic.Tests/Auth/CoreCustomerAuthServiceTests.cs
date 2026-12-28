@@ -1,7 +1,7 @@
+using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Sessions;
 using Clinic.Application.Security.Tokens;
-using Clinic.Application.Security.Audit;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using Xunit;
@@ -23,14 +23,15 @@ public sealed class CoreCustomerAuthServiceTests
             new VerifyCustomerRequest
             {
                 CustomerId = CustomerId.ToString("D"),
-                ProductId = "dentrooper360"
+                ProductId = "dentrooper360",
+                InstallationId = "node-1"
             },
             CancellationToken.None);
 
         Assert.True(response.Success);
         Assert.Equal(200, response.StatusCode);
         Assert.Equal("core-access-token", response.Data!.AccessToken);
-        Assert.Equal("core-refresh-token", response.Data.RefreshToken);
+        Assert.Equal("core-opaque-refresh", response.Data.RefreshToken);
         Assert.Equal(CustomerId.ToString("D"), response.Data.CustomerId);
         Assert.Equal("dentrooper360", response.Data.ProductId);
     }
@@ -53,12 +54,30 @@ public sealed class CoreCustomerAuthServiceTests
         Assert.Equal(AuthErrorCodes.CustomerInvalid, response.Errors![0].Code);
     }
 
+    [Fact]
+    public async Task VerifyAsync_Returns503WhenCrmIsUnavailable()
+    {
+        CoreCustomerAuthService service = CreateService(CrmCustomerValidationResult.Unavailable());
+
+        ServiceResponse<VerifyCustomerResponse> response = await service.VerifyAsync(
+            new VerifyCustomerRequest
+            {
+                CustomerId = CustomerId.ToString("D"),
+                ProductId = "dentrooper360"
+            },
+            CancellationToken.None);
+
+        Assert.False(response.Success);
+        Assert.Equal(503, response.StatusCode);
+        Assert.Equal(AuthErrorCodes.CustomerValidationUnavailable, response.Errors![0].Code);
+    }
+
     private static CoreCustomerAuthService CreateService(CrmCustomerValidationResult crmResult) =>
         new(
             new StubCrmClient(crmResult),
-            new StubJwtTokenService(),
-            new NoOpSessionRefreshTokenService(),
-            new NoOpAuthAuditService());
+            new StubSessionRefreshTokenService(),
+            new NoOpAuthAuditService(),
+            TimeProvider.System);
 
     private sealed class StubCrmClient(CrmCustomerValidationResult result) : ICrmCustomerValidationClient
     {
@@ -69,51 +88,49 @@ public sealed class CoreCustomerAuthServiceTests
             Task.FromResult(result);
     }
 
-    private sealed class StubJwtTokenService : IJwtTokenService
+    private sealed class StubSessionRefreshTokenService : ISessionRefreshTokenService
     {
-        public AccessTokenResult GenerateAccessToken(
-            Clinic.Application.Security.Authentication.AuthProviderRecord provider,
-            DateTimeOffset issuedAt,
-            AccessTokenContext? context = null) =>
-            throw new NotSupportedException();
-
-        public CoreSessionTokens GenerateCoreSession(
+        public Task<CoreSessionTokens> IssueCoreSessionAsync(
             Guid customerId,
             string productId,
-            DateTimeOffset issuedAt,
-            Guid? sessionId = null) =>
-            new()
+            string? installationId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(new CoreSessionTokens
             {
                 AccessToken = "core-access-token",
-                RefreshToken = "core-refresh-token",
-                ExpiresAt = issuedAt.AddHours(6),
+                RefreshToken = "core-opaque-refresh",
+                ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(60),
+                RefreshExpiresAt = DateTimeOffset.UtcNow.AddDays(90),
                 CustomerId = customerId.ToString("D"),
                 ProductId = productId,
-                SessionId = sessionId ?? Guid.NewGuid()
-            };
+                InstallationId = installationId,
+                SessionId = Guid.NewGuid()
+            });
 
-        public SessionRefreshIdentity? TryReadCoreRefresh(string refreshToken) =>
-            refreshToken == "core-refresh-token"
-                ? new SessionRefreshIdentity
-                {
-                    TokenId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
-                    SessionId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
-                    TokenKind = AuthTokenKinds.CoreRefresh,
-                    CustomerId = CustomerId,
-                    ProductId = "dentrooper360",
-                    TokenHash = "hash",
-                    ExpiresAt = DateTimeOffset.UtcNow.AddDays(7)
-                }
-                : null;
-
-        public DeviceSessionTokens GenerateDeviceSession(
+        public Task<DeviceSessionTokens> IssueDeviceSessionAsync(
+            Guid registrationId,
             Guid customerId,
             string productId,
             Guid deviceId,
-            DateTimeOffset issuedAt,
-            Guid? sessionId = null) =>
+            CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public SessionRefreshIdentity? TryReadDeviceRefresh(string refreshToken) => null;
+        public Task<SessionRefreshInspection> RotateAsync(
+            string rawRefreshToken,
+            CancellationToken cancellationToken,
+            Guid? expectedDeviceId = null) =>
+            throw new NotSupportedException();
+
+        public Task<SessionRefreshIdentity?> RevokeByRefreshTokenAsync(
+            string rawRefreshToken,
+            string reason,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<bool> RevokeSessionFamilyAsync(
+            Guid sessionId,
+            string reason,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 }

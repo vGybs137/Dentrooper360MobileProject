@@ -1,5 +1,5 @@
-using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Audit;
+using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Authorization;
 using Clinic.Application.Security.Clinics;
 using Clinic.Application.Security.Options;
@@ -11,6 +11,7 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using AuthDevicePairingService = Clinic.Application.Security.Pairing.DevicePairingService;
 using SecurityCrypto = Clinic.Application.Security.Crypto;
 
@@ -19,32 +20,18 @@ namespace Clinic.Application.Security;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers the Security module: session, pairing, clinics, crypto, audit, sync auth.
+    /// Registers the Security module: independent Core/device/provider sessions, pairing,
+    /// opaque credential management, clinics, crypto, audit, and sync authorization.
     /// </summary>
     public static IServiceCollection AddApplicationSecurity(
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        services.TryAddSingleton(TimeProvider.System);
+
+        services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
-            .Validate(
-                options => !string.IsNullOrWhiteSpace(options.Secret),
-                "Jwt:Secret is required.")
-            .Validate(
-                options => options.Secret.Length >= 32,
-                "Jwt:Secret must be at least 32 characters.")
-            .Validate(
-                options => !string.IsNullOrWhiteSpace(options.Issuer),
-                "Jwt:Issuer is required.")
-            .Validate(
-                options => !string.IsNullOrWhiteSpace(options.Audience),
-                "Jwt:Audience is required.")
-            .Validate(
-                options => options.AccessTokenLifetimeMinutes is >= 1 and <= 60,
-                "Jwt:AccessTokenLifetimeMinutes must be between 1 and 60.")
-            .Validate(
-                options => options.CoreAccessTokenLifetimeHours is >= 1 and <= 24,
-                "Jwt:CoreAccessTokenLifetimeHours must be between 1 and 24.")
             .ValidateOnStart();
 
         services.AddOptions<CrmOptions>()
@@ -71,8 +58,10 @@ public static class DependencyInjection
         services.AddSingleton<SecurityCrypto.IProviderPasswordProtector, SecurityCrypto.ProviderPasswordProtector>();
 
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
-        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IAuthContextAccessor, AuthContextAccessor>();
         services.AddScoped<ISessionRefreshTokenService, SessionRefreshTokenService>();
+        services.AddScoped<IProviderSessionService, ProviderSessionService>();
+        services.AddScoped<IRegistrationRecoveryCredentialService, RegistrationRecoveryCredentialService>();
 
         services.AddScoped<AuthService>();
         services.AddScoped<IAuthSessionService>(sp => sp.GetRequiredService<AuthService>());
@@ -85,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<IValidator<RefreshRequest>, RefreshRequestValidator>();
         services.AddScoped<IValidator<LogoutRequest>, LogoutRequestValidator>();
         services.AddScoped<IValidator<PairRequest>, PairRequestValidator>();
+        services.AddScoped<IValidator<RecoverRegistrationRequest>, RecoverRegistrationRequestValidator>();
         services.AddScoped<IValidator<SwitchClinicRequest>, SwitchClinicRequestValidator>();
         services.AddScoped<IValidator<UnpairClinicRequest>, UnpairClinicRequestValidator>();
         services.AddScoped<IValidator<VerifyCustomerRequest>, VerifyCustomerRequestValidator>();

@@ -1,7 +1,8 @@
 namespace Clinic.Application.Security.Tokens;
 
 /// <summary>
-/// Identity of a core or device refresh JWT. The raw token is never stored.
+/// Persisted session metadata associated with a consumed or rotated opaque refresh credential.
+/// Raw credentials are never stored.
 /// </summary>
 public sealed class SessionRefreshIdentity
 {
@@ -15,9 +16,11 @@ public sealed class SessionRefreshIdentity
 
     public required string ProductId { get; init; }
 
+    public string? InstallationId { get; init; }
+
+    public Guid? RegistrationId { get; init; }
+
     public Guid? DeviceId { get; init; }
 
-    public required string TokenHash { get; init; }
-
-    public required DateTimeOffset ExpiresAt { get; init; }
+    public required DateTimeOffset SessionExpiresAt { get; init; }
 }

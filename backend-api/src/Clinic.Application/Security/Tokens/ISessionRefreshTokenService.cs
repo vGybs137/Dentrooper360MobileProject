@@ -2,35 +2,42 @@ namespace Clinic.Application.Security.Tokens;
 
 public interface ISessionRefreshTokenService
 {
-    Task RegisterAsync(
-        SessionRefreshIdentity identity,
-        DateTimeOffset createdAt,
+    Task<CoreSessionTokens> IssueCoreSessionAsync(
+        Guid customerId,
+        string productId,
+        string? installationId,
         CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Reads the server record for a signed refresh token.
-    /// A revoked record is treated as reuse: the whole session family is revoked.
-    /// </summary>
-    Task<SessionRefreshInspection> InspectAsync(
-        SessionRefreshIdentity presented,
-        DateTimeOffset now,
+    Task<DeviceSessionTokens> IssueDeviceSessionAsync(
+        Guid registrationId,
+        Guid customerId,
+        string productId,
+        Guid deviceId,
         CancellationToken cancellationToken);
 
-    Task RevokeReplacedAsync(
-        Guid tokenId,
-        Guid replacedByTokenId,
-        DateTimeOffset revokedAt,
+    Task<SessionRefreshIdentity?> InspectAsync(
+        string rawRefreshToken,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<SessionRefreshIdentity?>(null);
+
+    Task<SessionRefreshInspection> RotateAsync(
+        string rawRefreshToken,
+        CancellationToken cancellationToken,
+        Guid? expectedDeviceId = null);
+
+    Task<SessionRefreshIdentity?> RevokeByRefreshTokenAsync(
+        string rawRefreshToken,
+        string reason,
         CancellationToken cancellationToken);
 
-    /// <summary>Revokes every still-active refresh token in the session, including one the caller does not hold.</summary>
-    Task RevokeFamilyAsync(
+    Task<bool> RevokeSessionFamilyAsync(
         Guid sessionId,
-        DateTimeOffset revokedAt,
+        string reason,
         CancellationToken cancellationToken);
 
-    /// <summary>Logout. Revokes the session family that owns this token, even when the token itself was already rotated.</summary>
-    Task RevokePresentedAsync(
-        SessionRefreshIdentity presented,
-        DateTimeOffset revokedAt,
-        CancellationToken cancellationToken);
+    Task<int> RevokeByRegistrationAsync(
+        Guid registrationId,
+        string reason,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(0);
 }

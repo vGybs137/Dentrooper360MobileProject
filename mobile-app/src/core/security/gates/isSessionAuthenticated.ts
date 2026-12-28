@@ -1,6 +1,8 @@
 import { useAuthStore } from "../state/authStore";
 
+import { hasActiveProviderSession } from "./hasActiveProviderSession";
+
+/** A device access token alone is not provider authentication. */
 export function isSessionAuthenticated(): boolean {
-  const { accessToken, user } = useAuthStore.getState();
-  return Boolean(accessToken && user);
+  return Boolean(useAuthStore.getState().accessToken) && hasActiveProviderSession();
 }

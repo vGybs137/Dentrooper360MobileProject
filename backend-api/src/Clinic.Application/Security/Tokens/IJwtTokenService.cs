@@ -1,30 +1,17 @@
-using Clinic.Application.Security.Authentication;
-
 namespace Clinic.Application.Security.Tokens;
 
 public interface IJwtTokenService
 {
-    AccessTokenResult GenerateAccessToken(
-        AuthProviderRecord provider,
-        DateTimeOffset issuedAt,
-        AccessTokenContext? context = null);
-
-    CoreSessionTokens GenerateCoreSession(
+    AccessTokenResult GenerateCoreAccessToken(
+        Guid sessionId,
         Guid customerId,
         string productId,
-        DateTimeOffset issuedAt,
-        Guid? sessionId = null);
+        string? installationId = null);
 
-    /// <summary>Validates a core refresh JWT. Does not check the server revocation record.</summary>
-    SessionRefreshIdentity? TryReadCoreRefresh(string refreshToken);
-
-    DeviceSessionTokens GenerateDeviceSession(
+    AccessTokenResult GenerateDeviceAccessToken(
+        Guid sessionId,
+        Guid registrationId,
         Guid customerId,
         string productId,
-        Guid deviceId,
-        DateTimeOffset issuedAt,
-        Guid? sessionId = null);
-
-    /// <summary>Validates a device refresh JWT. Does not check the server revocation record.</summary>
-    SessionRefreshIdentity? TryReadDeviceRefresh(string refreshToken);
+        Guid deviceId);
 }

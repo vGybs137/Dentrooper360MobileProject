@@ -10,6 +10,7 @@ import {
   isRecyclingTokens,
   recycleTokens,
 } from "./refresh/sessionRefresh";
+import { restoreClinicProviderSession } from "./restoreClinicProviderSession";
 import { sessionMessagesBinding } from "./sessionMessagesBinding";
 import { sessionUiBinding } from "./sessionUiBinding";
 
@@ -44,6 +45,7 @@ export async function finishClinicHandoff(
   await persistSession(session, targetId, { capturedEpoch });
   await clinicDatabaseManager.setActive(targetId);
   await hydrateActiveClinicSyncStatus(targetId);
+  const providerRestored = await restoreClinicProviderSession(targetId);
 
-  return { shouldSync: wasCold || !skipSync };
+  return { shouldSync: providerRestored && (wasCold || !skipSync) };
 }

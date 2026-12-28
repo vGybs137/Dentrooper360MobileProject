@@ -7,4 +7,10 @@ public sealed class TenantRefreshTokenStoreFactory : ITenantRefreshTokenStoreFac
         ArgumentException.ThrowIfNullOrWhiteSpace(configDirectory);
         return new DpapiCoreAuthRefreshTokenStore(configDirectory);
     }
+
+    public ICoreInstallationIdStore CreateInstallationIdStore(string configDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(configDirectory);
+        return new FileCoreInstallationIdStore(configDirectory);
+    }
 }

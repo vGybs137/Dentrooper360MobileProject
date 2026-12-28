@@ -14,11 +14,13 @@ public sealed class ClientAddressRateLimitTests : IClassFixture<RateLimitWebAppl
 {
     private const int Permit = 2;
 
+    private readonly RateLimitWebApplicationFactory _factory;
     private readonly HttpClient _client;
 
     public ClientAddressRateLimitTests(RateLimitWebApplicationFactory factory)
     {
-        _client = factory.CreateClient();
+        _factory = factory;
+        _client = factory.CreateClientAndEnsureDatabase();
     }
 
     [Fact]
@@ -77,10 +79,10 @@ public sealed class ClientAddressRateLimitTests : IClassFixture<RateLimitWebAppl
     [Fact]
     public async Task Sync_limit_is_per_clinic_and_anonymous_callers_use_the_real_client()
     {
-        string clinicA = Guid.NewGuid().ToString("D");
-        string clinicB = Guid.NewGuid().ToString("D");
-        string tokenA = TestJwt.CreateCore(clinicA);
-        string tokenB = TestJwt.CreateCore(clinicB);
+        Guid clinicA = Guid.NewGuid();
+        Guid clinicB = Guid.NewGuid();
+        string tokenA = CorePushHttp.IssueCoreToken(_factory, clinicA);
+        string tokenB = CorePushHttp.IssueCoreToken(_factory, clinicB);
 
         HttpStatusCode[] firstClinic = await SendAsync(
             "/api/sync/core/push",

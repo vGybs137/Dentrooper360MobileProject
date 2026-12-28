@@ -7,4 +7,6 @@ export type WirePairResponse = {
   access_token: string;
   refresh_token: string;
   expires_at: string;
+  registration_recovery_token?: string | null;
+  registration_recovery_expires_at?: string | null;
 };

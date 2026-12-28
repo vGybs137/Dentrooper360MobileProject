@@ -1,6 +1,11 @@
 import { useAuthStore } from "../state/authStore";
 
-/** Local schedule access. Not a credential and not sent on requests. */
+import { hasActiveProviderSession } from "./hasActiveProviderSession";
+
+/**
+ * Local schedule access. Not a credential and not sent on requests. Requires the
+ * saved provider's stored session, so local verification never names a provider.
+ */
 export function isOfflineAccessGranted(): boolean {
   const {
     offlineAccessGranted,
@@ -12,6 +17,7 @@ export function isOfflineAccessGranted(): boolean {
   return (
     offlineAccessGranted &&
     Boolean(user && customerId && hasRefreshCredential) &&
-    !accessToken
+    !accessToken &&
+    hasActiveProviderSession()
   );
 }

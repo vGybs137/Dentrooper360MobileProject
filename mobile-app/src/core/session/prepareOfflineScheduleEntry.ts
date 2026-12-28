@@ -3,15 +3,16 @@ import {
   clearSession,
   hydrateAuthStore,
   readStoredRefreshToken,
+  restoreProviderSession,
   useAuthStore,
 } from "@/core/security";
 import { canonicalCustomerId } from "@/shared";
 
 /**
- * Confirm this clinic can be opened from local data.
- * Caches the vault refresh token in memory for a later real refresh.
- * Does not grant access and does not create an access token.
- * An empty vault clears the saved session.
+ * Confirm this clinic can be opened from local data by the provider whose
+ * unexpired session is still stored. Caches the vault refresh token in memory
+ * for a later real refresh. Does not grant access, does not create an access
+ * token and never establishes a provider. An empty vault clears the saved session.
  */
 export async function prepareOfflineScheduleEntry(
   customerId: string,
@@ -32,6 +33,10 @@ export async function prepareOfflineScheduleEntry(
     }
 
     if (!(await clinicHasSuccessfulSync(requested))) {
+      return false;
+    }
+
+    if (!(await restoreProviderSession())) {
       return false;
     }
 

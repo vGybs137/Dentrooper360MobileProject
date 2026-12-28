@@ -1,8 +1,14 @@
 import { apiAuthBinding, apiMessagesBinding } from "@/core/api";
 import { clinicDatabaseManager } from "@/core/database";
-import { getItem, hydrateAuthStore, setItem, useAuthStore } from "@/core/security";
 import {
-  recycleTokens,
+  getItem,
+  hydrateAuthStore,
+  readRequestCredentials,
+  setItem,
+} from "@/core/security";
+import {
+  refreshForRequestScope,
+  rejectProviderSession,
   sessionMessagesBinding,
   sessionUiBinding,
 } from "@/core/session";
@@ -36,13 +42,12 @@ export function bindCoreServices(): void {
     clinicSwitchDisabled: () => t("settings:clinics.error.disabled"),
   });
   apiAuthBinding.bind({
-    getAccessToken: async () => {
+    getRequestCredentials: async () => {
       await hydrateAuthStore();
-      return useAuthStore.getState().accessToken;
+      return readRequestCredentials();
     },
-    refreshTokens: async () => {
-      await recycleTokens();
-    },
+    refreshForScope: refreshForRequestScope,
+    rejectProviderSession,
   });
   clinicDatabaseManager.drainBeforeDemote = async (customerId) => {
     await synchronize(customerId);

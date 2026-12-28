@@ -2,7 +2,7 @@
 
 This register tracks findings discovered during structural cleanup. Recording an issue does not authorize remediation. Avoid including credentials, patient information or sensitive exploit details; report sensitive findings through an appropriate restricted channel.
 
-ISSUE-001 through ISSUE-050 are the register. Six are Remediated: ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, ISSUE-045, and ISSUE-049. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
+ISSUE-001 through ISSUE-069 are the register. Thirteen are Remediated: ISSUE-006, ISSUE-015, ISSUE-024, ISSUE-027, ISSUE-030, ISSUE-039, ISSUE-045, ISSUE-049, ISSUE-060, ISSUE-061, ISSUE-065, ISSUE-068, and ISSUE-069. The rest are Deferred. The ISSUE-000 block at the bottom is the copy template, not an open issue. These findings stay deferred until a separate remediation task is authorized.
 
 Findings below were recorded during the backend assessment. See `backend-api/docs/maintenance/codebase-assessment.md` for the structural findings recorded there.
 
@@ -188,8 +188,8 @@ BE-029
 - Location (relative path and symbol/line): `src/Clinic.Infrastructure/Repositories/Auth/AuthProviderRepository.cs` `UpdateLoginSuccessAsync`, `UpdateLoginFailureAsync`, `UpdatePasswordHashAsync`
 - Category: Security
 - Severity: Medium
-- Confidence: Suspected
-- Status: Deferred
+- Confidence: Confirmed
+- Status: Remediated
 - Discovered during: Backend codebase assessment (BE-030)
 
 
@@ -209,6 +209,10 @@ If provider ids were ever reused across customers, a write could target the wron
 ### Suggested follow-up or investigation
 
 Confirm identifier uniqueness, then add tenant predicates only in an authorized remediation task.
+
+### Remediation evidence
+
+Recorded 2026-12-24 during Authentication Refactoring — Phase 5. `IAuthProviderRepository.UpdateLoginSuccessAsync` and `UpdateLoginFailureAsync` (and `AuthProviderRepository`) now require `Guid customerId` and filter by `item.CustomerId == customerId && item.Id == providerId`. Unreferenced `UpdatePasswordHashAsync` was removed.
 
 ### Related references
 
@@ -241,6 +245,10 @@ The development secret must not be reused outside local development.
 ### Suggested follow-up or investigation
 
 Review secret handling in a security task. Do not change configuration during cleanup.
+
+### Register note (2026-12-24)
+
+Authentication Refactoring — Phase 5 added `JwtOptionsValidator.ContainsDevelopmentPlaceholder` and a startup `IHostEnvironment` check (`ClinicAuthenticationExtensions.AddClinicAuthentication`) that refuses to start outside `Development`/`Testing` when `Jwt:CoreSigningKey` or `Jwt:DeviceSigningKey` contains development placeholder markers (`dev-only-`, `change-in-production`, `changeme`, `replace-me`, `placeholder`). `appsettings.Development.json` retains local-only development keys, so this entry stays Deferred as an operational hygiene note.
 
 ### Related references
 
@@ -477,7 +485,7 @@ BE-025, BE-034, BE-035
 - Category: Technical debt
 - Severity: Low
 - Confidence: Confirmed
-- Status: Deferred
+- Status: Remediated
 - Discovered during: Backend codebase assessment
 
 
@@ -501,6 +509,10 @@ Review failure classification in a later reliability task.
 ### Related references
 
 Assessment section 16
+
+### Remediation evidence
+
+Recorded 2026-12-24 during Authentication Refactoring — Phase 4, by maintainer decision. `CrmCustomerValidationClient.ValidateAsync` now returns `CrmCustomerValidationResult.Unavailable()` for transport failures, timeouts, unparseable or empty bodies, non-success statuses other than 404, and CRM 401/403 (rejected platform key). A CRM 404 remains `Invalid()`. `CoreCustomerAuthService.VerifyAsync` and `DevicePairingService.PairAsync` return `503 CUSTOMER_VALIDATION_UNAVAILABLE`; pairing does not count it as a failed attempt. The Windows Sync Service treats that code as transient and keeps stored credentials. Tests: `CrmCustomerValidationClientTests`, `CoreCustomerAuthServiceTests.VerifyAsync_Returns503WhenCrmIsUnavailable`, `DevicePairingServiceTests.PairAsync_ReturnsRetryableErrorWithoutCountingFailureWhenCrmIsUnavailable`.
 
 ## ISSUE-016 — Authenticated GET /api/sync returns an empty success response
 
@@ -1354,6 +1366,10 @@ Development logs can include clinical fields from non-sync requests.
 
 Review development logging in a dedicated security task. Do not change logging behavior during cleanup.
 
+### Register note (2026-12-24)
+
+Authentication Refactoring — Phase 5 expanded `REDACTED_KEYS` in `src/core/api/httpClient.ts` with `api_key` and `device_api_key`, parsed serialized JSON string bodies before redaction/summarization (preventing unredacted credential or clinical bodies when Axios retries serialized payloads after a 401 refresh), and enabled count-only payload summarization on `patient-photos` (`patientPhotoSync.ts`). Non-sync JSON endpoints in `__DEV__` still log non-credential fields, so this issue remains Deferred.
+
 ### Related references
 
 FE-026
@@ -1922,6 +1938,288 @@ Recorded 2026-12-22 under maintainer decision `DEC-DEP-04`.
 ### Related references
 
 `mobile-app/app.json`, `DEC-DEP-04`
+
+## ISSUE-061 — Windows Sync Service omits installationId on Core verify-customer bootstrap
+
+- Project: sync-service / backend-api
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/ClinicApiClient.cs` (`VerifyCustomerAsync`, lines 78–96); `backend-api/src/Clinic.Api/Controllers/AuthController.cs` (`VerifyCustomer`, lines 49–58)
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Remediated
+- Discovered during: Authentication Refactoring — Phase 2 (cutover & installation-binding review)
+
+### Description
+
+`GET /api/auth/verify-customer` accepts an optional `installationId` query parameter and binds `CoreSession.InstallationId` and the `Core` JWT `installation_id` claim when provided, but `ClinicApiClient.VerifyCustomerAsync` in `sync-service` sends only `customerId` and `productId` (alongside the shared static `X-Api-Key` secret; see `ISSUE-023`). Modifying `sync-service` and CRM provisioning was outside authorized Phase 2 scope.
+
+### Evidence (sanitized)
+
+`ClinicApiClient.VerifyCustomerAsync` constructs `api/auth/verify-customer?customerId=...&productId=...` without an `installationId` query parameter, leaving `CoreSession.InstallationId` `null` for Windows Sync Service sessions.
+
+### Potential impact
+
+Core sessions issued to Windows Sync Service cannot distinguish or revoke individual Windows installations independently when multiple hosts possess the shared `X-Api-Key` for a customer, and `installationId` cannot yet be made mandatory on `verify-customer` without breaking existing Windows Sync Service deployments.
+
+### Suggested follow-up or investigation
+
+In a separately authorized Windows Sync Service + CRM provisioning phase, generate/persist a stable per-installation identifier on the Windows Service host, pass `installationId` on `GET /api/auth/verify-customer`, and transition away from shared static `X-Api-Key` bootstrap (`ISSUE-023`).
+
+### Related references
+
+`ISSUE-023`, `backend-api/src/Clinic.Application/Security/CUTOVER.md`
+
+### Remediation evidence
+
+Recorded 2026-12-24 during Authentication Refactoring — Phase 4. `ClinicApiClient.VerifyCustomerAsync` now sends `installationId`. The value is a GUID created once per tenant configuration directory by `FileCoreInstallationIdStore` (`core-installation.json`), so new Windows Sync Service `CoreSession` rows are bound to an installation. Migrated legacy sessions are rebound on first use. Making `installationId` mandatory on the backend, and the shared `X-Api-Key` bootstrap, remain open under `ISSUE-066` and `ISSUE-023`.
+
+## ISSUE-062 — Anonymous failed pair attempts can temporarily lock a valid device registration
+
+- Project: backend-api
+- Location (relative path and symbol/line): `backend-api/src/Clinic.Infrastructure/Repositories/Auth/DevicePairingRepository.cs` (`RecordFailureAsync`); `backend-api/src/Clinic.Application/Security/Pairing/DevicePairingService.cs` (`PairAsync`)
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 3 (pre-integration backend verification)
+
+### Description
+
+`POST /api/auth/pair` is anonymous. Failed attempts that present a known `device_id` increment the failure counter on that device's rows, including already-paired registrations, and after `DevicePairingDefaults.MaxFailedAttempts` (3) lock every pairing of the device for `LockoutDuration` (10 minutes).
+
+### Evidence (sanitized)
+
+Phase 3 removed the destructive effects: failed attempts no longer overwrite a paired registration's product, key hashes or metadata, and a locked pairing makes refresh fail with `DEVICE_LOCKED` without consuming the refresh token or revoking credentials (`AuthCredentialIntegrityContractTests.FailedPairingAttempts_NeverOverwriteValidRegistration_AndLockoutDoesNotRevokeDeviceCredentials`). The temporary lockout itself is unchanged.
+
+### Potential impact
+
+Someone who learns a device identifier can block that device's login, refresh, clinic switch and sync for up to 10 minutes at a time (rate limited to 30 auth requests per minute per client IP). No credential is lost.
+
+### Suggested follow-up or investigation
+
+Decide whether pairing brute-force protection should count failures only against unpaired rows, or be keyed per client address instead of per device, so that paired registrations cannot be locked by unauthenticated callers.
+
+### Related references
+
+`backend-api/src/Clinic.Api/Security/MODULE.md` (`DEVICE_LOCKED`)
+
+## ISSUE-063 — Policy-pinned token recycle still decodes the refresh token and is not scoped
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/core/session/refresh/sessionRefresh.ts` (`performSessionRefresh`, `recycleTokens`)
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 3 (mobile integration)
+
+### Description
+
+`sessionRefresh.ts` is covered by a hash-locked architecture exception, so Phase 3 did not edit it. It still calls `readAccessTokenCustomerId(refreshToken)` to capture the clinic, and `recycleTokens` keeps one process-wide single-flight promise that is not keyed by clinic, provider or session generation.
+
+### Evidence (sanitized)
+
+Refresh tokens are opaque, so the decode always returns `null`. `refreshSession` now treats a `null` capture as "use the active clinic", so the decode has no effect. Request retries are scoped outside this file by `runScopedRefresh` and `retryUnauthorizedRequest`, which refuse to refresh or retry once the request's scope has changed. `scopedRequestRetry.test.ts` covers stale scopes.
+
+### Potential impact
+
+A request issued just after a clinic switch can join a refresh started for the previous clinic. `persistSession` discards that stale result, so no credential crosses clinics, but the request may fail once and be returned to the caller instead of being retried.
+
+### Suggested follow-up or investigation
+
+Reassess the exception hash so the residual decode can be removed and the single flight keyed by clinic and session generation.
+
+### Register note (2026-12-24)
+
+Authentication Refactoring — Phase 5 added `handleStaleSessionWrite.ts` (archiving a rotated refresh token into `persistClinicRefreshToken(capturedCustomerId, ...)` when another clinic became active mid-flight while `capturedCustomerId` remains registered, or throwing `CredentialWriteRejectedError` for revocation if removed/wiped) and isolated terminal refresh failures in `refreshSession.ts` so a stale clinic refresh failure clears only that stale clinic's vault without wiping the active clinic (`phase5SessionIsolation.test.ts`). The hash-locked `sessionRefresh.ts` file itself remains unchanged (`Deferred`).
+
+### Related references
+
+`mobile-app/src/core/session/refresh/runScopedRefresh.ts`; `mobile-app/architecture-policy.json` (pinned exceptions).
+
+## ISSUE-064 — Unsynced changes left after provider logout are pushed under the next provider's session
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/core/session/completeProviderLogout.ts`; `mobile-app/src/core/sync/synchronize.ts`
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 3 (mobile integration)
+
+### Description
+
+Provider logout attempts a final synchronization with the departing provider's session, then keeps the clinic database. Changes that could not be pushed (offline, server error) stay local and are pushed after the next sign-in, under whichever provider signs in next.
+
+### Evidence (sanitized)
+
+The previous full device logout deleted those changes after a failed sync. Phase 3 keeps the device and its data; the unsynced-change confirmation now says changes sync after the next sign-in. Provider-specific data filtering is deferred by the Phase 3 scope.
+
+### Potential impact
+
+Server audit attribution for those changes names the next provider rather than the author.
+
+### Suggested follow-up or investigation
+
+Record the authoring provider on local changes and have the server attribute pushes by row author, or block provider logout while unsynced changes remain, as part of the deferred provider-specific data work.
+
+### Related references
+
+`mobile-app/src/core/security/MODULE.md` (Provider logout).
+
+## ISSUE-065 — Offline provider logout does not retry server revocation
+
+- Project: mobile-app
+- Location (relative path and symbol/line): `mobile-app/src/core/security/session/revokeProviderSessionBestEffort.ts`; `persistPendingProviderRevocation.ts`; `retryPendingProviderRevocations.ts`
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Remediated
+- Discovered during: Authentication Refactoring — Phase 3 (mobile integration)
+
+### Description
+
+Provider logout revokes the provider session best-effort. When the device is offline, the local credential is deleted but the server-side session is not revoked, and the client previously kept no record to retry the revocation later.
+
+### Evidence (sanitized)
+
+Final Acceptance Hardening records a revocation-only SecureStore obligation before local deletion. The live provider session is removed, so the logged-out account is not usable. The next launch retries `POST /api/auth/logout` with `X-Provider-Session` and drops the record on success or a terminal 401. `finalAcceptanceHardening.test.ts` covers the offline queue and retry.
+
+### Potential impact
+
+Until the retry succeeds, a copy of the provider session token obtained before logout remains valid on the server.
+
+### Suggested follow-up or investigation
+
+None for the client retry path. A stolen copy still works until revocation succeeds or the session expires.
+
+### Related references
+
+ISSUE-064.
+
+## ISSUE-066 — Core provisioning with the shared API key cannot enforce revocation
+
+- Project: backend-api / sync-service
+- Location (relative path and symbol/line): `backend-api/src/Clinic.Api/Controllers/AuthController.cs` (`VerifyCustomer`); `sync-service/src/Dentrooper360SyncService.Worker/Clinic/Auth/CoreAuthSessionService.cs` (`ProvisionUnlockedAsync`)
+- Category: Security
+- Severity: Medium
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
+
+### Description
+
+`GET /api/auth/verify-customer` issues a new `CoreSession` to any caller that presents the shared `X-Api-Key` and a valid customer and product. `installationId` is optional and is not authenticated. After `SESSION_REVOKED` or `REFRESH_TOKEN_REUSE_DETECTED`, the Windows Sync Service persists a blocked state and stops provisioning automatically. That block is client-side only. Saving the tenant in the Manager clears it, and any other holder of the key can provision regardless.
+
+### Evidence (sanitized)
+
+`CrmApiKeyAuthorizeAttribute` compares the header with the single configured `Crm:ApiKey`. `CoreCustomerAuthService.VerifyAsync` checks CRM customer validity only; it does not consult revoked sessions or installation identifiers. The backend accepts a missing `installationId`.
+
+### Potential impact
+
+Revoking a Core session ends that session but does not keep the installation, or a party holding a copied key, from obtaining a new one. Installation binding identifies sessions for audit and revocation, but proves nothing about who requested them.
+
+### Suggested follow-up or investigation
+
+Replace the shared bootstrap key with per-installation provisioning credentials issued by CRM. Then make `installationId` mandatory and reject provisioning for revoked installations.
+
+### Related references
+
+`ISSUE-023`, `ISSUE-061`, `backend-api/src/Clinic.Application/Security/CUTOVER.md`, `sync-service/docs/Synchronization-Service-Architecture.md` (Core authentication).
+
+## ISSUE-067 — A lost refresh response blocks Windows Sync Service authentication
+
+- Project: sync-service / backend-api
+- Location (relative path and symbol/line): `sync-service/src/Dentrooper360SyncService.Worker/Clinic/Auth/CoreAuthSessionService.cs` (`RefreshUnlockedAsync`, `PersistActive`); backend `POST /api/auth/refresh`
+- Category: Bug
+- Severity: Low
+- Confidence: Confirmed
+- Status: Deferred
+- Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
+
+### Description
+
+Core refresh credentials are single use and have no reuse grace window. If the server rotates the credential but the response never arrives (a timeout after the server committed), or the service stops between receiving the rotated credential and persisting it, the next refresh presents the consumed credential. The backend answers `REFRESH_TOKEN_REUSE_DETECTED` and revokes the session family. The service then persists a blocked state.
+
+### Evidence (sanitized)
+
+The service persists every rotation atomically before using it, and keeps the rotated credential in memory if the write fails. A write failure followed by a restart, or a lost response, still leads to reuse detection. This is covered by design, not by a test, because it depends on server-side commit timing.
+
+### Potential impact
+
+Synchronization for the tenant stops until an operator saves the tenant in the Manager. No data is lost, and no credential is exposed.
+
+### Suggested follow-up or investigation
+
+Consider a short backend grace window that returns the same rotated pair for an immediate retry of the previous credential, or an idempotency key on refresh.
+
+### Register note (2026-12-24)
+
+Authentication Refactoring — Phase 5 isolated `CoreAuthSessionService.RefreshUnlockedAsync` from short-lived caller slice timers (such as `PersonPhotoSyncOrchestrator`'s 20-second slice budget) with a bounded 30-second rotation completion timeout, preventing client-side slice cancellation from dropping an in-flight single-use rotation (`CoreAuthSessionServiceTests.Short_lived_caller_cancellation_mid_refresh_does_not_abort_single_use_token_rotation`). True network drops or host crashes after server commit remain Deferred.
+
+### Related references
+
+`ISSUE-066`.
+
+## ISSUE-068 — Resetting tenant credentials does not revoke the server-side Core session
+
+- Project: sync-service
+- Location (relative path and symbol/line): `TenantAuthSessionProvider.RemoveAsync`; `CoreSessionRevoker`; `ManagerWorkspace`
+- Category: Security
+- Severity: Low
+- Confidence: Confirmed
+- Status: Remediated
+- Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
+
+### Description
+
+Saving a tenant in the Manager previously deleted `clinic-core-refresh.bin` without calling `POST /api/auth/logout`.
+
+### Evidence (sanitized)
+
+Final Acceptance Hardening quiesces the session, reads the active refresh credential, attempts logout with a 2-second timeout, then deletes the local file. The Manager performs the same best-effort revoke when the service is stopped. Network failure, a missing clinic URL, or an already blocked record still allow the local reset. The leftover server session then ends at the 90-day inactivity limit. `TenantResourceTests` and `CoreSessionRevokerTests` cover the success path and the non-blocking failure path.
+
+### Potential impact
+
+If revocation cannot reach the server, a copied refresh credential obtained before the reset remains usable until it expires.
+
+### Suggested follow-up or investigation
+
+None for the local reset path. Enforceable installation revocation still depends on ISSUE-066.
+
+### Related references
+
+`ISSUE-066`.
+
+## ISSUE-069 — Tenants that share a configuration directory share Core credential files
+
+- Project: sync-service
+- Location (relative path and symbol/line): `TenantLayout.DirectoriesOverlap`; `TenantRegistryStore.Upsert`; `FileTenantRegistry`
+- Category: Bug
+- Severity: Low
+- Confidence: Confirmed
+- Status: Remediated
+- Discovered during: Authentication Refactoring — Phase 4 (Windows Sync Service integration)
+
+### Description
+
+Credential and installation files are stored per tenant configuration directory. `tenants.json` previously allowed two entries to resolve to the same folder or to nested folders.
+
+### Evidence (sanitized)
+
+Final Acceptance Hardening canonicalizes resolved directories. The Manager rejects an upsert whose directory overlaps another tenant. The Worker skips a later index entry that overlaps an already loaded tenant. `TenantRegistryStoreTests` and `TenantRegistryTests` cover both paths.
+
+### Potential impact
+
+None while the overlap checks remain in the Manager and Worker.
+
+### Suggested follow-up or investigation
+
+None.
+
+### Related references
+
+`sync-service/docs/Tenant-Registry.md`.
 
 ## Entry template
 

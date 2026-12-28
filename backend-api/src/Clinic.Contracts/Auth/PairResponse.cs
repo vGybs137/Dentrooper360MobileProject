@@ -33,4 +33,16 @@ public sealed class PairResponse
 
     [JsonPropertyName("expires_at")]
     public required DateTimeOffset ExpiresAt { get; init; }
+
+    /// <summary>
+    /// Opaque 256-bit registration recovery credential returned once upon pairing.
+    /// Used exclusively to recover an expired (non-revoked) device session.
+    /// </summary>
+    [JsonPropertyName("registration_recovery_token")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RegistrationRecoveryToken { get; init; }
+
+    [JsonPropertyName("registration_recovery_expires_at")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? RegistrationRecoveryExpiresAt { get; init; }
 }

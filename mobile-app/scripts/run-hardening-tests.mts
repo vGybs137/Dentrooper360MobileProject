@@ -42,6 +42,15 @@ const tests = [
   "src/bootstrap/startup/resolveStartupStep.test.ts",
   "src/core/sync/networkError.test.ts",
   "src/features/appointments/quick-add/parseQuickAddAppointment.test.ts",
+  "src/core/api/classifyAuthFailure.test.ts",
+  "src/core/session/refresh/scopedRequestRetry.test.ts",
+  "src/core/session/refresh/refreshRecovery.test.ts",
+  "src/core/session/api/switchClinicSession.test.ts",
+  "src/core/session/runBiometricLogin.test.ts",
+  "src/core/security/session/providerLogout.test.ts",
+  "src/core/security/session/providerSessionRestore.test.ts",
+  "src/core/session/phase5SessionIsolation.test.ts",
+  "src/core/session/finalAcceptanceHardening.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");

@@ -162,20 +162,25 @@ public sealed class FileTenantRegistry : ITenantRegistry, IDisposable
 
         var results = new List<TenantRegistration>(entries.Count);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var usedDirectories = new List<string>();
 
         foreach (var entry in entries)
         {
-            var registration = TryMapEntry(entry, seen);
+            var registration = TryMapEntry(entry, seen, usedDirectories);
             if (registration is not null)
             {
                 results.Add(registration);
+                usedDirectories.Add(registration.ConfigDirectory);
             }
         }
 
         return results;
     }
 
-    private TenantRegistration? TryMapEntry(TenantIndexEntryDto entry, HashSet<string> seen)
+    private TenantRegistration? TryMapEntry(
+        TenantIndexEntryDto entry,
+        HashSet<string> seen,
+        List<string> usedDirectories)
     {
         var customerId = InstalledServiceSettings.NullIfWhiteSpace(entry.CustomerId);
         if (customerId is null)
@@ -191,7 +196,16 @@ public sealed class FileTenantRegistry : ITenantRegistry, IDisposable
         }
 
         var directoryName = InstalledServiceSettings.NullIfWhiteSpace(entry.Directory) ?? customerId;
-        var tenantDirectory = ResolveTenantDirectory(directoryName);
+        var tenantDirectory = TenantLayout.ResolveTenantDirectory(_rootDirectory, directoryName);
+        if (usedDirectories.Any(existing => TenantLayout.DirectoriesOverlap(existing, tenantDirectory)))
+        {
+            _logger.LogWarning(
+                "Skipping customer {CustomerId}: tenant directory {TenantDirectory} overlaps another tenant.",
+                customerId,
+                tenantDirectory);
+            return null;
+        }
+
         if (!Directory.Exists(tenantDirectory))
         {
             _logger.LogWarning(
@@ -257,15 +271,5 @@ public sealed class FileTenantRegistry : ITenantRegistry, IDisposable
         }
 
         return registration;
-    }
-
-    private string ResolveTenantDirectory(string directoryName)
-    {
-        if (Path.IsPathRooted(directoryName))
-        {
-            return directoryName;
-        }
-
-        return TenantLayout.TenantDirectory(_rootDirectory, directoryName);
     }
 }

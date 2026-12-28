@@ -25,7 +25,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Clinic.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = AuthPolicies.AuthenticatedSession)]
 [EnableRateLimiting(ClientRateLimitKey.SyncPolicy)]
 [Route("api/[controller]")]
 public sealed class SyncController(
@@ -54,12 +54,14 @@ public sealed class SyncController(
     private readonly PersonPhotoBatchRepository _personPhotos = personPhotos;
     private readonly MobilePatientPhotoRepository _patientPhotos = patientPhotos;
 
+    [Authorize(Policy = AuthPolicies.AuthenticatedSession)]
     [HttpGet]
     public IActionResult Get()
     {
         return Ok();
     }
 
+    [Authorize(Policy = AuthPolicies.CoreSession)]
     [CoreSyncAuthorize]
     [HttpPost("core/push")]
     public async Task<ActionResult<ApiResponse<CorePushResponsePayload>>> CorePush(
@@ -73,6 +75,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
+    [Authorize(Policy = AuthPolicies.CoreSession)]
     [CoreSyncAuthorize]
     [HttpPost("core/first-sync")]
     public async Task<ActionResult<ApiResponse<CoreFirstSyncResponsePayload>>> CoreFirstSync(
@@ -86,6 +89,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
+    [Authorize(Policy = AuthPolicies.CoreSession)]
     [CoreSyncAuthorize]
     [HttpPost("core/person-photos")]
     public async Task<ActionResult<ApiResponse<PersonPhotoBatchResponsePayload>>> PersonPhotos(
@@ -130,6 +134,7 @@ public sealed class SyncController(
         }
     }
 
+    [Authorize(Policy = AuthPolicies.CoreSession)]
     [CoreSyncAuthorize]
     [HttpPost("core/pull")]
     public async Task<ActionResult<ApiResponse<CorePullResponsePayload>>> CorePull(
@@ -143,6 +148,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
+    [Authorize(Policy = AuthPolicies.CoreSession)]
     [CoreSyncAuthorize]
     [HttpPost("core/ack")]
     public async Task<ActionResult<ApiResponse<CoreAckResponsePayload>>> CoreAck(
@@ -156,6 +162,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
+    [Authorize(Policy = AuthPolicies.ProviderSession)]
     [MobileSyncAuthorize]
     [HttpPost("mobile/pull")]
     public async Task<ActionResult<ApiResponse<MobilePullResponsePayload>>> MobilePull(
@@ -169,6 +176,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
+    [Authorize(Policy = AuthPolicies.ProviderSession)]
     [MobileSyncAuthorize]
     [HttpPost("mobile/patient-photos")]
     public async Task<ActionResult<ApiResponse<MobilePatientPhotoResponsePayload>>> PatientPhotos(
@@ -182,6 +190,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
+    [Authorize(Policy = AuthPolicies.ProviderSession)]
     [MobileSyncAuthorize]
     [HttpPost("mobile/push")]
     public async Task<ActionResult<ApiResponse<object?>>> MobilePush(

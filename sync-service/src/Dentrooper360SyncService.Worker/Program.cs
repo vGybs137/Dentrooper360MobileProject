@@ -78,11 +78,9 @@ builder.Services.AddSingleton<ITenantAuthSessionProvider, TenantAuthSessionProvi
 builder.Services.AddSingleton<ITenantSyncEligibility, TenantLicenseSyncEligibility>();
 builder.Services.AddHttpClient(ClinicApiClient.HttpClientName)
     .ConfigureHttpClient(client => client.Timeout = ClinicApiClient.Timeout);
-builder.Services.AddSingleton<IClinicApiClient, ClinicApiClient>();
-builder.Services.AddSingleton<ICoreAuthRefreshTokenStore, DpapiCoreAuthRefreshTokenStore>();
-builder.Services.AddSingleton<ICoreAuthSessionService, CoreAuthSessionService>();
-builder.Services.AddSingleton(services =>
-    new Lazy<ICoreAuthSessionService>(services.GetRequiredService<ICoreAuthSessionService>));
+builder.Services.AddSingleton<ClinicApiClient>();
+builder.Services.AddSingleton<IClinicApiClient>(services => services.GetRequiredService<ClinicApiClient>());
+builder.Services.AddSingleton<ICoreAuthApi>(services => services.GetRequiredService<ClinicApiClient>());
 builder.Services.AddSingleton<ICorePullPersonApplicator, SqlCorePullPersonApplicator>();
 builder.Services.AddSingleton<ICorePullPatientApplicator, SqlCorePullPatientApplicator>();
 builder.Services.AddSingleton<ICorePullAppointmentApplicator, SqlCorePullAppointmentApplicator>();

@@ -89,7 +89,8 @@ public sealed class ClinicSyncEngine(
             return Failed(context, startedAt, "Clinic authentication requires a product id.");
         }
 
-        if (!authSession.HasSession)
+        // Provisioning and refresh resolve the Clinic API URL and key from the tenant runtime.
+        using (runtimeAccessor.Begin(new TenantRuntime(registration, clinic, database, authSession)))
         {
             CoreAuthSessionResult established;
             try
@@ -118,10 +119,7 @@ public sealed class ClinicSyncEngine(
                     established.ErrorMessage);
                 return Failed(context, startedAt, established.ErrorMessage ?? "Clinic authentication failed.");
             }
-        }
 
-        using (runtimeAccessor.Begin(new TenantRuntime(registration, clinic, database, authSession)))
-        {
             return await RunFirstSyncThenPullAckPushAsync(
                 context,
                 registration,

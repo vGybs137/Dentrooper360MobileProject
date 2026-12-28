@@ -112,7 +112,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
         {
             Id = Guid.NewGuid(),
             CustomerId = context.CustomerId,
-            CreatedByProviderId = SyncServerScope.ServerId
+            CreatedByProviderId = MobilePushAudit.ResolveActorProviderId(context)
         };
 
         Patient created = new()
@@ -120,7 +120,7 @@ public sealed class MobilePushSyncPatientRepository(ClinicDbContext db)
             Id = record.Id,
             CustomerId = context.CustomerId,
             PersonId = person.Id,
-            CreatedByProviderId = SyncServerScope.ServerId
+            CreatedByProviderId = MobilePushAudit.ResolveActorProviderId(context)
         };
 
         ApplyValues(created, person, record, currenciesBySymbol, gendersByName, bloodTypesByName, titlesByName);

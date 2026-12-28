@@ -74,7 +74,8 @@ Configure via environment variables on the app pool/site, or a protected server-
 | Setting | Example |
 |---------|---------|
 | `ConnectionStrings__DefaultConnection` | `Server=localhost;Database=<DbName>;Trusted_Connection=True;TrustServerCertificate=True;` |
-| `Jwt__Secret` | ≥ 32 characters |
+| `Jwt__CoreSigningKey` | ≥ 32 UTF-8 bytes (distinct from `Jwt__DeviceSigningKey`) |
+| `Jwt__DeviceSigningKey` | ≥ 32 UTF-8 bytes (distinct from `Jwt__CoreSigningKey`) |
 | `X_API_KEY` or `Crm__ApiKey` | CRM API key. Leave `Crm:ApiKey` empty in appsettings. |
 
 ### Windows auth + app pool identity

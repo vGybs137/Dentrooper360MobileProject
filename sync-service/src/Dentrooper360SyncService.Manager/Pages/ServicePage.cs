@@ -259,6 +259,8 @@ internal sealed class ServicePage : UserControl
             };
             var cachesStale = sqlPassword is not null
                 || clinicKey is not null
+                || Dentrooper360SyncService.Management.Configuration.Security.ClinicRefreshStateStore.HasBlockedOrUnreadableCredential(
+                    context.Workspace.RootDirectory)
                 || !string.Equals(Host.Server, updated.Server, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(Host.Database, updated.Database, StringComparison.OrdinalIgnoreCase)
                 || !string.Equals(Host.RuntimeSqlLogin, updated.RuntimeSqlLogin, StringComparison.Ordinal)

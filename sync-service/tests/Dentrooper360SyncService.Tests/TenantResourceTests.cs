@@ -212,14 +212,64 @@ public sealed class TenantResourceTests
         Assert.True((await sessionB.EstablishAsync(customerB, "prod-b", CancellationToken.None)).Succeeded);
 
         Assert.Equal(["key-a", "key-b"], api.VerifyApiKeys);
-        Assert.Equal($"refresh-{customerA:N}", new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.RefreshToken);
-        Assert.Equal($"refresh-{customerB:N}", new DpapiCoreAuthRefreshTokenStore(dirB).Read()!.RefreshToken);
+        Assert.Equal(RefreshTokenFor(customerA), new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.RefreshToken);
+        Assert.Equal(RefreshTokenFor(customerB), new DpapiCoreAuthRefreshTokenStore(dirB).Read()!.RefreshToken);
+
+        var installationA = new FileCoreInstallationIdStore(dirA).GetOrCreate();
+        var installationB = new FileCoreInstallationIdStore(dirB).GetOrCreate();
+        Assert.NotEqual(installationA, installationB);
+        Assert.Equal([installationA, installationB], api.VerifyInstallationIds);
+        Assert.Equal(installationA, new DpapiCoreAuthRefreshTokenStore(dirA).Read()!.InstallationId);
 
         provider.Remove(customerA.ToString("D"));
+        Assert.Contains(RefreshTokenFor(customerA), api.RevokedRefreshTokens);
         Assert.False(provider.TryGet(customerA.ToString("D"), out _));
         Assert.Null(new DpapiCoreAuthRefreshTokenStore(dirA).Read());
         Assert.NotNull(new DpapiCoreAuthRefreshTokenStore(dirB).Read());
+        Assert.False((await sessionA.GetAccessTokenAsync(CancellationToken.None)).Succeeded);
+        Assert.True((await sessionB.GetAccessTokenAsync(CancellationToken.None)).Succeeded);
+        Assert.NotSame(sessionA, provider.GetOrCreate(CreateRegistration(customerA, dirA)));
+        Assert.Equal(installationA, new FileCoreInstallationIdStore(dirA).GetOrCreate());
     }
+
+    [Fact]
+    public void Auth_session_provider_remove_deletes_persisted_block_before_session_is_loaded_in_memory()
+    {
+        using var root = new TempTenantRoot();
+        var customerId = Guid.NewGuid();
+        var dir = WriteCloudTenant(root, customerId, clinicApiUrl: "https://a.example/");
+        WriteSqlPassword(dir, "sql-a");
+        WriteClinicApiKey(dir, "key-a");
+
+        new DpapiCoreAuthRefreshTokenStore(dir).Write(new CoreAuthPersistedRefresh
+        {
+            FormatVersion = CoreAuthPersistedRefresh.CurrentFormatVersion,
+            CustomerId = customerId,
+            ProductId = "prod-a",
+            State = CoreAuthPersistedRefresh.BlockedState,
+            BlockedReason = CoreAuthErrorCodes.SessionRevoked,
+            UpdatedAt = DateTimeOffset.UtcNow,
+        });
+
+        var deployment = new ServiceDeployment(new ConfigurationBuilder().Build(), root.Path);
+        using var registry = new Dentrooper360SyncService.Worker.Configuration.Tenant.DeploymentTenantRegistry(
+            deployment,
+            NullLoggerFactory.Instance,
+            root.Path);
+        var clinicResolver = new TenantClinicSettingsResolver();
+        var provider = new TenantAuthSessionProvider(
+            new RecordingVerifyClinicApi(),
+            new TenantRefreshTokenStoreFactory(),
+            clinicResolver,
+            NullLoggerFactory.Instance,
+            registry);
+
+        Assert.False(provider.TryGet(customerId.ToString("D"), out _));
+        provider.Remove(customerId.ToString("D"));
+        Assert.Null(new DpapiCoreAuthRefreshTokenStore(dir).Read());
+    }
+
+    private static string RefreshTokenFor(Guid customerId) => $"rt_{customerId:N}_{new string('A', 16)}";
 
     private static TenantRegistration CreateRegistration(
         Guid customerId,
@@ -269,38 +319,28 @@ public sealed class TenantResourceTests
         File.WriteAllBytes(Path.Combine(tenantDirectory, InstalledServiceSettings.ClinicApiSecretFileName), protectedKey);
     }
 
-    private sealed class RecordingVerifyClinicApi : IClinicApiClient
+    private sealed class RecordingVerifyClinicApi : ICoreAuthApi
     {
         public List<string?> VerifyApiKeys { get; } = [];
 
-        public Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<ClinicHttpResult<CoreFirstSyncResponse>> FirstSyncAsync(
-            CoreFirstSyncRequest request,
-            CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<ClinicHttpResult<CoreAckResponse>> AckAsync(CoreAckRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+        public List<string> VerifyInstallationIds { get; } = [];
 
         public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
             Guid customerId,
             string productId,
-            CancellationToken cancellationToken,
-            string? apiKey = null)
+            string installationId,
+            string? apiKey,
+            CancellationToken cancellationToken)
         {
             VerifyApiKeys.Add(apiKey);
+            VerifyInstallationIds.Add(installationId);
             return Task.FromResult(new ClinicHttpResult<VerifyCustomerResponse>(
                 true,
                 200,
                 new VerifyCustomerResponse
                 {
                     AccessToken = $"access-{customerId:N}",
-                    RefreshToken = $"refresh-{customerId:N}",
+                    RefreshToken = RefreshTokenFor(customerId),
                     ExpiresAt = DateTimeOffset.UtcNow.AddHours(1),
                     CustomerId = customerId.ToString("D"),
                     ProductId = productId,
@@ -310,5 +350,13 @@ public sealed class TenantResourceTests
 
         public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(string refreshToken, CancellationToken cancellationToken) =>
             Task.FromResult(new ClinicHttpResult<RefreshResponse>(false, 401, null, "unused"));
+
+        public List<string> RevokedRefreshTokens { get; } = [];
+
+        public Task<bool> RevokeAsync(string refreshToken, CancellationToken cancellationToken)
+        {
+            RevokedRefreshTokens.Add(refreshToken);
+            return Task.FromResult(true);
+        }
     }
 }

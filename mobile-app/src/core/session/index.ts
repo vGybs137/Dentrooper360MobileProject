@@ -17,6 +17,7 @@ export {
   AUTH_ME_QUERY_KEY,
 } from "./constants/authQueryKeys.constants";
 export { activateClinicFromStoredRefresh } from "./activateClinicFromStoredRefresh";
+export { ensureClinicDeviceSession } from "./ensureClinicDeviceSession";
 export { ClinicSwitchError } from "./ClinicSwitchError";
 export { switchClinic } from "./switchClinic";
 export type { SwitchClinicOptions } from "./switchClinic.types";
@@ -44,7 +45,10 @@ export {
 export { grantOfflineAccess } from "./grantOfflineAccess";
 export { prepareOfflineScheduleEntry } from "./prepareOfflineScheduleEntry";
 export { isTerminalRefreshFailure } from "./refresh/refreshFailure";
-export { resumePendingDeviceLogout } from "./resumePendingDeviceLogout";
+export { resumePendingProviderLogout } from "./resumePendingProviderLogout";
+export { retryPendingProviderRevocations } from "./retryPendingProviderRevocations";
+export { rejectProviderSession } from "./rejectProviderSession";
+export { refreshForRequestScope } from "./refresh/refreshForRequestScope";
 export { resumePendingClinicRemovals } from "./resumePendingClinicRemovals";
 export { reconcilePairedClinicBinding } from "./reconcilePairedClinicBinding";
 export { rememberActiveClinicSession } from "./rememberActiveClinicSession";
@@ -53,10 +57,8 @@ export type {
   ClinicMembership,
   ClinicsList,
   LoginRequest,
-  LogoutRequest,
   PairRequest,
   PairResponse,
-  RefreshRequest,
   SwitchClinicRequest,
   UnpairClinicRequest,
 } from "./types";

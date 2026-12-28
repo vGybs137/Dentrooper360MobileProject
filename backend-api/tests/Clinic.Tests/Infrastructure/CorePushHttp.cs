@@ -3,8 +3,8 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using Clinic.Application.Security.Options;
-using Clinic.Infrastructure.Persistence;
-using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Application.Security.Tokens;
+using Clinic.Contracts.Auth;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Clinic.Tests.Infrastructure;
@@ -13,7 +13,7 @@ public static class CorePushHttp
 {
     public static readonly Guid MobileTestDeviceId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
-    private static readonly ConditionalWeakTable<HttpClient, CorePushWebApplicationFactory> Factories = new();
+    private static readonly ConditionalWeakTable<HttpClient, IServiceProvider> ClientServices = new();
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -21,16 +21,93 @@ public static class CorePushHttp
     };
 
     public static void AttachFactory(HttpClient client, CorePushWebApplicationFactory factory) =>
-        Factories.Add(client, factory);
+        AttachServices(client, factory.Services);
+
+    public static void AttachServices(HttpClient client, IServiceProvider services)
+    {
+        ClientServices.Remove(client);
+        ClientServices.Add(client, services);
+    }
 
     public static string IssuePairedDeviceToken(
         CorePushWebApplicationFactory factory,
         Guid customerId,
+        Guid? deviceId = null) =>
+        IssuePairedDeviceToken(factory.Services, customerId, deviceId);
+
+    public static string IssuePairedDeviceToken(
+        IServiceProvider services,
+        Guid customerId,
+        Guid? deviceId = null)
+    {
+        DeviceSessionTokens session = AuthTestSeed.IssueDeviceSessionAsync(
+            services,
+            customerId,
+            deviceId ?? MobileTestDeviceId)
+            .GetAwaiter()
+            .GetResult();
+        return session.AccessToken;
+    }
+
+    public static (string AccessToken, string ProviderSessionToken) IssueMobileSyncCredentials(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        Guid? deviceId = null) =>
+        IssueMobileSyncCredentials(factory.Services, customerId, deviceId);
+
+    public static (string AccessToken, string ProviderSessionToken) IssueMobileSyncCredentials(
+        IServiceProvider services,
+        Guid customerId,
         Guid? deviceId = null)
     {
         Guid resolvedDeviceId = deviceId ?? MobileTestDeviceId;
-        EnsureMobileDevicePaired(factory, customerId, resolvedDeviceId);
-        return TestJwt.CreateDevice(customerId, resolvedDeviceId);
+        AuthTestUser user = AuthTestSeed.EnsureProvider(services, customerId);
+        DeviceSessionTokens deviceSession = AuthTestSeed.IssueDeviceSessionAsync(
+            services,
+            customerId,
+            resolvedDeviceId)
+            .GetAwaiter()
+            .GetResult();
+
+        using IServiceScope scope = services.CreateScope();
+        Clinic.Application.Security.Sessions.IProviderSessionService providerSessions =
+            scope.ServiceProvider.GetRequiredService<Clinic.Application.Security.Sessions.IProviderSessionService>();
+
+        Clinic.Application.Security.Sessions.IssuedProviderSession providerSession = providerSessions.IssueAsync(
+            user.ProviderId,
+            customerId,
+            deviceSession.RegistrationId,
+            resolvedDeviceId,
+            deviceSession.SessionId,
+            CancellationToken.None)
+            .GetAwaiter()
+            .GetResult()
+            ?? throw new InvalidOperationException("Provider session issuance was refused.");
+
+        return (deviceSession.AccessToken, providerSession.RawToken);
+    }
+
+    public static string IssueCoreToken(
+        CorePushWebApplicationFactory factory,
+        Guid customerId,
+        string productId = "dentrooper360",
+        string? installationId = null) =>
+        IssueCoreToken(factory.Services, customerId, productId, installationId);
+
+    public static string IssueCoreToken(
+        IServiceProvider services,
+        Guid customerId,
+        string productId = "dentrooper360",
+        string? installationId = null)
+    {
+        CoreSessionTokens session = AuthTestSeed.IssueCoreSessionAsync(
+            services,
+            customerId,
+            productId,
+            installationId)
+            .GetAwaiter()
+            .GetResult();
+        return session.AccessToken;
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostPushAsync(
@@ -159,7 +236,8 @@ public static class CorePushHttp
         string url,
         string json,
         string? bearerToken = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? providerSessionToken = null)
     {
         return await PostAsync(
             client,
@@ -168,7 +246,8 @@ public static class CorePushHttp
             cancellationToken,
             attachMobileAuth: false,
             bearerToken: bearerToken,
-            attachCoreAuth: false);
+            attachCoreAuth: false,
+            providerSessionToken: providerSessionToken);
     }
 
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> GetJsonAsync(
@@ -176,11 +255,14 @@ public static class CorePushHttp
         string url,
         string? bearerToken = null,
         string? apiKey = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? providerSessionToken = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         if (!string.IsNullOrWhiteSpace(bearerToken))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
+        if (!string.IsNullOrWhiteSpace(providerSessionToken))
+            request.Headers.TryAddWithoutValidation(AuthHeaders.ProviderSession, providerSessionToken);
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
             request.Headers.TryAddWithoutValidation(CrmOptions.ApiKeyHeaderName, apiKey);
@@ -200,19 +282,28 @@ public static class CorePushHttp
         CancellationToken cancellationToken = default,
         bool attachMobileAuth = true,
         string? bearerToken = null,
-        bool attachCoreAuth = true)
+        bool attachCoreAuth = true,
+        string? providerSessionToken = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, url)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         };
 
+        string? effectiveProviderSessionToken = providerSessionToken;
+
         if (!string.IsNullOrWhiteSpace(bearerToken))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearerToken);
-        else if (attachMobileAuth && TryCreateMobileBearerToken(client, url, json, out string? token))
+        else if (attachMobileAuth && TryCreateMobileCredentials(client, url, json, out string? token, out string? autoProviderToken))
+        {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        else if (attachCoreAuth && TryCreateCoreBearerToken(url, json, out string? coreToken))
+            effectiveProviderSessionToken ??= autoProviderToken;
+        }
+        else if (attachCoreAuth && TryCreateCoreBearerToken(client, url, json, out string? coreToken))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", coreToken);
+
+        if (!string.IsNullOrWhiteSpace(effectiveProviderSessionToken))
+            request.Headers.TryAddWithoutValidation(AuthHeaders.ProviderSession, effectiveProviderSessionToken);
 
         HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
         string raw = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -220,7 +311,7 @@ public static class CorePushHttp
         return (response, body);
     }
 
-    private static bool TryCreateCoreBearerToken(string url, string json, out string? token)
+    private static bool TryCreateCoreBearerToken(HttpClient client, string url, string json, out string? token)
     {
         token = null;
         if (!url.Contains("/api/sync/core/", StringComparison.OrdinalIgnoreCase))
@@ -236,7 +327,13 @@ public static class CorePushHttp
             if (string.IsNullOrWhiteSpace(customerId) || !Guid.TryParse(customerId, out Guid parsed) || parsed == Guid.Empty)
                 return false;
 
-            token = TestJwt.CreateCore(parsed.ToString("D"));
+            if (!ClientServices.TryGetValue(client, out IServiceProvider? services))
+            {
+                throw new InvalidOperationException(
+                    "Core sync test client has no attached services. Call CreateClientAndEnsureDatabase or AttachServices.");
+            }
+
+            token = IssueCoreToken(services, parsed);
             return true;
         }
         catch (JsonException)
@@ -245,9 +342,15 @@ public static class CorePushHttp
         }
     }
 
-    private static bool TryCreateMobileBearerToken(HttpClient client, string url, string json, out string? token)
+    private static bool TryCreateMobileCredentials(
+        HttpClient client,
+        string url,
+        string json,
+        out string? token,
+        out string? providerSessionToken)
     {
         token = null;
+        providerSessionToken = null;
         if (!url.Contains("/api/sync/mobile/", StringComparison.OrdinalIgnoreCase))
             return false;
 
@@ -263,43 +366,22 @@ public static class CorePushHttp
             if (string.IsNullOrWhiteSpace(customerId) || !Guid.TryParse(customerId, out Guid parsedCustomerId))
                 return false;
 
-            if (!Factories.TryGetValue(client, out CorePushWebApplicationFactory? factory))
+            if (!ClientServices.TryGetValue(client, out IServiceProvider? services))
             {
                 throw new InvalidOperationException(
-                    "Mobile sync test client has no factory. Call CreateClientAndEnsureDatabase before pull or push.");
+                    "Mobile sync test client has no attached services. Call CreateClientAndEnsureDatabase before pull or push.");
             }
 
-            EnsureMobileDevicePaired(factory, parsedCustomerId, MobileTestDeviceId);
-            token = TestJwt.CreateDevice(parsedCustomerId, MobileTestDeviceId);
+            (token, providerSessionToken) = IssueMobileSyncCredentials(
+                services,
+                parsedCustomerId,
+                MobileTestDeviceId);
             return true;
         }
         catch (JsonException)
         {
             return false;
         }
-    }
-
-    private static void EnsureMobileDevicePaired(
-        CorePushWebApplicationFactory factory,
-        Guid customerId,
-        Guid deviceId)
-    {
-        using IServiceScope scope = factory.Services.CreateScope();
-        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        DevicePairing? existing = db.DevicePairings
-            .FirstOrDefault(item => item.DeviceId == deviceId && item.CustomerId == customerId);
-        if (existing is not null)
-        {
-            if (existing.PairedAt is null)
-            {
-                existing.PairedAt = DateTimeOffset.UtcNow;
-                db.SaveChanges();
-            }
-
-            return;
-        }
-
-        AuthTestSeed.SeedDevicePairing(factory, customerId, deviceId);
     }
 
     public static string PushRequest(Guid customerId, Guid batchId, string changesJson) =>

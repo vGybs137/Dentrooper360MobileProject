@@ -9,9 +9,10 @@ import {
 } from "@/core/database";
 import {
   clearAllSecurityState,
-  clearClinicRefreshToken,
+  clearClinicCredentials,
   clearSession,
   getOrCreateDeviceId,
+  hasActiveProviderSession,
   persistClinicRefreshToken,
   readClinicRefreshToken,
   revokeRefreshTokenBestEffort,
@@ -95,7 +96,54 @@ async function pickNextClinic(
     }
   }
 
-  return { withSession: null, forLogin: remaining[0]?.customerId ?? null };
+  return {
+    withSession: remaining[0]?.customerId ?? null,
+    forLogin: remaining[0]?.customerId ?? null,
+  };
+}
+
+async function mintInactiveUnpairCredentials(
+  customerId: string,
+  storedRefresh: string | null,
+): Promise<{ accessToken: string | null; refreshToken: string | null }> {
+  const capturedEpoch = useAuthStore.getState().sessionEpoch;
+  try {
+    const minted = await issueDeviceAccessToken(storedRefresh, {
+      customerId,
+      capturedEpoch,
+    });
+    const saved = await persistClinicRefreshToken(
+      customerId,
+      minted.refreshToken,
+      capturedEpoch,
+    );
+    if (!saved) {
+      await revokeRefreshTokenBestEffort(minted.refreshToken);
+      throw new RemoveClinicError(
+        "LOGOUT_IN_PROGRESS",
+        "Sign-out is clearing device credentials.",
+      );
+    }
+    return minted;
+  } catch (error) {
+    if (error instanceof RemoveClinicError) {
+      throw error;
+    }
+    if (
+      (error instanceof ApiError && (error.status === 401 || error.status === 404)) ||
+      (error instanceof Error && error.name === "ClinicSwitchError")
+    ) {
+      return { accessToken: null, refreshToken: null };
+    }
+    throw error;
+  }
+}
+
+function resetActiveClinicEpoch(): void {
+  const auth = useAuthStore.getState();
+  auth.beginLogout();
+  auth.setCustomerId(null);
+  auth.endLogout();
 }
 
 /**
@@ -153,47 +201,19 @@ export async function removeClinic(
   stopPeriodicSync();
   stopConnectivitySync();
 
-  let inactiveAccessToken: string | null = null;
-  let inactiveRefreshToken: string | null = null;
-  if (!isActive && storedRefresh) {
-    const capturedEpoch = useAuthStore.getState().sessionEpoch;
-    try {
-      const minted = await issueDeviceAccessToken(storedRefresh);
-      inactiveAccessToken = minted.accessToken;
-      inactiveRefreshToken = minted.refreshToken;
-      const saved = await persistClinicRefreshToken(
-        normalized,
-        minted.refreshToken,
-        capturedEpoch,
-      );
-      if (!saved) {
-        await revokeRefreshTokenBestEffort(minted.refreshToken);
-        throw new RemoveClinicError(
-          "LOGOUT_IN_PROGRESS",
-          "Sign-out is clearing device credentials.",
-        );
-      }
-    } catch (error) {
-      if (
-        error instanceof ApiError &&
-        (error.status === 401 || error.status === 404)
-      ) {
-        inactiveAccessToken = null;
-      } else {
-        throw error;
-      }
-    }
-  }
+  const inactive = isActive
+    ? { accessToken: null, refreshToken: null }
+    : await mintInactiveUnpairCredentials(normalized, storedRefresh);
 
-  if (isActive || inactiveAccessToken) {
+  if (isActive || inactive.accessToken) {
     try {
       await unpairClinic(
         {
           customerId: normalized,
           deviceId,
-          refreshToken: isActive ? refreshToken : inactiveRefreshToken,
+          refreshToken: isActive ? refreshToken : inactive.refreshToken,
         },
-        inactiveAccessToken,
+        inactive.accessToken,
       );
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
@@ -206,23 +226,23 @@ export async function removeClinic(
 
   // File unlink only — do not call synchronize after this.
   await clinicDatabaseManager.deleteClinicData(normalized);
-  await clearClinicRefreshToken(normalized);
+  await clearClinicCredentials(normalized);
 
   options.queryClient?.clear();
 
   if (!isActive) {
     const stillActive = useAuthStore.getState();
-    if (stillActive.customerId && stillActive.accessToken && stillActive.user) {
+    if (stillActive.customerId && stillActive.accessToken && hasActiveProviderSession()) {
       startPeriodicSync(stillActive.customerId);
       startConnectivitySync(stillActive.customerId);
     }
     return { clearedActiveSession: false, switchedToCustomerId: null };
   }
 
-  // Drop the unpaired clinic's session before handoff so persistSession cannot
-  // re-vault its refresh token under the removed customer id.
+  // Drop the unpaired clinic's session and advance sessionEpoch before handoff
+  // so no in-flight refresh can re-vault under the removed customer id.
   await clearSession();
-  useAuthStore.getState().setCustomerId(null);
+  resetActiveClinicEpoch();
 
   if (nextClinic?.withSession) {
     try {

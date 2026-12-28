@@ -6,13 +6,14 @@ import { flushPendingClinicSqliteDeletes } from "@/core/database";
 import {
   reconcilePairedClinicBinding,
   resumePendingClinicRemovals,
-  resumePendingDeviceLogout,
+  resumePendingProviderLogout,
+  retryPendingProviderRevocations,
 } from "@/core/session";
 
 import { clearForcedApplicationData } from "./clearForcedApplicationData";
 
 /**
- * Finishes work interrupted by the previous run (SQLite deletes, device logout,
+ * Finishes work interrupted by the previous run (SQLite deletes, provider logout,
  * clinic removals) and reconciles the paired clinic. Returns true when done.
  */
 export function useStartupRecovery(
@@ -50,9 +51,15 @@ export function useStartupRecovery(
       }
 
       try {
-        await resumePendingDeviceLogout();
+        await resumePendingProviderLogout();
       } catch {
-        // The marker stays set so the next launch deletes any remaining tokens.
+        // The marker stays set so the next launch deletes the provider session.
+      }
+
+      try {
+        await retryPendingProviderRevocations();
+      } catch {
+        // The pending revocation record stays for a later online launch.
       }
 
       await resumePendingClinicRemovals({ queryClient });

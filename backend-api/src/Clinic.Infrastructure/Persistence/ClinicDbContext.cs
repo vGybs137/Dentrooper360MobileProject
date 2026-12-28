@@ -1,6 +1,9 @@
+using System.Globalization;
 using Clinic.Infrastructure.Persistence.Configurations;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Clinic.Infrastructure.Persistence;
 
@@ -38,7 +41,13 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<ProviderWorkingHours> ProviderWorkingHours => Set<ProviderWorkingHours>();
 
-    public virtual DbSet<ProviderRefreshToken> ProviderRefreshTokens => Set<ProviderRefreshToken>();
+    public virtual DbSet<CoreSession> CoreSessions => Set<CoreSession>();
+
+    public virtual DbSet<DeviceSession> DeviceSessions => Set<DeviceSession>();
+
+    public virtual DbSet<ProviderSession> ProviderSessions => Set<ProviderSession>();
+
+    public virtual DbSet<RegistrationRecoveryCredential> RegistrationRecoveryCredentials => Set<RegistrationRecoveryCredential>();
 
     public virtual DbSet<SessionRefreshToken> SessionRefreshTokens => Set<SessionRefreshToken>();
 
@@ -74,7 +83,10 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new ProviderTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderClinicMembershipTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderWorkingHoursTableConfiguration());
-        modelBuilder.ApplyConfiguration(new ProviderRefreshTokenTableConfiguration());
+        modelBuilder.ApplyConfiguration(new CoreSessionTableConfiguration());
+        modelBuilder.ApplyConfiguration(new DeviceSessionTableConfiguration());
+        modelBuilder.ApplyConfiguration(new ProviderSessionTableConfiguration());
+        modelBuilder.ApplyConfiguration(new RegistrationRecoveryCredentialTableConfiguration());
         modelBuilder.ApplyConfiguration(new SessionRefreshTokenTableConfiguration());
         modelBuilder.ApplyConfiguration(new DevicePairingTableConfiguration());
         modelBuilder.ApplyConfiguration(new AuthAuditLogTableConfiguration());
@@ -84,7 +96,38 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new TitleTableConfiguration());
         modelBuilder.ApplyConfiguration(new MobileSyncOutboxTableConfiguration());
 
+        if (string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal))
+        {
+            ConfigureSqliteDateTimeOffsets(modelBuilder);
+        }
+
         OnModelCreatingPartial(modelBuilder);
+    }
+
+    private static void ConfigureSqliteDateTimeOffsets(ModelBuilder modelBuilder)
+    {
+        ValueConverter<DateTimeOffset, string> converter = new(
+            value => value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+            raw => DateTimeOffset.Parse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
+
+        ValueConverter<DateTimeOffset?, string?> nullableConverter = new(
+            value => value.HasValue
+                ? value.Value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture)
+                : null,
+            raw => raw == null
+                ? null
+                : DateTimeOffset.Parse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
+
+        foreach (IMutableEntityType entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (IMutableProperty property in entityType.GetProperties())
+            {
+                if (property.ClrType == typeof(DateTimeOffset))
+                    property.SetValueConverter(converter);
+                else if (property.ClrType == typeof(DateTimeOffset?))
+                    property.SetValueConverter(nullableConverter);
+            }
+        }
     }
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);

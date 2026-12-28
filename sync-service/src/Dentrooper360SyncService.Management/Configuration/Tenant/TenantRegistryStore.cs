@@ -52,7 +52,7 @@ public sealed class TenantRegistryStore
             }
 
             var directoryName = NullIfWhiteSpace(entry.Directory) ?? customerId;
-            var tenantDirectory = ResolveTenantDirectory(directoryName);
+            var tenantDirectory = TenantLayout.ResolveTenantDirectory(_rootDirectory, directoryName);
             var config = ReadTenantConfig(tenantDirectory) ?? new TenantConfig();
             results.Add(new ManagedTenant
             {
@@ -134,11 +134,15 @@ public sealed class TenantRegistryStore
         ArgumentNullException.ThrowIfNull(request);
 
         var customerId = RequireCustomerId(request.CustomerId);
-        var isNew = !IndexContains(customerId);
+        var existing = List().FirstOrDefault(tenant =>
+            !tenant.IsInstallationDefault
+            && string.Equals(tenant.Index.CustomerId, customerId, StringComparison.OrdinalIgnoreCase));
+        var isNew = existing is null;
         ValidateUpsert(request, isNew: isNew);
 
         var directoryName = NullIfWhiteSpace(request.Directory) ?? customerId;
-        var tenantDirectory = ResolveTenantDirectory(directoryName);
+        var tenantDirectory = TenantLayout.ResolveTenantDirectory(_rootDirectory, directoryName);
+        EnsureDirectoryIsExclusive(customerId, tenantDirectory);
         Directory.CreateDirectory(SyncServicePaths.TenantsDirectory(_rootDirectory));
         Directory.CreateDirectory(tenantDirectory);
 
@@ -151,6 +155,12 @@ public sealed class TenantRegistryStore
             ProductId = NullIfWhiteSpace(request.ProductId),
             ClinicCustomerId = NullIfWhiteSpace(request.ClinicCustomerId),
         };
+
+        var clinicSettingsChanged = isNew
+            || !string.IsNullOrWhiteSpace(request.ClinicApiKey)
+            || !string.Equals(existing!.Config.ClinicApiUrl ?? "", config.ClinicApiUrl ?? "", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(existing.Index.ProductId ?? existing.Config.ProductId ?? "", config.ProductId ?? "", StringComparison.Ordinal)
+            || !string.Equals(existing.Config.ClinicCustomerId ?? "", config.ClinicCustomerId ?? "", StringComparison.OrdinalIgnoreCase);
 
         var configPath = SyncServicePaths.TenantConfigPath(tenantDirectory);
         File.WriteAllText(configPath, JsonSerializer.Serialize(config, JsonConfig.Options));
@@ -168,6 +178,8 @@ public sealed class TenantRegistryStore
         {
             DpapiSecretStore.WriteClinicApiKey(tenantDirectory, request.ClinicApiKey, _serviceName, _applyAcl);
         }
+
+        ClinicRefreshStateStore.ResetIfBlockedOrChanged(tenantDirectory, clinicSettingsChanged);
 
         UpsertIndexEntry(new TenantIndexEntryDto
         {
@@ -230,7 +242,7 @@ public sealed class TenantRegistryStore
         }
 
         var directoryName = NullIfWhiteSpace(entry.Directory) ?? id;
-        var tenantDirectory = ResolveTenantDirectory(directoryName);
+        var tenantDirectory = TenantLayout.ResolveTenantDirectory(_rootDirectory, directoryName);
 
         index.Tenants!.RemoveAll(item =>
             string.Equals(item.CustomerId, id, StringComparison.OrdinalIgnoreCase));
@@ -343,10 +355,23 @@ public sealed class TenantRegistryStore
         }
     }
 
-    private string ResolveTenantDirectory(string directoryName) =>
-        Path.IsPathRooted(directoryName)
-            ? directoryName
-            : SyncServicePaths.TenantDirectory(_rootDirectory, directoryName);
+    private void EnsureDirectoryIsExclusive(string customerId, string tenantDirectory)
+    {
+        foreach (var tenant in List())
+        {
+            if (tenant.IsInstallationDefault
+                || string.Equals(tenant.Index.CustomerId, customerId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (TenantLayout.DirectoriesOverlap(tenant.TenantDirectory, tenantDirectory))
+            {
+                throw new InvalidOperationException(
+                    $"Tenant directory '{tenantDirectory}' overlaps the configuration directory of customer '{tenant.Index.CustomerId}'.");
+            }
+        }
+    }
 
     private static string RequireCustomerId(string customerId)
     {

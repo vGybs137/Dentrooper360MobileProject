@@ -6,7 +6,7 @@ import {
 } from "@/core/database";
 import {
   clearAllSecurityState,
-  clearClinicRefreshToken,
+  clearClinicCredentials,
   clearDeviceId,
   DEFAULT_APP_LOCK_TIMEOUT_MS,
   useAppLockStore,
@@ -14,6 +14,8 @@ import {
 } from "@/core/security";
 import {
   cancelRequestSync,
+  stopConnectivitySync,
+  stopPeriodicSync,
   useSyncStatusStore,
 } from "@/core/sync";
 import {
@@ -47,8 +49,14 @@ import {
  * pairing secrets, auth / preference stores, and device id.
  * Caller should clear React Query and navigate to onboarding after this resolves.
  */
-export async function clearApplicationData(): Promise<void> {
+function stopAllSyncDrivers(): void {
+  stopPeriodicSync();
+  stopConnectivitySync();
   cancelRequestSync();
+}
+
+export async function clearApplicationData(): Promise<void> {
+  stopAllSyncDrivers();
   await waitForAllClinicSyncsIdle();
 
   const registry = await loadClinicRegistry();
@@ -62,7 +70,7 @@ export async function clearApplicationData(): Promise<void> {
   }
 
   for (const customerId of customerIds) {
-    await clearClinicRefreshToken(customerId);
+    await clearClinicCredentials(customerId);
   }
 
   // Stop ClinicSessionProvider from reopening SQLite while we unlink files.

@@ -149,8 +149,12 @@ internal static class RuntimeConfigStore
         try
         {
             DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "service-config.json"));
-            DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "runtime-sql-secret.bin"));
+            DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, TenantLayout.RuntimeSqlSecretFileName));
+            DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, TenantLayout.ClinicApiSecretFileName));
+            DeleteIfExists(TenantLayout.ClinicRefreshTokenPath(CoreSql.ConfigDirectory));
+            DeleteIfExists(TenantLayout.CoreInstallationPath(CoreSql.ConfigDirectory));
             DeleteIfExists(TenantLayout.FirstSyncStatePath(CoreSql.ConfigDirectory));
+            DeleteIfExists(Path.Combine(CoreSql.ConfigDirectory, "photo-sync.state.json"));
             DeleteIfExists(TenantLayout.TenantsIndexPath(CoreSql.ConfigDirectory));
             DeleteDirectoryIfExists(TenantLayout.TenantsDirectory(CoreSql.ConfigDirectory));
             return true;

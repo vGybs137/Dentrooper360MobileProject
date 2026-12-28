@@ -23,7 +23,8 @@ public sealed class MobileSyncApiContractTests : IClassFixture<CorePushWebApplic
             attachAuth: false);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        Assert.False(body.RootElement.TryGetProperty("success", out _));
+        Assert.False(body.RootElement.GetProperty("success").GetBoolean());
+        Assert.Contains(Clinic.Contracts.Auth.AuthErrorCodes.AuthenticationRequired, CorePushHttp.ErrorCodes(body));
     }
 
     [Fact]

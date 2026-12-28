@@ -10,7 +10,11 @@ public sealed record CoreAuthSessionResult(bool Succeeded, string? ErrorMessage)
 
 public sealed record CoreAuthTokenResult(bool Succeeded, string? AccessToken, string? ErrorMessage)
 {
-    public static CoreAuthTokenResult Success(string accessToken) => new(true, accessToken, null);
+    /// <summary>Customer the access token was issued for.</summary>
+    public Guid? CustomerId { get; init; }
+
+    public static CoreAuthTokenResult Success(string accessToken, Guid customerId) =>
+        new(true, accessToken, null) { CustomerId = customerId };
 
     public static CoreAuthTokenResult Failure(string errorMessage) =>
         new(false, null, string.IsNullOrWhiteSpace(errorMessage) ? "Clinic access token is unavailable." : errorMessage);

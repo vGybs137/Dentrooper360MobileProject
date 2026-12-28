@@ -1,22 +1,58 @@
-import { readAccessTokenCustomerId } from "@/core/database";
 import {
   clearSession,
   CredentialWriteRejectedError,
   hydrateAuthStore,
   readStoredRefreshToken,
+  restoreProviderSession,
   useAuthStore,
   type AuthSession,
 } from "@/core/security";
 
 import { refreshSession } from "../api/refreshSession";
+import { resumePendingProviderLogout } from "../resumePendingProviderLogout";
+import { retryPendingProviderRevocations } from "../retryPendingProviderRevocations";
 import { isTerminalRefreshFailure } from "./refreshFailure";
 
 let unlockPromise: Promise<AuthSession | null> | null = null;
 
+async function restoreStoredProvider(): Promise<void> {
+  try {
+    await resumePendingProviderLogout();
+    try {
+      await retryPendingProviderRevocations();
+    } catch {
+      // The pending revocation record stays for a later launch.
+    }
+  } catch {
+    // The marker stays; the provider session is not restored while it is set.
+  }
+
+  try {
+    await restoreProviderSession();
+  } catch {
+    // Keychain read failure. The provider stays signed out in memory until the next attempt.
+  }
+}
+
+function currentDeviceSession(): AuthSession | null {
+  const state = useAuthStore.getState();
+  if (!state.accessToken) {
+    return null;
+  }
+  return {
+    accessToken: state.accessToken,
+    refreshToken: state.refreshToken ?? "",
+    expiresAt: new Date(state.expiresAt ?? Date.now()),
+    user: state.user,
+  };
+}
+
 /**
- * Cold start: read the device-only refresh token and mint an access JWT.
- * Returns null when nothing usable is stored, or the server rejected the token.
- * A timeout or a server error leaves the stored token in place and rejects.
+ * Cold start: restores the provider session saved for the saved provider (no
+ * network, never a new identity), then mints a device access JWT from the
+ * device-only refresh token. Returns null when nothing usable is stored or the
+ * server permanently rejected the device credential. A timeout or server error
+ * leaves the stored token in place and rejects.
  */
 export async function restoreSavedSession(): Promise<AuthSession | null> {
   if (unlockPromise) {
@@ -25,25 +61,11 @@ export async function restoreSavedSession(): Promise<AuthSession | null> {
 
   unlockPromise = (async () => {
     await hydrateAuthStore();
+    await restoreStoredProvider();
 
-    const { resumePendingDeviceLogout } = await import(
-      "../resumePendingDeviceLogout"
-    );
-    try {
-      if (await resumePendingDeviceLogout()) {
-        return null;
-      }
-    } catch {
-      return null;
-    }
-
-    if (useAuthStore.getState().accessToken && useAuthStore.getState().user) {
-      return {
-        accessToken: useAuthStore.getState().accessToken!,
-        refreshToken: useAuthStore.getState().refreshToken ?? "",
-        expiresAt: new Date(useAuthStore.getState().expiresAt ?? Date.now()),
-        user: useAuthStore.getState().user!,
-      };
+    const existing = currentDeviceSession();
+    if (existing) {
+      return existing;
     }
 
     if (!useAuthStore.getState().hasRefreshCredential) {
@@ -56,7 +78,7 @@ export async function restoreSavedSession(): Promise<AuthSession | null> {
       return null;
     }
 
-    const capturedCustomerId = readAccessTokenCustomerId(refreshToken);
+    const capturedCustomerId = useAuthStore.getState().customerId;
     useAuthStore.getState().setRefreshToken(refreshToken);
 
     try {

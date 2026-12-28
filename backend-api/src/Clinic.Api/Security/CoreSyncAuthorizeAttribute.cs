@@ -1,17 +1,16 @@
-using Clinic.Contracts.Sync.Core.PersonPhotos;
-using Clinic.Contracts.Sync.Core.FirstSync;
-using Clinic.Contracts.Sync.Core.Ack;
-using Clinic.Contracts.Sync.Core.Pull;
-using Clinic.Contracts.Sync.Core.Push;
 using System.Security.Claims;
 using Clinic.Application.Security;
 using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authorization;
-using Clinic.Sync.Core.Pull.Records;
-using Clinic.Sync.Core.Push.Records;
+using Clinic.Contracts.Auth;
+using Clinic.Contracts.Common;
+using Clinic.Contracts.Sync.Core.Ack;
+using Clinic.Contracts.Sync.Core.FirstSync;
+using Clinic.Contracts.Sync.Core.PersonPhotos;
+using Clinic.Contracts.Sync.Core.Pull;
+using Clinic.Contracts.Sync.Core.Push;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Clinic.Api.Security;
 
@@ -28,6 +27,8 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             context.HttpContext.RequestServices.GetRequiredService<ISyncAuthorizationService>();
         IAuthAuditService audit =
             context.HttpContext.RequestServices.GetRequiredService<IAuthAuditService>();
+        TimeProvider timeProvider =
+            context.HttpContext.RequestServices.GetRequiredService<TimeProvider>();
 
         Guid? bodyCustomerId = ParseCustomerId(GetCustomerId(context));
         ClaimsPrincipal user = context.HttpContext.User;
@@ -42,26 +43,41 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 await RecordDeniedAsync(
                     audit,
                     user,
+                    timeProvider,
                     bodyCustomerId,
                     "customer_mismatch",
                     context.HttpContext.RequestAborted);
-                context.Result = new ForbidResult();
+                context.Result = ErrorResult(
+                    StatusCodes.Status403Forbidden,
+                    AuthErrorCodes.CustomerMismatch,
+                    "The requested customer_id does not match the authenticated Core session.");
                 return;
             default:
                 await RecordDeniedAsync(
                     audit,
                     user,
+                    timeProvider,
                     bodyCustomerId,
                     "unauthenticated",
                     context.HttpContext.RequestAborted);
-                context.Result = new UnauthorizedResult();
+                context.Result = ErrorResult(
+                    StatusCodes.Status401Unauthorized,
+                    AuthErrorCodes.AuthenticationRequired,
+                    "A valid Core session is required.");
                 return;
         }
     }
 
+    private static ObjectResult ErrorResult(int statusCode, string code, string message) =>
+        new(ApiResponse.Fail<object?>([new ResponseError { Code = code, Message = message }]))
+        {
+            StatusCode = statusCode
+        };
+
     private static async Task RecordDeniedAsync(
         IAuthAuditService audit,
         ClaimsPrincipal user,
+        TimeProvider timeProvider,
         Guid? bodyCustomerId,
         string reason,
         CancellationToken cancellationToken)
@@ -73,7 +89,7 @@ public sealed class CoreSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             new AuthAuditEvent
             {
                 EventType = AuthAuditEventType.CoreSyncDenied,
-                OccurredAt = DateTimeOffset.UtcNow,
+                OccurredAt = timeProvider.GetUtcNow(),
                 CustomerId = bodyCustomerId ?? claimCustomerId,
                 SessionId = user.FindFirst(SecurityClaimTypes.SessionId)?.Value,
                 Succeeded = false,

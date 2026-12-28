@@ -386,6 +386,52 @@ public sealed class ClinicSyncEngineTests
         Assert.Equal(1, photos.StartCount);
     }
 
+    [Fact]
+    public async Task Establishes_clinic_session_inside_the_tenant_runtime_scope()
+    {
+        using var directory = new TempConfigDirectory();
+        var runtime = new TenantRuntimeAccessor();
+        string? establishedBaseUrl = null;
+        var session = new StubAuthSession { OnEstablish = () => establishedBaseUrl = runtime.Current?.Clinic.BaseUrl };
+        var engine = CreateEngine(
+            directory.Path,
+            new FakeClinicApi { PullResult = Pull(Guid.Empty) },
+            clinicConfigured: true,
+            authSessionProvider: new StubAuthSessionProvider(session),
+            runtime: runtime);
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
+        Assert.Equal("https://clinic.example", establishedBaseUrl?.TrimEnd('/'));
+    }
+
+    [Fact]
+    public async Task Failed_clinic_authentication_does_not_start_sync()
+    {
+        using var directory = new TempConfigDirectory();
+        var api = new FakeClinicApi { PullResult = Pull(Guid.Empty) };
+        var session = new StubAuthSession
+        {
+            EstablishResult = CoreAuthSessionResult.Failure("Clinic authentication is blocked (SESSION_REVOKED)."),
+        };
+        var engine = CreateEngine(
+            directory.Path,
+            api,
+            clinicConfigured: true,
+            authSessionProvider: new StubAuthSessionProvider(session));
+
+        var result = await engine.RunAsync(
+            TenantSyncContext.ForTenant(CustomerId.ToString(), "branch").BeginRun(),
+            CancellationToken.None);
+
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Contains("SESSION_REVOKED", result.ErrorMessage, StringComparison.Ordinal);
+        Assert.Equal(0, api.PullCount);
+    }
+
     private static ClinicSyncEngine CreateEngine(
         string directory,
         IClinicApiClient api,
@@ -396,7 +442,9 @@ public sealed class ClinicSyncEngineTests
         ICorePushSyncOrchestrator? pushOrchestrator = null,
         ICoreFirstSyncStateStore? firstSyncStateStore = null,
         ICoreFirstSyncOrchestrator? firstSyncOrchestrator = null,
-        IPersonPhotoSyncOrchestrator? photoSyncOrchestrator = null)
+        IPersonPhotoSyncOrchestrator? photoSyncOrchestrator = null,
+        ITenantAuthSessionProvider? authSessionProvider = null,
+        TenantRuntimeAccessor? runtime = null)
     {
         ICorePullTableHandler[] handlers =
         [
@@ -430,8 +478,8 @@ public sealed class ClinicSyncEngineTests
             new StaticRegistry(registration),
             new TenantClinicSettingsResolver(),
             new StubDatabaseFactory(),
-            new StubAuthSessionProvider(),
-            new TenantRuntimeAccessor(),
+            authSessionProvider ?? new StubAuthSessionProvider(),
+            runtime ?? new TenantRuntimeAccessor(),
             firstSyncStateStore ?? new CompletedFirstSyncStateStore(),
             firstSyncOrchestrator ?? new NoOpFirstSyncOrchestrator(),
             new CorePullSyncOrchestrator(api, handlers, NullLogger<CorePullSyncOrchestrator>.Instance),
@@ -573,9 +621,9 @@ public sealed class ClinicSyncEngineTests
         }
     }
 
-    private sealed class StubAuthSessionProvider : ITenantAuthSessionProvider
+    private sealed class StubAuthSessionProvider(ICoreAuthSessionService? session = null) : ITenantAuthSessionProvider
     {
-        private readonly ICoreAuthSessionService _session = new StubAuthSession();
+        private readonly ICoreAuthSessionService _session = session ?? new StubAuthSession();
 
         public ICoreAuthSessionService GetOrCreate(TenantRegistration tenant) => _session;
 
@@ -596,6 +644,10 @@ public sealed class ClinicSyncEngineTests
 
     private sealed class StubAuthSession : ICoreAuthSessionService
     {
+        public Action? OnEstablish { get; init; }
+
+        public CoreAuthSessionResult EstablishResult { get; init; } = CoreAuthSessionResult.Success();
+
         public bool HasSession { get; private set; }
 
         public Task<CoreAuthSessionResult> EstablishAsync(
@@ -603,17 +655,27 @@ public sealed class ClinicSyncEngineTests
             string productId,
             CancellationToken cancellationToken)
         {
-            HasSession = true;
-            return Task.FromResult(CoreAuthSessionResult.Success());
+            OnEstablish?.Invoke();
+            HasSession = EstablishResult.Succeeded;
+            return Task.FromResult(EstablishResult);
         }
 
         public Task<CoreAuthTokenResult> GetAccessTokenAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(CoreAuthTokenResult.Success("access-token"));
+            Task.FromResult(CoreAuthTokenResult.Success("access-token", CustomerId));
 
-        public Task<CoreAuthSessionResult> ForceReauthenticateAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(CoreAuthSessionResult.Success());
+        public Task<CoreAuthTokenResult> RenewAfterRejectionAsync(
+            string rejectedAccessToken,
+            IReadOnlyList<string> errorCodes,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(CoreAuthTokenResult.Failure("not renewed"));
 
         public void Invalidate() => HasSession = false;
+
+        public string? InvalidateAndTakeRefreshToken()
+        {
+            Invalidate();
+            return null;
+        }
     }
 
     private sealed class FakePushOrchestrator : ICorePushSyncOrchestrator
@@ -674,26 +736,6 @@ public sealed class ClinicSyncEngineTests
             LastAck = request;
             return Task.FromResult(new ClinicHttpResult<CoreAckResponse>(true, 200, new CoreAckResponse(), null));
         }
-
-        public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
-            Guid customerId,
-            string productId,
-            CancellationToken cancellationToken,
-            string? apiKey = null) =>
-            Task.FromResult(new ClinicHttpResult<VerifyCustomerResponse>(
-                false,
-                501,
-                null,
-                "VerifyCustomer is not used by ClinicSyncEngine tests."));
-
-        public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(
-            string refreshToken,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(new ClinicHttpResult<RefreshResponse>(
-                false,
-                501,
-                null,
-                "Refresh is not used by ClinicSyncEngine tests."));
     }
 
     private sealed class RecordingPatientApplicator : ICorePullPatientApplicator

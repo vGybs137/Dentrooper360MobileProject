@@ -1,7 +1,7 @@
+using Clinic.Api.Security;
 using Clinic.Application.Security.Clinics;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Sessions;
-using Clinic.Api.Security;
 using Clinic.Contracts.Auth;
 using Clinic.Contracts.Common;
 using FluentValidation;
@@ -23,6 +23,7 @@ public sealed class AuthController(
     IValidator<RefreshRequest> refreshValidator,
     IValidator<LogoutRequest> logoutValidator,
     IValidator<PairRequest> pairValidator,
+    IValidator<RecoverRegistrationRequest> recoverRegistrationValidator,
     IValidator<SwitchClinicRequest> switchClinicValidator,
     IValidator<UnpairClinicRequest> unpairClinicValidator,
     IValidator<VerifyCustomerRequest> verifyCustomerValidator) : ControllerBase
@@ -35,6 +36,7 @@ public sealed class AuthController(
     private readonly IValidator<RefreshRequest> _refreshValidator = refreshValidator;
     private readonly IValidator<LogoutRequest> _logoutValidator = logoutValidator;
     private readonly IValidator<PairRequest> _pairValidator = pairValidator;
+    private readonly IValidator<RecoverRegistrationRequest> _recoverRegistrationValidator = recoverRegistrationValidator;
     private readonly IValidator<SwitchClinicRequest> _switchClinicValidator = switchClinicValidator;
     private readonly IValidator<UnpairClinicRequest> _unpairClinicValidator = unpairClinicValidator;
     private readonly IValidator<VerifyCustomerRequest> _verifyCustomerValidator = verifyCustomerValidator;
@@ -46,12 +48,14 @@ public sealed class AuthController(
     public Task<ActionResult<ApiResponse<VerifyCustomerResponse>>> VerifyCustomer(
         [FromQuery] string? customerId,
         [FromQuery] string? productId,
+        [FromQuery] string? installationId,
         CancellationToken cancellationToken)
     {
         VerifyCustomerRequest request = new()
         {
             CustomerId = customerId,
-            ProductId = productId
+            ProductId = productId,
+            InstallationId = installationId
         };
 
         return ExecuteAsync(
@@ -61,14 +65,14 @@ public sealed class AuthController(
             cancellationToken);
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthPolicies.DeviceSession)]
     [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("login")]
-    public Task<ActionResult<ApiResponse<AuthUserResponse>>> Login(
+    public async Task<ActionResult<ApiResponse<AuthUserResponse>>> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        return ExecuteAsync(
+        return await ExecuteAsync(
             request,
             _loginValidator,
             (payload, token) => _sessionService.LoginAsync(User, payload, token),
@@ -90,15 +94,28 @@ public sealed class AuthController(
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("logout")]
-    public Task<ActionResult<ApiResponse<object?>>> Logout(
+    public async Task<ActionResult<ApiResponse<object?>>> Logout(
         [FromBody] LogoutRequest request,
         CancellationToken cancellationToken)
     {
-        return ExecuteAsync(
+        string? providerSessionCredential = Request.Headers[AuthHeaders.ProviderSession].FirstOrDefault();
+
+        if (!string.IsNullOrWhiteSpace(providerSessionCredential) &&
+            string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            ServiceResponse<object?> response = await _sessionService.LogoutAsync(
+                request,
+                cancellationToken,
+                providerSessionCredential);
+            return ToActionResult(response);
+        }
+
+        return await ExecuteAsync(
             request,
             _logoutValidator,
-            (payload, token) => _sessionService.LogoutAsync(payload, token),
+            (payload, token) => _sessionService.LogoutAsync(payload, token, providerSessionCredential),
             cancellationToken);
     }
 
@@ -116,7 +133,22 @@ public sealed class AuthController(
             cancellationToken);
     }
 
-    [Authorize]
+    [AllowAnonymous]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
+    [HttpPost("recover-registration")]
+    public Task<ActionResult<ApiResponse<RecoverRegistrationResponse>>> RecoverRegistration(
+        [FromBody] RecoverRegistrationRequest request,
+        CancellationToken cancellationToken)
+    {
+        return ExecuteAsync(
+            request,
+            _recoverRegistrationValidator,
+            (payload, token) => _pairingService.RecoverAsync(payload, token),
+            cancellationToken);
+    }
+
+    [Authorize(Policy = AuthPolicies.ProviderSession)]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpGet("me")]
     public async Task<ActionResult<ApiResponse<AuthUserResponse>>> Me(CancellationToken cancellationToken)
     {
@@ -125,7 +157,8 @@ public sealed class AuthController(
         return ToActionResult(response);
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthPolicies.DeviceSession)]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpGet("clinics")]
     public async Task<ActionResult<ApiResponse<ClinicsResponse>>> Clinics(
         [FromQuery(Name = "device_id")] string? deviceId,
@@ -136,7 +169,8 @@ public sealed class AuthController(
         return ToActionResult(response);
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthPolicies.DeviceSession)]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("switch-clinic")]
     public Task<ActionResult<ApiResponse<SwitchClinicResponse>>> SwitchClinic(
         [FromBody] SwitchClinicRequest request,
@@ -149,7 +183,8 @@ public sealed class AuthController(
             cancellationToken);
     }
 
-    [Authorize]
+    [Authorize(Policy = AuthPolicies.DeviceSession)]
+    [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpPost("unpair-clinic")]
     public Task<ActionResult<ApiResponse<object?>>> UnpairClinic(
         [FromBody] UnpairClinicRequest request,
@@ -166,7 +201,8 @@ public sealed class AuthController(
         TRequest request,
         IValidator<TRequest> validator,
         Func<TRequest, CancellationToken, Task<ServiceResponse<TResponse>>> action,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action<TResponse>? onSuccess = null)
     {
         ValidationResult validatorResult = await validator.ValidateAsync(request, cancellationToken);
         List<ValidationFailure> errors = [.. validatorResult.Errors.Where(error => error.Severity == Severity.Error)];
@@ -183,6 +219,9 @@ public sealed class AuthController(
         }
 
         ServiceResponse<TResponse> response = await action(request, cancellationToken);
+        if (response is { Success: true, Data: not null })
+            onSuccess?.Invoke(response.Data);
+
         return ToActionResult(response);
     }
 

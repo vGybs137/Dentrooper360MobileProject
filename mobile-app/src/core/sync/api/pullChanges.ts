@@ -12,7 +12,7 @@ export async function pullChanges(
   const response = await httpClient.post<WireMobilePullResponse>(
     SYNC_MOBILE_PULL_PATH,
     toPullPayload(request),
-    { summarizeLogBody: true },
+    { summarizeLogBody: true, withProviderSession: true },
   );
 
   return {

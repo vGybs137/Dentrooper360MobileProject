@@ -1,4 +1,3 @@
-using Clinic.Application.Security;
 using Clinic.Application.Security.Authentication;
 using Clinic.Contracts.Auth;
 
@@ -6,7 +5,11 @@ namespace Clinic.Application.Security.Sessions;
 
 internal static class AuthUserMapper
 {
-    public static AuthUserResponse Map(AuthProviderRecord provider, string? currencySymbol = null) =>
+    public static AuthUserResponse Map(
+        AuthProviderRecord provider,
+        string? currencySymbol = null,
+        IssuedProviderSession? issuedSession = null,
+        ProviderAuthContext? activeSession = null) =>
         new()
         {
             Id = provider.Id,
@@ -17,6 +20,13 @@ internal static class AuthUserMapper
             Color = provider.Color,
             SyncScope = MobileSyncScopeMapper.ToContract(provider.SyncScope),
             ScopeVersion = provider.ScopeVersion,
-            RoleName = provider.RoleName
+            RoleName = provider.RoleName,
+            ProviderSessionId = issuedSession?.SessionId.ToString("D")
+                ?? activeSession?.SessionId.ToString("D"),
+            ProviderSessionToken = issuedSession?.RawToken,
+            ProviderSessionExpiresAt = issuedSession?.ExpiresAt
+                ?? activeSession?.ExpiresAt,
+            ProviderSessionAbsoluteExpiresAt = issuedSession?.AbsoluteExpiresAt
+                ?? activeSession?.AbsoluteExpiresAt
         };
 }

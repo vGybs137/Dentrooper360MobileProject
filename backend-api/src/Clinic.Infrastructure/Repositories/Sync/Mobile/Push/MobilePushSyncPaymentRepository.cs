@@ -163,7 +163,7 @@ public sealed class MobilePushSyncPaymentRepository(ClinicDbContext db)
             Id = record.Id,
             CustomerId = context.CustomerId,
             CoreId = ResolveCoreId(record.Id),
-            CreatedByProviderId = SyncServerScope.ServerId
+            CreatedByProviderId = MobilePushAudit.ResolveActorProviderId(context)
         };
 
         ApplyValues(created, record, typeId, methodId, currencyId);

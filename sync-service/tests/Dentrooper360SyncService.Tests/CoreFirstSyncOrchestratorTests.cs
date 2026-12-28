@@ -541,17 +541,5 @@ public sealed class CoreFirstSyncOrchestratorTests
             CoreAckRequest request,
             CancellationToken cancellationToken) =>
             throw new NotSupportedException();
-
-        public Task<ClinicHttpResult<VerifyCustomerResponse>> VerifyCustomerAsync(
-            Guid customerId,
-            string productId,
-            CancellationToken cancellationToken,
-            string? apiKey = null) =>
-            throw new NotSupportedException();
-
-        public Task<ClinicHttpResult<RefreshResponse>> RefreshAsync(
-            string refreshToken,
-            CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
     }
 }

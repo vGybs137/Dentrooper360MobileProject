@@ -13,13 +13,40 @@ The service operates independently of the local management interface and is desi
 
 **Current behavior.** Scheduling, the per-tenant execution lock, and run coordination live in the Sync project (`MultiTenantSyncScheduler`, `TenantSyncCoordinator`, `ISyncEngine`). The concrete engine lives in the Worker project. `ClinicSyncEngine` implements `ISyncEngine` and coordinates Clinic authentication, first sync (`CoreFirstSyncOrchestrator`), person photos (`IPersonPhotoSyncOrchestrator.StartAsync`), pull, acknowledgement, and push.
 
-`ClinicSyncEngine.RunAsync` resolves the tenant registration, clinic settings, and database, and establishes a Clinic session when the tenant has none. It then opens a `TenantRuntimeAccessor` scope and:
+`ClinicSyncEngine.RunAsync` resolves the tenant registration, clinic settings, and database, then opens a `TenantRuntimeAccessor` scope. Inside that scope it calls `authSession.EstablishAsync(customerId, productId)` on every run (an in-memory no-op while the tenant's access token is fresh and bound, and an upfront refresh/provision/block check otherwise), so provisioning and refresh always use the tenant's Clinic URL and API key before first-sync or pull/push begins. If authentication fails, the run fails and no sync request is sent. It then:
 
 1. Runs first sync when the first-sync checkpoint is not completed. A failed first sync does not skip incremental sync. If incremental sync then succeeds, the run result is still failed.
 2. Calls `StartAsync` when the first-sync checkpoint is completed. That call is not awaited (`_ = photoSyncOrchestrator.StartAsync(...)`). Pull, acknowledgement, and push continue in the same run.
 3. Runs pull. Acknowledgement runs when that pull succeeds and returns changes. Push runs unless pull or acknowledgement stopped the run.
 
 **Intended design.** The service still decides when a tenant runs, and the engine still decides how tenant data is synchronized. The running engine type remains `ClinicSyncEngine`.
+
+### Core authentication (current behavior)
+
+Each tenant has one `CoreAuthSessionService`, cached by `TenantAuthSessionProvider` and keyed by customer id. Its network calls and credential writes are serialized by a per-tenant gate. `ClinicApiClient` attaches a Core access JWT only inside a tenant runtime scope, and only when the token was issued for the request's `customer_id`. There is no host-wide session.
+
+| Step | Behavior |
+| --- | --- |
+| Provisioning | `GET api/auth/verify-customer` with the tenant `X-Api-Key`, `customerId`, `productId` and the tenant's persisted `installationId`. Used when no credential exists, or when the Core session expired naturally. |
+| Refresh | `POST api/auth/refresh` with the opaque refresh credential. Every response rotates it, and the rotated value is persisted before it is used again. Once an HTTP refresh starts under the per-tenant gate, it uses a bounded completion timeout so a background caller's short slice timer (such as historical photo sync) cannot abort reading a committed single-use rotation. |
+| Scheduling | The lifetime is `expires_at` minus the server `Date` header. Refresh is due after 80% of that lifetime (48 minutes for the 60-minute access token). The token is not used after `lifetime - min(2 minutes, lifetime / 10)`. A failed proactive refresh keeps the current token. |
+| Rejected request | One renewal per rejected token, then one retry. If another request already renewed the token, the newer token is reused. A renewed token that is rejected again starts the backoff instead of another rotation. A `403` is never renewed. |
+
+Failure handling is decided by the backend `errors[].code`:
+
+| Codes | Result |
+| --- | --- |
+| `ACCESS_TOKEN_EXPIRED`, `INVALID_ACCESS_TOKEN` | Refresh once |
+| `REFRESH_TOKEN_EXPIRED`, `SESSION_EXPIRED` | Natural expiry: provision a new session |
+| `SESSION_REVOKED`, `REFRESH_TOKEN_REUSE_DETECTED`, `INVALID_REFRESH_TOKEN`; provisioning `CUSTOMER_INVALID`, `INVALID_API_KEY`, `AUTHENTICATION_REQUIRED` | Persisted block. No automatic provisioning, including after a restart |
+| No response, `408`, `429`, `5xx`, `CUSTOMER_VALIDATION_UNAVAILABLE` | Transient: credentials are kept. Retries back off from 30 seconds, doubling up to 15 minutes |
+| Anything else | Fails the operation without changing credentials, with the same backoff |
+
+A blocked tenant is reset by the operator. Saving the tenant or host in the Manager clears any blocked `clinic-core-refresh.bin` on disk (`ClinicRefreshStateStore`) even when the Windows Service is stopped, and sends `InvalidateCaches` when the service is running, which reloads `ITenantRegistry` and calls `TenantAuthSessionProvider.RemoveAsync`. Reset and tenant removal first attempt `POST /api/auth/logout` with the stored Core refresh credential (2-second timeout). Local deletion still proceeds when the network call fails, the clinic URL is missing, or the credential is already blocked; the previous server session then ends at the 90-day inactivity limit. In-flight renewals are discarded before the file is deleted. The installation identifier is kept.
+
+Legacy credential files (no `format_version`) are migrated on first use. A legacy refresh JWT is not sent; a new installation-bound session is provisioned and the legacy file is replaced only on success. A legacy opaque credential is refreshed, then opportunistically replaced by an installation-bound session (keeping the working unbound session if provisioning fails, e.g., when a provisioning key was rotated), and the old session is revoked through `POST api/auth/logout` (best effort).
+
+Known limitations are recorded in `docs/maintenance/known-issues.md` (ISSUE-066 and ISSUE-067). Tenant directories that overlap are rejected or skipped so two customers cannot share `clinic-core-refresh.bin`. Provisioning still needs only the shared Clinic API key, so a revoked installation cannot be prevented from provisioning again by anyone who holds that key (ISSUE-066).
 
 ---
 

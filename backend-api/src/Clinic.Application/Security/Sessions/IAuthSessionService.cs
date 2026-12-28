@@ -13,7 +13,10 @@ public interface IAuthSessionService
 
     Task<ServiceResponse<RefreshResponse>> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken);
 
-    Task<ServiceResponse<object?>> LogoutAsync(LogoutRequest request, CancellationToken cancellationToken);
+    Task<ServiceResponse<object?>> LogoutAsync(
+        LogoutRequest request,
+        CancellationToken cancellationToken,
+        string? providerSessionCredential = null);
 
     Task<ServiceResponse<AuthUserResponse>> GetCurrentUserAsync(
         ClaimsPrincipal principal,

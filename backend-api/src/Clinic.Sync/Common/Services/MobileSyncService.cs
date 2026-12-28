@@ -1,11 +1,9 @@
-using Clinic.Contracts.Sync.Mobile.Push;
-using Clinic.Contracts.Sync.Mobile.Pull;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Clinic.Application.Security.Clinics;
 using Clinic.Application.Security;
-using Clinic.Contracts.Auth;
+using Clinic.Application.Security.Sessions;
 using Clinic.Contracts.Common;
+using Clinic.Contracts.Sync.Mobile.Pull;
+using Clinic.Contracts.Sync.Mobile.Push;
 using Clinic.Domain.Enums;
 using Clinic.Sync.Common;
 using Clinic.Sync.Common.Helpers;
@@ -16,7 +14,6 @@ using Clinic.Sync.Mobile.Pull.Orchestration;
 using Clinic.Sync.Mobile.Push;
 using Clinic.Sync.Mobile.Push.Context;
 using Clinic.Sync.Mobile.Push.Orchestration;
-using Clinic.Sync.Mobile.Push.Records;
 using FluentValidation.Results;
 using Microsoft.Extensions.Logging;
 
@@ -26,13 +23,13 @@ public sealed class MobileSyncService(
     IMobilePullSyncOrchestrator mobilePullOrchestrator,
     IMobilePushSyncOrchestrator mobilePushOrchestrator,
     ICorePushSyncUnitOfWork unitOfWork,
-    IProviderClinicMembershipRepository memberships,
+    IAuthContextAccessor authContext,
     ILogger<MobileSyncService> logger) : IMobileSyncService
 {
     private readonly IMobilePullSyncOrchestrator _mobilePullOrchestrator = mobilePullOrchestrator;
     private readonly IMobilePushSyncOrchestrator _mobilePushOrchestrator = mobilePushOrchestrator;
     private readonly ICorePushSyncUnitOfWork _unitOfWork = unitOfWork;
-    private readonly IProviderClinicMembershipRepository _memberships = memberships;
+    private readonly IAuthContextAccessor _authContext = authContext;
     private readonly ILogger<MobileSyncService> _logger = logger;
 
     public async Task<ServiceResponse<MobilePullResponsePayload>> PullAsync(
@@ -43,11 +40,10 @@ public sealed class MobileSyncService(
     {
         try
         {
-            var customerId = Guid.Parse(request.CustomerId!);
-            (MobileSyncScope syncScope, int scopeVersion, string? providerId) = await ResolveScopeAsync(
+            Guid customerId = Guid.Parse(request.CustomerId!);
+            (MobileSyncScope syncScope, int scopeVersion, string? providerId) = ResolveScope(
                 customerId,
-                principal,
-                cancellationToken);
+                principal);
 
             var context = new MobilePullSyncContext
             {
@@ -104,13 +100,8 @@ public sealed class MobileSyncService(
     {
         try
         {
-            var customerId = Guid.Parse(request.CustomerId!);
-            // Resolve scope from the JWT principal so push stays tenant/session-bound
-            // the same way pull does (authorize already enforced customer_id match).
-            (_, _, string? providerId) = await ResolveScopeAsync(
-                customerId,
-                principal,
-                cancellationToken);
+            Guid customerId = Guid.Parse(request.CustomerId!);
+            (_, _, string? providerId) = ResolveScope(customerId, principal);
 
             var context = new MobilePushSyncContext
             {
@@ -154,36 +145,18 @@ public sealed class MobileSyncService(
         }
     }
 
-    private async Task<(MobileSyncScope Scope, int Version, string? ProviderId)> ResolveScopeAsync(
+    private (MobileSyncScope Scope, int Version, string? ProviderId) ResolveScope(
         Guid customerId,
-        ClaimsPrincipal? principal,
-        CancellationToken cancellationToken)
+        ClaimsPrincipal? principal)
     {
-        if (string.Equals(
-                principal?.FindFirst(SecurityClaimTypes.TokenKind)?.Value,
-                AuthTokenKinds.Device,
-                StringComparison.Ordinal))
-        {
-            return (MobileSyncScope.FullClinic, 1, null);
-        }
+        _ = principal;
 
-        string? providerId = principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
-            ?? principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        // Phase 2: provider-specific record filtering remains deferred (FullClinic),
+        // while authenticated provider context is attached for audit attribution.
+        string? providerId = _authContext.Provider is { } provider && provider.CustomerId == customerId
+            ? provider.ProviderId
+            : null;
 
-        if (string.IsNullOrWhiteSpace(providerId))
-            return (MobileSyncScope.FullClinic, 1, null);
-
-        ProviderClinicMembershipRecord? membership = await _memberships.GetForProviderAsync(
-            customerId,
-            providerId,
-            cancellationToken);
-
-        if (membership is null)
-            return (MobileSyncScope.FullClinic, 1, providerId);
-
-        return (
-            membership.SyncScope,
-            membership.ScopeVersion > 0 ? membership.ScopeVersion : 1,
-            providerId);
+        return (MobileSyncScope.FullClinic, 1, providerId);
     }
 }

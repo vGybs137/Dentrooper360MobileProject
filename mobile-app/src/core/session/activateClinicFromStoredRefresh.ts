@@ -1,9 +1,8 @@
-import { httpClient } from "@/core/api";
 import { clinicDatabaseManager } from "@/core/database";
 import {
-  AUTH_REFRESH_PATH,
   CredentialWriteRejectedError,
   getOrCreateDeviceId,
+  persistRegistrationRecoveryToken,
   readClinicRefreshToken,
   useAuthStore,
 } from "@/core/security";
@@ -15,10 +14,9 @@ import {
 } from "@/core/sync";
 import { canonicalCustomerId } from "@/shared";
 
-import type { WireAuthSession } from "./authWire.types";
 import { ClinicSwitchError } from "./ClinicSwitchError";
 import { finishClinicHandoff } from "./finishClinicHandoff";
-import { mapAuthSession } from "./mapAuthSession";
+import { obtainClinicSession } from "./refresh/obtainClinicSession";
 import { sessionMessagesBinding } from "./sessionMessagesBinding";
 import { useClinicSwitchStore } from "./state/clinicSwitchStore";
 import type { SwitchClinicOptions } from "./switchClinic.types";
@@ -46,9 +44,6 @@ export async function activateClinicFromStoredRefresh({
   const targetId = canonicalCustomerId(targetCustomerId) ?? targetCustomerId;
   const switchUi = useClinicSwitchStore.getState();
   const targetRefresh = await readClinicRefreshToken(targetId);
-  if (!targetRefresh) {
-    throw new ClinicSwitchError(sessionMessagesBinding.get().clinicSessionRequired());
-  }
 
   switchUi.beginSwitch();
   stopPeriodicSync();
@@ -56,13 +51,25 @@ export async function activateClinicFromStoredRefresh({
 
   try {
     const deviceId = await getOrCreateDeviceId();
-    const response = await httpClient.post<WireAuthSession>(
-      AUTH_REFRESH_PATH,
-      { refresh_token: targetRefresh, device_id: deviceId },
-      { skipAuth: true },
+    const obtained = await obtainClinicSession({
+      customerId: targetId,
+      refreshToken: targetRefresh,
+      deviceId,
+    });
+    const { shouldSync } = await finishClinicHandoff(
+      targetId,
+      obtained.session,
+      queryClient,
+      skipSync,
+      capturedEpoch,
     );
-    const session = mapAuthSession(response.data);
-    const { shouldSync } = await finishClinicHandoff(targetId, session, queryClient, skipSync, capturedEpoch);
+    if (obtained.rotatedRecoveryToken) {
+      await persistRegistrationRecoveryToken(
+        targetId,
+        obtained.rotatedRecoveryToken,
+        capturedEpoch,
+      );
+    }
     switchUi.endSwitch();
     if (shouldSync) await synchronize(targetId);
   } catch (error) {

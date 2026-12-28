@@ -166,9 +166,7 @@ internal static class CloudInstallationTenant
     private static string ResolveTenantDirectory(string rootDirectory, TenantIndexItem entry)
     {
         var directoryName = string.IsNullOrWhiteSpace(entry.Directory) ? entry.CustomerId!.Trim() : entry.Directory.Trim();
-        return Path.IsPathRooted(directoryName)
-            ? directoryName
-            : TenantLayout.TenantDirectory(rootDirectory, directoryName);
+        return TenantLayout.ResolveTenantDirectory(rootDirectory, directoryName);
     }
 
     private sealed class TenantIndexFile

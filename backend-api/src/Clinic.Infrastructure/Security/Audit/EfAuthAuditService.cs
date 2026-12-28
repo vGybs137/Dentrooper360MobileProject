@@ -90,14 +90,33 @@ public sealed class EfAuthAuditService(
         return Truncate(json, 2000);
     }
 
+    private static readonly HashSet<string> AllowedMetadataKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "token_kind",
+        "pair_kind",
+        "product_id",
+        "sync_scope",
+        "scope_version",
+        "role",
+        "clinics_count",
+        "installation_id"
+    };
+
     private static bool LooksSensitive(string key)
     {
         string normalized = key.Trim().ToLowerInvariant();
+        if (AllowedMetadataKeys.Contains(normalized))
+            return false;
+
         return normalized.Contains("password", StringComparison.Ordinal)
             || normalized.Contains("token", StringComparison.Ordinal)
             || normalized.Contains("secret", StringComparison.Ordinal)
             || normalized.Contains("api_key", StringComparison.Ordinal)
-            || normalized.Contains("apikey", StringComparison.Ordinal);
+            || normalized.Contains("apikey", StringComparison.Ordinal)
+            || normalized.Contains("credential", StringComparison.Ordinal)
+            || normalized.Contains("authorization", StringComparison.Ordinal)
+            || normalized.Contains("hash", StringComparison.Ordinal)
+            || normalized.Contains("salt", StringComparison.Ordinal);
     }
 
     private static string? Truncate(string? value, int maxLength)

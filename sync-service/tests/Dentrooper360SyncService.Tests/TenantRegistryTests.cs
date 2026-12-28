@@ -78,6 +78,26 @@ public sealed class TenantRegistryTests
     }
 
     [Fact]
+    public void File_registry_skips_tenants_that_share_a_configuration_directory()
+    {
+        using var root = new TempTenantRoot();
+        var firstId = Guid.NewGuid().ToString("D");
+        var secondId = Guid.NewGuid().ToString("D");
+        root.WriteTenant(firstId, enabled: true, server: "sql", database: "db", login: "login");
+        root.WriteTenant(secondId, enabled: true, server: "sql", database: "db", login: "login");
+        root.WriteIndex(
+            [
+                new { customerId = firstId, enabled = true, directory = firstId },
+                new { customerId = secondId, enabled = true, directory = firstId },
+            ]);
+
+        using var registry = new FileTenantRegistry(root.Path, NullLogger<FileTenantRegistry>.Instance);
+
+        var loaded = Assert.Single(registry.GetAllTenants());
+        Assert.Equal(firstId, loaded.CustomerId);
+    }
+
+    [Fact]
     public void File_registry_reload_picks_up_new_tenant()
     {
         using var root = new TempTenantRoot();

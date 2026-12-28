@@ -1,18 +1,8 @@
-import {
-  hydrateAuthStore,
-  isLogoutPending,
-  useAuthStore,
-} from "@/core/security";
-
+/**
+ * Provider logout: revokes only the signed-in provider's session, stops
+ * synchronization and keeps the device paired with its credentials.
+ */
 export async function logout(): Promise<void> {
-  useAuthStore.getState().beginLogout();
-  try {
-    await hydrateAuthStore();
-    const { completeDeviceLogout } = await import("../completeDeviceLogout");
-    await completeDeviceLogout();
-  } finally {
-    if (!(await isLogoutPending())) {
-      useAuthStore.getState().endLogout();
-    }
-  }
+  const { completeProviderLogout } = await import("../completeProviderLogout");
+  await completeProviderLogout();
 }

@@ -8,8 +8,9 @@ public sealed class SwitchClinicRequest
     public string? CustomerId { get; init; }
 
     /// <summary>
-    /// Current refresh token to revoke after a successful switch.
-    /// Optional so clients can still recover if the refresh was already rotated.
+    /// Active device_refresh token bound to the target clinic registration.
+    /// Required so clinic switching rotates only the target registration's own session
+    /// and never issues cross-registration credentials.
     /// </summary>
     [JsonPropertyName("refresh_token")]
     public string? RefreshToken { get; init; }

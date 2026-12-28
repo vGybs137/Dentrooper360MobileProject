@@ -3,7 +3,7 @@ import {
   getOrCreateClinicRegistryEntry,
   readAccessTokenCustomerId,
 } from "@/core/database";
-import { useAuthStore } from "@/core/security";
+import { readRequestCredentials, useAuthStore } from "@/core/security";
 import { canonicalCustomerId, sameCustomerId } from "@/shared";
 
 export type SynchronizeOptions = {
@@ -52,6 +52,9 @@ export async function assertClinicSyncBinding(
   const accessToken = useAuthStore.getState().accessToken;
   if (!accessToken) {
     throw new ApiError("Authentication is required before sync.", 401);
+  }
+  if (!readRequestCredentials().providerSessionToken) {
+    throw new ApiError("A signed-in provider is required before sync.", 401);
   }
 
   const jwtCustomerId = readAccessTokenCustomerId(accessToken);

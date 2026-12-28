@@ -2,7 +2,11 @@ namespace Clinic.Application.Security.Tokens;
 
 public enum SessionRefreshStatus
 {
-    Unknown = 0,
-    Active = 1,
-    Reuse = 2
+    Invalid = 0,
+    Rotated = 1,
+    ReuseDetected = 2,
+    Expired = 3,
+    Revoked = 4,
+    DeviceLocked = 5,
+    DeviceMismatch = 6
 }

@@ -70,6 +70,15 @@ public sealed class HostServiceConfigStore
     {
         ArgumentNullException.ThrowIfNull(config);
 
+        HostServiceConfig? existing = null;
+        try
+        {
+            existing = TryRead();
+        }
+        catch (InvalidOperationException)
+        {
+        }
+
         Directory.CreateDirectory(_rootDirectory);
         if (config.DeploymentMode == HostDeploymentMode.Cloud)
         {
@@ -90,6 +99,11 @@ public sealed class HostServiceConfigStore
             SyncIntervalSeconds = config.SyncIntervalSeconds is int seconds && seconds > 0 ? seconds : null,
         };
 
+        var clinicSettingsChanged = existing is null
+            || !string.IsNullOrWhiteSpace(clinicApiKey)
+            || !string.Equals(existing.ClinicApiUrl ?? "", dto.ClinicApiUrl ?? "", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(existing.ClinicCustomerId ?? "", dto.ClinicCustomerId ?? "", StringComparison.OrdinalIgnoreCase);
+
         File.WriteAllText(path, JsonSerializer.Serialize(dto, JsonConfig.Options));
 
         if (!string.IsNullOrWhiteSpace(runtimeSqlPassword))
@@ -101,6 +115,8 @@ public sealed class HostServiceConfigStore
         {
             DpapiSecretStore.WriteClinicApiKey(_rootDirectory, clinicApiKey, _serviceName, _applyAcl);
         }
+
+        ClinicRefreshStateStore.ResetIfBlockedOrChanged(_rootDirectory, clinicSettingsChanged);
 
         if (_applyAcl)
         {

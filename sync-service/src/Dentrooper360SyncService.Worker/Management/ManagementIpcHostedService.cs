@@ -6,6 +6,7 @@ using System.Text.Json;
 using Dentrooper360SyncService.Worker.Configuration;
 using Dentrooper360SyncService.Worker.Data;
 using Dentrooper360SyncService.Sync.ManagementIpc;
+using Dentrooper360SyncService.Sync.Registry;
 using Dentrooper360SyncService.Sync.Scheduling;
 using Dentrooper360SyncService.Sync.Status;
 
@@ -20,6 +21,7 @@ public sealed class ManagementIpcHostedService(
     SchedulerRuntimeSettings runtimeSettings,
     HostSchedulerSettingsApplier settingsApplier,
     TenantResourceCacheInvalidator cacheInvalidator,
+    ITenantRegistry tenantRegistry,
     ILogger<ManagementIpcHostedService> logger) : BackgroundService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -172,7 +174,7 @@ public sealed class ManagementIpcHostedService(
                 return;
             }
 
-            var response = Dispatch(request);
+            var response = await DispatchAsync(request, cancellationToken);
             await WriteAsync(writer, response, cancellationToken);
         }
         finally
@@ -188,7 +190,9 @@ public sealed class ManagementIpcHostedService(
         }
     }
 
-    private ManagementIpcResponse Dispatch(ManagementIpcRequest request)
+    private async Task<ManagementIpcResponse> DispatchAsync(
+        ManagementIpcRequest request,
+        CancellationToken cancellationToken)
     {
         if (string.Equals(request.Kind, ManagementIpcProtocol.KindGetStatus, StringComparison.OrdinalIgnoreCase))
         {
@@ -220,6 +224,7 @@ public sealed class ManagementIpcHostedService(
         if (string.Equals(request.Kind, ManagementIpcProtocol.KindReloadHostSettings, StringComparison.OrdinalIgnoreCase))
         {
             settingsApplier.ReloadFromDisk();
+            tenantRegistry.Reload();
             return new ManagementIpcResponse
             {
                 Ok = true,
@@ -231,7 +236,8 @@ public sealed class ManagementIpcHostedService(
 
         if (string.Equals(request.Kind, ManagementIpcProtocol.KindInvalidateCaches, StringComparison.OrdinalIgnoreCase))
         {
-            cacheInvalidator.Invalidate(request.CustomerId);
+            tenantRegistry.Reload();
+            await cacheInvalidator.InvalidateAsync(request.CustomerId, cancellationToken);
             return new ManagementIpcResponse
             {
                 Ok = true,
