@@ -1,0 +1,30 @@
+# Risk register
+
+| ID | Risk | Severity | Mitigation |
+| --- | --- | --- | --- |
+| RISK-01 | Core desktop source, Core SQL reference and original test matrix are unavailable. | High | Do not invent procedure bodies or permission semantics. Block runtime tasks that need those artifacts. Maintainer supplies evidence. |
+| RISK-02 | Apply scripts call desktop procedures not shipped in this repository (`sp_Deactivate_Patient`, `sp_CancelRecall`, `sp_UpdateSubject`). Bodies unknown. | High | P4/P5 implementation must read those procedures on a development Core copy. Agents must not execute Core SQL. |
+| RISK-03 | P5-01 cannot verify `DayName` or desktop `DateValidation` arguments without a Core copy. | High | Task remains Blocked until maintainer-supplied query results exist. |
+| RISK-04 | Replacing provider sessions incorrectly could weaken the completed authentication architecture. | High | D-01.1: adapt identity, preserve transport, rotation, reuse detection and pairing. |
+| RISK-05 | Current 2-minute sync interval and 5-minute mobile poll cannot meet 5–10 second security propagation. | High | P2-07 must choose a mechanism from existing infrastructure after measuring. Do not treat 5–10 seconds as a poll period. |
+| RISK-06 | Payment and recall feeds currently depend on provider-as-operator existence. Independent provider sync (P2-03) can change which clinical rows arrive. | Medium | Sequence P2-03 before clinical filter tasks. Compare feeds on a development copy. |
+| RISK-07 | `Patient.Balance` is pulled today; P4-03 forbids exposing the amount on delete rejection. | Medium | Split list/detail payloads from financial data in P3-03/P3-05. |
+| RISK-08 | ISSUE-064: unsynced rows after logout can be pushed under the next clinical user. | High | P1-04 and P1-05 must seal the original operator queue. |
+| RISK-09 | Unfiltered Worker tests include `PersonPhotoSqlServerWorkflowTests`, which creates a local SQL database (ISSUE-017). | Medium | Phase 8 and later verification must not treat that test as Core authorization. Agents still must not query operational Core. |
+| RISK-10 | Backend Debug build failed because a running `Clinic.Api` process locked output files. | Low | Use Release builds while the local API is running, or stop the process with maintainer awareness. |
+| RISK-11 | `npm run audit:ci` failed on proposed/unapproved exceptions and new advisories (ISSUE-032 family). | Medium | Do not change dependencies in this program unless a task authorizes it. Deterministic `npm run check` passed. |
+| RISK-12 | NuGet High advisories on `Microsoft.Bcl.Cryptography` and `System.Security.Cryptography.Pkcs`. | Medium | Deferred dependency remediation. Do not upgrade as a side effect. |
+| RISK-13 | Destructive development DB resets need explicit authorization (D-05.3). | High | Phase 8 tasks stay blocked until authorization is recorded. |
+| RISK-14 | Hybrid local appointment hours currently hard-block, while Core treats some cases as confirmable warnings. | Medium | P5-03/P7-05 must align local preliminary checks with Core warning semantics without weakening Core authority. |
+| RISK-15 | Older REQ-054 (7 days) and REQ-059 (provider credentials) conflict with approved decisions. | Medium | Decisions D-03.5 and D-01.2 govern this program. Record the conflict; do not silently mix rules. |
+
+## Missing Core evidence
+
+- Desktop login, branch selection (`GetBranchIdOf`, `frmSelectProviderClinic`)
+- `TB_ROLES`, `TB_Object_Roles`, `TB_Operateur` actual columns and indexes
+- `TB_Location` hierarchy values and `TB_Provider_Location`
+- `TB_Appointments_Setup.DayName` samples
+- `vw_PaymentsList` and `sp_GetPaymentListByProvider` as deployed
+- `GetPatientBalance`, specialty lookup, patient validation procedures
+- `sp_CancelRecall` effects
+- Original test matrix

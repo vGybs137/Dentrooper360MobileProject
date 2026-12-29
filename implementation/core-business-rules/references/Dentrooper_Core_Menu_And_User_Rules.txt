@@ -1,0 +1,28 @@
+[Heading1] Dentrooper Core — menu rights and user settings
+Taken from the desktop project. This covers the screens mobile uses: patients, schedule, payments, and recalls. Hiding a menu item is done in Roles. The user checkboxes are on the user form, not on the role.
+If a role has no row for a menu item, Core leaves that item visible. A new role starts with every item hidden. Mobile is stricter: a missing permission denies the action.
+[Heading1] Menu permissions
+Each line is the name on screen, then the internal key, then what hiding it does.
+[ListParagraph] Patients (Patient_List, main menu). Hides the patient list. The list itself is the whole clinic. It is not limited to one provider or one branch.
+[ListParagraph] Add (NewPatient, patient list). Hides adding a patient.
+[ListParagraph] View (ViewPatient, patient list). Hides the View button. That button opens the patient in edit mode, the same call as Edit. It is not a separate read-only screen. Exception: an insured patient (TB_Patient.SyncCode parses as a GUID) opens read-only and cannot be edited.
+[ListParagraph] Edit (EditPatient, patient list). Hides the Edit button. The other button still opens the same editable form when View remains allowed. The insured-patient rule still applies. A null or non-GUID SyncCode does not make the patient read-only.
+[ListParagraph] Delete (DeletePatient, patient list). Hides deactivating a patient. Delete is still blocked when the patient balance is greater than zero.
+[ListParagraph] Schedule by provider (Schedule, main menu). Hides that schedule.
+[ListParagraph] Schedule by treatment room (Schedule_byclinic, main menu). Hides that schedule.
+[ListParagraph] Edit Appointment (EditAppointment, schedule). Hides creating or editing an appointment.
+[ListParagraph] Deleted (Deleted, schedule). Hides deleting an appointment. Delete marks it Deleted, removes its services, and disables the linked recall.
+[ListParagraph] Cancel appointment (Cancel appointment, schedule). Hides cancellation. Cancel asks for a reason. It is not the same as Delete.
+[ListParagraph] Payments (Payment_List, main menu). Hides the payment list. This is the accounting list. It does not add a payment button on mobile.
+[ListParagraph] Today's Payment (TodayPayment, main menu). Opens the same payment list for today. Hiding Payments is the permission mobile uses.
+[ListParagraph] Recall List (RecallList, main menu). Hides the recall list. The recall screen itself has no separate permission check.
+[Heading1] User settings
+These are checkboxes on the user, stored on TB_Operateur. They do not replace the menu permissions. A user with Payments hidden still cannot open payments, even if a box below is checked. There is no separate Allow Manage All Providers box.
+[ListParagraph] Allow Manage All Clinics (AllowManageAll). Schedule: all providers, all active branches and their rooms. Payments: the full payment list, not limited to one provider. Recalls: all active recalls. Patients: still the whole clinic, same as every other user.
+[ListParagraph] Allow Manage Provider Clinics (DomainUser). Schedule: all providers, but only branches linked to this user's provider, and the rooms under those branches. Payments: the full payment list, same as Allow Manage All Clinics. Recalls: recalls at this provider's locations, for any provider. Patients: still the whole clinic.
+[ListParagraph] Neither box checked. Schedule: only this user's provider, and only the branch chosen at login plus its rooms. Payments: PAY_TO is this user's provider. Specialty 3 includes every creation source. Any other specialty also requires the creation source to match. If the specialty lookup fails, the payment argument defaults to 3; login remains allowed if otherwise eligible, but patient deletion is refused. No branch filter. Recalls: this user's provider and the login branch only. Patients: still the whole clinic.
+[ListParagraph] Is Provider (IsProvider). The clinical provider this login acts as. Login does not finish without one. Several users can point at the same provider. Clearing it does not remove the provider's appointments or payments.
+[ListParagraph] Active Operatore (ActiveOperatore). Must be on, together with Active, or login fails.
+[ListParagraph] Islocked (Islocked). Login is refused while this is on.
+[ListParagraph] Has Expirydate and Expirydate End. Login is refused after the end date when the expiry box is on.
+The login branch is chosen at sign-in from the branches this user may use. It is not a checkbox. It limits the schedule and the recalls only when both manage boxes are off. It does not filter the patient list or the payment list.

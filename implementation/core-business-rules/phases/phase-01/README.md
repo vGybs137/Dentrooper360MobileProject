@@ -1,0 +1,16 @@
+# Phase 1 — Login and user sessions
+
+## Completion gate
+
+Operator schema, operator login, operator clinical session, outbox attribution, per-operator stores, and encryption key lifecycle. Dual-session transport preserved. Clinical sync remains development-only.
+
+## Tasks
+
+- [P1-01](P1-01.md)
+- [P1-02](P1-02.md)
+- [P1-03](P1-03.md)
+- [P1-04](P1-04.md)
+- [P1-05](P1-05.md)
+- [P1-06](P1-06.md)
+
+Implement in the order given in [MASTER_PLAN.md](../../MASTER_PLAN.md). One task at a time.

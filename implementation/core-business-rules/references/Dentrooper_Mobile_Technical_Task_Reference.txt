@@ -1,0 +1,577 @@
+[Title] Dentrooper Mobile — Technical Task Reference
+39 implementation tasks in 8 phases. Design approved; implementation and runtime verification pending.
+[Heading1] How the system is organized
+Each clinic has its own Dentrooper Core database, whether it is on-premise or hosted in the cloud. Both use the same Core schema. The Sync Service transfers data between each independent Core database and the shared hosted mobile database. The Mobile Backend must keep records and access separate using CustomerId (customer_id). The app communicates with that backend and keeps an authorized local copy for offline use.
+An operator is the person who signs in (TB_Operateur). A provider is the clinical record (TB_Provider). A role contains permissions to view or perform specific actions. A branch is a location inside one customer, not another customer. Core is the final authority for clinical writes; a queued mobile request is not a committed save.
+[Heading1] Find a task by phase
+[TABLE]
+Phase || Task IDs || Objective
+1 || P1-01–P1-05 || Separate users, providers and roles. Require a real login and separate each operator’s local data.
+2 || P2-01–P2-06 || Sync actual roles, users, providers, locations and hours; safely handle permission changes.
+3 || P3-01–P3-05 || Check each permission and restrict only the records Core would restrict.
+4 || P4-01–P4-05 || Enforce Core patient validation, balance checks, transactions and error results.
+5 || P5-01–P5-05 || Check live access, hours, overlap warnings, confirmation and delete/cancel rules.
+6 || P6-01–P6-05 || Match the Core lists and their own access filters. Keep payments online-only.
+7 || P7-01–P7-05 || Show allowed actions, revoke stale access, keep pending work and handle rejection.
+8 || P8-01–P8-03 || Test the entire chain on a non-production Core copy, including two-tenant isolation. Both hosting models are recommended.
+[/TABLE]
+
+Use the same task ID in the Excel tracker. Each task explains the problem, examples of how it can occur, the proposed technical solution and how to verify it. Scenarios are illustrative, based on the code review; none has been executed.
+Sources: approved 19 December 2026 implementation plan, pre-implementation architecture, permissions and functional parity matrices, business-rules audit, test matrix, and Core business-rule SQL reference. The SQL reference is not an upgrade script.
+[Taskphase] Phase 1: Login and user sessions
+[Heading1] P1-01  Separate login accounts, providers and roles for each clinic
+Mobile Backend / Critical   Requires: None
+Technical area: AuthService; operator, provider and role repositories
+[Heading2] Problem
+Core stores login accounts in TB_Operateur and clinical providers in TB_Provider. An operator is the person who signs in; a provider owns clinical records such as appointments and payments. Two operators may be linked to the same provider. A provider may also have no login. Mobile currently uses provider records for login, which cannot represent these relationships correctly.
+Every clinic has its own Core database, whether on-premise or cloud-hosted. All clinics share one hosted mobile database. CodeOperateur and ROL_ID are unique only within their own Core database. The current global role ID/name rules can cause two clinics' roles to clash. The four generic mobile roles do not represent the clinic's actual role permissions.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Clinic A (CustomerId 100) and Clinic B (CustomerId 200) both have operator 43 and role ADM. Clinic A allows payments; Clinic B denies them. Result: a global ADM record could collide or reuse the wrong rights. These clinics must have two independent role records.
+Scenario 2. Two receptionists share a provider. One is disabled in Core. Result: a provider-based login cannot reliably disable only that account while preserving the other receptionist and the provider's appointments.
+[Heading2] Proposed Solution
+Create operators with a generated internal primary key id and a unique (customer_id, code_operateur). Keep the original Core CodeOperateur to identify who actually made a change in Core. Store provider_id separately, together with username, server-side password hash, role link, manage flags and account status fields.
+Change roles to use an internal id and unique (customer_id, core_rol_id); remove the global unique role name. Create object_permissions with unique (customer_id, role_id, obj_key, obj_owner) and the visibility value. Keep providers unique by (customer_id, core_id). All relationships and lookups must stay within the same customer. Remove generic mobile roles. Phase 2 will populate these tables from Core; use isolated test data until then.
+Done when: Two clinics with operator 43 and role ADM have independent accounts and rights (T-01).
+[Taskphase] Phase 1: Login and user sessions
+[Heading1] P1-02  Sign in with the actual Core operator account
+Mobile Backend / Critical   Requires: P1-01
+Technical area: AuthService; ProviderPasswordProtector
+[Heading2] Problem
+Mobile currently authenticates a login stored on a provider record. Core authenticates TB_Operateur, where the person's own credentials, role, active status, lock and expiry settings are stored. The provider is not the login account. Current mobile login can keep accepting copied credentials even after the corresponding operator has been disabled or changed.
+Core refuses login when the operator has no linked provider (IsProvider). If the provider is linked but its specialty lookup fails, Core still permits login when the other account checks pass. Missing specialty blocks patient deletion only (P4-03). Providers still synchronize without a login.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A receptionist leaves and the clinic disables their Core operator account. Result: Core refuses login, but a previously synced provider-based account may still accept the old credentials.
+Scenario 2. Two operators share one provider and use different passwords. Result: one provider row cannot accurately represent both accounts. After a password change, the old mobile credentials may remain valid until the provider is refreshed.
+[Heading2] Proposed Solution
+Change AuthService and the login repository to use (customer_id, operator username) and the synchronized TB_Operateur record. Validate the operator password using the existing protected server-side password mechanism (ProviderPasswordProtector where applicable). Check Active, ActiveOperatore, lock/expiry and IsProvider using Core's login rules. Do not reject login because the specialty lookup fails.
+Keep credential material only in the backend, never in a phone sync response or local store. Remove the previous provider-as-user authentication path. After a password or account-status change is synchronized, reject stale sessions as covered in P2-06 and P7-03.
+Done when: Valid linked operator can sign in even with an unresolved specialty; disabled, locked, expired or unlinked accounts cannot (A-02, A-03, A-08).
+[Taskphase] Phase 1: Login and user sessions
+[Heading1] P1-03  Require a signed-in operator before clinical synchronization
+Mobile Backend / Critical   Requires: P1-02
+Technical area: MobileSyncAuthorizationService; MobileSyncService.ResolveScopeAsync
+[Heading2] Problem
+Pairing a phone identifies the device and the clinic. It does not identify the employee using the phone. The current mobile sync authorization accepts the paired device token and uses FullClinic scope. This means a paired phone can request clinical records without an operator login, and logging out does not necessarily stop clinical synchronization.
+Keeping the pairing credential is useful because a clinic should not need to pair the phone again every time an employee signs out. A separate login session is required for clinical access.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A clinic pairs a new phone but no one signs in. Result: the current device token is sufficient to request clinic data even though no user role has been established.
+Scenario 2. An employee signs out but the device token is still valid. Result: a direct sync request may remain possible even though the employee has ended their session.
+[Heading2] Proposed Solution
+Issue a separate operator access/refresh session only after successful login. Associate that session with customer_id, device_id and the internal operator ID; distinguish token_kind=operator from token_kind=device. Keep the Sync Service's clinic credential separate from both.
+In MobileSyncAuthorizationService and MobileSyncService.ResolveScopeAsync, require the operator session for clinical pull and push. Resolve the operator and clinic from the validated token, not from IDs in the request body. Check session validity and current eligibility. Device pairing endpoints may continue using the device credential. Revoke the operator session on server logout while leaving pairing intact; do not issue clinical data before an authorized login.
+Done when: A paired-only device cannot sync clinical data; logout revokes the operator session (A-01, A-07).
+[Taskphase] Phase 1: Login and user sessions
+[Heading1] P1-04  Record who created every pending change
+Mobile Backend / Critical   Requires: P1-01, P1-03
+Technical area: MobileSyncOutbox; sync push contract
+[Heading2] Problem
+A mobile operation may be saved locally while the phone is offline, then sent to the backend later. The person who made that operation can be different from the person currently signed in. If the queue is identified only by the clinic or device, the backend may submit or audit one employee's work as another employee.
+Core must record the real CodeOperateur, not the mobile database's generated operator ID or the sync account. A user-supplied ID is not proof of identity.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Operator A creates an appointment offline, signs out and operator B signs in on the same phone. Result: if B's session submits A's queue, B may be wrongly credited or the operation may use B's broader rights.
+Scenario 2. An API request includes a different operator ID in its body. Result: trusting that value would allow a write to be attributed to someone else.
+[Heading2] Proposed Solution
+Extend MobileSyncOutbox and the push contract to store customer_id and operator_id derived from the authenticated operator session on acceptance. Preserve the corresponding trusted Core CodeOperateur for the Sync Service to use at apply time. Do not trust a client-supplied operator or customer as the authority.
+Keep pending operations separate by customer and operator on the phone (P1-05). B cannot read, submit or act on A's queue. A's work remains sealed until A signs in and syncs it, or explicitly discards it. Recheck the original operator's rights before writing to Core; later tasks implement that validation. If A no longer has the right, reject the operation instead of assigning it to B or the sync account.
+Done when: B cannot submit A's queue; forged author or tenant IDs cannot change attribution (A-09, T-02).
+[Taskphase] Phase 1: Login and user sessions
+[Heading1] P1-05  Keep each operator's local data and login separate
+Mobile App / Critical   Requires: P1-03, P1-04
+Technical area: Auth flow; secure session storage; WatermelonDB; synchronize.ts
+[Heading2] Problem
+The phone currently uses a local WatermelonDB database for the clinic rather than a separate store for each operator. Changing the user in memory does not change which rows, sync checkpoint or pending operations are available. In addition, a device pairing token must no longer be used as a clinical session.
+A local cache is the copy kept on the phone to support offline use. A checkpoint records how far synchronization has progressed. An optimistic row is a temporary local result shown before Core confirms the save.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A manager downloads a broad appointment list, signs out, and a restricted provider signs in on the same device. Result: the previous cache may still contain appointments the second operator should not see.
+Scenario 2. A creates a patient offline and B signs in. Result: B could see A's temporary patient or reuse A's checkpoint, so B receives the wrong data or sends the wrong work.
+[Heading2] Proposed Solution
+Update the mobile login flow and synchronize.ts to use the operator token for all clinical calls. Store session credentials securely. Isolate WatermelonDB clinical rows, checkpoint, optimistic records and pending queue by customer_id and operator_id. A new operator opens only their own store; never reuse the previous operator's cache or checkpoint.
+On logout or switching users, revoke the old server session and seal its store immediately. Clear the active UI state and do not show old rows while the new user signs in. Retain A's pending records privately for A; do not send or delete them automatically because B signs in. Device pairing remains available. The offline expiry rule is implemented in P7-02.
+Done when: B sees and sends none of A's data or pending work; pairing remains active (A-07, A-09).
+Phase completion: Login and operator-isolation tests pass; clinical sync remains development-only.
+[Taskphase] Phase 2: Sync security and clinic structure
+[Heading1] P2-01  Synchronize each clinic's real roles and permissions
+Sync Service / Critical   Requires: Phase 1
+Technical area: TB_ROLES; TB_Object_Roles; wizard SQL package
+[Heading2] Problem
+Core uses TB_ROLES and TB_Object_Roles to define a role and the individual menus/actions it can access. Mobile currently does not synchronize these rights as the source of authorization. A fixed set of generic roles cannot reflect every clinic's configuration.
+A permission row identifies the role (ROL_ID), the control key (OBJ_KEY), its form or owner (OBJ_OWNER) and whether it is visible. The owner matters because similar controls can appear on different forms.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A clinic turns off Payment_List for its reception role. Result: Core hides that feature, but mobile has no updated permission row to enforce the change.
+Scenario 2. Two clinics use role ADM with different permissions, or one clinic removes a permission row. Result: a global role or an unchanged mobile copy can retain access that the real clinic no longer grants.
+[Heading2] Proposed Solution
+Add initial synchronization (first sync) for TB_ROLES and TB_Object_Roles in the Sync Service SQL wizard package. Add outbox triggers/change feeds as needed for insert, update and removal. Send the real Core ROL_ID and every relevant object key, owner and visibility value, tied to the customer resolved from the clinic connection. Do not map roles onto the four generic types.
+Send roles before their object permissions. Represent removals explicitly, including a role or permission that no longer exists, rather than treating missing rows as no change. The backend must ingest the rows under the unique tenant keys added in phase 1. Failed security batches must not be acknowledged as successful (P2-06). Permission enforcement itself is phase 3.
+Done when: Role changes/removals arrive; two clinics with ADM remain separate (T-01).
+[Taskphase] Phase 2: Sync security and clinic structure
+[Heading1] P2-02  Synchronize Core operator accounts and account changes
+Sync Service / Critical   Requires: P2-01
+Technical area: TB_Operateur; new operator bootstrap and trigger
+[Heading2] Problem
+The existing provider sync carries login-related information instead of independently tracking TB_Operateur. A change to an operator's password, role, active status or provider configuration may not update mobile promptly because the provider itself did not change.
+Operator status and clinical provider status are different. Disabling a user must not remove the provider or the provider's clinical history.
+[Heading2] Scenarios that produce the problem
+Scenario 1. The clinic disables an employee, but the linked dentist record is unchanged. Result: the current provider feed may not remove or invalidate the employee's mobile login.
+Scenario 2. A Core operator's role changes from manager to restricted, or their password changes. Result: mobile may still use the former credentials or configuration until a provider record happens to sync.
+[Heading2] Proposed Solution
+Create a first-sync procedure and an incremental change feed/outbox trigger for TB_Operateur. Publish CodeOperateur, Loginname, the compatible protected credential/hash, ROL_ID, IsProvider, AllowManageAll, DomainUser, Active, ActiveOperatore, Islocked, HasExpirydate and ExpirydateEnd. Carry removals and disable changes, even when TB_Provider is unchanged.
+Resolve each account within its customer and retain the separate provider and role references. Send operators after roles, providers and their necessary relationships exist. The credential/hash may travel only over the protected Core-to-backend path and stay on the backend; never include it in phone payloads. Changes to eligibility, password or role must cause affected sessions/permissions to be rechecked in P2-06 and P7-03.
+Done when: Password change and account disable reach the backend without removing the provider (A-03–A-05).
+[Taskphase] Phase 2: Sync security and clinic structure
+[Heading1] P2-03  Synchronize providers even when they have no mobile login
+Sync Service / Important   Requires: P2-01
+Technical area: SP_FirstSyncProviders; TR_TB_Provider
+[Heading2] Problem
+Providers are clinical records in Core. They may own appointments, services, payments or recalls even if nobody signs in with that provider record. Current provider synchronization depends on the existence of operator login credentials, and it can represent only one operator for a provider.
+That creates missing clinical references when an employee account changes or when a doctor has no login.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A visiting dentist has appointments in Core but no TB_Operateur login. Result: a provider sync that requires credentials can omit this doctor; the appointment can no longer be correctly linked or displayed.
+Scenario 2. Two operators point to one provider, then one is disabled. Result: selecting only one login or disabling the provider to block the login can hide the clinical provider and leave history disconnected.
+[Heading2] Proposed Solution
+Update SP_FirstSyncProviders and TR_TB_Provider (and their worker mappings) so provider records are synchronized independently of TB_Operateur and its password. Preserve Core Provider_ID, active state, specialty and other existing clinical fields within the customer. Do not create a login account merely because a provider exists.
+Check the actual database for a unique index on TB_Operateur.IsProvider using a development copy; do not assume it enforces one-to-one relationships. Regardless of the finding, operator identity remains independent. The backend should resolve multiple eligible operators against the same clinical provider where Core permits it. A provider with no operator still syncs; login remains subject to P1-02.
+Done when: Provider with no login appears; two operators can remain independent of the provider (A-05, A-06).
+[Taskphase] Phase 2: Sync security and clinic structure
+[Heading1] P2-04  Synchronize branches, rooms and provider assignments correctly
+Sync Service / Critical   Requires: P2-03
+Technical area: SP_FirstSyncLocations; TB_Location; TB_Provider_Location
+[Heading2] Problem
+Core represents a clinic's branches and treatment rooms through TB_Location. LocationType and Parent_Location identify whether a location is a branch or a room under a branch. TB_Provider_Location connects a provider to locations. Mobile currently has a flat list of names, so it does not have enough information to reproduce Core's branch rules.
+A clinic here is a customer/tenant, not a branch. A single customer may have multiple branches, each with several treatment rooms.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Clinic A has Beirut and Saida branches; Room 1 and Room 2 are children of Beirut. A provider is assigned only to Beirut. Result: the flat mobile list may offer Saida or an inactive room as a destination.
+Scenario 2. Core removes a provider from a branch or deactivates a room. Result: the mobile list can keep offering that location if only its name was synced and the relationship change was not published.
+[Heading2] Proposed Solution
+Extend SP_FirstSyncLocations and the location change feed to transfer Location_ID, Active, LocationType and Parent_Location. Preserve the actual Core hierarchy (a LocationType of Clinic represents a room linked to its branch). Include the default provider location and the separate TB_Provider_Location relationships; add initial-sync procedures and triggers for that relationship table where required.
+Deliver locations before provider-location links, and keep all references within customer_id. Include updates and removals for locations and links. The backend must resolve the correct parent branch and restrict the options using the feature's rules in P3-02. Do not confuse an entire customer with a branch inside that customer.
+Done when: Branch-room hierarchy and provider assignments match Core; invalid/inactive rooms are excluded (S-03, S-17).
+[Taskphase] Phase 2: Sync security and clinic structure
+[Heading1] P2-05  Keep working hours separate for each branch and provider
+Sync Service / Important   Requires: P2-04
+Technical area: TB_Appointments_Setup; TB_Appointments_Setup_Clinic
+[Heading2] Problem
+Core defines clinic opening hours in TB_Appointments_Setup_Clinic and provider working hours in TB_Appointments_Setup. The provider rules include Dep_ID, which identifies the branch, and flags such as Visible, Activated, Enabled and IsWorkDay. Mobile cannot apply the correct rules if it collapses hours into one row per provider and weekday or omits clinic hours.
+Some older Core provider-hour records have Dep_ID = NULL. Core's function allows those records to match a positive branch ID, so they must not silently disappear.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Dr A works Monday 09:00–12:00 in Beirut and 14:00–18:00 in Saida. Result: merging both rows by provider and weekday can make an appointment appear valid at the wrong branch or lose valid hours.
+Scenario 2. A clinic is closed on Friday although the provider has a working-hours row. Result: ignoring clinic hours prevents the correct warning.
+[Heading2] Proposed Solution
+Extend the provider-hours initial and incremental feeds and add a clinic-hours feed for TB_Appointments_Setup_Clinic. Preserve Dep_ID, actual stored DayName, start/end time and all scheduling flags. Preserve each source record's identity and its location relationship; do not deduplicate only by provider and weekday. Keep legacy NULL Dep_ID and its Core matching behavior.
+Process provider/clinic hours after locations and providers. Publish updates and removals when schedules change. P5-01 confirms the stored day-name format; P5-03 invokes the original Core validation functions with the selected location for clinic hours and its resolved branch for provider hours. Do not create a new scheduler.
+Done when: Two branches' hours remain distinct and legacy NULL Dep_ID works as Core (S-04–S-06).
+[Taskphase] Phase 2: Sync security and clinic structure
+[Heading1] P2-06  Safely receive security and clinic-structure changes on the backend
+Mobile Backend / Critical   Requires: P2-01–P2-05
+Technical area: Core sync ingestion; operator/role/location repository; scope version
+[Heading2] Problem
+The hosted mobile backend receives records from many independent clinic databases. It must receive security records and their dependencies before giving an operator access. If a role update fails or a referenced role has not arrived, continuing to use an older, broader permission set can expose information.
+A failed sync acknowledgment tells the source it can remove or advance a change even though the backend did not save it. Security changes must not be lost this way.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Core hides Payment_List, but the role batch fails while syncing. Result: the former mobile permission can remain in force, and the source may believe the restriction arrived.
+Scenario 2. A new operator arrives before the referenced role or provider. Result: incomplete data may lead to a bad role lookup or a fallback that grants more access than Core.
+[Heading2] Proposed Solution
+Handle roles, object permissions, operators, providers, locations and the relationship/hour feeds as independent, customer-scoped entities. Apply first sync in dependency order: locations, roles, permissions, providers, provider locations, operators, provider hours, clinic hours, then clinical records. Validate the relationships and commit each accepted batch correctly; do not acknowledge failed rows.
+Update a security/scope version when a relevant operator, role, permission or location assignment changes. Invalidate affected sessions or scopes and require current authorization. If security data is known to be incomplete or its update fails, deny affected clinical access until the valid security state is restored, rather than falling back to old broader rights. Keep retries and state scoped to the clinic. Session and cache cleanup are covered in P7-03.
+Done when: Failed role sync cannot retain broader rights; revocation takes effect after reaching the backend (Z-04, Z-06).
+Phase completion: First sync, trigger changes, deletion/deactivation and security isolation pass; SQL package and runtime grants are checked.
+[Taskphase] Phase 3: Feature access
+[Heading1] P3-01  Enforce Core's actual permissions on the backend
+Mobile Backend / Critical   Requires: Phase 2
+Technical area: MobileSyncAuthorizationService; TB_Object_Roles projection
+[Heading2] Problem
+Core uses the user's role and the control's object key and owner to decide which tool is visible. Hiding a tab on the phone is only a user-interface change. It does not prevent the phone from downloading the data or calling a protected endpoint directly.
+The approved mobile rule is stricter than Core's SetRoles behavior: if the relevant permission row is missing, null or false, the backend denies the action. This is intentional because incomplete security data must not grant access.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Reception can open patients and appointments but Payment_List is hidden in Core. Result: current mobile may still receive payment rows despite the role restriction.
+Scenario 2. The app hides DeletePatient, but a request is sent directly to clinical push. Result: without a backend permission check, the operation can still be accepted.
+[Heading2] Proposed Solution
+In MobileSyncAuthorizationService, resolve the authenticated operator and their real role within customer_id. Look up the exact (customer_id, role_id, obj_key, obj_owner) permission row. Require an explicit allowed visibility value; deny if missing, null or false. Do not infer permission from a generic role name or a manage-all flag.
+Enforce the required main menu and action permissions for each endpoint, including raw clinical pull/push and direct detail requests. Apply each feature's data filter separately (P3-02 through P3-05 and phase 6). The app should use the same server-provided permissions to hide controls, but the backend remains the authority. Recheck the operator's live rights in Core before applying queued writes in phases 4 and 5.
+Done when: Hidden/missing permissions block the API and actions even without the UI (P-01, Y-01, R-01).
+[Taskphase] Phase 3: Feature access
+[Heading1] P3-02  Allow only branches and treatment rooms offered by Core
+Mobile Backend / Critical   Requires: P2-04, P3-01
+Technical area: Operator session; GetBranchIdOf; frmSelectProviderClinic; location repository
+[Heading2] Problem
+A valid location ID alone does not prove an operator may work there. Within one customer, Core offers a specific branch list during login, based on the provider's default location and the clinic selection logic. The current mobile sync can accept IDs that exist but are not in that operator's permitted branch or room list.
+AllowManageAll and DomainUser affect the feature rules differently. Neither can be treated as an unconditional override of all permissions.
+[Heading2] Scenarios that produce the problem
+Scenario 1. An operator is permitted to work at Beirut but not Saida. The phone sends Saida's ID manually. Result: merely finding the location in the database is not enough to reject the request.
+Scenario 2. A room belongs to Beirut and another room has been made inactive. Result: the app may offer the wrong room if it treats location records as a flat list.
+[Heading2] Proposed Solution
+Using the hierarchy from P2-04, resolve the Core branch set exactly as desktop login does: DefaultProviderLocation through GetBranchIdOf or the frmSelectProviderClinic list. Allow selection only from active, authorized branches of the same customer. Store the selected branch in the operator session; reject IDs not offered by Core, including arbitrary IDs in a direct request.
+For room targets, verify Active, LocationType and Parent_Location, and verify that the room belongs to the authorized branch and permitted feature scope. Derive provider/location options using the applicable Core feature's rule and manage flags; do not turn these flags into a replacement for the object permission check. Revalidate scope when it changes.
+Done when: Invalid, foreign or inactive branch/room IDs are rejected (T-02, S-03, S-17).
+[Taskphase] Phase 3: Feature access
+[Heading1] P3-03  Enforce the patient list and separate create, edit and delete rights
+Mobile Backend / Critical   Requires: P3-01
+Technical area: Patient_List; ViewPatient; EditPatient; NewPatient; DeletePatient; TB_Patient.SyncCode
+[Heading2] Problem
+The Core patient list is clinic-wide when the operator has permission; it is not filtered by provider or branch. The current mobile application can provide access or modification rights without checking the appropriate Core role controls. Adding a provider filter to the patient list would also be wrong because it would remove patients Core intentionally allows the operator to see.
+Patient_List alone does not grant access to the patient form or permission to save. Core also blocks editing an insured patient even when the operator can open the form.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A dentist is allowed to view the patient list and sees a patient treated by another dentist. Result: this is correct in Core and must remain correct in mobile.
+Scenario 2. A receptionist has Patient_List and NewPatient but not DeletePatient. Result: mobile may still allow deletion if the backend only checks that the user is signed in.
+Scenario 3. A receptionist has ViewPatient or EditPatient and opens an insured patient whose SyncCode is a GUID. Result: Core opens the form read-only. Mobile must not accept a direct edit request or allow a save from the phone.
+[Heading2] Proposed Solution
+Require Patient_List on frmMain for the clinic-wide list only. Return all active patients from that clinic when this key is explicitly allowed. Do not apply a provider or branch filter. Patient_List does not open one patient.
+Open one patient when ViewPatient or EditPatient on frmPatientsList is explicitly allowed. Both Core buttons call OpenForm("Edit"). If neither is allowed, keep the list and refuse the patient screen. A patient is insured when TB_Patient.SyncCode parses as a GUID. Return the form as read-only for that patient and reject edits in the backend, even when either permission is allowed. A null or non-GUID SyncCode does not impose this restriction. Do not trust a client-supplied value to bypass the check. Keep NewPatient and DeletePatient separate. Validate customer IDs and allowed fields. Phase 4 checks business rules on apply.
+Done when: Patient_List controls the list; either detail permission opens a patient; both denied means list only. GUID SyncCode opens read-only and rejects save; null/non-GUID permits an otherwise authorized save (P-01, P-11, P-12, P-14).
+[Taskphase] Phase 3: Feature access
+[Heading1] P3-04  Check appointment provider, branch and action permissions
+Mobile Backend / Critical   Requires: P3-01, P3-02
+Technical area: Schedule / Schedule_byclinic; EditAppointment; Deleted; Cancel appointment
+[Heading2] Problem
+The calendar can hide appointments of other providers in its UI while downloading those records to the device. The current backend can also accept writes to another provider or location if those IDs exist, even if the operator is not allowed to use them. An edit must check both the appointment's current location/provider and the proposed destination.
+Core has distinct schedule permissions and supported actions. Mobile is not intended to support every Core status action.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A restricted provider creates an appointment with another provider's ID or tries to move their own appointment into an unauthorized room. Result: the current broad push can allow the change.
+Scenario 2. An operator sends a direct request to delete an appointment outside their scope or set status Confirmed. Result: a form-only check or a general edit permission is insufficient.
+[Heading2] Proposed Solution
+Require Schedule or Schedule_byclinic on frmMain. Require EditAppointment on frmSchedule for create/edit, Deleted for delete and Cancel appointment for cancel. Use the Core schedule rule: with neither manage flag, own provider and accessible locations; with either flag, providers Core's schedule offers in accessible locations. Do not copy the recall filter.
+On create, validate destination provider/location. On edit, validate both the current and destination provider/location. On delete or cancel, validate the current row and scope. Require a cancellation reason. Reject unsupported direct status changes such as Confirmed, CheckedOut or Ready; only the approved delete and cancel paths are supported. Phase 5 repeats the authorization against current Core values before applying.
+Done when: Out-of-scope moves/deletes and unsupported status requests are rejected (S-01–S-03, S-15–S-17).
+[Taskphase] Phase 3: Feature access
+[Heading1] P3-05  Authorize payment and recall access separately
+Mobile Backend / Critical   Requires: P3-01, P3-02
+Technical area: Payment_List / frmMain; RecallList / frmMain
+[Heading2] Problem
+Payments and recalls have their own Core ribbon permissions, and their visibility and record filters are different. Being able to see the patient list or schedule does not mean the operator may see the clinic's financial data or recall list. The current mobile pull sends broad datasets and relies on local filtering.
+A manage flag expands the eligible record scope for a feature only after its view permission is granted.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A receptionist is allowed to manage all providers but Payment_List is hidden. Result: broad provider access must not allow downloading any payment records.
+Scenario 2. Another operator may view payments but not RecallList. Result: sharing one permission or one filter for both screens could expose recalls or hide allowed payments.
+[Heading2] Proposed Solution
+Require Payment_List with OBJ_OWNER=frmMain for every payment read. Separately require RecallList with OBJ_OWNER=frmMain for every recall read. Missing or denied permission returns no rows, even if AllowManageAll or DomainUser is true. No direct detail request or clinical pull may bypass these checks.
+Do not send patient financial balances via the patient payload as an alternative route. Phase 6 implements each exact Core row filter: the payment view's provider/creation-source rules and the three recall scopes. Payments are read-only and online-only. The UI will follow the server results, but backend authorization is required regardless of the visible tabs.
+Done when: Denied payment/recall key returns no records even for a manager (Y-01, R-01).
+Phase completion: Each feature and raw request follows its own permissions and scope.
+[Taskphase] Phase 4: Patient business rules
+[Heading1] P4-01  Check current operator rights and record the real user on patient writes
+Sync Service / Critical   Requires: Phase 3, P1-04
+Technical area: SP_ApplyPersonSync; SP_ApplyPatientSync; SqlCorePullPersonApplicator; SqlCorePullPatientApplicator
+[Heading2] Problem
+A mobile change may wait in the backend queue before the Sync Service writes it to Core. The operator might lose a permission, be disabled or change role during that wait. Checking the permission only when the backend first accepts the request is insufficient.
+Current Core apply scripts write user -1, so the actual employee who created or modified the patient is not correctly attributed.
+[Heading2] Scenarios that produce the problem
+Scenario 1. An employee queues a patient edit, then Core removes both ViewPatient and EditPatient before the worker applies it. Result: checking only the earlier session permits a now-unauthorized write. Removing EditPatient alone does not revoke edit access if ViewPatient remains explicitly allowed.
+Scenario 2. A legitimate mobile patient edit is committed using User_Modified = -1. Result: the clinic cannot tell which operator actually made it from those audit fields.
+Scenario 3. A patient was editable when an offline change was queued, but now has a GUID SyncCode in Core. Result: The worker must reject the edit rather than overwrite the insured record or trust the older mobile snapshot.
+[Heading2] Proposed Solution
+Pass the trusted Core CodeOperateur stored in the backend outbox (P1-04) through SqlCorePullPersonApplicator and SqlCorePullPatientApplicator to SP_ApplyPersonSync and SP_ApplyPatientSync. Do not pass the mobile internal operators.id or a user value from the request body.
+At apply time, re-read TB_Operateur eligibility, current role and actual patient permissions. An edit needs Patient_List and either ViewPatient or EditPatient. Before changing the patient or linked person, check the current Core patient SyncCode in the apply transaction; reject the edit if it parses as a GUID. A null or non-GUID SyncCode does not impose that restriction. Reject inactive, invalid or unauthorized operators. Never substitute the Sync Service account. For accepted changes use CodeOperateur in User_Created/User_Modified as appropriate. Preserve desktop procedure contracts and update the actual non-V3 worker/wizard procedures. Return a terminal rejection rather than success on a denied edit.
+Done when: Revoked writes and edits of currently insured patients are refused; an otherwise authorized edit still works if either detail permission remains allowed. Valid writes record the real Core user (P-14, Z-01).
+[Taskphase] Phase 4: Patient business rules
+[Heading1] P4-02  Apply Core required fields, duplicate names and file-number checks
+Sync Service / Important   Requires: P4-01
+Technical area: SP_ApplyPatientSync; frmPatientCustom; sp_PatientValidation*; sp_FileNumberValidation
+[Heading2] Problem
+Core patient forms check required fields, including fields required by clinic configuration, and call duplicate-validation procedures before saving. Mobile can send a direct or queued request without these same checks. Two devices may also try to create the same patient concurrently.
+Core's existing name checks depend on which parent names are supplied and the provider synchronization code. Replacing them with a simple first-name/last-name check would change the rule.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A receptionist creates a patient on Core while another creates the same name/file number on mobile. Result: without Core-side checks, both records may be committed.
+Scenario 2. A user edits an existing patient's phone number without changing the name. Result: a duplicate check that fails to exclude the current patient incorrectly blocks the legitimate edit.
+[Heading2] Proposed Solution
+Inside SP_ApplyPatientSync, match Core's full patient-save rules, not only frmPatientCustom.btnSubmit_Click. Check the required mobile number and configuration-dependent fields, including the clinic on the detailed form when configured as required. Call sp_PatientValidationFirstLastName when both parent names are empty, sp_PatientValidationFatherName when only one is supplied (even mother name alone), and sp_PatientValidationMaidenName when both are supplied. Call sp_FileNumberValidation as Core does. Pass the current patient ID for exclusions and _Security.ProviderSynCode equivalent as IPDentistID; do not substitute a raw provider ID.
+Run validation and saving in the same transaction; protect the relevant TB_Person/TB_Patient candidates and key ranges against concurrent duplicate inserts, since some existing procedures use NOLOCK. Prove the behavior on a development copy instead of assuming these procedures alone prevent simultaneous writes. Reject invalid/duplicate data with a clear reason. Keep the desktop procedures unchanged.
+Done when: Missing required fields (including configuration-dependent clinic) and duplicates fail; editing the same patient succeeds (P-02–P-05).
+[Taskphase] Phase 4: Patient business rules
+[Heading1] P4-03  Prevent deletion when the patient still has a positive Core balance
+Sync Service / Critical   Requires: P4-01
+Technical area: SP_ApplyPatientSync; GetPatientBalance; sp_Deactivate_Patient
+[Heading2] Problem
+Mobile currently receives a null patient balance, so its local deletion check cannot establish whether the patient owes money. Core uses GetPatientBalance with the logged-in provider's specialty type. The type changes which accounting records the function counts: '3' removes the creation-source filter, while '0' filters to source 0. Guessing a type can give the wrong decision.
+There is also a timing problem: checking an empty balance and then deleting is unsafe if another session can create an invoice or change a payment between those actions.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A patient has a $150 balance in the applicable Core specialty, but the phone shows no balance. Result: mobile may attempt deletion even though Core would refuse it.
+Scenario 2. A patient has no invoices at the start of the check. At the same time the receptionist creates their first invoice. Result: locking only existing invoices would not protect the empty range; the balance could change before the delete commits.
+[Heading2] Proposed Solution
+Inside the existing SP_ApplyPatientSync deletion transaction, resolve the operator's linked provider and RT_DoctorSpecialty.Type. If the provider or type is missing, refuse deletion; login itself is not blocked by a missing type. Use dbo.GetPatientBalance(patient ID, resolved type). A stored type of '0' or '3' is valid and must be passed as-is; never invent either as a fallback. Protect AC_TB_Invoices/AC_TB_PAYMENTS inserts and updates, including empty patient ranges, to keep the balance stable.
+If the balance is greater than zero, return PATIENT_BALANCE_POSITIVE without returning its amount to the phone. Keep the existing shared-person guard (53214), then call sp_Deactivate_Patient to deactivate patient and person together. Do not invent an appointment restriction. GetPatientBalance does not read AC_TB_FUND. Prove the accounting concurrency behavior on a test copy; do not change desktop accounting unless that test proves the need and a shared-lock change is approved.
+Done when: Positive balance or unresolved specialty refuses deletion; actual type '0' or '3' is used unchanged; zero balance deactivates; concurrent accounting writes are protected (P-06–P-09).
+[Taskphase] Phase 4: Patient business rules
+[Heading1] P4-04  Save a new person and patient together
+Sync Service / Critical   Requires: P4-01, P4-02
+Technical area: SP_ApplyPersonSync; SP_ApplyPatientSync; worker apply orchestration
+[Heading2] Problem
+In Core, a patient is linked to a person record. The worker uses separate person and patient apply procedures. If a new person is inserted successfully but the patient fails a required-field, duplicate or other validation, a separate commit can leave a person record that was created only for the rejected patient.
+An existing person may already be linked to a record that must be preserved. A generic cleanup that deletes any person referenced by a failed patient would risk damaging valid data.
+[Heading2] Scenarios that produce the problem
+Scenario 1. The mobile worker inserts TB_Person, then SP_ApplyPatientSync rejects a duplicate file number. Result: without a shared transaction, an unused person record can remain even though no new patient exists.
+Scenario 2. A new patient is meant to link to a valid existing person and patient validation fails. Result: deleting that existing person as cleanup would damage existing Core data.
+[Heading2] Proposed Solution
+Update the actual non-V3 SP_ApplyPersonSync/SP_ApplyPatientSync contract and worker orchestration so a new person created for a new patient and that patient are committed together. Use a single transaction on the relevant Core database and ensure the underlying calls participate in the same transaction/connection; validation failures must roll back the new patient's own new person too.
+Distinguish creating a new person from linking an existing person. Roll back only the changes belonging to the failed logical operation; do not remove an existing or shared person. Preserve desktop compatibility and current patient validation. Return a failure outcome for the complete operation, not success for the person and an unnoticed failure for the patient.
+Done when: Rejected new patient leaves no orphan person; existing person remains intact (P-10).
+[Taskphase] Phase 4: Patient business rules
+[Heading1] P4-05  Report why a patient save or deletion failed
+Mobile Backend / Important   Requires: P4-01–P4-04
+Technical area: MobileSyncOutbox; Core apply outcome contracts
+[Heading2] Problem
+A backend push accepting an operation means it entered a queue. It does not mean Core committed it. If Core rejects a patient change and the backend reports completion or a generic success, the phone cannot remove a rejected create or restore an edited/deleted record correctly.
+Not all failures are the same. A temporary connectivity error can be retried, but an invalid duplicate or missing permission must be corrected or refused, not retried endlessly.
+[Heading2] Scenarios that produce the problem
+Scenario 1. The phone submits a patient delete; Core rejects it due to a positive balance. Result: the patient may appear deleted on mobile even though Core still has it.
+Scenario 2. A new patient is rejected as a duplicate; another save fails because the Core server is temporarily unavailable. Result: treating both as success or as the same retry status misleads the operator.
+[Heading2] Proposed Solution
+Extend the Core apply outcome contract and MobileSyncOutbox handling to distinguish Pending/Processing, committed Completed, an applicable Conflict, a terminal business/authorization error, and a retryable infrastructure error. Only report Completed after Core confirms commit. Include a stable error code and a plain-language reason, such as duplicate file number or deletion not permitted.
+When restoration is appropriate, return the current authorized Core record (or signal a fresh scoped pull); never return a record the operator no longer has permission to view. Do not return the amount behind a balance rejection. Keep temporary connection failures retryable. P7-05 uses these outcomes to remove failed creates, restore edits and undo rejected deletes on the phone.
+Done when: Rejected patient changes are not Completed; no balance amount leaks and authorized state can be restored (Z-02).
+Phase completion: Duplicate, positive/zero/missing specialty balance, concurrent accounting writes and patient/person rollback tests pass.
+[Taskphase] Phase 5: Appointment business rules
+[Heading1] P5-01  Verify the weekday and location arguments used by Core scheduling
+Sync Service / Important   Requires: Phase 2
+Technical area: TB_Appointments_Setup.DayName; AppValidationFromAppSetup; AppValidationFromAppSetup_Clinic
+[Heading2] Problem
+Core's scheduling functions use stored DayName values and time values in ticks. The desktop passes a weekday string derived from DateTime.DayOfWeek, while the existing sync script expects abbreviated names such as Sun–Sat. The actual stored values have not been read on a development database. An assumption about the string format could make correct working hours appear invalid.
+The two functions also use different location arguments. Clinic hours use the selected location ID; provider hours use the resolved branch ID.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A doctor has a valid Monday working-hours row, but the worker sends Mon and the stored value is different. Result: the function can find no matching hours and produce an incorrect warning (or miss the correct match).
+Scenario 2. A room ID is sent as the provider's branch ID. Result: a branch-specific setup may not match, even when the appointment is within the doctor's hours.
+[Heading2] Proposed Solution
+Before changing validation code, query representative distinct DayName values in TB_Appointments_Setup and TB_Appointments_Setup_Clinic on a development Core copy. Compare them with the actual arguments passed by desktop DateValidation. Confirm how TimeToTicks and the existing functions handle start/end and day text; document the real call format rather than guessing or changing historical values.
+Call AppValidationFromAppSetup_Clinic with the selected location ID and AppValidationFromAppSetup with GetBranchIdOf that location, preserving Core's positive branch and legacy NULL Dep_ID matching. Use the existing functions rather than creating different mobile rules. Test hours for two branches and legacy NULL values before implementing the broader warnings in P5-03.
+Done when: Hours checks agree with Core for both branches and legacy NULL Dep_ID (S-04–S-06).
+[Taskphase] Phase 5: Appointment business rules
+[Heading1] P5-02  Recheck appointment access in Core before writing
+Sync Service / Critical   Requires: Phase 3, P1-04
+Technical area: SP_ApplyAppointmentSync; SqlCorePullAppointmentApplicator
+[Heading2] Problem
+An appointment operation may be accepted by the mobile backend and then applied to Core later. The operator may have lost schedule rights or moved to another permitted branch during that time. A current appointment may also have been reassigned by the desktop, so the previously authorized copy no longer proves access.
+The actual worker historically writes with user -1 and does not enforce all current/destination authorization rules at the final write.
+[Heading2] Scenarios that produce the problem
+Scenario 1. An operator queues an appointment edit, but Core changes its provider or removes the operator's access before sync. Result: relying on the earlier backend check can allow an unauthorized edit.
+Scenario 2. A direct mobile operation tries to set status Confirmed or cancel without a reason. Result: the write could bypass the supported desktop action path.
+[Heading2] Proposed Solution
+Pass trusted CodeOperateur from the backend outbox through SqlCorePullAppointmentApplicator into the actual SP_ApplyAppointmentSync procedure, not its unused _V3 copy. Re-read the live operator eligibility, role, schedule/action keys and current provider/location permissions in the connected customer's Core database.
+On create validate the destination; on edit validate both current and destination; on delete/cancel validate the current row. Require a cancellation reason, support only approved status actions, keep the existing Deleted guard and reject unauthorized transitions before writing. Stamp the real CodeOperateur on successful changes and return an authorization/business failure if access or the action is invalid. Keep desktop callers compatible.
+Done when: Revoked/out-of-scope or unsupported writes fail; successful writes use real Core user (S-15, S-16, Z-01).
+[Taskphase] Phase 5: Appointment business rules
+[Heading1] P5-03  Apply Core's appointment warnings in the correct order
+Sync Service / Important   Requires: P5-01, P5-02
+Technical area: SP_ApplyAppointmentSync; DateValidation; AppValidationFromAppSetup*; sp_AppointmentValidation*
+[Heading2] Problem
+Core warns about appointments in the past, outside working hours or overlapping an existing appointment. These are warnings, not automatic bans: desktop users can confirm certain warnings and save. Current mobile validation can block a case Core permits, or show a warning locally while the final sync procedure accepts an appointment without checking the live schedule.
+Provider overlap is checked across rooms within the same branch; patient overlap is checked across providers and branches. The order of the checks also matters because confirming some desktop warnings skips later checks.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A dentist has an appointment in Room 1, Beirut, at 10:00. Mobile books the same provider in Room 2 at 10:00. Result: Core warns because both rooms belong to one branch; a room-only check would miss it. The same provider at another branch is not a provider-overlap warning under the existing rule.
+Scenario 2. A patient already has a booking with another provider. Result: Core's patient-overlap check warns, even in another branch. If a phone booked offline before the conflicting booking existed, validation only on the phone misses it.
+[Heading2] Proposed Solution
+In SP_ApplyAppointmentSync call the existing desktop-equivalent DateValidation sequence: past-time check, AppValidationFromAppSetup_Clinic with selected location, AppValidationFromAppSetup with resolved branch, sp_AppointmentValidation and then sp_AppointmentValidationPerPatient if no provider conflict. Use existing boundary conditions and exclude the current appointment during edit. Return Conflict before inserting/updating if a warning requires confirmation.
+On confirmed reapply, repeat live checks and preserve desktop behavior: confirmed past-time warning continues; confirmed clinic-hours warning skips later checks; confirmed provider-hours warning skips overlaps; a provider-overlap warning returns before patient overlap. Do not add a cross-branch provider ban or convert warnings into hard bans. P5-04 handles safe confirmation tied to the operation; P7-05 displays the warning and handles refusal.
+Done when: Same-branch room and patient overlap behave as Core; different branch provider overlap does not warn (S-04–S-10).
+[Taskphase] Phase 5: Appointment business rules
+[Heading1] P5-04  Confirm appointment warnings without allowing the checks to be bypassed
+Mobile Backend / Important   Requires: P5-03
+Technical area: Appointment conflict outcome; MobileSyncOutbox
+[Heading2] Problem
+Core may allow an operator to confirm a warning and save an appointment anyway. Mobile needs to support that without allowing an arbitrary request to skip the checks. A simple client field such as confirmed=true cannot establish that the server actually issued that warning to this operator.
+Time can pass between showing the conflict and the operator confirming it. The appointment slot or the operator's rights may change during that time.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Mobile receives a conflict, the operator confirms it, and another appointment changes the slot before the second apply. Result: blindly trusting the earlier confirmation could approve a different conflict.
+Scenario 2. A direct request includes a confirmation flag without any previous warning, or an unauthorized operator receives the subject of another provider's appointment. Result: checks could be bypassed or confidential patient details exposed.
+[Heading2] Proposed Solution
+When Core returns a conflict, have the backend issue a server-generated confirmation ID tied to the original customer, operator, exact appointment operation and the relevant conflict/slot state. Use that ID, not a client Boolean, to authorize a confirmation attempt. When the operator confirms, pass the trusted reference through the outbox and require a second live Core validation.
+Invalidate the confirmation if the relevant slot, operation or authorization changes. If there is a new conflict, return a new warning instead of committing on the old approval. Respect the desktop warning order and skip-on-confirm behavior from P5-03. Do not disclose another patient's name or appointment subject unless the operator already has access to that appointment. If the user cancels the warning, do not report the operation as saved.
+Done when: Changed slot prompts again; cancelled or failed operation is not saved (S-11–S-13).
+[Taskphase] Phase 5: Appointment business rules
+[Heading1] P5-05  Preserve Core's separate appointment delete and cancel behavior
+Sync Service / Important   Requires: P5-02
+Technical area: SP_ApplyAppointmentSync; TB_AppointmentServices; sp_CancelRecall
+[Heading2] Problem
+In Core, deleting an appointment is more than hiding its calendar row. It sets status Deleted, removes associated appointment services and calls sp_CancelRecall to disable and unschedule linked active recalls. Cancelling is a different action and requires a reason. Mobile must preserve the existing Core behavior and synchronize the affected recall flags.
+A mobile implementation that only changes the appointment status can leave related records out of sync.
+[Heading2] Scenarios that produce the problem
+Scenario 1. An appointment with services and a scheduled recall is deleted from mobile. Result: simply hiding the appointment can leave its services or recall scheduled incorrectly unless the existing Core side effects run.
+Scenario 2. A delete request is retried after it already succeeded, or an operator cancels an appointment rather than deleting it. Result: treating both operations as the same or rerunning first-transition effects can corrupt the workflow.
+[Heading2] Proposed Solution
+Keep the actual SP_ApplyAppointmentSync delete path using status Deleted and the current Deleted guard. For the first valid transition to Deleted, remove associated TB_AppointmentServices and call the existing sp_CancelRecall with the appointment ID. The procedure sets matching active scheduled recall rows RC_Disabled=1 and RC_Scheduled=0; preserve the recall record and appointment history. Do not call it again for the same deletion.
+Keep cancel-with-reason as the separate, authorized Core action; do not implement cancellation using the delete procedure. Ensure the recall change feed publishes RC_Disabled and RC_Scheduled changes so the backend/mobile reflect Core. Verify transaction and retry behavior against a development copy, keeping current desktop callers compatible.
+Done when: Delete updates services/recall flags and keeps history; retry is safe (S-14, R-02).
+Phase completion: Warnings match Core’s order and scope; cancellation remains separate from deletion.
+[Taskphase] Phase 6: Payments and recalls
+[Heading1] P6-01  Provider payment-list procedure, definition confirmed
+Sync Service / Important   Requires: Phase 3
+Technical area: sp_GetPaymentListByProvider; frmPayList; vw_PaymentsList
+[Heading2] Problem
+The body of dbo.sp_GetPaymentListByProvider is confirmed. When the specialty argument is 3, it returns vw_PaymentsList rows whose PAY_TO equals the provider. For every other specialty it also requires ISNULL(PAY_CREATED_FROM, '0') to equal that specialty. Definition verification is complete. The mobile query is not implemented and has not been runtime-tested.
+The verification is complete. Coding must use this procedure rather than a guessed PAY_TO filter. Implementation and runtime comparison remain open.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A restricted provider opens the payment list. Result: a query guessed from PAY_TO alone may include or exclude records that the real provider procedure handles differently.
+Scenario 2. A manager has either manage flag and payment permission. Result: copying the restricted provider query or adding a branch condition could unnecessarily hide payments that Core's all-data path returns.
+[Heading2] Proposed Solution
+The default list requests all rows. Either manage flag uses vw_PaymentsList for the authenticated customer, with no provider, specialty, or branch argument. Neither flag uses the confirmed procedure: PAY_TO is the operator IsProvider. Core defaults the payment argument to 3 if the specialty lookup fails. Specialty 3 stops there. Any other specialty also requires ISNULL(PAY_CREATED_FROM, '0') to equal that type. Advances in the view are creation source 0, so specialty 0 includes them and specialty 1 or 2 excludes them. Today's Payment and a date range use dated procedures. The approved mobile list does not. Payment_List stays mandatory. The list stays online-only and read-only.
+The selection rules are recorded in the Core SQL reference. Keep Payment_List mandatory, customer isolation, online-only access, and read-only behavior. Do not add a branch filter. Compare results at runtime later. Do not edit the operational Core procedure.
+Done when: Definition confirmed for both paths (Y-02, Y-03, Y-09). Implementation is not complete. Runtime comparison is not complete.
+[Taskphase] Phase 6: Payments and recalls
+[Heading1] P6-02  Include the same payments and advances as Core's payment list
+Sync Service / Important   Requires: P6-01
+Technical area: SP_FirstSyncPayments; AC_TB_PAYMENTS; AC_TB_FUND; vw_PaymentsList
+[Heading2] Problem
+Mobile's current payment feed is not the same as vw_PaymentsList. It drops negative amounts, does not include qualifying posted advances from AC_TB_FUND and can include PAY_TYPE=2 records that the Core view excludes. The Core view also gives method -10 payments a special label.
+Payment IDs and fund IDs are generated in different tables. A PAY_ID and a FUN_ID can have the same number, so using only that number as the mobile primary identity can cause one row to overwrite the other.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A patient pays a $100 advance that is active, posted and not returned. Result: it appears as Patient Advance Payment in Core but is missing from the current mobile feed. If later returned, it must disappear from mobile too.
+Scenario 2. An eligible negative payment and a PAY_METHOD=-10 row exist. Result: removing negative amounts or ignoring the method label changes the displayed Core list.
+Scenario 3. PAY_ID 500 and FUN_ID 500 are both eligible. Result: a shared numeric key may keep only one record.
+[Heading2] Proposed Solution
+Update SP_FirstSyncPayments and payment change projection to match vw_PaymentsList: AC_TB_PAYMENTS.Active=1, PAY_TYPE <> 2; remove PAY_AMOUNT >= 0, include method -10 with the view's Payment From Patient Fund Balance label. Include AC_TB_FUND entries where Active=1, FUN_POSTED=1 and ISNULL(FUN_IsReturned,0)=0, labeled Patient Advance Payment.
+Use stable source-qualified identities, e.g. (customer_id, PAY:500) and (customer_id, FUND:500). Add a fund outbox trigger for insert/post/return/inactivation changes; retain the existing payment trigger and update the projection. If a row no longer meets the view criteria, emit an explicit removal. Keep PAY_TO and PAY_CREATED_FROM so the confirmed filter can run. Specialty 3 filters PAY_TO only. Every other specialty also requires ISNULL(PAY_CREATED_FROM, '0'). This is a read-only list, not a new funds module or payment editing feature.
+Done when: Eligible rows and labels match Core; equal PAY/FUND IDs coexist; ineligible rows disappear (Y-03–Y-06).
+[Taskphase] Phase 6: Payments and recalls
+[Heading1] P6-03  Return only the authorized payment list online
+Mobile Backend / Critical   Requires: P3-05, P6-02
+Technical area: Payment_List; payment repository; customer-scoped PAY/FUND IDs
+[Heading2] Problem
+The current mobile payment list can be downloaded broadly and filtered on the phone. This exposes accounting data to operators who may not have Payment_List or who should only see their provider's payments. At the same time, a manager may see only their own provider in the UI, although Core allows the wider list.
+Payments are approved as online-only and read-only, so saving them in the offline clinical store is not permitted.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A provider has neither manage flag and is allowed to open Payment_List. Result: mobile should return only the Core restricted-provider list; merely hiding other providers on the phone still leaves their amounts available locally.
+Scenario 2. A manager has AllowManageAll or DomainUser, but Payment_List is denied. Result: the manage flag does not grant accounting access. If Payment_List is allowed, the all-data path should be available.
+[Heading2] Proposed Solution
+Require a valid operator session and Payment_List on frmMain. Either AllowManageAll or DomainUser returns vw_PaymentsList for the authenticated CustomerId, with no provider, specialty, or branch filter. Neither flag returns PAY_TO equal to the operator IsProvider. Use the actual specialty type; if its lookup fails, keep Core’s default payment argument of 3. This does not block login or permit patient deletion (P4-03). Specialty 3 adds no creation-source filter. Every other specialty also requires ISNULL(PAY_CREATED_FROM, '0') to equal that type. Keep source-qualified PAY and FUND identities. Do not add a branch filter. A missing or denied Payment_List returns nothing, even when a manage flag is on.
+Serve the list through an authorized read-only online request. Do not include payments in the WatermelonDB offline clinical feed or create payment-write endpoints. Do not place GetPatientBalance or payment amounts in a general patient payload to bypass this rule. A denied request returns no financial data. The app must also prevent any offline cached payment display (P6-05).
+Done when: Authorized manager/restricted list equals Core, including default 3 when specialty is missing; denied user receives none; no payment writes (Y-01–Y-05).
+[Taskphase] Phase 6: Payments and recalls
+[Heading1] P6-04  Use the three different Core recall filters
+Mobile Backend / Critical   Requires: P3-05, P5-05
+Technical area: RecallList; recall repository; RC_Location; RC_Provider
+[Heading2] Problem
+Core filters recalls differently from the payment list and schedule. Mobile currently filters mainly by provider, so it may show recalls from another branch to a restricted provider, or hide recalls a manager should be allowed to see. A single broad pull followed by local filtering also exposes more records than authorized.
+RecallList on frmMain is the required view permission, independent of the manage flags.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A restricted provider is logged into Beirut but has a recall at Saida. Result: provider-only filtering shows a recall that Core hides at Beirut.
+Scenario 2. A provider has DomainUser=true and is assigned to Beirut. Another dentist has a recall there. Result: Core includes it under the provider-clinics rule, while mobile's own-provider-only filter can hide it.
+[Heading2] Proposed Solution
+After authorizing RecallList on frmMain, restrict every query to the authenticated customer_id and active recalls. Apply Core's priority: AllowManageAll=true returns every active recall for that customer only (not other tenants); otherwise DomainUser=true returns active recalls in the provider's assigned locations, regardless of their owner; when neither is true, return active recalls for the operator's provider and session branch.
+Use the actual RC_Location and RC_Provider values and TB_Provider_Location relationship from phase 2. Do not reuse the payment provider filter. Include RC_Disabled and RC_Scheduled so appointment deletion changes the displayed recall state correctly; do not silently delete the recall record. The rule is read-only and the UI follows the backend. Test all three configurations independently, including denied RecallList.
+Done when: All three result sets match Core; denied list returns none; flags follow deletion (R-01–R-03).
+[Taskphase] Phase 6: Payments and recalls
+[Heading1] P6-05  Display only authorized payments and recalls on the phone
+Mobile App / Important   Requires: P6-03, P6-04
+Technical area: Payments screen; Recalls screen
+[Heading2] Problem
+The mobile screens currently can filter a broad local copy. This creates an access problem even if the visible list looks correct, because rows outside the user's permission might still be stored on the phone. Payments must never be displayed offline under the new product decision.
+The app should use the backend's already-authorized results; it must not independently decide financial access from the user's provider or a generic role.
+[Heading2] Scenarios that produce the problem
+Scenario 1. An operator opens Payments while online and then disconnects. Result: the last fetched financial list could remain on screen or in persistent storage, contrary to the agreed online-only rule.
+Scenario 2. A manager who has RecallList can see recalls at assigned locations, but the screen still filters to their own provider. Result: the displayed list differs from the authorized backend list.
+[Heading2] Proposed Solution
+Update the Payments screen to request the authorized backend list while online and show it as read-only. Do not sync it into WatermelonDB or display persisted payment data. Clear/hide the displayed results when offline, signed out, switched to another operator or authorization is lost. Show a clear online-required message when applicable.
+Use the server permission map for whether Payments and Recalls can be opened. Display the authorized recall rows and flags, including disabled/unscheduled state, without independently filtering to own provider when Core grants a broader scope. Recalls may be cached within the authorized 24-hour rule in P7-02. Do not add payment editing or a separate funds screen.
+Done when: Hidden feature unavailable, offline payments hidden and recall results match server (Y-07, R-01).
+Phase completion: Both lists match Core for the same operator, clinic, provider configuration and branch.
+[Taskphase] Phase 7: Phone and sync results
+[Heading1] P7-01  Show only the features and actions the operator is allowed to use
+Mobile App / Important   Requires: Phases 3–6
+Technical area: Navigation; Patient CRUD; appointment editor and branch picker
+[Heading2] Problem
+The current interface does not consistently follow the real Core role and feature-specific filters. Even when the backend is secured, offering a forbidden action creates confusion, because the employee will try a change that is then rejected. Conversely, inventing a provider filter for patients or hiding manager options can remove legitimate functionality.
+An operation created on the phone may still be pending in the queue. Showing it as a completed Core save is misleading.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A receptionist has NewPatient but not DeletePatient. Result: showing a Delete action encourages an operation the backend must reject.
+Scenario 2. A provider can only work at Beirut but gets the Saida room in the dropdown. Result: the app allows a choice that fails validation. A clinic-wide patient list must still include other providers' patients when allowed.
+[Heading2] Proposed Solution
+Bind navigation tabs, buttons, row actions and selectors to the backend permission map and scoped options from phases 3–6. Hide or disable forbidden patient and appointment actions; use the login branch set, provider scope and valid room list from the server. Do not invent generic mobile roles or apply a provider/branch filter to the authorized clinic-wide patient list. When the backend identifies a patient with a GUID SyncCode, show their details read-only and disable Save, even when ViewPatient or EditPatient is allowed.
+Only offer supported appointment create/edit/delete/cancel actions and request a cancel reason; do not show unsupported status actions. Display local operations as Pending until the Core apply result is Completed. Handle warning confirmation and rejection with the outcome UI in P7-05. All server-side checks remain in place; UI hiding is not a security boundary.
+Done when: Only permitted controls/locations appear; insured patient details are read-only and cannot be saved; pending is not shown as saved (P-01, P-14, S-03, S-13).
+[Taskphase] Phase 7: Phone and sync results
+[Heading1] P7-02  Limit offline clinical access to 24 hours and keep pending work
+Mobile App / Critical   Requires: P1-05, P6-05
+Technical area: Session persistence; WatermelonDB; app resume/reconnect
+[Heading2] Problem
+A disconnected phone cannot immediately learn that a Core operator has been disabled or has lost a permission. If the phone keeps displaying downloaded data indefinitely, it may continue revealing records long after the clinic changed access.
+The approved limit is 24 hours from the last successful server authorization for patients, appointments and recalls. Payments are online-only at all times. Expiring access must not silently discard unsent work.
+[Heading2] Scenarios that produce the problem
+Scenario 1. An operator syncs on Monday at 09:00, then remains offline and their role is removed in Core. Result: the disconnected phone cannot know the change immediately. At Tuesday 09:00, clinical data must no longer be available offline.
+Scenario 2. An appointment was created offline before expiry, but sync has not yet succeeded. Result: wiping the pending queue at expiry would lose the operator's work.
+[Heading2] Proposed Solution
+Store the time of the last successful server authorization for each customer/operator session in the app's secure session/local-store design. Check elapsed time when opening clinical screens, resuming the app and while offline. Permit only previously authorized patients, appointments and recalls until 24 hours have elapsed. Never show payments offline.
+At expiry, hide/seal the clinical snapshot and prevent access without another successful authorization; keep the original pending queue privately. Reconnect must revalidate account and permissions before reopening the clinical store, then remove rows outside scope as directed by P7-03. Recheck each pending operation as its original operator. A failed connection or expired offline window does not justify dropping pending work. Permission revocation is effective when the disconnected device reconnects, or access expires locally.
+Done when: At expiry no clinical rows shown; pending retained; payments offline never shown (Y-07, Y-08, Z-05).
+[Taskphase] Phase 7: Phone and sync results
+[Heading1] P7-03  Remove cached records when an operator's access changes
+Mobile Backend / Critical   Requires: P2-06, Phase 3
+Technical area: Mobile pull; scopeVersion; per-operator checkpoint
+[Heading2] Problem
+A phone sync normally fetches changed clinical rows since its last checkpoint. A role or branch change can remove access to an appointment even though that appointment row itself has not changed. Simply filtering it out of future responses does not delete the older copy in WatermelonDB.
+The backend must also reject stale sessions after known account/security changes, rather than permitting access based on the operator's original token alone.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A manager downloads all appointments on Monday. On Tuesday Core removes their manage flag. Result: if the pull only sends changed appointments, other providers' unchanged rows remain cached.
+Scenario 2. Core removes a permission but the following security sync fails. Result: carrying on with the last broader authorization may keep exposing records; reconnect must not display that broader cache as valid.
+[Heading2] Proposed Solution
+Re-read operator active/lock/expiry state, password version, current role and scope/security version on clinical requests. Reject sessions issued before relevant synchronized changes and require current authorization. If security state is known to be incomplete or failed, deny affected access until it is valid.
+Maintain per-operator checkpoints and scope versions. When scope shrinks, send explicit record deletions for lost access or require a fresh, correctly scoped snapshot and replacement of the previous store; merely omitting records is not sufficient. Recheck pending operations as their original operators. Never return an inaccessible canonical record for restoration. Coordinate with P7-02 so a reconnected phone does not reopen its stale snapshot until revalidation and required removals are complete.
+Done when: Permission-only changes clear old rows; failed security sync cannot retain wider access (Z-04–Z-06).
+[Taskphase] Phase 7: Phone and sync results
+[Heading1] P7-04  Mark operations complete only after Core has committed them
+Sync Service / Critical   Requires: Phases 4–6
+Technical area: Core worker apply/ack; SP_AckPushOutbox; Pending, Processing, Completed, Conflict, Error
+[Heading2] Problem
+An acknowledgment is the message that tells the source an operation or change was processed. The worker must not acknowledge a rejected Core operation as success, and a backend-queued operation must not be shown as saved before the actual Core commit. If failure is acknowledged incorrectly, the operation may be lost or appear successful although nothing changed in Core.
+A network failure after commit may also leave the worker unsure if the operation succeeded. Retrying blindly can create duplicate records.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Core refuses a patient duplicate or a revoked operator's appointment edit, but the worker advances the queue as successful. Result: the phone may mark it saved even though Core rejected it.
+Scenario 2. Core commits a patient create and the response is lost. The worker retries. Result: without a stable operation identity, it may create a second record rather than recognize the first commit.
+[Heading2] Proposed Solution
+Update Core worker apply/ack handling and SP_AckPushOutbox so successful acknowledgments are recorded per committed operation only. Preserve Pending, Processing, Completed, Conflict and Error outcomes. Return Conflict for scheduling warning confirmation; terminal business or authorization failure is an error that will not automatically retry. Temporary database/network failures remain retryable.
+Use a stable customer-scoped operation ID and durable Core-side result/identity mapping so repeating the same accepted operation returns the existing outcome rather than duplicating the write. Distinguish an unknown commit result from a confirmed refusal; verify the operation result before retrying. Send failure status back without falsely acknowledging the row as committed. Keep queues/customer routes separate so one clinic's failed sync cannot acknowledge another clinic's work.
+Done when: Temporary failure retries; repeated success creates no duplicate; revoked writes fail (Z-01, Z-03).
+[Taskphase] Phase 7: Phone and sync results
+[Heading1] P7-05  Undo rejected local changes and explain the outcome
+Mobile App / Critical   Requires: P4-05, P5-04, P7-03, P7-04
+Technical area: Watermelon outbox; synchronization and conflict UI
+[Heading2] Problem
+The phone may immediately change its local list when an operator taps Save or Delete, even if the change still awaits Core approval. If Core later refuses it, leaving the temporary row unchanged makes mobile disagree with the authoritative Core database.
+Restoration must respect current access: if an operator loses permission before a rejection returns, restoring the previous record could expose data they are no longer allowed to see.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A mobile-created patient is rejected as a duplicate. Result: the temporary new row must disappear. If an edit is refused, the last authorized Core state should be restored; if a delete is refused, the patient should reappear when still permitted.
+Scenario 2. An offline appointment conflicts with a slot booked in Core. Result: show the warning and allow the valid confirmation flow; cancelling the warning removes a new local row or restores an edited row. A temporary network error must remain pending.
+[Heading2] Proposed Solution
+Update WatermelonDB outbox and synchronization UI to consume the actual backend apply outcomes. For Completed, reconcile the temporary local identity and fields with the committed Core row. For retryable failure, retain Pending and allow retry. For Conflict, show the warning and use the secure server confirmation ID from P5-04.
+For a terminal rejection or a cancelled warning, remove the rejected new record, restore the edited record or undo the local deletion using authorized current Core state. If access has been revoked, remove/hide it instead; never restore a row that the user cannot read. Show a simple reason such as duplicate or permission denied, without exposing protected details. Keep every operation tied to its original operator. Do not discard other pending work as cleanup.
+Done when: Create/edit/delete rejection and cancelled warning restore the correct permitted state (Z-02, S-12, S-13).
+Phase completion: Revocation, expiry, switching operators, retry, conflict and rejected-change restoration pass.
+[Taskphase] Phase 8: Development testing
+[Heading1] P8-01  Verify SQL package and desktop compatibility on development Core databases
+Sync Service / Critical   Requires: Phases 1–7
+Technical area: Wizard procedures.txt; SQL upgrade scripts; runtime EXECUTE grants
+[Heading2] Problem
+Core is an operational desktop system. Both on-premise clinics and cloud clinics have independent Core databases with the same schema. The Sync Service changes must work against the real deployed package, not unused _V3 procedure copies found in a test database. Changing a shared procedure or trigger can affect existing desktop workflows and accounting.
+This is a release verification task; no clinic runtime test has yet been executed.
+[Heading2] Scenarios that produce the problem
+Scenario 1. The developer modifies SP_ApplyPatientSync_V3, but the installed worker still calls SP_ApplyPatientSync. Result: the planned fix has no effect.
+Scenario 2. A new permissions sync procedure exists but the Sync Service runtime login cannot execute it, or a trigger changes desktop behavior. Result: initial/ongoing sync fails, or Core breaks even though the new SQL compiled.
+[Heading2] Proposed Solution
+On non-production Core copies, apply the approved wizard procedures.txt and upgrade scripts for the actual worker procedures, including SP_ApplyPersonSync, SP_ApplyPatientSync and SP_ApplyAppointmentSync. Confirm all added bootstrap procedures and outbox triggers are packaged; grant the required runtime EXECUTE permissions without unnecessary broader access.
+Verify initial and incremental changes, updates/deactivation/removals, transaction behavior and desktop regression for patients, appointments, accounting and recalls on at least one non-production Core copy. Testing both on-premise and cloud environments is recommended, not an additional approved release gate. Keep production procedures/data unchanged until separately authorized. Verify customer routing in P8-02.
+Done when: The SQL package bootstraps correctly on the development Core copy; desktop behavior remains compatible; no production change.
+[Taskphase] Phase 8: Development testing
+[Heading1] P8-02  Run a fresh mobile sync and verify backend/Sync Service business rules
+Mobile Backend / Critical   Requires: P8-01
+Technical area: Backend development DB; API; Core sync worker integration
+[Heading2] Problem
+Individual task tests are not enough to prove the complete chain. The shared hosted mobile database must hold data from independent clinic databases without mixing customers or their roles, including when Core IDs repeat. Changes in one component can fail when another component uses the new contract.
+Mobile is still in development, so previous mobile schema/caches do not need a migration. Core data, however, remains operational and must not be reset.
+[Heading2] Scenarios that produce the problem
+Scenario 1. Clinic A is on-premise and Clinic B is hosted on the cloud. Both have operator 43, ADM, patient 200 and provider 7. Result: using a local Core ID alone could collide; a write for A must never reach B's independent Core database.
+Scenario 2. One operator has feedback from a failed appointment apply while another clinic successfully syncs. Result: mixed queue or acknowledgment routing would incorrectly update the other customer.
+[Heading2] Proposed Solution
+After explicit authorization, recreate only the isolated development hosted mobile database and run first sync in phase 2 order. Run the approved two-tenant test with distinct CustomerIds and overlapping Core IDs using isolated development data and Core database connections. Both customers may use the same deployment model. Check pull, push, relationships, credentials/scope, role changes and revocation, feature filters, patient rules, appointment warnings, payment projection, recalls and retries.
+Verify each worker route uses its trusted clinic connection and every write goes to the correct Core database. Include raw API tests, concurrent duplicate/balance/accounting insert checks (including empty ranges), and tenant isolation across both read and write paths. Execute the applicable test matrix and record results/evidence; no untested row is marked passed. Do not connect operational clinics or reset their Core databases.
+Done when: Applicable matrix passes, writes target correct Core DB, test evidence recorded.
+[Taskphase] Phase 8: Development testing
+[Heading1] P8-03  Verify the complete mobile user journey before release
+Mobile App / Critical   Requires: P8-02
+Technical area: Development build; WatermelonDB; device pairing; test matrix
+[Heading2] Problem
+Even if the SQL and backend tests pass, the phone can still show stale data, send a prior operator's pending work or misrepresent whether Core stored a change. The release requires the app, backend and Sync Service to work together using a clean first synchronization.
+The development app may be reset only with explicit authorization. This is not permission to clear any operational Core database or to enable clinical sync in production.
+[Heading2] Scenarios that produce the problem
+Scenario 1. A restricted provider pairs, signs in and uses the calendar, then a manager signs in on the same phone. Result: the manager must get their own permitted view without seeing or sending the previous operator's cached work.
+Scenario 2. The phone goes offline, expiry occurs, then it reconnects after a role change. A queued appointment conflicts or a patient delete is refused. Result: the app must limit access and show the real Core outcome, not merely look saved.
+[Heading2] Proposed Solution
+After P8-02 passes and the reset is authorized, recreate only the development app's local storage. Pair, sign in using real test operator credentials and run fresh sync on the non-production setup. Use distinct CustomerIds, separate operators and real test roles for tenant-isolation cases. Compare visible patients, appointments, payments and recalls to Core.
+Run the full end-to-end test matrix: operator switch/logout, prohibited raw requests, 24-hour offline behavior, online-only payments, local scope removal, appointment warning/confirmation, rejected patient create/edit/delete and retry recovery. Verify the correct Core database and recorded Core user for committed writes. Record test evidence and review all remaining failures. Keep production clinical sync disabled until the complete chain passes and separate release approval is given.
+Done when: Full applicable matrix passes across app, backend, worker and Core on the non-production setup; release sign-off recorded.
+Phase completion: All approved tests pass together on the development setup; desktop remains compatible. Separate production release approval is required.

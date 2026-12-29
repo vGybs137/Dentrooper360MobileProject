@@ -1,0 +1,31 @@
+[Title] Dentrooper Mobile — Developer Briefing
+Business rules and permissions. Design approved; implementation and runtime testing are pending.
+[Heading1] What is wrong today?
+Each clinic has its own Core database, either on-premise or cloud-hosted. The mobile backend uses one shared hosted database, with records separated by CustomerId. The review found problems with access and business rules inside each clinic. Cross-clinic isolation exists in the reviewed queries, but new security tables and routing must preserve it. These are code-review findings, not confirmed runtime incidents.
+Login accounts. Core stores login accounts in TB_Operateur and clinical providers in TB_Provider. Mobile mixes them. Use a separate internal operator ID with (CustomerId, CodeOperateur) unique. A linked provider is required for login; a missing specialty is not. Device pairing alone must not allow clinical sync.
+Roles and permissions. Mobile does not use actual TB_ROLES and TB_Object_Roles rights. A user denied Payment_List can still receive payment data. Check permissions on the backend, deny access if a permission is missing, and keep role IDs unique per CustomerId.
+Provider, branch and room access. Mobile ignores AllowManageAll and DomainUser and lacks the full branch/room and provider-location relationships. Calendar, payments and recalls have different Core filters; the authorized patient list is intentionally clinic-wide.
+Patient records. Mobile can bypass required fields, including configuration-dependent fields, and duplicate/file-number checks. Deletion must use the actual Core specialty type and refuse missing specialty. Never invent '0' or '3' as a fallback. A failed create can leave a person record.
+Appointments. Mobile can bypass Core hours/overlap warnings or accept unauthorized provider/location or status changes. A delete must also update the appointment’s services and recall; cancellation is separate.
+Payments and recalls. The payment feed omits eligible advances and negative amounts and may include excluded payment types. Match vw_PaymentsList and the restricted-provider procedure sp_GetPaymentListByProvider. Keep PAY_ID and FUN_ID distinct; recalls use their own three filters within the customer.
+Sync results and offline privacy. Writes are stamped as user -1. Failed saves can appear successful, old data can remain after permission changes and another operator can see the previous user’s local cache.
+[Heading1] Proposed implementation phases
+[TABLE]
+Phase || Work || What must be achieved
+1 || Login and user sessions || Separate users, providers and roles. Require a real login and separate each operator’s local data.
+2 || Sync security and clinic structure || Sync actual roles, users, providers, locations and hours; safely handle permission changes.
+3 || Feature access || Check each permission and restrict only the records Core would restrict.
+4 || Patient business rules || Enforce Core patient validation, balance checks, transactions and error results.
+5 || Appointment business rules || Check live access, hours, overlap warnings, confirmation and delete/cancel rules.
+6 || Payments and recalls || Match the Core lists and their own access filters. Keep payments online-only.
+7 || Phone and sync results || Show allowed actions, revoke stale access, keep pending work and handle rejection.
+8 || Development testing || Test the complete chain on a non-production Core copy, including tenant isolation.
+[/TABLE]
+
+[Heading1] Rules to keep during implementation
+[ListBullet] Mobile is still in development. No old mobile data migration is needed. Core is operational; preserve its desktop compatibility and existing data.
+[ListBullet] Patients, appointments and recalls may be read offline for 24 hours after the last server authorization. Payments are online-only and read-only. Keep pending work.
+[ListBullet] Patient_List shows the clinic-wide list. ViewPatient or EditPatient opens the patient. A GUID SyncCode marks an insured patient: the app is read-only, and the backend and Core apply must reject edits. A missing permission denies access, unlike Core. Either manage flag returns the full payment view for this customer. Neither flag filters PAY_TO to the provider, and filters creation source unless the specialty is 3. If the specialty lookup fails, payments use Core’s default 3; patient deletion is still refused. Payment_List stays required. Payments stay online-only and read-only. The procedure definition is confirmed. The query is not built.
+[ListBullet] Run the test matrix on a non-production Core copy, including two tenants with identical Core IDs and separate CustomerIds. Verify routing. Testing both hosting models is recommended, not required by the approved plan.
+[ListBullet] Implementation and development resets require authorization. Do not activate production clinical sync until all phases pass and release is approved.
+Use the Excel tracker to manage the 39 tasks. Implement from the detailed Technical Task Reference; this briefing is only an overview.
