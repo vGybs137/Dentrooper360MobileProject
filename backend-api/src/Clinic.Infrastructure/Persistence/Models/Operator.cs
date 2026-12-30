@@ -19,6 +19,9 @@ public sealed class Operator
     /// </summary>
     public string? ProviderId { get; set; }
 
+    /// <summary>
+    /// Login name. Lookup uses <c>(customer_id, username)</c>. Uniqueness is not enforced until Core authentication semantics are confirmed.
+    /// </summary>
     public string Username { get; set; } = null!;
 
     /// <summary>Optional operator display name. Core type and nullability remain unverified.</summary>

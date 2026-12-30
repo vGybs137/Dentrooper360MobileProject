@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | Persistence foundation only |
 | Scope | P1-01 identity tables |
-| Authority | Maintainer naming and mapping requirements, 2026-12-30 |
+| Authority | Maintainer naming and mapping requirements, 2026-12-30; P1-01 remediation confirmed `ROL_NAME` and `ROL_DESCRIPTION` |
 | Synchronization | Not implemented. P2-01 and P2-02 will ingest Core rows. |
 | Permission evaluation | Not implemented. P3-01 will evaluate `is_allowed`. |
 
@@ -34,7 +34,7 @@ Evidence labels:
 | *(none)* | Backend convention | `id` | `uniqueidentifier` | Required | Generated internal primary key | Not a Core column |
 | *(resolved from clinic connection)* | Documented isolation rule | `customer_id` | `uniqueidentifier` | Required | Tenant id is never taken from a Core row as authority | |
 | `CodeOperateur` | Documented Core concept; maintainer-specified `core_id` | `core_id` | `nvarchar(150)` | Required | Store the original Core identifier as text. Unique with `customer_id`. | Core SQL type, length and format |
-| `Loginname` | Documented in P2-02 field list; maintainer-specified `username` | `username` | `nvarchar(150)` | Required | Copy login name. No uniqueness constraint added. | Core type, length, collation, duplicate login names |
+| `Loginname` | Documented in P2-02 field list; maintainer-specified `username` | `username` | `nvarchar(150)` | Required | Copy login name. Non-unique index `(customer_id, username)` supports P1-02 lookup. No uniqueness constraint. | Core type, length, collation, duplicate login names. P1-02 must reject an ambiguous username. |
 | `OperateurFullName` | Maintainer-specified mapping | `display_name` | `nvarchar(200)` | Optional | Copy display name when present | Source column was not in the original P2-02 publish list. Core type, length and nullability unverified. |
 | Credential / hash | P2-02 says publish a compatible protected credential/hash. Exact Core column name was not restated in the naming review. | `password` | `varchar(max)` | Required | Reuse existing server-side credential storage. Never expose hashes. Protection remains the existing password protector path in later login work. | Exact Core credential column name, hash format and whether protection happens in sync or login |
 | `IsProvider` | Documented Core concept; maintainer-specified resolution to `provider_id` | `provider_id` | `nvarchar(450)` | Optional | Resolve to the internal `providers.id` in the same `customer_id`. Do not store the raw Core `IsProvider` value in domain models. | Whether `IsProvider` is a provider identifier, a flag, or both. Resolution algorithm belongs to P2-02. |
@@ -43,7 +43,7 @@ Evidence labels:
 | `DomainUser` | Documented Core concept; maintainer-specified `can_manage_provider_locations` | `can_manage_provider_locations` | `bit` | Required | Preserve Core meaning: schedule all providers only at branches linked to the operator's provider; payments full list; recalls at the provider's locations. Does not replace object permissions. | Core SQL type |
 | `Active` | Documented Core concept; maintainer-specified `is_active` | `is_active` | `bit` | Required | Preserve Core meaning: must be on, together with `ActiveOperatore`, or login fails. | Core SQL type |
 | `ActiveOperatore` | Documented Core concept; maintainer-specified `is_account_enabled` | `is_account_enabled` | `bit` | Required | Preserve Core meaning: must be on, together with `Active`, or login fails. The new column name does not change that rule. | Core SQL type |
-| `Islocked` | Documented Core concept; maintainer-specified `is_locked` | `is_locked` | `bit` | Required | Preserve Core meaning: login is refused while this is on. Distinct from current provider lockout counters. | Core SQL type |
+| `Islocked` | Documented Core concept; maintainer-specified `is_locked` | `is_locked` | `bit` | Required | Preserve Core meaning: login is refused while this is on. Distinct from current provider lockout counters and from later mobile-managed operator lockout. | Core SQL type |
 | `HasExpirydate` | Documented Core concept; maintainer-specified `has_expiry` | `has_expiry` | `bit` | Required | Preserve Core meaning: expiry is enforced only when this flag is on. | Core SQL type |
 | `ExpirydateEnd` | Documented Core concept; maintainer-specified `expires_at` | `expires_at` | `datetimeoffset` | Optional | Preserve Core meaning: login is refused after this instant when `has_expiry` is on. Time-zone and inclusivity rules remain unverified. | Core SQL type and comparison rule |
 | *(sync metadata)* | Backend convention | `last_synced_at`, `last_modified_at` | `datetimeoffset` | Required | Same metadata used by existing replica tables | Not Core columns |
@@ -56,8 +56,9 @@ Evidence labels:
 | --- | --- | --- | --- | --- | --- | --- |
 | *(none)* | Backend convention | `id` | `uniqueidentifier` | Required | Generated internal primary key | |
 | *(resolved from clinic connection)* | Documented isolation rule | `customer_id` | `uniqueidentifier` | Required | | |
-| `ROL_ID` | Documented Core concept; maintainer-specified `core_id` | `core_id` | `nvarchar(150)` | Required | Store original Core role identifier as text. Unique with `customer_id`. | Core SQL type, length and format |
-| Role display name | Not confirmed | *(not stored in P1-01)* | | | Do not invent a Core name column | `TB_ROLES` column list |
+| `ROL_ID` | Maintainer-confirmed source column; maintainer-specified `core_id` | `core_id` | `nvarchar(150)` | Required | Store original Core role identifier as text. Unique with `customer_id`. | Core SQL type, length, format and nullability |
+| `ROL_NAME` | Maintainer-confirmed source column | `name` | `nvarchar(200)` | Optional | Copy the role display name when present. | Core SQL type, length and nullability. Backend length matches operator `display_name` storage and is provisional. |
+| `ROL_DESCRIPTION` | Maintainer-confirmed source column | `description` | `nvarchar(max)` | Optional | Copy the role description when present. | Core SQL type, length and nullability. Backend unbounded text matches payment `description` storage and is provisional. |
 | *(sync metadata)* | Backend convention | `last_synced_at`, `last_modified_at` | `datetimeoffset` | Required | | |
 
 ## `TB_Object_Roles` → `role_permissions`
@@ -82,7 +83,8 @@ Existing mapping is unchanged. Providers remain unique by `(customer_id, core_id
 
 - `can_manage_all_locations` and `can_manage_provider_locations` do not replace `role_permissions`.
 - `is_account_enabled` is the Core `ActiveOperatore` gate, not a synonym for `is_active`.
-- `is_locked` is the Core operator lock, not the current provider login-attempt lockout.
+- `is_locked` is the Core operator lock, not the current provider login-attempt lockout and not later mobile-managed operator lockout.
+- Duplicate operator usernames are allowed in storage until Core uniqueness is confirmed. P1-02 must reject an ambiguous `(customer_id, username)` match.
 - `has_expiry` / `expires_at` follow Core expiry rules; comparison details remain unverified.
 - Missing or null `is_allowed` must fail closed in later authorization work. Core desktop currently treats a missing permission row as visible.
 - `permission_context` is part of permission identity.

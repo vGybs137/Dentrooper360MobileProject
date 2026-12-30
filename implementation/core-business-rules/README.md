@@ -2,7 +2,7 @@
 
 Phase 0 documentation for integrating approved Core business rules into the Dentrooper 360 mobile ecosystem.
 
-Phase 0 documentation is complete. P1-01 functional schema work has been implemented and is awaiting review. Existing project documentation under `docs/`, `backend-api/docs/`, `mobile-app/docs/` and `sync-service/docs/` was left unchanged.
+Phase 0 documentation is complete. P1-01 functional schema work has been implemented, remediated and is awaiting review. Existing project documentation under `docs/`, `backend-api/docs/`, `mobile-app/docs/` and `sync-service/docs/` was left unchanged.
 
 ## Baseline
 
@@ -39,6 +39,7 @@ Phase 0 documentation is complete. P1-01 functional schema work has been impleme
 | [TEST_MATRIX.md](TEST_MATRIX.md) | Derived test matrix (not the unavailable original) |
 | [reports/PHASE_00_RESULTS.md](reports/PHASE_00_RESULTS.md) | Phase 0 completion report and baseline verification |
 | [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md) | P1-01 implementation results |
+| [reports/P1-01_REMEDIATION.md](reports/P1-01_REMEDIATION.md) | P1-01 post-implementation remediation |
 | [CORE_TO_MOBILE_MAPPING.md](CORE_TO_MOBILE_MAPPING.md) | Core-to-mobile persistence mapping specification |
 | `references/` | Copied source documents and extracted text |
 | `phases/` | Phase gates and per-task specifications |

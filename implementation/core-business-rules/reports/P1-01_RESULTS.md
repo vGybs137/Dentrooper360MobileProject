@@ -5,8 +5,10 @@
 | Date | 2026-12-30 |
 | Branch | `feature/core-business-rules-integration` |
 | Base commit | `d4e7caab49ff75aec2381b5a0f20458012e4cf89` |
+| Implementation commit | `528ccfbc2dd6d42fecc42e3a098ac31c43fdd06c` |
 | Task | [P1-01](../phases/phase-01/P1-01.md) |
 | Mapping | [CORE_TO_MOBILE_MAPPING.md](../CORE_TO_MOBILE_MAPPING.md) |
+| Remediation | [P1-01_REMEDIATION.md](P1-01_REMEDIATION.md) |
 | Status | Implemented — Unverified |
 | Next task | P1-02 is not started |
 
@@ -27,6 +29,8 @@ Backend persistence foundation only. Public login, pairing, session, pull, push 
 
 `providers` gained alternate key `AK_providers_customer_id_id` so the operator-to-provider FK can be tenant-aware.
 
+`operators` also has non-unique index `IX_operators_customer_id_username` for later login lookup. Username uniqueness is not enforced.
+
 ### Transitional rename
 
 The existing generic role table was named `roles`. Domain roles now use that name. The generic table is renamed to `legacy_roles`. Current provider login, seed data and `FK_providers_role` continue to use the generic rows. The C# lookup type is `LegacyRole`.
@@ -34,6 +38,8 @@ The existing generic role table was named `roles`. Domain roles now use that nam
 ### Domain columns
 
 Operator columns follow the maintainer mapping: `core_id`, `username`, `display_name`, `provider_id`, `role_id`, `can_manage_all_locations`, `can_manage_provider_locations`, `is_active`, `is_account_enabled`, `is_locked`, `has_expiry`, `expires_at`, plus existing credential and sync metadata conventions.
+
+Role columns: `core_id`, `name`, `description`. Confirmed Core sources are `ROL_ID`, `ROL_NAME` and `ROL_DESCRIPTION`.
 
 Permission columns: `permission_key`, `permission_context`, `is_allowed`.
 
@@ -45,13 +51,14 @@ Core source names remain only in [CORE_TO_MOBILE_MAPPING.md](../CORE_TO_MOBILE_M
 - Manage flags do not replace role permissions.
 - `permission_context` remains part of permission identity.
 - Null `is_allowed` remains possible for later fail-closed evaluation.
+- Core `is_locked` remains distinct from provider lockout and from later mobile-managed operator lockout.
 - Column names do not change login or authorization behavior in this task.
 
 ### Unverified mappings
 
-See the mapping specification. Still unverified: Core SQL types and lengths, `OperateurFullName` type/nullability, credential source column, `IsProvider` storage form, visibility column name/encoding, expiry comparison, `TB_ROLES` display-name columns.
+See the mapping specification. Still unverified: Core SQL types and lengths, `OperateurFullName` type/nullability, credential source column, `IsProvider` storage form, visibility column name/encoding, expiry comparison, and `ROL_ID` / `ROL_NAME` / `ROL_DESCRIPTION` types, lengths and nullability.
 
-`nvarchar(150)` for Core identifiers and `nvarchar(200)` for `display_name` are provisional backend storage choices.
+`nvarchar(150)` for Core identifiers, `nvarchar(200)` for `display_name` and `roles.name`, and unbounded `roles.description` are provisional backend storage choices.
 
 ## Changed files
 
@@ -74,25 +81,21 @@ Compatibility updates so current auth/sync still compile against `legacy_roles`:
 Tests and documentation:
 
 - `backend-api/tests/Clinic.Tests/Persistence/OperatorRoleIsolationTests.cs`
-- implementation workspace mapping, P1-01 spec, progress, traceability, test matrix, risk register and this report
+- `backend-api/tests/Clinic.Tests/Persistence/P101MigrationSourceReviewTests.cs`
+- `backend-api/tests/Clinic.Tests/Persistence/P101SqlServerMigrationTests.cs`
+- implementation workspace mapping, P1-01/P1-02 specs, progress, traceability, test matrix, risk register and this report
 
 The migration `Up` method renames `roles` to `legacy_roles`, then adds the provider alternate key and the new domain tables. It does not drop generic role rows, provider login columns or clinical tables.
 
+The unapplied P1-01 migration `20261230093738_AddOperatorsRolesAndRolePermissions` was regenerated in place because it had not been applied. See the remediation report.
+
 ## Tests
 
-Isolated SQLite fixtures with foreign keys enabled: 10 P1-01 tests passed, including T-01, cross-tenant negatives, duplicate identifiers, role assignment, permission uniqueness and legacy-role coexistence.
+Isolated SQLite fixtures with foreign keys enabled cover T-01, cross-tenant negatives, duplicate identifiers, role assignment, permission uniqueness, legacy-role coexistence, independent role metadata and allowed duplicate usernames.
 
-Full backend suite vs Phase 0 Release baseline:
+Full backend suite vs Phase 0 Release baseline is recorded after each verification run. The remaining known failure is the pre-existing `CorePushEngineTests.Payment_MissingRequiredCurrency_SkipsTheRow`.
 
-| Command | Phase 0 | P1-01 naming revision |
-| --- | --- | --- |
-| `dotnet build Clinic.slnx -c Debug` | Failed (file lock) | Passed, 0 warnings, 0 errors |
-| `dotnet build Clinic.slnx -c Release` | Passed | Passed, 0 warnings, 0 errors |
-| `dotnet test tests/Clinic.Tests/Clinic.Tests.csproj -c Release` | 375 passed, 1 failed, 8 skipped, 384 total | 385 passed, 1 failed, 8 skipped, 394 total |
-
-The remaining failure is the pre-existing `CorePushEngineTests.Payment_MissingRequiredCurrency_SkipsTheRow`. Skipped tests remain the 7 SQL Server auth integration tests and 1 first-sync benchmark. No new failures.
-
-Not run: migration apply, SQL Server constraint execution, Core SQL, mobile checks, sync-service checks, NuGet audit, dependency upgrades.
+Not run without authorization: SQL Server migration apply, development database migrate, Core SQL.
 
 ## Limitations
 
@@ -100,11 +103,13 @@ Not run: migration apply, SQL Server constraint execution, Core SQL, mobile chec
 - Authorization still ignores role permissions until P3-01.
 - Core feeds remain Phase 2.
 - SQLite proved the composite constraints. The SQL Server migration was not applied.
+- Isolated SQL Server migration tests are prepared and skipped unless `CLINIC_SYNC_SQL_INTEGRATION=1` is authorized.
 - Unverified Core mappings remain listed in the mapping specification.
 
 ## Remaining dependencies
 
-- Maintainer review of P1-01 and the mapping specification.
+- Maintainer review of P1-01, remediation and the mapping specification.
 - Maintainer decision whether to apply the migration to a development backend database.
+- Authorization before creating or resetting SQL Server test catalogs.
 - Core schema evidence before locking types or conversion rules.
 - P1-02 must not start until this review is accepted.

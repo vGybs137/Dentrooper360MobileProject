@@ -101,8 +101,14 @@ Do not mark a row passed without recorded evidence.
 | P1-01-N7 | Legacy provider login fields and generic roles remain | Passed: `LegacyProviderLoginFieldsAndGenericRoles_RemainIntact` |
 | P1-01-N8 | Same permission key with a different context is allowed | Passed: `Permission_SameKeyDifferentContext_IsAllowed` |
 | P1-01-N9 | Two operators may share one provider; a provider may have no login | Passed: `TwoOperators_MayShareOneProvider_AndProviderMayHaveNoLogin` |
+| P1-01-N10 | Two customers store independent role `name` and `description` | `TwoCustomers_CanStoreIndependentRoleNameAndDescription` |
+| P1-01-N11 | Duplicate operator usernames in one customer remain allowed; lookup index is non-unique | `DuplicateOperatorUsername_SameCustomer_IsAllowedUntilAuthSemanticsAreConfirmed` |
+| P1-01-N12 | Regenerated migration source renames `legacy_roles` and adds required columns/indexes | `RegeneratedMigration_RenamesLegacyRolesAndAddsRequiredSchema` |
+| P1-01-SQL1 | Fresh SQL Server schema creates P1-01 tables, rename, FKs, alternate keys and indexes | Prepared: `FreshSchema_CreatesDomainTablesRenameConstraintsAndIndexes`. Skipped until SQL Server test authorization. |
+| P1-01-SQL2 | Upgrade from previous schema preserves legacy roles and provider FK | Prepared: `UpgradeFromPreviousSchema_PreservesLegacyRolesAndAddsDomainTables`. Skipped until SQL Server test authorization. |
+| P1-01-SQL3 | Rollback restores the previous generic `roles` table | Prepared: `RollbackToPreviousSchema_RestoresGenericRolesTable`. Skipped until SQL Server test authorization. |
 
-Full-suite comparison is recorded in [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md).
+Full-suite comparison is recorded in [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md) and [reports/P1-01_REMEDIATION.md](reports/P1-01_REMEDIATION.md).
 
 ## Tests that cannot run in Phase 0
 

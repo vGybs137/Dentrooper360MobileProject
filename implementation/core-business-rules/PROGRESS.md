@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current phase | 1 — P1-01 implemented, awaiting review |
-| Branch / SHA | `feature/core-business-rules-integration` / `d4e7caab49ff75aec2381b5a0f20458012e4cf89` plus uncommitted P1-01 work |
+| Current phase | 1 — P1-01 implemented and remediated, awaiting review |
+| Branch / SHA | `feature/core-business-rules-integration` / `528ccfbc2dd6d42fecc42e3a098ac31c43fdd06c` plus uncommitted P1-01 remediation |
 | Original tasks reconciled | 39 / 39 |
 | Supplementary tasks mapped | 8 / 8 |
 | Finalized tasks | 47 |
@@ -29,12 +29,13 @@
 - [x] Operator, tenant role and permission schema prepared
 - [x] Isolated P1-01 tests executed
 - [x] Existing backend suite compared with Phase 0 baseline
+- [x] P1-01 remediation for role metadata, username lookup index, P1-02 auth-state requirements and migration review
 - [ ] Maintainer review of P1-01
 - [ ] P1-02 not started
 
 ## Next action
 
-Maintainer review of [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md). Do not start `P1-02` until that review is accepted.
+Maintainer review of [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md) and [reports/P1-01_REMEDIATION.md](reports/P1-01_REMEDIATION.md). Do not start `P1-02` until that review is accepted.
 
 ## Implementation log
 
@@ -43,3 +44,4 @@ Maintainer review of [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md). Do no
 | 2026-12-29 | Phase 0 | Documentation workspace created. No functional changes. |
 | 2026-12-30 | P1-01 | Transitional operator/role/permission schema, additive migration and isolation tests. Login still uses providers. |
 | 2026-12-30 | P1-01 naming revision | Domain table and column names applied. Core-to-mobile mapping specification added. Generic roles moved to `legacy_roles`. |
+| 2026-12-30 | P1-01 remediation | Role `name`/`description`, non-unique username index, P1-02 lockout requirements, regenerated unapplied migration. SQL Server migration tests prepared and not run. |

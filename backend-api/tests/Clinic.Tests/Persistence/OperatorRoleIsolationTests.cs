@@ -37,8 +37,8 @@ public sealed class OperatorRoleIsolationTests : IDisposable
         Guid customerA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
         Guid customerB = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
-        Role roleA = AddRole(customerA, "ADM");
-        Role roleB = AddRole(customerB, "ADM");
+        Role roleA = AddRole(customerA, "ADM", "Administrator A", "Clinic A admin role");
+        Role roleB = AddRole(customerB, "ADM", "Administrator B", "Clinic B admin role");
         Provider providerA = AddProvider(customerA, "43", "opera");
         Provider providerB = AddProvider(customerB, "43", "operb");
 
@@ -50,6 +50,10 @@ public sealed class OperatorRoleIsolationTests : IDisposable
 
         Assert.Equal(2, await _db.Operators.CountAsync(item => item.CoreId == "43"));
         Assert.Equal(2, await _db.Roles.CountAsync(item => item.CoreId == "ADM"));
+        Assert.Equal("Administrator A", (await _db.Roles.SingleAsync(item => item.CustomerId == customerA)).Name);
+        Assert.Equal("Administrator B", (await _db.Roles.SingleAsync(item => item.CustomerId == customerB)).Name);
+        Assert.Equal("Clinic A admin role", (await _db.Roles.SingleAsync(item => item.CustomerId == customerA)).Description);
+        Assert.Equal("Clinic B admin role", (await _db.Roles.SingleAsync(item => item.CustomerId == customerB)).Description);
         Assert.True((await _db.RolePermissions.SingleAsync(item => item.CustomerId == customerA)).IsAllowed);
         Assert.False((await _db.RolePermissions.SingleAsync(item => item.CustomerId == customerB)).IsAllowed);
         Assert.NotEqual(
@@ -173,6 +177,43 @@ public sealed class OperatorRoleIsolationTests : IDisposable
         Assert.Equal("operators", _db.Model.FindEntityType(typeof(Operator))!.GetTableName());
     }
 
+    [Fact]
+    public async Task TwoCustomers_CanStoreIndependentRoleNameAndDescription()
+    {
+        Guid customerA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid customerB = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+        Role roleA = AddRole(customerA, "ADM", "Clinic A Admin", "Tenant A description");
+        Role roleB = AddRole(customerB, "ADM", "Clinic B Admin", "Tenant B description");
+        await _db.SaveChangesAsync();
+
+        Role storedA = await _db.Roles.SingleAsync(item => item.Id == roleA.Id);
+        Role storedB = await _db.Roles.SingleAsync(item => item.Id == roleB.Id);
+        Assert.Equal("Clinic A Admin", storedA.Name);
+        Assert.Equal("Tenant A description", storedA.Description);
+        Assert.Equal("Clinic B Admin", storedB.Name);
+        Assert.Equal("Tenant B description", storedB.Description);
+    }
+
+    [Fact]
+    public async Task DuplicateOperatorUsername_SameCustomer_IsAllowedUntilAuthSemanticsAreConfirmed()
+    {
+        Guid customerId = Guid.NewGuid();
+        Role role = AddRole(customerId, "ADM");
+        AddOperator(customerId, "43", "shared-login", role.Id, providerId: null);
+        AddOperator(customerId, "44", "shared-login", role.Id, providerId: null);
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(2, await _db.Operators.CountAsync(item => item.CustomerId == customerId && item.Username == "shared-login"));
+
+        Microsoft.EntityFrameworkCore.Metadata.IIndex usernameIndex = _db.Model
+            .FindEntityType(typeof(Operator))!
+            .GetIndexes()
+            .Single(index => index.GetDatabaseName() == "IX_operators_customer_id_username");
+        Assert.False(usernameIndex.IsUnique);
+        Assert.Equal(["CustomerId", "Username"], usernameIndex.Properties.Select(property => property.Name).ToArray());
+    }
+
     public void Dispose()
     {
         _db.Dispose();
@@ -187,7 +228,7 @@ public sealed class OperatorRoleIsolationTests : IDisposable
             $"Expected a database constraint failure, got {exception.GetType().Name}: {exception.Message}");
     }
 
-    private Role AddRole(Guid customerId, string coreId)
+    private Role AddRole(Guid customerId, string coreId, string? name = null, string? description = null)
     {
         DateTimeOffset now = DateTimeOffset.Parse("2026-12-30T00:00:00Z");
         Role role = new()
@@ -195,6 +236,8 @@ public sealed class OperatorRoleIsolationTests : IDisposable
             Id = Guid.NewGuid(),
             CustomerId = customerId,
             CoreId = coreId,
+            Name = name,
+            Description = description,
             LastSyncedAt = now,
             LastModifiedAt = now
         };

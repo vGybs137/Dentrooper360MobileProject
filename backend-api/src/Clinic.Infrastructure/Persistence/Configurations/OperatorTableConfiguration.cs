@@ -79,6 +79,8 @@ public sealed class OperatorTableConfiguration : IEntityTypeConfiguration<Operat
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_operators_customer_id_core_id")
             .IsUnique();
 
+        builder.HasIndex(e => new { e.CustomerId, e.Username }, "IX_operators_customer_id_username");
+
         builder.HasIndex(e => new { e.CustomerId, e.RoleId }, "IX_operators_customer_id_role_id");
 
         builder.HasIndex(e => new { e.CustomerId, e.ProviderId }, "IX_operators_customer_id_provider_id");

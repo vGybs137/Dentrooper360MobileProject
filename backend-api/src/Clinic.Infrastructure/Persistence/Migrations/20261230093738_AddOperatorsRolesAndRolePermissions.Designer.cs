@@ -1137,6 +1137,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.HasIndex(new[] { "CustomerId", "RoleId" }, "IX_operators_customer_id_role_id");
 
+                    b.HasIndex(new[] { "CustomerId", "Username" }, "IX_operators_customer_id_username");
+
                     b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_operators_customer_id_core_id")
                         .IsUnique();
 
@@ -2318,6 +2320,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("customer_id");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("description");
+
                     b.Property<DateTimeOffset>("LastModifiedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_modified_at");
@@ -2325,6 +2331,11 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("name");
 
                     b.HasKey("Id");
 

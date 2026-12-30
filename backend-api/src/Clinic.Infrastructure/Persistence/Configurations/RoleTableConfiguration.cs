@@ -6,6 +6,12 @@ namespace Clinic.Infrastructure.Persistence.Configurations;
 
 public sealed class RoleTableConfiguration : IEntityTypeConfiguration<Role>
 {
+    /// <summary>
+    /// Provisional backend length for role display names. Matches operator
+    /// <c>display_name</c> storage. Not a claim about Core <c>ROL_NAME</c> length.
+    /// </summary>
+    public const int NameMaxLength = 200;
+
     public void Configure(EntityTypeBuilder<Role> builder)
     {
         builder.ToTable("roles");
@@ -23,6 +29,13 @@ public sealed class RoleTableConfiguration : IEntityTypeConfiguration<Role>
             .HasMaxLength(OperatorTableConfiguration.CoreIdentifierMaxLength)
             .IsRequired()
             .HasColumnName("core_id");
+
+        builder.Property(e => e.Name)
+            .HasMaxLength(NameMaxLength)
+            .HasColumnName("name");
+
+        builder.Property(e => e.Description)
+            .HasColumnName("description");
 
         builder.Property(e => e.LastSyncedAt)
             .HasColumnName("last_synced_at");

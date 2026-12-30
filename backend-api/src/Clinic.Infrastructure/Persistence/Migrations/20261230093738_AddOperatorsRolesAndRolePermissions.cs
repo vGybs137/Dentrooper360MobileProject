@@ -37,6 +37,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     customer_id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     core_id = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
+                    name = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    description = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     last_synced_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
                     last_modified_at = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false)
                 },
@@ -124,6 +126,11 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                 name: "IX_operators_customer_id_role_id",
                 table: "operators",
                 columns: new[] { "customer_id", "role_id" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_operators_customer_id_username",
+                table: "operators",
+                columns: new[] { "customer_id", "username" });
 
             migrationBuilder.CreateIndex(
                 name: "UX_operators_customer_id_core_id",
