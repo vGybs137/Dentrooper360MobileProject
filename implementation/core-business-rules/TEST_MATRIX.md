@@ -1,6 +1,6 @@
 # Derived test matrix
 
-**This is a derived matrix.** The original Core test matrix was unavailable. Scenario IDs below are reconstructed from the Technical Task Reference and approved decisions. None of these tests has been executed for this program.
+**This is a derived matrix.** The original Core test matrix was unavailable. Scenario IDs below are reconstructed from the Technical Task Reference and approved decisions.
 
 Do not mark a row passed without recorded evidence.
 
@@ -8,7 +8,7 @@ Do not mark a row passed without recorded evidence.
 
 | ID | Scenario | Tasks | Evidence type |
 | --- | --- | --- | --- |
-| T-01 | Two customers with operator 43 and role ADM remain independent | P1-01, P2-01 | Isolated backend DB |
+| T-01 | Two customers with operator 43 and role ADM remain independent | P1-01, P2-01 | Isolated backend DB. P1-01 schema evidence: `OperatorRoleIsolationTests.TwoCustomers_CanStoreOperator43AndRoleAdmIndependently` passed on SQLite. P2-01 pipeline evidence is still outstanding. |
 | A-01 | Paired device without operator login cannot pull or push clinical data | P1-03 | API contract |
 | A-02 | Valid linked operator logs in even if specialty lookup fails | P1-02 | API + synthetic operators |
 | A-03 | Disabled, locked or expired operator cannot log in | P1-02 | API |
@@ -86,6 +86,23 @@ Do not mark a row passed without recorded evidence.
 | TEN-01 | Two customers with overlapping Core ids route writes to the correct Core DB | P8-02 |
 | E2E-01 | Full mobile journeys including operator switch, offline expiry, warnings and drafts | P8-03 |
 | CON-01 | Concurrent duplicate, balance, session and apply races | P8-04 |
+
+## P1-01 isolation and uniqueness
+
+| ID | Scenario | Evidence |
+| --- | --- | --- |
+| T-01 | Two customers store operator 43, role ADM and independent `Payment_List` rights | Passed: `TwoCustomers_CanStoreOperator43AndRoleAdmIndependently` |
+| P1-01-N1 | Duplicate operator `core_id` in one customer is rejected | Passed: `DuplicateOperatorCoreId_SameCustomer_IsRejected` |
+| P1-01-N2 | Duplicate role `core_id` in one customer is rejected | Passed: `DuplicateRoleCoreId_SameCustomer_IsRejected` |
+| P1-01-N3 | Duplicate permission `(customer, role, key, context)` is rejected | Passed: `DuplicatePermission_SameRoleKeyAndContext_IsRejected` |
+| P1-01-N4 | Operator cannot link to another customer's provider | Passed: `Operator_CannotLinkToProviderFromAnotherCustomer` |
+| P1-01-N5 | Operator cannot assign another customer's role | Passed: `Operator_CannotAssignRoleFromAnotherCustomer` |
+| P1-01-N6 | Permission cannot link to another customer's role | Passed: `Permission_CannotLinkToRoleFromAnotherCustomer` |
+| P1-01-N7 | Legacy provider login fields and generic roles remain | Passed: `LegacyProviderLoginFieldsAndGenericRoles_RemainIntact` |
+| P1-01-N8 | Same permission key with a different context is allowed | Passed: `Permission_SameKeyDifferentContext_IsAllowed` |
+| P1-01-N9 | Two operators may share one provider; a provider may have no login | Passed: `TwoOperators_MayShareOneProvider_AndProviderMayHaveNoLogin` |
+
+Full-suite comparison is recorded in [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md).
 
 ## Tests that cannot run in Phase 0
 

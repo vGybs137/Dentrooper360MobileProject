@@ -847,6 +847,68 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.ToTable("genders", (string)null);
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.LegacyRole", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<byte>("SyncScope")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("sync_scope");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_legacy_roles_normalized_name");
+
+                    b.ToTable("legacy_roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "reception",
+                            Name = "Reception",
+                            NormalizedName = "RECEPTION",
+                            SyncScope = (byte)0
+                        },
+                        new
+                        {
+                            Id = "admit",
+                            Name = "Admit",
+                            NormalizedName = "ADMIT",
+                            SyncScope = (byte)0
+                        },
+                        new
+                        {
+                            Id = "admin",
+                            Name = "Admin",
+                            NormalizedName = "ADMIN",
+                            SyncScope = (byte)0
+                        },
+                        new
+                        {
+                            Id = "provider",
+                            Name = "Provider",
+                            NormalizedName = "PROVIDER",
+                            SyncScope = (byte)1
+                        });
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Location", b =>
                 {
                     b.Property<string>("Id")
@@ -986,6 +1048,96 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.HasIndex(new[] { "CustomerId", "Status", "EntityType" }, "IX_mobile_sync_outbox_customer_status_entity_type");
 
                     b.ToTable("mobile_sync_outbox", (string)null);
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Operator", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("CanManageAllLocations")
+                        .HasColumnType("bit")
+                        .HasColumnName("can_manage_all_locations");
+
+                    b.Property<bool>("CanManageProviderLocations")
+                        .HasColumnType("bit")
+                        .HasColumnName("can_manage_provider_locations");
+
+                    b.Property<string>("CoreId")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("core_id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("display_name");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("expires_at");
+
+                    b.Property<bool>("HasExpiry")
+                        .HasColumnType("bit")
+                        .HasColumnName("has_expiry");
+
+                    b.Property<bool>("IsAccountEnabled")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_account_enabled");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_locked");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(max)")
+                        .HasColumnName("password");
+
+                    b.Property<string>("ProviderId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("provider_id");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("role_id");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("username");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "CustomerId", "ProviderId" }, "IX_operators_customer_id_provider_id");
+
+                    b.HasIndex(new[] { "CustomerId", "RoleId" }, "IX_operators_customer_id_role_id");
+
+                    b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_operators_customer_id_core_id")
+                        .IsUnique();
+
+                    b.ToTable("operators", (string)null);
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Patient", b =>
@@ -1623,6 +1775,9 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("CustomerId", "Id")
+                        .HasName("AK_providers_customer_id_id");
+
                     b.HasIndex("CreatedByProviderId");
 
                     b.HasIndex("DeletedByProviderId");
@@ -2146,64 +2301,83 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Role", b =>
                 {
-                    b.Property<string>("Id")
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)")
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("CoreId")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("name");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("core_id");
 
-                    b.Property<string>("NormalizedName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)")
-                        .HasColumnName("normalized_name");
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
 
-                    b.Property<byte>("SyncScope")
-                        .HasColumnType("tinyint")
-                        .HasColumnName("sync_scope");
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("NormalizedName")
-                        .IsUnique()
-                        .HasDatabaseName("UX_roles_normalized_name");
+                    b.HasAlternateKey("CustomerId", "Id")
+                        .HasName("AK_roles_customer_id_id");
+
+                    b.HasIndex(new[] { "CustomerId", "CoreId" }, "UX_roles_customer_id_core_id")
+                        .IsUnique();
 
                     b.ToTable("roles", (string)null);
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = "reception",
-                            Name = "Reception",
-                            NormalizedName = "RECEPTION",
-                            SyncScope = (byte)0
-                        },
-                        new
-                        {
-                            Id = "admit",
-                            Name = "Admit",
-                            NormalizedName = "ADMIT",
-                            SyncScope = (byte)0
-                        },
-                        new
-                        {
-                            Id = "admin",
-                            Name = "Admin",
-                            NormalizedName = "ADMIN",
-                            SyncScope = (byte)0
-                        },
-                        new
-                        {
-                            Id = "provider",
-                            Name = "Provider",
-                            NormalizedName = "PROVIDER",
-                            SyncScope = (byte)1
-                        });
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.RolePermission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<bool?>("IsAllowed")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_allowed");
+
+                    b.Property<DateTimeOffset>("LastModifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_modified_at");
+
+                    b.Property<DateTimeOffset>("LastSyncedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_synced_at");
+
+                    b.Property<string>("PermissionContext")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("permission_context");
+
+                    b.Property<string>("PermissionKey")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("permission_key");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("role_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "CustomerId", "RoleId", "PermissionKey", "PermissionContext" }, "UX_role_permissions_customer_role_key_context")
+                        .IsUnique();
+
+                    b.ToTable("role_permissions", (string)null);
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Service", b =>
@@ -2836,6 +3010,28 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("UpdatedByProvider");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Operator", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
+                        .WithMany("Operators")
+                        .HasForeignKey("CustomerId", "ProviderId")
+                        .HasPrincipalKey("CustomerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_operators_provider_tenant");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Role", "Role")
+                        .WithMany("Operators")
+                        .HasForeignKey("CustomerId", "RoleId")
+                        .HasPrincipalKey("CustomerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_operators_role_tenant");
+
+                    b.Navigation("Provider");
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Patient", b =>
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
@@ -3054,7 +3250,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_providers_person");
 
-                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Role", "Role")
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.LegacyRole", "Role")
                         .WithMany("Providers")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -3201,6 +3397,19 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_registration_recovery_credentials_device_pairings");
 
                     b.Navigation("DevicePairing");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.RolePermission", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Role", "Role")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("CustomerId", "RoleId")
+                        .HasPrincipalKey("CustomerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_role_permissions_role_tenant");
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Service", b =>
@@ -3369,6 +3578,11 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("People");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.LegacyRole", b =>
+                {
+                    b.Navigation("Providers");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Location", b =>
                 {
                     b.Navigation("Appointments");
@@ -3447,6 +3661,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("LocationDeletedByProviders");
 
                     b.Navigation("LocationUpdatedByProviders");
+
+                    b.Navigation("Operators");
 
                     b.Navigation("PatientCreatedByProviders");
 
@@ -3527,7 +3743,9 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Role", b =>
                 {
-                    b.Navigation("Providers");
+                    b.Navigation("Operators");
+
+                    b.Navigation("RolePermissions");
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ServiceStatus", b =>

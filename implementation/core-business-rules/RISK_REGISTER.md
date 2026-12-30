@@ -17,6 +17,7 @@
 | RISK-13 | Destructive development DB resets need explicit authorization (D-05.3). | High | Phase 8 tasks stay blocked until authorization is recorded. |
 | RISK-14 | Hybrid local appointment hours currently hard-block, while Core treats some cases as confirmable warnings. | Medium | P5-03/P7-05 must align local preliminary checks with Core warning semantics without weakening Core authority. |
 | RISK-15 | Older REQ-054 (7 days) and REQ-059 (provider credentials) conflict with approved decisions. | Medium | Decisions D-03.5 and D-01.2 govern this program. Record the conflict; do not silently mix rules. |
+| RISK-16 | P1-01 stored Core identifiers as `nvarchar(150)` and `is_allowed` as nullable `bit` without Core schema evidence. Display-name length, credential source column and visibility conversion are also unverified. | Medium | Treat those types as provisional backend storage. Confirm against maintainer-supplied Core evidence before P2-01/P2-02 ingestion. See [CORE_TO_MOBILE_MAPPING.md](CORE_TO_MOBILE_MAPPING.md). |
 
 ## Missing Core evidence
 

@@ -6,7 +6,7 @@ No task is classified as verified. Existence of related code or tests is not ver
 
 | ID | Title | Component | Status | Spec |
 | --- | --- | --- | --- | --- |
-| P1-01 | Separate operators, providers and tenant-scoped roles | Backend | Not Implemented | [P1-01.md](phases/phase-01/P1-01.md) |
+| P1-01 | Separate operators, providers and tenant-scoped roles | Backend | Implemented — Unverified | [P1-01.md](phases/phase-01/P1-01.md) |
 | P1-02 | Authenticate the Core operator | Backend | Not Implemented | [P1-02.md](phases/phase-01/P1-02.md) |
 | P1-03 | Require operator session for clinical sync | Backend | Partially Implemented | [P1-03.md](phases/phase-01/P1-03.md) |
 | P1-04 | Record authenticated operator on pending changes | Backend | Partially Implemented | [P1-04.md](phases/phase-01/P1-04.md) |

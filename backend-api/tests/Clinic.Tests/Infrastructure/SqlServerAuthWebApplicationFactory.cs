@@ -228,9 +228,9 @@ public sealed class SqlServerAuthWebApplicationFactory : WebApplicationFactory<P
     private static async Task SeedRolesAsync(ClinicDbContext db)
     {
         string receptionRoleId = Clinic.Domain.Auth.ProviderRoleIds.Reception;
-        if (!await db.Roles.AnyAsync(role => role.Id == receptionRoleId))
+        if (!await db.LegacyRoles.AnyAsync(role => role.Id == receptionRoleId))
         {
-            db.Roles.Add(new Clinic.Infrastructure.Persistence.Models.Role
+            db.LegacyRoles.Add(new Clinic.Infrastructure.Persistence.Models.LegacyRole
             {
                 Id = receptionRoleId,
                 Name = "Reception",
@@ -240,9 +240,9 @@ public sealed class SqlServerAuthWebApplicationFactory : WebApplicationFactory<P
         }
 
         string providerRoleId = Clinic.Domain.Auth.ProviderRoleIds.Provider;
-        if (!await db.Roles.AnyAsync(role => role.Id == providerRoleId))
+        if (!await db.LegacyRoles.AnyAsync(role => role.Id == providerRoleId))
         {
-            db.Roles.Add(new Clinic.Infrastructure.Persistence.Models.Role
+            db.LegacyRoles.Add(new Clinic.Infrastructure.Persistence.Models.LegacyRole
             {
                 Id = providerRoleId,
                 Name = "Provider",

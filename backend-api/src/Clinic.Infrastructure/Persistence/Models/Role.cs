@@ -1,21 +1,22 @@
-using Clinic.Domain.Enums;
-
 namespace Clinic.Infrastructure.Persistence.Models;
 
 /// <summary>
-/// System role that drives mobile sync scope for a provider in a clinic.
-/// Global lookup (not tenant-scoped).
+/// Tenant-scoped role. External Core identifier is stored in <see cref="CoreId"/>.
 /// </summary>
 public sealed class Role
 {
-    public string Id { get; set; } = null!;
+    public Guid Id { get; set; }
 
-    public string Name { get; set; } = null!;
+    public Guid CustomerId { get; set; }
 
-    /// <summary>Uppercase stable token returned to clients (e.g. RECEPTION).</summary>
-    public string NormalizedName { get; set; } = null!;
+    /// <summary>Original Core role identifier. Unique with <see cref="CustomerId"/>.</summary>
+    public string CoreId { get; set; } = null!;
 
-    public MobileSyncScope SyncScope { get; set; }
+    public DateTimeOffset LastSyncedAt { get; set; }
 
-    public ICollection<Provider> Providers { get; set; } = [];
+    public DateTimeOffset LastModifiedAt { get; set; }
+
+    public ICollection<Operator> Operators { get; set; } = [];
+
+    public ICollection<RolePermission> RolePermissions { get; set; } = [];
 }

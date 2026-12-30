@@ -85,10 +85,10 @@ public class CorePushWebApplicationFactory : WebApplicationFactory<Program>
     private static void SeedDesktopProviderRole(ClinicDbContext db)
     {
         string providerRoleId = CoreSyncIdHelper.BuildId(Guid.Empty, "provider");
-        if (db.Roles.Any(role => role.Id == providerRoleId))
+        if (db.LegacyRoles.Any(role => role.Id == providerRoleId))
             return;
 
-        db.Roles.Add(new Role
+        db.LegacyRoles.Add(new LegacyRole
         {
             Id = providerRoleId,
             Name = "Provider",

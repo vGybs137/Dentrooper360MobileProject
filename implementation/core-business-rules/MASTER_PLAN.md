@@ -1,6 +1,6 @@
 # Master implementation plan
 
-Status: Phase 0 complete. Functional work starts only after maintainer approval.
+Status: Phase 0 complete. P1-01 is implemented and awaiting review. P1-02 must not start until that review is accepted.
 
 Implement **one task at a time**. Verify that task before starting the next. Shared rules: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md).
 
@@ -112,4 +112,4 @@ SQL package and desktop compatibility verified on a non-production Core copy by 
 
 ## First task
 
-**P1-01** — Separate login accounts, providers and roles for each clinic. Specification: [phases/phase-01/P1-01.md](phases/phase-01/P1-01.md). Ready for review. Do not start until approved.
+**P1-01** — Separate login accounts, providers and roles for each clinic. Specification: [phases/phase-01/P1-01.md](phases/phase-01/P1-01.md). Implemented — Unverified. Results: [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md). Do not start P1-02 until review is accepted.

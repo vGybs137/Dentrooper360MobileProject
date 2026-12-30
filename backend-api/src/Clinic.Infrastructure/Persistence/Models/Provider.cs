@@ -46,9 +46,11 @@ public partial class Provider : IAuditableEntity, IStringKeyedEntity
 
     public virtual Person Person { get; set; } = null!;
 
-    public virtual Role Role { get; set; } = null!;
+    public virtual LegacyRole Role { get; set; } = null!;
 
     public virtual ICollection<ProviderSession> ProviderSessions { get; set; } = [];
+
+    public virtual ICollection<Operator> Operators { get; set; } = [];
 
     public virtual Provider? CreatedByProvider { get; set; }
 

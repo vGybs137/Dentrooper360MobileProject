@@ -754,10 +754,10 @@ public sealed class CorePushEngineTests : IClassFixture<CorePushWebApplicationFa
 
     private static void SeedRole(ClinicDbContext db, string id, string name, string normalizedName, MobileSyncScope syncScope)
     {
-        if (db.Roles.Any(role => role.Id == id))
+        if (db.LegacyRoles.Any(role => role.Id == id))
             return;
 
-        db.Roles.Add(new Role
+        db.LegacyRoles.Add(new LegacyRole
         {
             Id = id,
             Name = name,

@@ -35,7 +35,13 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<Provider> Providers => Set<Provider>();
 
+    public virtual DbSet<LegacyRole> LegacyRoles => Set<LegacyRole>();
+
     public virtual DbSet<Role> Roles => Set<Role>();
+
+    public virtual DbSet<Operator> Operators => Set<Operator>();
+
+    public virtual DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     public virtual DbSet<ProviderClinicMembership> ProviderClinicMemberships => Set<ProviderClinicMembership>();
 
@@ -79,8 +85,11 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new PaymentTypeTableConfiguration());
         modelBuilder.ApplyConfiguration(new PaymentTableConfiguration());
         modelBuilder.ApplyConfiguration(new PersonTableConfiguration());
-        modelBuilder.ApplyConfiguration(new RoleTableConfiguration());
+        modelBuilder.ApplyConfiguration(new LegacyRoleTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderTableConfiguration());
+        modelBuilder.ApplyConfiguration(new RoleTableConfiguration());
+        modelBuilder.ApplyConfiguration(new OperatorTableConfiguration());
+        modelBuilder.ApplyConfiguration(new RolePermissionTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderClinicMembershipTableConfiguration());
         modelBuilder.ApplyConfiguration(new ProviderWorkingHoursTableConfiguration());
         modelBuilder.ApplyConfiguration(new CoreSessionTableConfiguration());

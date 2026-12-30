@@ -232,7 +232,7 @@ public sealed class CorePushSyncProviderRepository(
 
     private async Task<HashSet<string>> LoadRoleIdsAsync(CancellationToken cancellationToken)
     {
-        List<string> roleIds = await _db.Roles.AsNoTracking()
+        List<string> roleIds = await _db.LegacyRoles.AsNoTracking()
             .Select(role => role.Id)
             .ToListAsync(cancellationToken);
 

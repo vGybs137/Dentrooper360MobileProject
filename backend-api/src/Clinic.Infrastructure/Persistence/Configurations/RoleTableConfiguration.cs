@@ -1,5 +1,3 @@
-using Clinic.Domain.Auth;
-using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -12,59 +10,30 @@ public sealed class RoleTableConfiguration : IEntityTypeConfiguration<Role>
     {
         builder.ToTable("roles");
 
-        builder.HasKey(role => role.Id);
+        builder.HasKey(e => e.Id);
 
-        builder.Property(role => role.Id)
-            .HasMaxLength(64)
+        builder.Property(e => e.Id)
+            .ValueGeneratedNever()
             .HasColumnName("id");
 
-        builder.Property(role => role.Name)
-            .HasMaxLength(100)
+        builder.Property(e => e.CustomerId)
+            .HasColumnName("customer_id");
+
+        builder.Property(e => e.CoreId)
+            .HasMaxLength(OperatorTableConfiguration.CoreIdentifierMaxLength)
             .IsRequired()
-            .HasColumnName("name");
+            .HasColumnName("core_id");
 
-        builder.Property(role => role.NormalizedName)
-            .HasMaxLength(100)
-            .IsRequired()
-            .HasColumnName("normalized_name");
+        builder.Property(e => e.LastSyncedAt)
+            .HasColumnName("last_synced_at");
 
-        builder.Property(role => role.SyncScope)
-            .HasColumnName("sync_scope")
-            .HasConversion<byte>()
-            .IsRequired();
+        builder.Property(e => e.LastModifiedAt)
+            .HasColumnName("last_modified_at");
 
-        builder.HasIndex(role => role.NormalizedName)
-            .IsUnique()
-            .HasDatabaseName("UX_roles_normalized_name");
+        builder.HasAlternateKey(e => new { e.CustomerId, e.Id })
+            .HasName("AK_roles_customer_id_id");
 
-        builder.HasData(
-            new Role
-            {
-                Id = ProviderRoleIds.Reception,
-                Name = "Reception",
-                NormalizedName = ProviderRoleNormalizedNames.Reception,
-                SyncScope = MobileSyncScope.FullClinic
-            },
-            new Role
-            {
-                Id = ProviderRoleIds.Admit,
-                Name = "Admit",
-                NormalizedName = ProviderRoleNormalizedNames.Admit,
-                SyncScope = MobileSyncScope.FullClinic
-            },
-            new Role
-            {
-                Id = ProviderRoleIds.Admin,
-                Name = "Admin",
-                NormalizedName = ProviderRoleNormalizedNames.Admin,
-                SyncScope = MobileSyncScope.FullClinic
-            },
-            new Role
-            {
-                Id = ProviderRoleIds.Provider,
-                Name = "Provider",
-                NormalizedName = ProviderRoleNormalizedNames.Provider,
-                SyncScope = MobileSyncScope.ProviderPanel
-            });
+        builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_roles_customer_id_core_id")
+            .IsUnique();
     }
 }

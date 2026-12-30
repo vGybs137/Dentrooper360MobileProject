@@ -6,7 +6,7 @@ Operator schema, operator login, operator clinical session, outbox attribution, 
 
 ## Tasks
 
-- [P1-01](P1-01.md)
+- [P1-01](P1-01.md) — Implemented — Unverified; see [../../reports/P1-01_RESULTS.md](../../reports/P1-01_RESULTS.md) and [../../CORE_TO_MOBILE_MAPPING.md](../../CORE_TO_MOBILE_MAPPING.md)
 - [P1-02](P1-02.md)
 - [P1-03](P1-03.md)
 - [P1-04](P1-04.md)

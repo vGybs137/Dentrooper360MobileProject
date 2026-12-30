@@ -118,9 +118,9 @@ public sealed class SqliteAuthWebApplicationFactory : WebApplicationFactory<Prog
     private static void SeedRoles(ClinicDbContext db)
     {
         string receptionRoleId = Clinic.Domain.Auth.ProviderRoleIds.Reception;
-        if (!db.Roles.Any(role => role.Id == receptionRoleId))
+        if (!db.LegacyRoles.Any(role => role.Id == receptionRoleId))
         {
-            db.Roles.Add(new Role
+            db.LegacyRoles.Add(new LegacyRole
             {
                 Id = receptionRoleId,
                 Name = "Reception",
@@ -130,9 +130,9 @@ public sealed class SqliteAuthWebApplicationFactory : WebApplicationFactory<Prog
         }
 
         string providerRoleId = CoreSyncIdHelper.BuildId(Guid.Empty, "provider");
-        if (!db.Roles.Any(role => role.Id == providerRoleId))
+        if (!db.LegacyRoles.Any(role => role.Id == providerRoleId))
         {
-            db.Roles.Add(new Role
+            db.LegacyRoles.Add(new LegacyRole
             {
                 Id = providerRoleId,
                 Name = "Provider",

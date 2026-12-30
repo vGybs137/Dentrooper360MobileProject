@@ -1,0 +1,95 @@
+# Core-to-mobile mapping specification
+
+| Field | Value |
+| --- | --- |
+| Status | Persistence foundation only |
+| Scope | P1-01 identity tables |
+| Authority | Maintainer naming and mapping requirements, 2026-12-30 |
+| Synchronization | Not implemented. P2-01 and P2-02 will ingest Core rows. |
+| Permission evaluation | Not implemented. P3-01 will evaluate `is_allowed`. |
+
+The mobile database uses domain-oriented names. Core table and column names stay at the integration boundary. This document records source-to-target mappings. It does not invent Core SQL types, lengths, or conversion rules.
+
+Evidence labels:
+
+- **Maintainer-specified** — target name or mapping given in the P1-01 naming review.
+- **Documented Core concept** — named in the supplied Core/mobile reference documents.
+- **Unverified** — Core SQL type, length, nullability, encoding or conversion is not confirmed from Core schema evidence.
+- **Backend convention** — hosted replica storage or metadata already used by existing mobile tables.
+
+## Tables
+
+| Core source | Evidence | Mobile target | Notes |
+| --- | --- | --- | --- |
+| `TB_Operateur` | Documented Core concept | `operators` | Login account. Unused by `AuthService` until P1-02. |
+| `TB_ROLES` | Documented Core concept | `roles` | Tenant-scoped. Distinct from transitional `legacy_roles`. |
+| `TB_Object_Roles` | Documented Core concept | `role_permissions` | Unused by authorization until P3-01. |
+| `TB_Provider` | Documented Core concept | `providers` | Existing clinical identity table. Unchanged ownership. |
+| Current generic mobile roles | Verified repository behavior | `legacy_roles` | Transitional rename of the former `roles` table so domain `roles` can be created. Removed after P2-01 / P3-01 no longer need generic roles. |
+
+## `TB_Operateur` → `operators`
+
+| Source column | Source evidence | Target column | Target type | Nullability | Transformation / resolution | Unverified details |
+| --- | --- | --- | --- | --- | --- | --- |
+| *(none)* | Backend convention | `id` | `uniqueidentifier` | Required | Generated internal primary key | Not a Core column |
+| *(resolved from clinic connection)* | Documented isolation rule | `customer_id` | `uniqueidentifier` | Required | Tenant id is never taken from a Core row as authority | |
+| `CodeOperateur` | Documented Core concept; maintainer-specified `core_id` | `core_id` | `nvarchar(150)` | Required | Store the original Core identifier as text. Unique with `customer_id`. | Core SQL type, length and format |
+| `Loginname` | Documented in P2-02 field list; maintainer-specified `username` | `username` | `nvarchar(150)` | Required | Copy login name. No uniqueness constraint added. | Core type, length, collation, duplicate login names |
+| `OperateurFullName` | Maintainer-specified mapping | `display_name` | `nvarchar(200)` | Optional | Copy display name when present | Source column was not in the original P2-02 publish list. Core type, length and nullability unverified. |
+| Credential / hash | P2-02 says publish a compatible protected credential/hash. Exact Core column name was not restated in the naming review. | `password` | `varchar(max)` | Required | Reuse existing server-side credential storage. Never expose hashes. Protection remains the existing password protector path in later login work. | Exact Core credential column name, hash format and whether protection happens in sync or login |
+| `IsProvider` | Documented Core concept; maintainer-specified resolution to `provider_id` | `provider_id` | `nvarchar(450)` | Optional | Resolve to the internal `providers.id` in the same `customer_id`. Do not store the raw Core `IsProvider` value in domain models. | Whether `IsProvider` is a provider identifier, a flag, or both. Resolution algorithm belongs to P2-02. |
+| `ROL_ID` | Documented Core concept; maintainer-specified resolution to `role_id` | `role_id` | `uniqueidentifier` | Required | Resolve to internal `roles.id` in the same `customer_id`. | Core `ROL_ID` type. Resolution belongs to P2-01/P2-02. |
+| `AllowManageAll` | Documented Core concept; maintainer-specified `can_manage_all_locations` | `can_manage_all_locations` | `bit` | Required | Preserve Core meaning: schedule all providers and all active branches/rooms; payments full list; recalls all active. Does not replace object permissions. | Core SQL type |
+| `DomainUser` | Documented Core concept; maintainer-specified `can_manage_provider_locations` | `can_manage_provider_locations` | `bit` | Required | Preserve Core meaning: schedule all providers only at branches linked to the operator's provider; payments full list; recalls at the provider's locations. Does not replace object permissions. | Core SQL type |
+| `Active` | Documented Core concept; maintainer-specified `is_active` | `is_active` | `bit` | Required | Preserve Core meaning: must be on, together with `ActiveOperatore`, or login fails. | Core SQL type |
+| `ActiveOperatore` | Documented Core concept; maintainer-specified `is_account_enabled` | `is_account_enabled` | `bit` | Required | Preserve Core meaning: must be on, together with `Active`, or login fails. The new column name does not change that rule. | Core SQL type |
+| `Islocked` | Documented Core concept; maintainer-specified `is_locked` | `is_locked` | `bit` | Required | Preserve Core meaning: login is refused while this is on. Distinct from current provider lockout counters. | Core SQL type |
+| `HasExpirydate` | Documented Core concept; maintainer-specified `has_expiry` | `has_expiry` | `bit` | Required | Preserve Core meaning: expiry is enforced only when this flag is on. | Core SQL type |
+| `ExpirydateEnd` | Documented Core concept; maintainer-specified `expires_at` | `expires_at` | `datetimeoffset` | Optional | Preserve Core meaning: login is refused after this instant when `has_expiry` is on. Time-zone and inclusivity rules remain unverified. | Core SQL type and comparison rule |
+| *(sync metadata)* | Backend convention | `last_synced_at`, `last_modified_at` | `datetimeoffset` | Required | Same metadata used by existing replica tables | Not Core columns |
+
+`provider_id` stays nullable so an operator without a resolved provider can be stored. Login eligibility remains P1-02.
+
+## `TB_ROLES` → `roles`
+
+| Source column | Source evidence | Target column | Target type | Nullability | Transformation / resolution | Unverified details |
+| --- | --- | --- | --- | --- | --- | --- |
+| *(none)* | Backend convention | `id` | `uniqueidentifier` | Required | Generated internal primary key | |
+| *(resolved from clinic connection)* | Documented isolation rule | `customer_id` | `uniqueidentifier` | Required | | |
+| `ROL_ID` | Documented Core concept; maintainer-specified `core_id` | `core_id` | `nvarchar(150)` | Required | Store original Core role identifier as text. Unique with `customer_id`. | Core SQL type, length and format |
+| Role display name | Not confirmed | *(not stored in P1-01)* | | | Do not invent a Core name column | `TB_ROLES` column list |
+| *(sync metadata)* | Backend convention | `last_synced_at`, `last_modified_at` | `datetimeoffset` | Required | | |
+
+## `TB_Object_Roles` → `role_permissions`
+
+| Source column | Source evidence | Target column | Target type | Nullability | Transformation / resolution | Unverified details |
+| --- | --- | --- | --- | --- | --- | --- |
+| *(none)* | Backend convention | `id` | `uniqueidentifier` | Required | Generated internal primary key | |
+| *(resolved from clinic connection)* | Documented isolation rule | `customer_id` | `uniqueidentifier` | Required | | |
+| `ROL_ID` | Documented Core concept | `role_id` | `uniqueidentifier` | Required | Resolve to internal `roles.id` in the same customer | Resolution belongs to P2-01 |
+| `OBJ_KEY` | Documented Core concept; maintainer-specified `permission_key` | `permission_key` | `nvarchar(150)` | Required | Copy the control key. Semantics remain the Core key, not the new column name. | Core length |
+| `OBJ_OWNER` | Documented Core concept; maintainer-specified `permission_context` | `permission_context` | `nvarchar(150)` | Required | Copy the form/owner. Owner remains part of identity because the same key can exist on different forms. | Core length and exact owner strings |
+| Visibility value | Documented as visibility; exact Core column name was not confirmed. Maintainer-specified target `is_allowed`. | `is_allowed` | `bit` | Optional | Store the mapped allow/deny only after the Core encoding is confirmed. Null remains possible so later evaluation can fail closed. | Exact Core column name, encoding, and conversion to `is_allowed` |
+| *(sync metadata)* | Backend convention | `last_synced_at`, `last_modified_at` | `datetimeoffset` | Required | | |
+
+Unique key: `(customer_id, role_id, permission_key, permission_context)`.
+
+## `TB_Provider` → `providers`
+
+Existing mapping is unchanged. Providers remain unique by `(customer_id, core_id)`. Clinical ownership columns stay on `providers`. Current login columns `username`, `password` and `role_id` remain until their replacement tasks.
+
+## Semantics that column names do not change
+
+- `can_manage_all_locations` and `can_manage_provider_locations` do not replace `role_permissions`.
+- `is_account_enabled` is the Core `ActiveOperatore` gate, not a synonym for `is_active`.
+- `is_locked` is the Core operator lock, not the current provider login-attempt lockout.
+- `has_expiry` / `expires_at` follow Core expiry rules; comparison details remain unverified.
+- Missing or null `is_allowed` must fail closed in later authorization work. Core desktop currently treats a missing permission row as visible.
+- `permission_context` is part of permission identity.
+
+## Out of scope for this foundation
+
+- Core first-sync procedures, outbox triggers and backend ingestion
+- Login against `operators`
+- Permission evaluation
+- Dropping `legacy_roles` or provider credential columns

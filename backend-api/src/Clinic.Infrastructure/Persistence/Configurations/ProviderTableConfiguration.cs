@@ -86,6 +86,9 @@ public sealed class ProviderTableConfiguration : IEntityTypeConfiguration<Provid
 
         // Indexes
 
+        builder.HasAlternateKey(e => new { e.CustomerId, e.Id })
+            .HasName("AK_providers_customer_id_id");
+
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_providers_customer_id_core_id")
             .IsUnique()
             .HasFilter("([core_id] IS NOT NULL)");
