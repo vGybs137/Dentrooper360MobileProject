@@ -10,6 +10,12 @@ public sealed class ProviderSession : IGuidKeyedEntity
 
     public string ProviderId { get; set; } = null!;
 
+    /// <summary>
+    /// Authenticated operator. Required for newly issued sessions so operator identity is not lost.
+    /// Clinical authorization remains provider-scoped until P1-03.
+    /// </summary>
+    public Guid? OperatorId { get; set; }
+
     public Guid DevicePairingId { get; set; }
 
     public Guid DeviceId { get; set; }
@@ -31,6 +37,8 @@ public sealed class ProviderSession : IGuidKeyedEntity
     public long ConcurrencyVersion { get; set; } = 1;
 
     public Provider Provider { get; set; } = null!;
+
+    public Operator? Operator { get; set; }
 
     public DevicePairing DevicePairing { get; set; } = null!;
 }

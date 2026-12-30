@@ -5,9 +5,10 @@
 | Date | 2026-12-30 |
 | Branch | `feature/core-business-rules-integration` |
 | Starting commit | `528ccfbc2dd6d42fecc42e3a098ac31c43fdd06c` |
+| Remediation commit | `d025327368185c167b7f0ea0b17e6b42eadb6743` |
 | Task | P1-01 remediation (REV-101, REV-102, REV-103, REV-105) |
 | Status | Implemented — Unverified |
-| Next task | P1-02 is not started |
+| Next task | P1-02 was later implemented; see [P1-02_RESULTS.md](P1-02_RESULTS.md) |
 
 ## Findings addressed
 
@@ -49,7 +50,7 @@ Evidence used before changing migration history:
 
 Limitation: live `__EFMigrationsHistory` on the existing development backend database was not queried.
 
-EF again scaffolded a destructive rewrite of `roles`. The generated `Up`/`Down` methods were replaced with the rename-based migration, now including `roles.name`, `roles.description` and `IX_operators_customer_id_username`. Designer and snapshot were kept from the EF generation.
+EF again scaffolded a destructive rewrite of `roles`. The unapplied migration `Up`/`Down` methods were regenerated in place as the rename-based migration, now including `roles.name`, `roles.description` and `IX_operators_customer_id_username`. Designer and snapshot were updated to the remediated model. `dotnet ef migrations has-pending-model-changes` reported no pending changes.
 
 Reviewed rollback: drop new tables, drop the provider alternate key, rename `legacy_roles` back to `roles`, restore PK/index names, reattach `FK_providers_role`.
 
@@ -62,6 +63,21 @@ Prepared isolated SQL Server tests for fresh schema creation, upgrade from `2026
 | Migration id | `20261230093738_AddOperatorsRolesAndRolePermissions` |
 | History change | Regenerated in place; no corrective follow-up migration |
 | Applied | No |
+
+## Verification
+
+- `dotnet ef migrations has-pending-model-changes`: no pending model changes.
+- P1-01 isolation and source-review tests: 13 passed, 3 SQL Server migration tests skipped.
+- Debug and Release builds: passed, 0 warnings, 0 errors.
+- Release suite excluding the photo workflow test: 387 passed, 1 failed, 11 skipped, 399 total. The failure is the pre-existing payment test.
+- Unfiltered Release suite: 387 passed, 2 failed, 11 skipped, 400 total. Additional failure: photo workflow timeout after the dedicated catalog had applied the P1-01 migration; first-sync `MERGE` waited on `RESOURCE_SEMAPHORE`.
+
+## Remaining limitations
+
+- Isolated SQL Server migration tests were prepared and not run.
+- Development `__EFMigrationsHistory` was not queried.
+- Core `ROL_NAME` / `ROL_DESCRIPTION` types, lengths and nullability remain unverified.
+- Photo workflow timeout needs separate investigation; it is outside this schema remediation.
 
 ## Out of scope
 

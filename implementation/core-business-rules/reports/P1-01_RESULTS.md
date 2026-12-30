@@ -6,6 +6,7 @@
 | Branch | `feature/core-business-rules-integration` |
 | Base commit | `d4e7caab49ff75aec2381b5a0f20458012e4cf89` |
 | Implementation commit | `528ccfbc2dd6d42fecc42e3a098ac31c43fdd06c` |
+| Remediation commit | `d025327368185c167b7f0ea0b17e6b42eadb6743` |
 | Task | [P1-01](../phases/phase-01/P1-01.md) |
 | Mapping | [CORE_TO_MOBILE_MAPPING.md](../CORE_TO_MOBILE_MAPPING.md) |
 | Remediation | [P1-01_REMEDIATION.md](P1-01_REMEDIATION.md) |
@@ -91,19 +92,31 @@ The unapplied P1-01 migration `20261230093738_AddOperatorsRolesAndRolePermission
 
 ## Tests
 
-Isolated SQLite fixtures with foreign keys enabled cover T-01, cross-tenant negatives, duplicate identifiers, role assignment, permission uniqueness, legacy-role coexistence, independent role metadata and allowed duplicate usernames.
+Isolated SQLite fixtures with foreign keys enabled: 12 P1-01 isolation tests passed, including independent role metadata and allowed duplicate usernames. Migration source review passed.
 
-Full backend suite vs Phase 0 Release baseline is recorded after each verification run. The remaining known failure is the pre-existing `CorePushEngineTests.Payment_MissingRequiredCurrency_SkipsTheRow`.
+Full backend suite vs P1-01 Release baseline:
 
-Not run without authorization: SQL Server migration apply, development database migrate, Core SQL.
+| Command | P1-01 naming revision | P1-01 remediation |
+| --- | --- | --- |
+| `dotnet build Clinic.slnx -c Debug` | Passed | Passed, 0 warnings, 0 errors |
+| `dotnet build Clinic.slnx -c Release` | Passed | Passed, 0 warnings, 0 errors |
+| `dotnet test tests/Clinic.Tests/Clinic.Tests.csproj -c Release` | 385 passed, 1 failed, 8 skipped, 394 total | 387 passed, 2 failed, 11 skipped, 400 total |
+| Same suite excluding `PersonPhotoSqlServerWorkflowTests` | not separately recorded | 387 passed, 1 failed, 11 skipped, 399 total |
+
+The remaining expected failure is the pre-existing `CorePushEngineTests.Payment_MissingRequiredCurrency_SkipsTheRow`. The additional unfiltered failure is `PersonPhotoSqlServerWorkflowTests.Clinical_sync_photo_sync_deletion_and_historical_retry_stay_consistent`, which timed out on the first 1,000-person batch. The dedicated catalog `Dentrooper360_Mobile_PhotoTest` had already applied `20261230093738_AddOperatorsRolesAndRolePermissions`; live SQL showed the first-sync `MERGE` waiting on `RESOURCE_SEMAPHORE`. That timeout is recorded as a verification limitation, not as P1-01 schema evidence.
+
+Skipped tests are the 7 SQL Server auth integration tests, 1 first-sync benchmark and 3 prepared P1-01 SQL Server migration tests.
+
+Not run without authorization: isolated P1-01 SQL Server migration apply/rollback tests, development database migrate, Core SQL.
 
 ## Limitations
 
-- Login still authenticates `Provider`. Operators are unused until P1-02.
+- At P1-01 completion, login still authenticated `Provider`. P1-02 later retargeted login to operators.
 - Authorization still ignores role permissions until P3-01.
 - Core feeds remain Phase 2.
-- SQLite proved the composite constraints. The SQL Server migration was not applied.
-- Isolated SQL Server migration tests are prepared and skipped unless `CLINIC_SYNC_SQL_INTEGRATION=1` is authorized.
+- SQLite proved the composite constraints. Isolated P1-01 SQL Server migration tests were not run.
+- The existing unguarded photo workflow test applied the migration to `Dentrooper360_Mobile_PhotoTest` and then timed out. Development and Core databases were not migrated by this task.
+- Live `__EFMigrationsHistory` on the existing development backend database was not queried.
 - Unverified Core mappings remain listed in the mapping specification.
 
 ## Remaining dependencies
@@ -112,4 +125,5 @@ Not run without authorization: SQL Server migration apply, development database 
 - Maintainer decision whether to apply the migration to a development backend database.
 - Authorization before creating or resetting SQL Server test catalogs.
 - Core schema evidence before locking types or conversion rules.
-- P1-02 must not start until this review is accepted.
+- P1-01 SQL Server migration verification remains pending.
+- P1-02 was later authorized by a separate implementation request.

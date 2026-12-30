@@ -10,13 +10,13 @@ Do not mark a row passed without recorded evidence.
 | --- | --- | --- | --- |
 | T-01 | Two customers with operator 43 and role ADM remain independent | P1-01, P2-01 | Isolated backend DB. P1-01 schema evidence: `OperatorRoleIsolationTests.TwoCustomers_CanStoreOperator43AndRoleAdmIndependently` passed on SQLite. P2-01 pipeline evidence is still outstanding. |
 | A-01 | Paired device without operator login cannot pull or push clinical data | P1-03 | API contract |
-| A-02 | Valid linked operator logs in even if specialty lookup fails | P1-02 | API + synthetic operators |
-| A-03 | Disabled, locked or expired operator cannot log in | P1-02 | API |
+| A-02 | Valid linked operator logs in even if specialty lookup fails | P1-02 | Passed: `Login_MissingSpecialty_DoesNotBlockValidOperator` on synthetic operators. |
+| A-03 | Disabled, locked or expired operator cannot log in | P1-02 | Passed: disabled, account-disabled, Core-locked and expired operator login tests. |
 | A-04 | Password change in Core invalidates later mobile login after sync | P2-02, P2-06 | Pipeline |
 | A-05 | Disabling an operator does not remove the provider or history | P2-02, P2-03 | Pipeline |
 | A-06 | Provider with no login still syncs | P2-03 | Pipeline |
 | A-07 | Operator logout revokes clinical session and keeps pairing | P1-03, P1-05 | API + mobile |
-| A-08 | Operator without linked provider cannot log in | P1-02 | API |
+| A-08 | Operator without linked provider cannot log in | P1-02 | Passed: `Login_UnlinkedOperator_IsRejected`. |
 | A-09 | Operator B cannot see or submit operator A's pending work | P1-04, P1-05 | API + mobile |
 | T-02 | Forged customer/operator ids in the body cannot change attribution or routing | P1-04, P3-02 | API |
 
@@ -101,14 +101,30 @@ Do not mark a row passed without recorded evidence.
 | P1-01-N7 | Legacy provider login fields and generic roles remain | Passed: `LegacyProviderLoginFieldsAndGenericRoles_RemainIntact` |
 | P1-01-N8 | Same permission key with a different context is allowed | Passed: `Permission_SameKeyDifferentContext_IsAllowed` |
 | P1-01-N9 | Two operators may share one provider; a provider may have no login | Passed: `TwoOperators_MayShareOneProvider_AndProviderMayHaveNoLogin` |
-| P1-01-N10 | Two customers store independent role `name` and `description` | `TwoCustomers_CanStoreIndependentRoleNameAndDescription` |
-| P1-01-N11 | Duplicate operator usernames in one customer remain allowed; lookup index is non-unique | `DuplicateOperatorUsername_SameCustomer_IsAllowedUntilAuthSemanticsAreConfirmed` |
-| P1-01-N12 | Regenerated migration source renames `legacy_roles` and adds required columns/indexes | `RegeneratedMigration_RenamesLegacyRolesAndAddsRequiredSchema` |
+| P1-01-N10 | Two customers store independent role `name` and `description` | Passed: `TwoCustomers_CanStoreIndependentRoleNameAndDescription` |
+| P1-01-N11 | Duplicate operator usernames in one customer remain allowed; lookup index is non-unique | Passed: `DuplicateOperatorUsername_SameCustomer_IsAllowedUntilAuthSemanticsAreConfirmed` |
+| P1-01-N12 | Regenerated migration source renames `legacy_roles` and adds required columns/indexes | Passed: `RegeneratedMigration_RenamesLegacyRolesAndAddsRequiredSchema` |
 | P1-01-SQL1 | Fresh SQL Server schema creates P1-01 tables, rename, FKs, alternate keys and indexes | Prepared: `FreshSchema_CreatesDomainTablesRenameConstraintsAndIndexes`. Skipped until SQL Server test authorization. |
 | P1-01-SQL2 | Upgrade from previous schema preserves legacy roles and provider FK | Prepared: `UpgradeFromPreviousSchema_PreservesLegacyRolesAndAddsDomainTables`. Skipped until SQL Server test authorization. |
 | P1-01-SQL3 | Rollback restores the previous generic `roles` table | Prepared: `RollbackToPreviousSchema_RestoresGenericRolesTable`. Skipped until SQL Server test authorization. |
 
 Full-suite comparison is recorded in [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md) and [reports/P1-01_REMEDIATION.md](reports/P1-01_REMEDIATION.md).
+
+## P1-02 operator authentication
+
+| ID | Scenario | Evidence |
+| --- | --- | --- |
+| P1-02-A1 | Valid operator login issues a session bound to operator and linked provider | Passed: `Login_ValidOperator_IssuesSessionBoundToOperatorAndLinkedProvider` |
+| P1-02-A2 | Invalid credentials and provider-credential fallback are refused | Passed: `Login_InvalidCredentials_Returns401WithoutProviderFallback` |
+| P1-02-A3 | Duplicate usernames in one customer fail closed | Passed: `Login_DuplicateUsernamesInSameCustomer_FailClosed` |
+| P1-02-A4 | Same username in another customer does not authenticate the foreign operator | Passed: `Login_SameUsernameInAnotherCustomer_DoesNotAuthenticateForeignOperator` |
+| P1-02-A5 | Two operators sharing one provider keep independent credentials and lockout | Passed: `Login_TwoOperatorsSharingOneProvider_RemainIndependent` |
+| P1-02-A6 | Successful login resets the failed-login counter without changing Core lock | Passed: `Login_Success_ResetsFailedLoginCounterWithoutChangingCoreLock` |
+| P1-02-A7 | Failed login does not overwrite Core security fields | Passed: `Login_FailedAttempts_DoNotOverwriteCoreSecurityFields` |
+| P1-02-A8 | Concurrent failed logins increment the operator counter atomically | Passed: `ConcurrentFailedLogins_IncrementTheOperatorCounterAtomically` |
+| P1-01-SQL1–SQL3 | Isolated P1-01 SQL Server migration apply/rollback | Still skipped. P1-02 did not mark these verified. |
+
+P1-02 filtered Release suite: 401 passed, 1 failed, 11 skipped, 413 total. See [reports/P1-02_RESULTS.md](reports/P1-02_RESULTS.md).
 
 ## Tests that cannot run in Phase 0
 

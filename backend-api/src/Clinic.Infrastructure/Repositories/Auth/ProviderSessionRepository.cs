@@ -82,6 +82,7 @@ public sealed class ProviderSessionRepository(ClinicDbContext db) : IProviderSes
             Id = session.Id,
             CustomerId = session.CustomerId,
             ProviderId = session.ProviderId,
+            OperatorId = session.OperatorId,
             DevicePairingId = session.DevicePairingId,
             DeviceId = session.DeviceId,
             CredentialHash = session.CredentialHash,
@@ -356,6 +357,7 @@ public sealed class ProviderSessionRepository(ClinicDbContext db) : IProviderSes
             Id = session.Id,
             CustomerId = session.CustomerId,
             ProviderId = session.ProviderId,
+            OperatorId = session.OperatorId,
             DevicePairingId = session.DevicePairingId,
             DeviceId = session.DeviceId,
             CredentialHash = session.CredentialHash,
@@ -366,4 +368,52 @@ public sealed class ProviderSessionRepository(ClinicDbContext db) : IProviderSes
             RevokedAt = session.RevokedAt,
             RevocationReason = session.RevocationReason
         };
+
+    public async Task<int> RevokeByOperatorAndCustomerAsync(
+        Guid operatorId,
+        Guid customerId,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        if (_db.Database.IsRelational())
+        {
+            return await _db.ProviderSessions
+                .Where(item => item.CustomerId == customerId
+                    && item.OperatorId == operatorId
+                    && item.RevokedAt == null)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(item => item.RevokedAt, revokedAt)
+                        .SetProperty(item => item.RevocationReason, reason)
+                        .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                    cancellationToken);
+        }
+
+        await InMemoryGate.WaitAsync(cancellationToken);
+        try
+        {
+            List<ProviderSession> sessions = await _db.ProviderSessions
+                .Where(item => item.CustomerId == customerId
+                    && item.OperatorId == operatorId
+                    && item.RevokedAt == null)
+                .ToListAsync(cancellationToken);
+
+            foreach (ProviderSession session in sessions)
+            {
+                session.RevokedAt = revokedAt;
+                session.RevocationReason = reason;
+                session.ConcurrencyVersion++;
+            }
+
+            if (sessions.Count > 0)
+                await _db.SaveChangesAsync(cancellationToken);
+
+            return sessions.Count;
+        }
+        finally
+        {
+            InMemoryGate.Release();
+        }
+    }
 }

@@ -70,11 +70,24 @@ public sealed class OperatorTableConfiguration : IEntityTypeConfiguration<Operat
         builder.Property(e => e.ExpiresAt)
             .HasColumnName("expires_at");
 
+        builder.Property(e => e.FailedLoginAttempts)
+            .HasDefaultValue(0)
+            .HasColumnName("failed_login_attempts");
+
+        builder.Property(e => e.LockedUntil)
+            .HasColumnName("locked_until");
+
+        builder.Property(e => e.LastSuccessfulLoginAt)
+            .HasColumnName("last_successful_login_at");
+
         builder.Property(e => e.LastSyncedAt)
             .HasColumnName("last_synced_at");
 
         builder.Property(e => e.LastModifiedAt)
             .HasColumnName("last_modified_at");
+
+        builder.HasAlternateKey(e => new { e.CustomerId, e.Id })
+            .HasName("AK_operators_customer_id_id");
 
         builder.HasIndex(e => new { e.CustomerId, e.CoreId }, "UX_operators_customer_id_core_id")
             .IsUnique();

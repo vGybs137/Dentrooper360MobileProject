@@ -38,6 +38,7 @@ public sealed class AuthApiContractTests : IClassFixture<CorePushWebApplicationF
         Assert.False(profile.TryGetProperty("access_token", out _));
         Assert.False(profile.TryGetProperty("refresh_token", out _));
         Assert.Equal(user.ProviderId, profile.GetProperty("id").GetString());
+        Assert.Equal(user.OperatorId.ToString("D"), profile.GetProperty("operator_id").GetString());
         Assert.Equal(user.CustomerId.ToString(), profile.GetProperty("customer_id").GetString());
         Assert.Equal("Ada Lovelace", profile.GetProperty("full_name").GetString());
         Assert.Equal("ada@example.com", profile.GetProperty("email").GetString());

@@ -79,6 +79,7 @@ public static class CorePushHttp
             deviceSession.RegistrationId,
             resolvedDeviceId,
             deviceSession.SessionId,
+            user.OperatorId,
             CancellationToken.None)
             .GetAwaiter()
             .GetResult()

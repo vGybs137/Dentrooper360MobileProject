@@ -12,6 +12,13 @@ public interface IProviderSessionService
         Guid devicePairingId,
         Guid deviceId,
         Guid deviceSessionId,
+        Guid operatorId,
+        CancellationToken cancellationToken);
+
+    Task<int> RevokeByOperatorAndCustomerAsync(
+        Guid operatorId,
+        Guid customerId,
+        string reason,
         CancellationToken cancellationToken);
 
     Task<ProviderSessionValidationResult> ValidateAndTouchAsync(

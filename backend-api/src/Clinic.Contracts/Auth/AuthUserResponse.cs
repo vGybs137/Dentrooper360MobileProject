@@ -7,6 +7,10 @@ public sealed class AuthUserResponse
     [JsonPropertyName("id")]
     public required string Id { get; init; }
 
+    [JsonPropertyName("operator_id")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OperatorId { get; init; }
+
     [JsonPropertyName("customer_id")]
     public required string CustomerId { get; init; }
 

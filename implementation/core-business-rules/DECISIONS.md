@@ -19,7 +19,7 @@ Evidence labels used here: **Decision** (approved for this program), **Verified*
 | D-01.9 | Disabled operators must never have pending operations applied to Core, regardless of when those operations were created or accepted. |
 | D-01.10 | Revalidate current operator eligibility and permissions before Core apply. |
 
-**Verified current state:** login authenticates `Provider.Username` / `Provider.Password`. Clinical sync already requires device JWT **and** `X-Provider-Session`. The briefing claim that pairing alone allows clinical sync is outdated.
+**Verified current state:** after P1-02, login authenticates the Core operator account. Clinical sync already requires device JWT **and** `X-Provider-Session`. Newly issued sessions store `operator_id` and the linked `provider_id`. Clinical authorization remains provider-scoped until P1-03. The briefing claim that pairing alone allows clinical sync is outdated.
 
 **Implementation implication for P1-03:** do not invent a second clinical credential beside the existing session header. Retarget the clinical session from `ProviderId` to the internal operator id, keep `X-Provider-Session` transport unless a contract change is separately approved, and keep device pairing independent.
 

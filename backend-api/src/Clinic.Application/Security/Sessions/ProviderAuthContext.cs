@@ -7,4 +7,5 @@ public sealed record ProviderAuthContext(
     Guid RegistrationId,
     Guid DeviceId,
     DateTimeOffset ExpiresAt,
-    DateTimeOffset AbsoluteExpiresAt);
+    DateTimeOffset AbsoluteExpiresAt,
+    Guid? OperatorId = null);

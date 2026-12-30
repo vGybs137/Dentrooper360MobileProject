@@ -1083,6 +1083,12 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("expires_at");
 
+                    b.Property<int>("FailedLoginAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("failed_login_attempts");
+
                     b.Property<bool>("HasExpiry")
                         .HasColumnType("bit")
                         .HasColumnName("has_expiry");
@@ -1103,9 +1109,17 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_modified_at");
 
+                    b.Property<DateTimeOffset?>("LastSuccessfulLoginAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_successful_login_at");
+
                     b.Property<DateTimeOffset>("LastSyncedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_synced_at");
+
+                    b.Property<DateTimeOffset?>("LockedUntil")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("locked_until");
 
                     b.Property<string>("Password")
                         .IsRequired()
@@ -1129,6 +1143,9 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnName("username");
 
                     b.HasKey("Id");
+
+                    b.HasAlternateKey("CustomerId", "Id")
+                        .HasName("AK_operators_customer_id_id");
 
                     b.HasIndex(new[] { "CustomerId", "ProviderId" }, "IX_operators_customer_id_provider_id");
 
@@ -1948,6 +1965,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("last_activity_at");
 
+                    b.Property<Guid?>("OperatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("operator_id");
+
                     b.Property<string>("ProviderId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -1967,6 +1988,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ProviderId");
+
+                    b.HasIndex(new[] { "CustomerId", "OperatorId", "RevokedAt" }, "IX_provider_sessions_customer_operator_revoked_at");
 
                     b.HasIndex(new[] { "CustomerId", "ProviderId", "RevokedAt" }, "IX_provider_sessions_customer_provider_revoked_at");
 
@@ -3312,7 +3335,16 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_provider_sessions_provider");
 
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Operator", "Operator")
+                        .WithMany()
+                        .HasForeignKey("CustomerId", "OperatorId")
+                        .HasPrincipalKey("CustomerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_provider_sessions_operator_tenant");
+
                     b.Navigation("DevicePairing");
+
+                    b.Navigation("Operator");
 
                     b.Navigation("Provider");
                 });

@@ -51,4 +51,11 @@ public interface IProviderSessionRepository
         DateTimeOffset revokedAt,
         string reason,
         CancellationToken cancellationToken);
+
+    Task<int> RevokeByOperatorAndCustomerAsync(
+        Guid operatorId,
+        Guid customerId,
+        DateTimeOffset revokedAt,
+        string reason,
+        CancellationToken cancellationToken);
 }

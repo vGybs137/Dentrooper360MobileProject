@@ -32,6 +32,8 @@ public sealed class ProviderSessionTableConfiguration : IEntityTypeConfiguration
             .HasMaxLength(450)
             .HasColumnName("provider_id");
 
+        builder.Property(e => e.OperatorId).HasColumnName("operator_id");
+
         builder.Property(e => e.DevicePairingId).HasColumnName("device_pairing_id");
 
         builder.Property(e => e.DeviceId).HasColumnName("device_id");
@@ -72,6 +74,10 @@ public sealed class ProviderSessionTableConfiguration : IEntityTypeConfiguration
             e => new { e.CustomerId, e.ProviderId, e.RevokedAt },
             "IX_provider_sessions_customer_provider_revoked_at");
 
+        builder.HasIndex(
+            e => new { e.CustomerId, e.OperatorId, e.RevokedAt },
+            "IX_provider_sessions_customer_operator_revoked_at");
+
         builder.HasIndex(e => e.ExpiresAt, "IX_provider_sessions_expires_at");
 
         builder.HasOne(e => e.Provider)
@@ -79,6 +85,14 @@ public sealed class ProviderSessionTableConfiguration : IEntityTypeConfiguration
             .HasForeignKey(e => e.ProviderId)
             .OnDelete(DeleteBehavior.Cascade)
             .HasConstraintName("FK_provider_sessions_provider");
+
+        builder.HasOne(e => e.Operator)
+            .WithMany()
+            .HasForeignKey(e => new { e.CustomerId, e.OperatorId })
+            .HasPrincipalKey(op => new { op.CustomerId, op.Id })
+            .OnDelete(DeleteBehavior.Restrict)
+            .IsRequired(false)
+            .HasConstraintName("FK_provider_sessions_operator_tenant");
 
         builder.HasOne(e => e.DevicePairing)
             .WithMany(pairing => pairing.ProviderSessions)

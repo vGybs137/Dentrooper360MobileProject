@@ -9,17 +9,20 @@ public sealed class ProviderSessionService : IProviderSessionService
 {
     private readonly IProviderSessionRepository _repository;
     private readonly IAuthProviderRepository _providers;
+    private readonly IAuthOperatorRepository _operators;
     private readonly JwtOptions _jwt;
     private readonly TimeProvider _timeProvider;
 
     public ProviderSessionService(
         IProviderSessionRepository repository,
         IAuthProviderRepository providers,
+        IAuthOperatorRepository operators,
         IOptions<JwtOptions> jwtOptions,
         TimeProvider timeProvider)
     {
         _repository = repository;
         _providers = providers;
+        _operators = operators;
         _jwt = jwtOptions.Value;
         _timeProvider = timeProvider;
     }
@@ -30,6 +33,7 @@ public sealed class ProviderSessionService : IProviderSessionService
         Guid devicePairingId,
         Guid deviceId,
         Guid deviceSessionId,
+        Guid operatorId,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
@@ -41,6 +45,22 @@ public sealed class ProviderSessionService : IProviderSessionService
             throw new ArgumentException("DeviceId must not be empty.", nameof(deviceId));
         if (deviceSessionId == Guid.Empty)
             throw new ArgumentException("DeviceSessionId must not be empty.", nameof(deviceSessionId));
+        if (operatorId == Guid.Empty)
+            throw new ArgumentException("OperatorId must not be empty.", nameof(operatorId));
+
+        AuthOperatorRecord? operatorAccount = await _operators.GetByIdAsync(
+            customerId,
+            operatorId,
+            cancellationToken);
+        if (operatorAccount is null ||
+            operatorAccount.IsProviderUnlinkedOrIneligible ||
+            !string.Equals(operatorAccount.ProviderId, providerId.Trim(), StringComparison.Ordinal) ||
+            OperatorAuthentication.IsDisabled(operatorAccount) ||
+            OperatorAuthentication.IsExpired(operatorAccount, _timeProvider.GetUtcNow()) ||
+            OperatorAuthentication.IsCurrentlyLocked(operatorAccount, _timeProvider.GetUtcNow()))
+        {
+            return null;
+        }
 
         DateTimeOffset now = _timeProvider.GetUtcNow();
         DateTimeOffset absoluteExpiresAt = now.AddDays(_jwt.ProviderSessionAbsoluteLifetimeDays);
@@ -58,6 +78,7 @@ public sealed class ProviderSessionService : IProviderSessionService
             Id = sessionId,
             CustomerId = customerId,
             ProviderId = providerId.Trim(),
+            OperatorId = operatorId,
             DevicePairingId = devicePairingId,
             DeviceId = deviceId,
             CredentialHash = credentialHash,
@@ -142,6 +163,62 @@ public sealed class ProviderSessionService : IProviderSessionService
             };
         }
 
+        if (session.OperatorId is not Guid operatorId)
+        {
+            await _repository.RevokeByIdAsync(
+                session.Id,
+                now,
+                "operator_identity_missing",
+                cancellationToken);
+
+            return new ProviderSessionValidationResult
+            {
+                Status = ProviderSessionValidationStatus.Invalid,
+                SessionId = session.Id
+            };
+        }
+
+        AuthOperatorRecord? operatorAccount = await _operators.GetByIdAsync(
+            session.CustomerId,
+            operatorId,
+            cancellationToken);
+
+        if (operatorAccount is null ||
+            OperatorAuthentication.IsDisabled(operatorAccount) ||
+            OperatorAuthentication.IsExpired(operatorAccount, now) ||
+            operatorAccount.IsProviderUnlinkedOrIneligible ||
+            !string.Equals(operatorAccount.ProviderId, session.ProviderId, StringComparison.Ordinal))
+        {
+            await _repository.RevokeByOperatorAndCustomerAsync(
+                operatorId,
+                session.CustomerId,
+                now,
+                "operator_ineligible",
+                cancellationToken);
+
+            AuthProviderRecord? linkedProvider = await _providers.GetIncludingDeactivatedByIdAsync(
+                session.CustomerId,
+                session.ProviderId,
+                cancellationToken);
+
+            return new ProviderSessionValidationResult
+            {
+                Status = linkedProvider is null || linkedProvider.IsDeactivated || operatorAccount?.IsProviderUnlinkedOrIneligible == true
+                    ? ProviderSessionValidationStatus.ProviderDeactivated
+                    : ProviderSessionValidationStatus.Revoked,
+                SessionId = session.Id
+            };
+        }
+
+        if (OperatorAuthentication.IsCurrentlyLocked(operatorAccount, now))
+        {
+            return new ProviderSessionValidationResult
+            {
+                Status = ProviderSessionValidationStatus.ProviderLocked,
+                SessionId = session.Id
+            };
+        }
+
         AuthProviderRecord? provider = await _providers.GetIncludingDeactivatedByIdAsync(
             session.CustomerId,
             session.ProviderId,
@@ -159,15 +236,6 @@ public sealed class ProviderSessionService : IProviderSessionService
             return new ProviderSessionValidationResult
             {
                 Status = ProviderSessionValidationStatus.ProviderDeactivated,
-                SessionId = session.Id
-            };
-        }
-
-        if (provider.IsLocked && (provider.LockedUntil is null || provider.LockedUntil > now))
-        {
-            return new ProviderSessionValidationResult
-            {
-                Status = ProviderSessionValidationStatus.ProviderLocked,
                 SessionId = session.Id
             };
         }
@@ -208,7 +276,8 @@ public sealed class ProviderSessionService : IProviderSessionService
                 updated.DevicePairingId,
                 updated.DeviceId,
                 updated.ExpiresAt,
-                updated.AbsoluteExpiresAt)
+                updated.AbsoluteExpiresAt,
+                updated.OperatorId)
         };
     }
 
@@ -269,6 +338,23 @@ public sealed class ProviderSessionService : IProviderSessionService
 
         return _repository.RevokeByProviderAndCustomerAsync(
             providerId.Trim(),
+            customerId,
+            _timeProvider.GetUtcNow(),
+            reason,
+            cancellationToken);
+    }
+
+    public Task<int> RevokeByOperatorAndCustomerAsync(
+        Guid operatorId,
+        Guid customerId,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        if (operatorId == Guid.Empty || customerId == Guid.Empty)
+            return Task.FromResult(0);
+
+        return _repository.RevokeByOperatorAndCustomerAsync(
+            operatorId,
             customerId,
             _timeProvider.GetUtcNow(),
             reason,

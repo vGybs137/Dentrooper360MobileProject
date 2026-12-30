@@ -55,27 +55,39 @@ public static class AuthTestSeed
             LastModifiedAt = now
         });
 
+        string password = PasswordProtector.NormalizeCoreSha256Hex(
+            PasswordProtector.ComputeCoreSha256Hex(Password));
+
         db.Providers.Add(new Provider
         {
             Id = providerId,
             CustomerId = resolvedCustomerId,
             PersonId = personId,
             Username = username,
-            Password = PasswordProtector.NormalizeCoreSha256Hex(
-                PasswordProtector.ComputeCoreSha256Hex(Password)),
+            Password = password,
             Color = 42,
             RoleId = roleId,
             LoginAttempts = 0,
-            IsLocked = isLocked,
-            LockedUntil = lockedUntil,
+            IsLocked = false,
+            LockedUntil = null,
             CreatedAt = now,
             LastSyncedAt = now,
             LastModifiedAt = now
         });
 
+        Guid operatorId = SeedLinkedOperator(
+            db,
+            resolvedCustomerId,
+            providerId,
+            username,
+            password,
+            now,
+            isLocked: isLocked,
+            lockedUntil: lockedUntil);
+
         db.SaveChanges();
 
-        return new AuthTestUser(resolvedCustomerId, providerId, personId);
+        return new AuthTestUser(resolvedCustomerId, providerId, personId, operatorId);
     }
 
     /// <summary>
@@ -121,9 +133,19 @@ public static class AuthTestSeed
             LastModifiedAt = now
         });
 
+        Guid operatorId = SeedLinkedOperator(
+            db,
+            customerId,
+            providerId,
+            Username,
+            CorePasswordSha256Hex,
+            now,
+            isLocked: false,
+            lockedUntil: null);
+
         db.SaveChanges();
 
-        return new AuthTestUser(customerId, providerId, personId);
+        return new AuthTestUser(customerId, providerId, personId, operatorId);
     }
 
     public static DevicePairingSeed SeedDevicePairing(
@@ -245,7 +267,24 @@ public static class AuthTestSeed
                 item.DeletedAt == null);
 
         if (existing is not null)
-            return new AuthTestUser(existing.CustomerId, existing.Id, existing.PersonId);
+        {
+            Operator? existingOperator = db.Operators.FirstOrDefault(item =>
+                item.CustomerId == existing.CustomerId &&
+                item.ProviderId == existing.Id);
+            Guid operatorId = existingOperator?.Id ?? SeedLinkedOperator(
+                db,
+                existing.CustomerId,
+                existing.Id,
+                existing.Username,
+                existing.Password,
+                services.GetRequiredService<TimeProvider>().GetUtcNow(),
+                isLocked: false,
+                lockedUntil: null);
+            if (existingOperator is null)
+                db.SaveChanges();
+
+            return new AuthTestUser(existing.CustomerId, existing.Id, existing.PersonId, operatorId);
+        }
 
         return SeedProvider(services, customerId: customerId, username: username);
     }
@@ -266,22 +305,85 @@ public static class AuthTestSeed
         DeviceSessionTokens deviceSession = await IssueDeviceSessionAsync(services, customerId, deviceId);
 
         using IServiceScope scope = services.CreateScope();
-        IAuthProviderRepository providers = scope.ServiceProvider.GetRequiredService<IAuthProviderRepository>();
+        IAuthOperatorRepository operators = scope.ServiceProvider.GetRequiredService<IAuthOperatorRepository>();
         IProviderSessionService providerSessions = scope.ServiceProvider.GetRequiredService<IProviderSessionService>();
 
-        AuthProviderRecord provider = await providers.GetByUsernameAsync(customerId, username, CancellationToken.None)
-            ?? throw new InvalidOperationException("Seeded provider was not found.");
+        AuthOperatorLookupResult lookup = await operators.FindByCustomerAndUsernameAsync(
+            customerId,
+            username,
+            CancellationToken.None);
+        AuthOperatorRecord operatorAccount = lookup.Operator
+            ?? throw new InvalidOperationException("Seeded operator was not found.");
+        if (string.IsNullOrWhiteSpace(operatorAccount.ProviderId))
+            throw new InvalidOperationException("Seeded operator is not linked to a provider.");
 
         IssuedProviderSession providerSession = await providerSessions.IssueAsync(
-            provider.Id,
+            operatorAccount.ProviderId,
             customerId,
             deviceSession.RegistrationId,
             Guid.Parse(deviceSession.DeviceId),
             deviceSession.SessionId,
+            operatorAccount.Id,
             CancellationToken.None)
             ?? throw new InvalidOperationException("Provider session issuance was refused.");
 
         return (deviceSession, providerSession);
+    }
+
+    public static Guid SeedLinkedOperator(
+        ClinicDbContext db,
+        Guid customerId,
+        string? providerId,
+        string username,
+        string password,
+        DateTimeOffset now,
+        bool isLocked = false,
+        DateTimeOffset? lockedUntil = null,
+        bool isActive = true,
+        bool isAccountEnabled = true,
+        bool coreLocked = false,
+        bool hasExpiry = false,
+        DateTimeOffset? expiresAt = null,
+        string? coreId = null)
+    {
+        Guid roleId = Guid.NewGuid();
+        db.Roles.Add(new Role
+        {
+            Id = roleId,
+            CustomerId = customerId,
+            CoreId = $"role-{roleId:N}"[..20],
+            Name = "Synthetic operator role",
+            Description = "P1-02 synthetic fixture",
+            LastSyncedAt = now,
+            LastModifiedAt = now
+        });
+
+        Guid operatorId = Guid.NewGuid();
+        db.Operators.Add(new Operator
+        {
+            Id = operatorId,
+            CustomerId = customerId,
+            CoreId = coreId ?? $"op-{operatorId:N}"[..18],
+            ProviderId = providerId,
+            Username = username,
+            DisplayName = username,
+            Password = password,
+            RoleId = roleId,
+            CanManageAllLocations = false,
+            CanManageProviderLocations = false,
+            IsActive = isActive,
+            IsAccountEnabled = isAccountEnabled,
+            IsLocked = coreLocked,
+            HasExpiry = hasExpiry,
+            ExpiresAt = expiresAt,
+            FailedLoginAttempts = isLocked ? 5 : 0,
+            LockedUntil = isLocked ? lockedUntil ?? now.AddMinutes(15) : lockedUntil,
+            LastSuccessfulLoginAt = null,
+            LastSyncedAt = now,
+            LastModifiedAt = now
+        });
+
+        return operatorId;
     }
 
     private static Guid EnsurePairedRegistration(
@@ -310,6 +412,6 @@ public static class AuthTestSeed
     }
 }
 
-public sealed record AuthTestUser(Guid CustomerId, string ProviderId, Guid PersonId);
+public sealed record AuthTestUser(Guid CustomerId, string ProviderId, Guid PersonId, Guid OperatorId);
 
 public sealed record DevicePairingSeed(Guid RegistrationId, Guid? CustomerId, Guid DeviceId, Guid ApiKey);

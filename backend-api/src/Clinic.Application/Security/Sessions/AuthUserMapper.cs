@@ -7,12 +7,14 @@ internal static class AuthUserMapper
 {
     public static AuthUserResponse Map(
         AuthProviderRecord provider,
+        Guid? operatorId = null,
         string? currencySymbol = null,
         IssuedProviderSession? issuedSession = null,
         ProviderAuthContext? activeSession = null) =>
         new()
         {
             Id = provider.Id,
+            OperatorId = operatorId?.ToString("D"),
             CustomerId = provider.CustomerId.ToString(),
             FullName = PersonFullNameComposer.Compose(provider.FirstName, provider.FatherName, provider.LastName),
             Email = provider.EmailAddress,

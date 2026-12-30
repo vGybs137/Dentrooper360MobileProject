@@ -190,6 +190,7 @@ public sealed class AuthCredentialIntegrityContractTests : IDisposable
             deviceSession.RegistrationId,
             deviceId,
             deviceSession.SessionId,
+            user.OperatorId,
             CancellationToken.None);
 
         Assert.Null(issued);

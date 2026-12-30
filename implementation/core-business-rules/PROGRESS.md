@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Current phase | 1 — P1-01 implemented and remediated, awaiting review |
-| Branch / SHA | `feature/core-business-rules-integration` / `528ccfbc2dd6d42fecc42e3a098ac31c43fdd06c` plus uncommitted P1-01 remediation |
+| Current phase | 1 — P1-02 implemented, awaiting review |
+| Branch / SHA | `feature/core-business-rules-integration` / `d025327368185c167b7f0ea0b17e6b42eadb6743` plus uncommitted P1-02 |
 | Original tasks reconciled | 39 / 39 |
 | Supplementary tasks mapped | 8 / 8 |
 | Finalized tasks | 47 |
-| Functional implementation started | Yes (`P1-01` only) |
+| Functional implementation started | Yes (`P1-01` and `P1-02`) |
 
 ## Phase 0 checklist
 
@@ -31,11 +31,13 @@
 - [x] Existing backend suite compared with Phase 0 baseline
 - [x] P1-01 remediation for role metadata, username lookup index, P1-02 auth-state requirements and migration review
 - [ ] Maintainer review of P1-01
-- [ ] P1-02 not started
+- [x] P1-02 operator authentication implemented
+- [ ] Maintainer review of P1-02
+- [ ] P1-03 not started
 
 ## Next action
 
-Maintainer review of [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md) and [reports/P1-01_REMEDIATION.md](reports/P1-01_REMEDIATION.md). Do not start `P1-02` until that review is accepted.
+Maintainer review of [reports/P1-02_RESULTS.md](reports/P1-02_RESULTS.md). Do not start `P1-03` until that review is accepted. P1-01 SQL Server migration verification remains pending.
 
 ## Implementation log
 
@@ -45,3 +47,4 @@ Maintainer review of [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md) and [r
 | 2026-12-30 | P1-01 | Transitional operator/role/permission schema, additive migration and isolation tests. Login still uses providers. |
 | 2026-12-30 | P1-01 naming revision | Domain table and column names applied. Core-to-mobile mapping specification added. Generic roles moved to `legacy_roles`. |
 | 2026-12-30 | P1-01 remediation | Role `name`/`description`, non-unique username index, P1-02 lockout requirements, regenerated unapplied migration. SQL Server migration tests prepared and not run. |
+| 2026-12-30 | P1-02 | Operator login, independent mobile lockout, session `operator_id`, synthetic operator fixtures. P1-03 not started. |

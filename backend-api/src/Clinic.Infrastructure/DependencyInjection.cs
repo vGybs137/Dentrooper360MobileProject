@@ -70,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<IRegistrationRecoveryCredentialRepository, RegistrationRecoveryCredentialRepository>();
         services.AddScoped<ISessionRefreshTokenRepository, SessionRefreshTokenRepository>();
         services.AddScoped<IAuthProviderRepository, AuthProviderRepository>();
+        services.AddScoped<IAuthOperatorRepository, AuthOperatorRepository>();
         services.AddScoped<IProviderClinicMembershipRepository, ProviderClinicMembershipRepository>();
         services.AddScoped<ICustomerDefaultCurrencyRepository, CustomerDefaultCurrencyRepository>();
         services.AddScoped<IDevicePairingRepository, DevicePairingRepository>();

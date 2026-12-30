@@ -8,6 +8,8 @@ public sealed class ProviderSessionRecord
 
     public required string ProviderId { get; init; }
 
+    public Guid? OperatorId { get; init; }
+
     public required Guid DevicePairingId { get; init; }
 
     public required Guid DeviceId { get; init; }

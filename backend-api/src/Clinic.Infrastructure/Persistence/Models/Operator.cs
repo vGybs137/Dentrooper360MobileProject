@@ -1,7 +1,7 @@
 namespace Clinic.Infrastructure.Persistence.Models;
 
 /// <summary>
-/// Tenant-scoped login account. Unused by authentication until P1-02.
+/// Tenant-scoped login account.
 /// Column types are backend storage choices pending Core schema evidence.
 /// Semantics follow the Core source fields documented in the Core-to-mobile mapping specification.
 /// </summary>
@@ -44,7 +44,7 @@ public sealed class Operator
     /// <summary>Core ActiveOperatore semantics. Login requires this and <see cref="IsActive"/>.</summary>
     public bool IsAccountEnabled { get; set; }
 
-    /// <summary>Core Islocked semantics. Distinct from provider login-attempt lockout.</summary>
+    /// <summary>Core Islocked semantics. Distinct from mobile-managed <see cref="LockedUntil"/>.</summary>
     public bool IsLocked { get; set; }
 
     /// <summary>Core HasExpirydate semantics. Expiry is enforced only when this is on.</summary>
@@ -52,6 +52,15 @@ public sealed class Operator
 
     /// <summary>Core ExpirydateEnd semantics. Comparison rule remains unverified.</summary>
     public DateTimeOffset? ExpiresAt { get; set; }
+
+    /// <summary>Mobile-managed consecutive failed login count. Independent of Core <see cref="IsLocked"/>.</summary>
+    public int FailedLoginAttempts { get; set; }
+
+    /// <summary>Mobile-managed temporary lockout expiry. Independent of Core <see cref="IsLocked"/>.</summary>
+    public DateTimeOffset? LockedUntil { get; set; }
+
+    /// <summary>Instant of the latest successful operator login.</summary>
+    public DateTimeOffset? LastSuccessfulLoginAt { get; set; }
 
     public DateTimeOffset LastSyncedAt { get; set; }
 
