@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Plan only. No performance measurements were taken in this investigation. |
+| Status | Plan only. No performance measurements were taken. |
 | Frame-budget references | 16.67 ms at 60 Hz; 8.33 ms at 120 Hz |
 | Rule | Do not claim runtime improvement from source review. |
 
@@ -10,69 +10,87 @@
 
 | Layer | Purpose |
 | --- | --- |
-| Unit | Civil time, coordinates, layout, query predicates, scheduling commands |
-| Integration | Watermelon observers, clinic/provider scope, write + sync request |
-| Component | Viewport mounting, accessibility labels, sheet interaction |
-| Gesture | Axis lock, fling, reverse, cancel |
-| Sync/security | Existing backend and mobile sync suites; no Core SQL by agents |
+| Unit | Device-local civil time, coordinates, layout, overlap queries, scheduling commands, location-tree filters |
+| Integration | Watermelon observers, clinic scope, command writes, sync request |
+| Component | Viewport mounting, overflow, availability, accessibility, sheets |
+| Gesture | Axis lock, fling, reverse, pinch, drag, resize, long-press, cancel |
+| Permission/security | Fail-closed grants, disabled operator, tenant isolation |
+| Lifecycle | Create/edit/reschedule/resize/status/location reassignment/delete/offline/sync |
+| Sync | Existing backend and mobile sync suites; location ordering; no Core SQL by agents |
 | Device performance | Release-like builds on physical iOS and Android |
 
 Legacy characterization tests land in CAL-T-002 before the engine swap.
 
 ## 2. Regression matrix
 
-| Scenario | Month | Week | Day | Search/form |
-| --- | --- | --- | --- | --- |
-| Open schedule cold / warm | Yes | Yes | Yes | Yes |
-| Swipe next/previous | Yes | Yes | Yes | n/a |
-| Rapid fling 5+ periods | Yes | Yes | Yes | n/a |
-| Reverse mid-gesture | Yes | Yes | Yes | n/a |
-| Jump to today | Yes | Yes | Yes | n/a |
-| Select day / open sheet | Yes | Yes | n/a | n/a |
-| Create / edit / delete | Yes | Yes | Yes | Yes |
-| Quick-add | Yes | n/a | n/a | n/a |
-| Working-hours closed day | n/a | Yes | Yes | Yes |
-| Overlap +N | n/a | Yes | Yes | n/a |
-| View switch preserves selected day | Yes | Yes | Yes | n/a |
-| Slot snap 60 minutes unless CAL-D-013 changes it | n/a | Yes | Yes | Yes |
-| Add-patient appointment vs schedule hours rule | n/a | n/a | n/a | Yes |
-| Overnight appointment | Yes | Yes | Yes | Yes |
-| DST boundary day | Yes | Yes | Yes | Yes |
-| Week-start change | Yes | Yes | Yes | n/a |
-| Locale ar/en/fr and RTL | Yes | Yes | Yes | Yes |
-| Clinic switch | Yes | Yes | Yes | Yes |
-| Offline create then sync | Yes | Yes | Yes | Yes |
-| Provider cannot edit others | n/a | n/a | n/a | Yes |
+| Scenario | Month | Week | Day | Providers | Resources | Search/form |
+| --- | --- | --- | --- | --- | --- | --- |
+| Open schedule cold / warm | Yes | Yes | Yes | Yes | Yes | Yes |
+| Swipe next/previous | Yes | Yes | Yes | Yes | Yes | n/a |
+| Rapid fling 5+ periods | Yes | Yes | Yes | Yes | Yes | n/a |
+| Reverse mid-gesture | Yes | Yes | Yes | Yes | Yes | n/a |
+| Jump to today | Yes | Yes | Yes | Yes | Yes | n/a |
+| Select day / open sheet | Yes | Yes | n/a | Yes | Yes | n/a |
+| Sunday visible and selectable | Yes | Yes | Yes | Yes | Yes | Yes |
+| Create / edit / delete | Yes | Yes | Yes | Yes | Yes | Yes |
+| Quick-add and add-patient same validation | Yes | n/a | n/a | n/a | n/a | Yes |
+| Invalid interval rejected | Yes | Yes | Yes | Yes | Yes | Yes |
+| Provider overlap warning | Yes | Yes | Yes | Yes | Yes | Yes |
+| Optional patient | Yes | Yes | Yes | Yes | Yes | Yes |
+| Working-hours closed day with out-of-hours event | n/a | Yes | Yes | Yes | Yes | Yes |
+| Interactive overlap +N | n/a | Yes | Yes | Yes | Yes | n/a |
+| View switch preserves selected day | Yes | Yes | Yes | Yes | Yes | n/a |
+| Configurable snap | n/a | Yes | Yes | Yes | Yes | Yes |
+| Overnight / multi-day | Yes | Yes | Yes | Yes | Yes | Yes |
+| DST boundary day | Yes | Yes | Yes | Yes | Yes | Yes |
+| Week-start change | Yes | Yes | Yes | Yes | Yes | n/a |
+| Locale ar/en/fr and platform RTL | Yes | Yes | Yes | Yes | Yes | Yes |
+| Pinch zoom | n/a | Yes | Yes | Yes | Yes | n/a |
+| Drag reschedule / resize / long-press create | n/a | Yes | Yes | Yes | Yes | n/a |
+| Location reassignment | n/a | n/a | n/a | n/a | Yes | Yes |
+| Permission-limited other-provider access | Yes | Yes | Yes | Yes | Yes | Yes |
+| Disabled operator blocked | Yes | Yes | Yes | Yes | Yes | Yes |
+| Clinic switch | Yes | Yes | Yes | Yes | Yes | Yes |
+| Offline create then sync | Yes | Yes | Yes | Yes | Yes | Yes |
+
+Resource and permission rows are executed only after the corresponding Core contracts are verified. Until then those features remain blocked, not silently skipped as passed.
 
 ## 3. Synthetic datasets
 
-Use synthetic patients and appointments only.
+Use synthetic patients, providers, and locations only.
 
 | Dataset | Contents |
 | --- | --- |
 | Sparse | 0–3 appointments/day, 14-day window |
 | Typical clinic day | 12–20 appointments, mixed durations, 2 overlaps |
-| Dense | 40+ appointments/day, identical starts, nested overlaps, 5-way concurrency |
-| Overnight | Appointments crossing midnight and week/month boundaries |
-| DST | Locale with spring-forward and fall-back; appointments at 00:30 and 23:30 |
-| Large history | 2 years of sparse data to prove bounded subscriptions |
+| Dense | 40+ appointments/day, identical starts, nested overlaps |
+| Overnight | Cross-midnight and week/month boundary appointments |
+| Multi-day | Appointments spanning more than two local days |
+| Out-of-hours | Appointments before open, after close, and on closed weekdays |
+| DST | Spring-forward and fall-back; 00:30 and 23:30 appointments |
+| Multi-provider | Two or more providers with overlapping times |
+| Hierarchical locations | Branch roots, child treatment rooms, inactive/invisible rows once fields exist |
+| Permission sets | Own-only, granted other-provider, missing grants |
+| Large history | 2 years of sparse data for bounded subscriptions |
 
 ## 4. Gesture stress scenarios
 
-1. 30 consecutive week flings in one direction, then reverse.
+1. 30 consecutive week flings, then reverse.
 2. Fling, catch mid-momentum, reverse.
 3. Vertical scroll, then immediately horizontal swipe.
 4. Diagonal pan from timed grid.
 5. Open day sheet during a horizontal swipe.
-6. Switch month -> week -> day during pending data load, including after each view has already been visited once.
-7. Recenter the day window and confirm a stale page event cannot change the selected day.
-8. Rotate or resize if tablets are in scope; otherwise record phone-only.
+6. Switch month -> week -> day after each view has already been visited.
+7. Confirm a stale page event cannot change the selected day.
+8. Pinch zoom, then fling, then pinch again.
+9. Long-press create, cancel, then complete.
+10. Drag-reschedule across midnight and onto another provider or resource column.
+11. Arabic RTL fling direction matches the approved platform convention.
+12. Phone portrait only for the first campaign. Tablet/landscape is deferred.
 
-Record: blank frames, date after settle, whether destination events appeared, crashes.
+Record blank frames, settled date, destination events, crashes.
 
 ## 5. Device matrix
-
-Minimum:
 
 | Device class | OS | Refresh |
 | --- | --- | --- |
@@ -80,74 +98,70 @@ Minimum:
 | Recent iPhone | Current supported iOS | 60 Hz and 120 Hz if available |
 | Older supported phone | Lowest OS the app supports | 60 Hz |
 
-Debug builds may be used for diagnosis. Acceptance uses release-like builds (no remote debugger, production JS bundle).
+Acceptance uses release-like builds.
 
 ## 6. Profiling procedure
 
-1. Install a release-like build of the candidate engine and, separately, the legacy engine.
-2. Load the same synthetic clinic fixture.
+1. Install release-like legacy and candidate builds.
+2. Load the same synthetic fixture.
 3. Warm the schedule screen.
 4. Run each gesture scenario three times.
-5. Capture:
-   - JS FPS / UI FPS or equivalent platform traces
-   - dropped frames
-   - time to first destination content
-   - memory before/after 50 period navigations
-   - live appointment observer count
+5. Capture JS/UI FPS, dropped frames, time to destination content, memory after 50 navigations, observer count.
 6. Repeat on both platforms.
-7. Store traces with device model, OS, refresh rate, commit SHA, and dataset name.
+7. Store traces with device, OS, refresh rate, SHA, and dataset.
 
-Do not execute SQL against Core. Use local synthetic Watermelon fixtures or maintainer-provided sanitized exports.
+Do not execute SQL against Core.
 
 ## 7. Metrics
 
 | Metric | How measured | Design reference |
 | --- | --- | --- |
-| Blank destination frames | Screen recording + frame inspection | Zero in supported scenarios |
+| Blank destination frames | Screen recording | Zero in supported scenarios |
 | Unintended date jumps | Settled date vs expected | Zero |
-| JS thread work during fling | Profiler | Avoid observer setup on the gesture-critical path |
-| Time to populated destination | Timestamp first paint of events or empty-state | Set after baseline |
-| Vertical scroll hitch | Trace during fast fling | Compare to legacy; thresholds after baseline |
-| Memory growth | After 50 navigations | Bounded; no monotonic leak |
-| Observer count | Instrumentation or debug counter | Documented maximum |
-| Layout time dense day | Unit benchmark plus device | Set after baseline |
-
-Acceptance thresholds for frame time are chosen after the legacy baseline is measured. The 16.67 ms / 8.33 ms figures are design references, not a promise of perfect delivery.
+| JS work during fling | Profiler | No observer setup on the gesture-critical path |
+| Time to populated destination | First paint timestamp | Set after baseline |
+| Vertical scroll hitch | Trace | Compare to legacy after baseline |
+| Memory growth | After 50 navigations | Bounded |
+| Observer count | Debug counter | Documented maximum |
+| Layout time dense day | Unit + device | Set after baseline |
 
 ## 8. Memory and subscription limits
 
-Proposed initial bounds, to be confirmed by measurement:
-
 | Resource | Proposed bound |
 | --- | --- |
-| Live appointment observers | Visible range + 1 neighbor period, month and week not both live unless both views remain mounted |
-| Soft-cached periods | Existing ±6 radius or smaller if memory requires |
-| Mounted timed grids | Visible + overscan only |
-| Inactive view trees | Must not retain live observers after CAL-T-013 |
+| Live appointment observers | Visible window + 1 neighbor, multiplied by visible columns only if measurement requires it; never unbounded clinic history |
+| Soft-cached periods | Existing ±6 radius or smaller |
+| Mounted timed columns | Visible + overscan only |
+| Inactive view trees | No live observers after CAL-T-013 |
+| Location tree | Entire clinic location set is acceptable if small; still no unbounded appointment observers |
 
 ## 9. Security and synchronization tests
 
-- Live mobile pull currently returns FullClinic appointments (`MobileSyncService.ResolveScope`). Repository panel filters exist but are inactive until that resolver changes. Calendar queries remain provider-filtered.
-- Clinic database isolation on switch.
+- Live pull is currently FullClinic; calendar filters remain fail-closed to granted providers.
+- Clinic isolation on switch.
 - Mobile push conflict when `LastModifiedAt > lastPulledSince`.
-- Offline write survives process death and later syncs.
+- Invalid interval rejected after CAL-T-018.
+- Optional patient remains optional on mobile; Core apply behavior is a maintainer Core test after CAL-T-028.
+- Location parent/child sync order after CAL-T-023.
+- Disabled operator cannot create or mutate.
+- Missing permission grants deny other-provider access.
+- Offline write survives process death.
 - No appointment payloads in logs.
-- Existing `MobilePushEngineTests`, `MobilePullEngineTests`, `CorePullAppointmentTests` remain green if backend/sync files change.
-- Agents do not run Core SQL. Maintainer executes any Core apply verification.
+- Existing engine tests remain green if backend/sync files change.
+- Agents do not run Core SQL.
 
 ## 10. Release acceptance criteria
 
-The replacement may replace the legacy schedule only when all of the following are true:
-
-1. Document 03 preserve-requirements pass on iOS and Android.
-2. Supported navigation scenarios show zero blank grids and zero unintended date jumps in the recorded campaign.
-3. Overnight/overlap query fixtures display on every intersected day required by CAL-D-004.
-4. DST fixtures pass.
-5. Subscription and memory bounds hold.
-6. Offline create/edit/delete and sync conflict behavior match current policy.
+1. Document 03 preserve and approved requirements pass on iOS and Android for the release cut.
+2. Zero blank grids and zero unintended date jumps in the recorded campaign.
+3. Overnight, multi-day, DST, Sunday, and out-of-hours fixtures pass.
+4. Shared validation rejects invalid intervals and warns on provider overlap.
+5. Subscription and memory bounds hold, including multi-provider columns.
+6. Offline lifecycle and current conflict policy hold.
 7. `npm run check` passes. Backend/sync CI passes if those projects changed.
-8. Accessibility period navigation works.
-9. Maintainer signs CAL-T-020.
-10. No performance claim is published without the traces in section 6.
+8. Accessibility, overflow, and RTL navigation work.
+9. Features blocked on Core catalogs are either verified complete or explicitly excluded from the cut.
+10. Maintainer signs CAL-T-020.
+11. No performance claim without section 6 traces.
 
 Legacy removal is a separate approval (CAL-T-021).

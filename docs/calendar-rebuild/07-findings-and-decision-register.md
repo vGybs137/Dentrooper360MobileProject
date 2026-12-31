@@ -4,7 +4,7 @@
 | --- | --- |
 | Baseline | `6df877c74003718097d11a46319521c45e18cf98` |
 | Calendar Kit | `f1b97f9771daf23ecc93cef3de0faee09f3a2b21` |
-| Status | Open. Implementation not authorized. |
+| Status | CAL-T-001 decisions recorded. Implementation not authorized. |
 
 Identifiers are stable. New items append; existing IDs are not reused.
 
@@ -12,38 +12,42 @@ Identifiers are stable. New items append; existing IDs are not reused.
 
 | ID | Severity | Summary | Evidence | Task |
 | --- | --- | --- | --- | --- |
-| CAL-F-007 | High | Window queries filter by `start_time` only, so overlapping appointments that started earlier are omitted. Month maps also bucket only by start day. | `useWeekAppointmentsCache.ts` 149–158; `useMonthAppointmentsCache.ts` 152–168; `prefetchScheduleAppointments.ts` 99–124; `useDayFreeHours.ts` 76–82; `useAppointmentSearch.ts` 64–68; `buildMonthDayMap.ts` 19–21 | CAL-T-006 |
-| CAL-F-008 | Medium | Day/week ends use `N * 24h` milliseconds, which is DST-unsafe. | `clipEventToDay.ts` 16–17; week cache/prefetch week-end arithmetic; `useDayFreeHours.ts` 61 | CAL-T-005 |
-| CAL-F-013 | Medium | Timed layout drops events that do not intersect working hours. | `layoutDayColumnEvents.ts` 56–65 | CAL-T-007 |
-| CAL-F-015 | High | Mobile and clinic backend allow null `patient_id`; Core apply SQL requires a patient GUID. | `useAddAppointmentForm.ts` 277–333; `04_SP_ApplyAppointmentSync.sql` 109–117 | CAL-T-018 |
-| CAL-F-016 | Medium | Mobile push nulls invalid optional patient/type/location IDs. | `MobilePushSyncAppointmentRepository.cs` 191–207 | CAL-T-018 |
-| CAL-F-021 | High | Kept-alive week/day/month pagers can ignore the shared selected day. | `WeekCalendar.tsx` 44; `useVisibleWeek.ts` 51–59; `useVisibleDay.ts` 73–83; `useMonthCalendarSession.ts` 44, 168–171 | CAL-T-013 |
-| CAL-F-022 | High | Day shell writes selection from a native page event even when the day hook ignores that event as stale. | `DayCalendar.tsx` 60–68; `useVisibleDay.ts` 87–97 | CAL-T-010, CAL-T-013 |
-| CAL-F-023 | Medium | Timed-grid `+N` overflow chip is labeled and not pressable. | `TimedGridOverflowChip.tsx` 58–69 | CAL-T-017 |
-| CAL-F-024 | Medium | Slot snap is 60 minutes. Earlier planning text that said 15 minutes was incorrect. | `timedGridSlot.constants.ts` 3; `snapMinutesToGrid.ts` 10–17 | CAL-T-002 |
-| CAL-F-025 | Medium | Add-patient appointment create skips the schedule form working-hours block. | `addPatientFormGates.ts` 29–34; `saveAddPatientForm.ts` 62–73; `useAddAppointmentForm.ts` 284–286 | CAL-T-015, CAL-T-016 |
-| CAL-F-028 | Medium | Mobile push stores description without the 150-character EF limit. | `MobilePushSyncAppointmentRepository.cs` 211; `AppointmentTableConfiguration.cs` 76–78 | CAL-T-018 |
-| CAL-F-029 | Medium | Core apply SQL never returns `CONFLICT`; the worker still special-cases that code. | `CorePullAppointmentTableHandler.cs` 81–88; `04_SP_ApplyAppointmentSync.sql` 441–465 | CAL-T-018 |
+| CAL-F-007 | High | Window queries filter by `start_time` only. | `useWeekAppointmentsCache.ts` 149–158; month cache, prefetch, free hours, search | CAL-T-006 |
+| CAL-F-008 | Medium | Day/week ends use `N * 24h` milliseconds. | `clipEventToDay.ts` 16–17 | CAL-T-005 |
+| CAL-F-013 | Medium | Timed layout drops events outside working hours. Target now requires visible distinction. | `layoutDayColumnEvents.ts` 56–65 | CAL-T-007 |
+| CAL-F-015 | High | Mobile allows null `patient_id`; Core apply requires a patient GUID. Optional patients are approved; fake patients are forbidden. | `useAddAppointmentForm.ts`; `04_SP_ApplyAppointmentSync.sql` 109–117 | CAL-T-028 |
+| CAL-F-016 | Medium | Mobile push nulls invalid optional FKs. | `MobilePushSyncAppointmentRepository.cs` 191–207 | CAL-T-018 |
+| CAL-F-021 | High | Kept-alive views can ignore the shared selected day. | `WeekCalendar.tsx` 44; `useVisibleDay.ts` 73–83 | CAL-T-013 |
+| CAL-F-022 | High | Day shell writes selection after an ignored stale page event. | `DayCalendar.tsx` 60–68 | CAL-T-010, CAL-T-013 |
+| CAL-F-023 | Medium | Overflow `+N` is not pressable. Interactive overflow is now approved. | `TimedGridOverflowChip.tsx` 58–69 | CAL-T-017 |
+| CAL-F-024 | Medium | Current snap is 60 minutes. Configurable snap is approved. | `timedGridSlot.constants.ts` 3 | CAL-T-002, CAL-T-027 |
+| CAL-F-025 | Medium | Add-patient create skips schedule-form hours blocking. All paths must share validation. | `addPatientFormGates.ts` 29–34 | CAL-T-016 |
+| CAL-F-028 | Medium | Mobile push stores description without the 150-character limit. | `MobilePushSyncAppointmentRepository.cs` 211 | CAL-T-018 |
+| CAL-F-029 | Medium | Core apply never returns `CONFLICT`. | `CorePullAppointmentTableHandler.cs` 81–88 | CAL-T-018 |
+| CAL-F-033 | High | Location sync is a flat name list. Hierarchy fields are absent from current contracts. | Document 01 section 2.4 | CAL-T-023 |
+| CAL-F-034 | Medium | Day view excludes Sundays. Sundays must now be included. | `coerceDayViewDayKey.ts` 8–13 | CAL-T-010 |
 
 ## 2. Architectural weaknesses
 
 | ID | Severity | Summary | Task |
 | --- | --- | --- | --- |
-| CAL-F-001 | High | 25-page sliding window remounts PagerView at edges and ignores stale events for 150 ms. | CAL-T-010 |
-| CAL-F-002 | High | Render radius 1 leaves empty pager children; rapid fling can expose them. | CAL-T-010 |
-| CAL-F-003 | High | Week/day mount index updates only on page settle. | CAL-T-010 |
-| CAL-F-004 | High | Axis lock uses JS touch handlers and React state to disable the pager. | CAL-T-012 |
-| CAL-F-005 | Medium | Each timed page owns an independent vertical ScrollView and initial-scroll effect. | CAL-T-012 |
-| CAL-F-006 | High | Appointment observers pause while dragging and flush after 200 ms. | CAL-T-014 |
-| CAL-F-009 | Medium | No explicit timezone/DST engine. | CAL-T-005 |
-| CAL-F-010 | Medium | Visited month/week/day trees stay mounted at opacity 0. | CAL-T-013 |
-| CAL-F-011 | Medium | Month view runs two independent pagers. | CAL-T-011 |
-| CAL-F-014 | Medium | Overlap warns but does not block save. | CAL-T-016 |
-| CAL-F-017 | Medium | Backend sync copies start/end without interval invariants. | CAL-T-018 |
-| CAL-F-026 | Medium | Live mobile pull always uses FullClinic; panel filters exist but are inactive. | CAL-T-014 |
-| CAL-F-027 | Low | Delete command does not re-check provider ownership; details query is own-only. | CAL-T-015 |
-| CAL-F-030 | Medium | Types and working hours are not applied from cloud back to Core. | CAL-T-018 |
-| CAL-F-032 | High | REQ-043/REQ-044 remain hop-local. Preserve current policy unless a separate sync task is authorized. | CAL-T-018 |
+| CAL-F-001 | High | Sliding PagerView remounts and 150 ms ignore window. | CAL-T-010 |
+| CAL-F-002 | High | Render radius 1 leaves empty children. | CAL-T-010 |
+| CAL-F-003 | High | Week/day mount index updates on settle only. | CAL-T-010 |
+| CAL-F-004 | High | JS-thread axis lock. | CAL-T-012 |
+| CAL-F-005 | Medium | Independent vertical ScrollViews. | CAL-T-012 |
+| CAL-F-006 | High | Observers pause while dragging. | CAL-T-014 |
+| CAL-F-009 | Medium | No explicit timezone engine. | CAL-T-005 |
+| CAL-F-010 | Medium | Visited views stay mounted. | CAL-T-013 |
+| CAL-F-011 | Medium | Month view runs two pagers. | CAL-T-011 |
+| CAL-F-014 | Medium | Overlap warns and does not block. This is now the approved provider-overlap policy. | CAL-T-016 |
+| CAL-F-017 | Medium | Backend copies start/end without interval invariants. Backend rejection is now approved. | CAL-T-018 |
+| CAL-F-026 | Medium | Live pull is FullClinic. | CAL-T-014, CAL-T-025 |
+| CAL-F-027 | Low | Delete command does not re-check ownership. | CAL-T-015 |
+| CAL-F-030 | Medium | Types and working hours do not apply back to Core. | Out of calendar write scope; REQ-031 |
+| CAL-F-032 | High | REQ-043/REQ-044 remain hop-local. Preserve current policy. | Separate sync task |
+| CAL-F-035 | High | Core permission catalog is not enforced. | CAL-T-025 |
+| CAL-F-036 | High | Appointment status catalog is not in this repository. | CAL-T-024 |
 
 ## 3. Potential performance risks
 
@@ -52,128 +56,149 @@ Identifiers are stable. New items append; existing IDs are not reused.
 | CAL-F-012 | Low | Pairwise overlap clustering is O(n²). | Dense-day benchmark |
 | CAL-F-010 | Medium | Hidden mounted views retain work. | Memory campaign |
 | CAL-F-004 | High | JS axis lock may hitch vertical scroll. | Device traces |
-| Calendar Kit note | — | Even the reference library hops to JS to store scroll offset, and layout mount waits 200 ms. | Do not copy those hops or delays blindly |
+| Calendar Kit note | — | Reference library hops to JS for scroll offset and delays first layout. | Do not copy |
 
 ## 4. Runtime verification requirements
 
 | ID | Lead | Status |
 | --- | --- | --- |
-| CAL-V-001 | Chunky vertical scrolling during rapid gestures | Unverified on device in this task |
-| CAL-V-002 | Blank pages during rapid horizontal navigation | Source mechanism confirmed; device unverified |
-| CAL-V-003 | Unexpected date jumps / recenter | Source mechanism confirmed, including CAL-F-022; device unverified |
-| CAL-V-004 | Momentum / interruption inconsistency | Unverified |
-| CAL-V-005 | Core apply of patient-less appointments | SQL contract confirmed; runtime apply unverified; agents must not run Core SQL |
-| CAL-V-006 | Production existence of overnight appointments | Unknown; query defect remains regardless |
-| CAL-V-007 | First-sync of Core `Status = Deleted` appointments | SQL has no Deleted exclusion; Core row survival unverified |
-| CAL-V-008 | Kept-alive view switch shows a different period from the selected day | Source mechanism confirmed; device unverified |
+| CAL-V-001 | Chunky vertical scrolling | Unverified on device |
+| CAL-V-002 | Blank pages during rapid navigation | Source confirmed; device unverified |
+| CAL-V-003 | Date jumps / recenter / stale selection writes | Source confirmed; device unverified |
+| CAL-V-004 | Momentum inconsistency | Unverified |
+| CAL-V-005 | Core apply of patient-less appointments | SQL confirmed; runtime unverified |
+| CAL-V-006 | Production overnight appointments | Product now requires support regardless |
+| CAL-V-007 | First-sync of Deleted Core appointments | Unverified |
+| CAL-V-008 | Kept-alive view switch desync | Source confirmed; device unverified |
+| CAL-V-009 | Maintainer confirmation of `TB_Location` hierarchy columns | Required before CAL-T-023 |
+| CAL-V-010 | Maintainer-supplied Core status catalog | Required before CAL-T-024 |
+| CAL-V-011 | Maintainer-supplied Core permission catalog | Required before CAL-T-025 |
 
 ## 5. Proposed improvements
 
 | ID | Summary | Depends on |
 | --- | --- | --- |
-| CAL-I-001 | Virtualized date-indexed horizontal scroller | CAL-D-010, CAL-T-004 |
+| CAL-I-001 | Virtualized date-indexed scroller | CAL-D-010, CAL-T-004 |
 | CAL-I-002 | Shared vertical timeline | CAL-T-012 |
-| CAL-I-003 | Overlap queries and cross-day segments | CAL-T-006, CAL-D-004 |
-| CAL-I-004 | Civil-time engine | CAL-T-005, CAL-D-003 |
+| CAL-I-003 | Overlap queries and cross-day segments | CAL-T-006 |
+| CAL-I-004 | Device-local temporal engine using an established timezone solution | CAL-T-005, CAL-D-020 |
 | CAL-I-005 | Remove drag-time subscription pause | CAL-T-014 |
 | CAL-I-006 | Parallel flagged replacement | CAL-ADR-006 |
-| CAL-I-007 | Pinch / drag / resize / long-press create | CAL-D-011, CAL-D-012 |
+| CAL-I-007 | Pinch / drag / resize / long-press create | CAL-T-019 |
 | CAL-I-008 | Add omitted layout tests to hardening gate | CAL-T-002 |
-| CAL-I-009 | Restore selected-day identity across kept-alive views | CAL-T-013 |
-| CAL-I-010 | Make overflow `+N` inspectable, if UX approves | CAL-D-023 |
+| CAL-I-009 | Selected-day identity across views | CAL-T-013 |
+| CAL-I-010 | Interactive overflow | CAL-T-017 |
+| CAL-I-011 | Hierarchical location resource columns | CAL-T-023 |
+| CAL-I-012 | Centralized mutation commands | CAL-T-008, CAL-T-015 |
 
 ## 6. Missing features
 
 | ID | Feature | Classification |
 | --- | --- | --- |
-| CAL-M-001 | Continuous virtualized navigation | Missing |
-| CAL-M-002 | Pinch-to-zoom | Missing |
-| CAL-M-003 | Drag-reschedule / resize | Missing |
-| CAL-M-004 | Long-press create | Missing; tap-slot create exists |
-| CAL-M-005 | Multi-provider view | Missing |
-| CAL-M-006 | Resource view | Missing; no schema |
-| CAL-M-007 | Recurrence | Missing; no schema |
-| CAL-M-008 | Status transition UI | Missing |
-| CAL-M-009 | Configurable slot interval | Missing; 60-minute snap is hard-coded |
+| CAL-M-001 | Continuous virtualized navigation | Approved; missing |
+| CAL-M-002 | Pinch-to-zoom | Approved; missing |
+| CAL-M-003 | Drag-reschedule / resize | Approved after navigation stability; missing |
+| CAL-M-004 | Long-press create | Approved after navigation stability; missing |
+| CAL-M-005 | Multi-provider view | Approved; missing |
+| CAL-M-006 | Resource view | Approved in principle; blocked on location contracts |
+| CAL-M-007 | Recurrence | Deferred |
+| CAL-M-008 | Status transition UI | Approved in principle; blocked on Core catalog |
+| CAL-M-009 | Configurable slot interval | Approved; current snap 60 minutes |
 | CAL-M-010 | Screen-reader period navigation | Partial |
 | CAL-M-011 | Gesture/performance automation | Missing |
-| CAL-M-012 | Actionable timed-grid overflow | Partial; chip is not pressable |
+| CAL-M-012 | Actionable overflow | Approved; currently partial |
+| CAL-M-013 | Permission-based other-provider access | Approved in principle; blocked on catalog |
+| CAL-M-014 | Tablet / landscape layouts | Deferred |
 
 ## 7. Dependency proposals
 
 | ID | Dependency | Recommendation |
 | --- | --- | --- |
 | CAL-P-001 | `@howljs/calendar-kit` | Do not add |
-| CAL-P-002 | `luxon` | Defer; prefer internal civil-time module |
-| CAL-P-003 | `rrule` | Do not add unless recurrence is approved |
-| CAL-P-004 | Haptics library | Only if drag gestures are approved and haptics are required |
-| CAL-P-005 | Horizontal list library | Not preferred; prototype first |
+| CAL-P-002 | `luxon` | Candidate after CAL-T-005; requires CAL-D-020 |
+| CAL-P-003 | `rrule` | Do not add; recurrence deferred |
+| CAL-P-004 | Haptics library | Only if required for approved drag gestures |
+| CAL-P-005 | Horizontal list library | Not preferred |
+| CAL-P-006 | `dayjs` utc/timezone plugins | Candidate after CAL-T-005; requires CAL-D-020 |
 
 ## 8. Business decisions
 
-| ID | Question | Why it blocks |
+| ID | Question | Decision |
 | --- | --- | --- |
-| CAL-D-001 | Is overlapping / overbooking allowed, warned, or blocked? | Form currently warns only |
-| CAL-D-002 | Which appointment statuses exist, and who may change them? | No transition UI today |
-| CAL-D-003 | Is scheduling always device-local, or clinic-local if they differ? | Time engine |
-| CAL-D-004 | Are overnight / multi-day appointments supported product behavior? | Query and layout |
-| CAL-D-005 | Should out-of-hours appointments remain visible on the grid? | Layout currently hides them |
-| CAL-D-006 | Is a patient mandatory? | Mobile/Core contract mismatch |
-| CAL-D-007 | Should the backend reject `end <= start` and other interval invariants? | Contract change |
-| CAL-D-008 | Should day view continue to skip Sundays? | Current product rule |
-| CAL-D-009 | May a provider see other providers' appointments? | Current queries are own-provider only; live pull is FullClinic |
-| CAL-D-015 | Is multi-provider scheduling in scope for this rebuild? | New UI and data scope |
-| CAL-D-016 | Are rooms/chairs in scope? | No resource model |
-| CAL-D-017 | Are recurring appointments in scope? | Schema/sync change |
-| CAL-D-018 | Is a status workflow in scope? | Business process |
-| CAL-D-022 | Must add-patient appointment create use the same working-hours block as the schedule form? | Current paths disagree |
+| CAL-D-001 | Overlapping provider appointments? | Approved: allow with warning |
+| CAL-D-002 | Status catalog and who may change statuses? | Open. Use verified Core statuses only (CAL-Q-009) |
+| CAL-D-003 | Timezone? | Approved: display in device timezone; do not change persisted instants |
+| CAL-D-004 | Overnight / multi-day? | Approved: support |
+| CAL-D-005 | Out-of-hours visibility? | Approved: display with visual distinction |
+| CAL-D-006 | Patient mandatory? | Approved: optional. No fake patients. Core apply remains a blocker |
+| CAL-D-007 | Reject invalid intervals? | Approved: frontend and backend |
+| CAL-D-008 | Day view Sundays? | Approved: always include Sundays |
+| CAL-D-009 | Other providers' appointments? | Approved: permission-based access. Catalog still required |
+| CAL-D-015 | Multi-provider scheduling? | Approved |
+| CAL-D-016 | Rooms/chairs? | Approved: hierarchical locations. Chair type unresolved |
+| CAL-D-017 | Recurrence? | Deferred |
+| CAL-D-018 | Status workflow? | Approved in principle; blocked on Core catalog |
+| CAL-D-022 | Identical validation on all create paths? | Approved |
+| CAL-D-024 | May the same treatment room/chair overlap? | Open. Provider overlap approval does not decide this |
+| CAL-D-025 | Are dental chairs a Core location type, a child location, or another entity? | Open. Do not invent |
+| CAL-D-026 | Core roles and permissions? | Approved in principle; blocked on REQ-Q-017 |
+| CAL-D-027 | Tablets and landscape? | Deferred |
 
 ## 9. UX and architecture decisions
 
-| ID | Question | Proposed default |
+| ID | Question | Decision |
 | --- | --- | --- |
-| CAL-D-010 | Approve virtualized scroller over PagerView? | Yes, after prototype |
-| CAL-D-011 | Include pinch-to-zoom in the first replacement? | Optional; not required to fix blank pages |
-| CAL-D-012 | Include drag-reschedule, resize, long-press create in the first replacement? | Defer until navigation is stable |
-| CAL-D-013 | Make slot snap configurable? | Keep current 60 minutes unless settings request otherwise |
-| CAL-D-014 | Show availability more explicitly on the grid? | Preserve current closed-hour shading first |
-| CAL-D-019 | In Arabic RTL, does a left swipe go to the next or previous period? | Must match platform/calendar conventions; needs UX sign-off |
-| CAL-D-020 | Approve Luxon if internal civil-time tests fail? | Only then |
-| CAL-D-021 | Approve any new navigation dependency if the prototype needs one? | Avoid |
-| CAL-D-023 | Should timed-grid `+N` open the hidden appointments? | Yes, unless UX accepts a non-interactive indicator |
+| CAL-D-010 | Virtualized scroller? | Approved, subject to prototype |
+| CAL-D-011 | Pinch-to-zoom? | Approved |
+| CAL-D-012 | Drag / resize / long-press create? | Approved after navigation is stable |
+| CAL-D-013 | Configurable snap? | Approved. Allowed values still CAL-Q-011. Default remains 60 until that list is set |
+| CAL-D-014 | Availability visualization? | Approved: improve beyond current closed-hour shading |
+| CAL-D-019 | Arabic RTL navigation? | Approved: platform conventions |
+| CAL-D-020 | Timezone library? | Reevaluate in CAL-T-005. Custom IANA engine is not the default. New package needs approval |
+| CAL-D-021 | New navigation dependency? | Avoid unless prototype requires it |
+| CAL-D-023 | Interactive `+N`? | Approved |
 
 ## 10. Unresolved questions
 
 | ID | Question |
 | --- | --- |
-| CAL-Q-001 | Do production clinics create appointments that cross midnight? |
-| CAL-Q-002 | Do production devices run in a different zone from the clinic Core server? |
-| CAL-Q-003 | What disabled-operator rule, if any, must the calendar enforce beyond current session auth? No appointment-specific rule was found. |
-| CAL-Q-004 | Are tablets or landscape layouts in the first replacement scope? |
-| CAL-Q-005 | Should month continuation chips appear on the second day of an overnight appointment? |
-| CAL-Q-006 | What is the lowest-end physical device that must pass the campaign? |
-| CAL-Q-007 | Do Core first-sync pages include appointments whose status is already Deleted? |
+| CAL-Q-001 | Closed as a product question: overnight/multi-day support is required. Production prevalence remains unknown. |
+| CAL-Q-002 | Device vs clinic zone: display uses device timezone. Persistence remains instant-based. |
+| CAL-Q-003 | Disabled-operator rule: enforce existing deactivation on calendar mutations. |
+| CAL-Q-004 | Tablets/landscape: deferred. |
+| CAL-Q-005 | Month continuation chips on later days of a multi-day appointment: required by CAL-D-004. |
+| CAL-Q-006 | Lowest-end physical device for the campaign. |
+| CAL-Q-007 | First-sync of Deleted Core appointments. |
+| CAL-Q-008 | Maintainer confirmation of Core `TB_Location` columns: `Parent_Location`, `LocationType`, `Active`, `Visible`, `RecordStatus`, `SyncDate`. |
+| CAL-Q-009 | Approved Core appointment status values and transitions. |
+| CAL-Q-010 | Core permission catalog and which grants allow other-provider appointment access. Maps to REQ-Q-017. |
+| CAL-Q-011 | Allowed configurable snap intervals and default. |
+| CAL-Q-012 | Meaning of location `Active` vs `Visible` vs `RecordStatus` for booking and display. |
+| CAL-Q-013 | Self-referencing root rule: is a branch its own parent, as in the supplied example `Saida / Parent_Location = 1`? |
 
 ## 11. Potential defects and unverified hypotheses
 
 | ID | Classification | Summary |
 | --- | --- | --- |
-| CAL-F-031 | Potential | Claim/first-sync withhold appointments for providers who are not credentialed operateurs. First-sync SQL also does not exclude Deleted status. |
-| CAL-H-001 | Unverified hypothesis | `toAppointmentPreview.ts` reads `appointment.type.id`. This was not classified as a defect without Watermelon relation runtime proof. |
-| ISSUE-040 | Existing known issue | `requestSync` still swallows background sync errors. Path in the known-issues register is stale. |
+| CAL-F-031 | Potential | Claim/first-sync operateur filter; first-sync Deleted status. |
+| CAL-H-001 | Unverified hypothesis | `toAppointmentPreview.ts` `appointment.type.id`. |
+| ISSUE-040 | Existing known issue | `requestSync` swallows background errors. |
+| ISSUE-013 | Existing known issue | Permission hook allows any authenticated principal. |
 
-## 12. Decisions requiring explicit approval before implementation
+## 12. Remaining blockers before or during implementation
 
-1. Authorization to implement at all.
-2. CAL-D-010 navigation architecture.
-3. Any change to query visibility (CAL-F-007 / CAL-D-004).
-4. Any scheduling-rule change (CAL-D-001, CAL-D-005, CAL-D-022).
-5. Any backend/Core contract change (CAL-D-006, CAL-D-007, CAL-F-028).
-6. Any new professional gesture (CAL-D-011, CAL-D-012).
-7. Any new dependency (CAL-P-*).
-8. Overflow interaction (CAL-D-023).
-9. Legacy removal after verification.
+1. Explicit authorization to implement.
+2. CAL-T-004 prototype go/no-go.
+3. CAL-D-020 timezone dependency choice.
+4. Core apply change for optional patients (CAL-T-028, REQ-039).
+5. Verified location hierarchy fields (CAL-Q-008) before resource views.
+6. Chair representation (CAL-D-025).
+7. Resource overlap policy (CAL-D-024).
+8. Core status catalog (CAL-Q-009).
+9. Core permission catalog (CAL-Q-010).
+10. Allowed snap intervals (CAL-Q-011).
+11. Legacy removal after CAL-T-020.
 
 ## 13. Finding template fields
 
-Each finding in Document 01 includes identifier, severity, classification, path and lines, current behavior, evidence, consequences, Calendar Kit comparison, recommendation, verification, and related task. This register is the index; Document 01 is the evidence narrative.
+Document 01 remains the evidence narrative. This register is the index.

@@ -152,9 +152,9 @@ Dentrooper is local-first: WatermelonDB observers, provider filters, clinic isol
 | 150 ms date-change debounce and `setTimeout(0)` initial scroll | Arbitrary delays |
 | Unimplemented RTL | Dentrooper requires Arabic |
 | Calendar Kit theme | Conflicts with Dentrooper design system |
-| `rrule` recurrence | No current product requirement; adding it needs business approval |
+| `rrule` recurrence | Recurrence is deferred. Do not add `rrule` in this rebuild. |
 | Lodash helpers | Unnecessary new dependencies |
-| Resource calendar | No current resource model in appointment schema |
+| Resource calendar copy | Calendar Kit resource columns are a UI pattern only. Dentrooper resource identity must come from hierarchical Core locations, not from a copied resource model. |
 | Month grid absence | Dentrooper month view is a required existing feature |
 
 ## 10. Subsystem comparison
@@ -165,12 +165,13 @@ Dentrooper is local-first: WatermelonDB observers, provider filters, clinic isol
 | Vertical scroll | Per-page ScrollView | One shared timeline scroller | Shared scroller |
 | Header sync | Per-page headers | Linked horizontal lists | Linked or derived header from viewport date |
 | Gestures | JS axis lock | Gesture Handler composition | UI-thread arbitration |
-| Zoom | Fixed hour height (day view stretches to fill) | Pinch changes interval height | Optional pinch after approval |
-| Drag create/edit | Tap slot + sheet/form | Long-press drag | New feature; business approval |
-| Date engine | Local day keys + `Date` | Luxon + unix index | Deterministic civil-time engine; Luxon only if justified |
-| Overlap layout | Clusters, cap 3, +N | Column pack or stacked overlap | Preserve Dentrooper visuals; keep deterministic sort |
+| Zoom | Fixed hour height (day view stretches to fill) | Pinch changes interval height | Approved. Implement after navigation is stable. |
+| Drag create/edit | Tap slot + sheet/form | Long-press drag | Approved after navigation is stable. |
+| Date engine | Local day keys + `Date` | Luxon + unix index | Reevaluate established timezone libraries against a custom module (CAL-T-005, CAL-D-020). |
+| Overlap layout | Clusters, cap 3, +N | Column pack or stacked overlap | Preserve Dentrooper visuals; keep deterministic sort. Overflow becomes interactive. |
 | Data | Watermelon window caches | In-memory props | Keep Watermelon ownership |
-| Timezone | Implicit device local | Explicit zone | Explicit clinic zone |
+| Timezone | Implicit device local | Explicit zone | Display in the device timezone. Do not change persisted instants. |
+| Resources | Flat location picker | Resource columns | Hierarchical Core locations after contract extension. |
 | Tests | Partial unit tests | Essentially none | Dentrooper must exceed both |
 
 ## 11. Dependency compatibility and licensing
@@ -179,7 +180,7 @@ Calendar Kit 2.5.6 depends on `luxon`, `rrule`, and lodash packages. Peers: Reac
 
 Dentrooper already has Gesture Handler `~2.32.0`, Reanimated `^4.5.1`, and worklets `0.10.1`. It does not have Luxon or rrule.
 
-Introducing Luxon is justified only if the civil-time engine cannot be implemented correctly with a small internal module. Introducing rrule is not justified by current requirements.
+CAL-T-001 requires reevaluating custom date utilities against established timezone solutions. `dayjs` is already a dependency; `dayjs` timezone plugins are not installed. Luxon remains a candidate. A custom IANA/DST engine is no longer the default. Any new date/timezone dependency still needs demonstrated benefit and explicit approval (CAL-D-020). Introducing rrule remains unjustified while recurrence is deferred.
 
 MIT requires retaining copyright if substantial Calendar Kit code is copied. The implementation plan is to adopt principles, not copy source. Any later copied snippet requires license notice and a recorded decision.
 

@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Investigation complete for planning; not an exhaustive monorepo file review |
-| Baseline | `6df877c74003718097d11a46319521c45e18cf98` on `feature/calendar-improvements` |
+| Status | Investigation complete. CAL-T-001 architecture finalization recorded approved decisions. Implementation is not authorized. |
+| Baseline | Source assessment `6df877c74003718097d11a46319521c45e18cf98`. Documentation HEAD at finalization start: `bee8d1e02c306d997c36e68f1a753ace129b1ee6`. |
 | Scope | Calendar UI, scheduling, appointment lifecycle, mobile data, backend sync, Windows sync |
 | Runtime verification | Not performed. Physical-device profiling is required before any performance claim. |
 
@@ -15,9 +15,9 @@ This evaluation is a subsystem investigation of calendar, scheduling, and appoin
 | --- | --- |
 | Worktree | `D:/Dentrooper360-calendar` |
 | Branch | `feature/calendar-improvements` |
-| Tracking | `origin/main` |
-| HEAD | `6df877c74003718097d11a46319521c45e18cf98` |
-| Working tree | Clean at investigation start |
+| Tracking | `origin/feature/calendar-improvements` after the documentation commit |
+| HEAD at CAL-T-001 start | `bee8d1e02c306d997c36e68f1a753ace129b1ee6` |
+| Working tree | Documentation updates only during CAL-T-001 |
 | Other worktrees | `D:/Dentrooper360MobileProject` on `feature/core-business-rules-integration`; `D:/Dentrooper360MobileProject-data-layer` marked prunable |
 
 The implementation branch already exists and originates from `main`. No source files were modified during this investigation.
@@ -36,6 +36,7 @@ Owning feature: `mobile-app/src/features/appointments/`. Architecture policy sta
 | Month view | `components/month-view/*` | Month pager, week-strip pager, day sheet, quick-add |
 | Week view | `components/week-view/*` | Week pager, timed grid, day sheet |
 | Day view | `components/day-view/*` | Day pager, timed grid; Sundays coerced to Monday |
+| Locations | `core/database/models/Location.ts`, `schema.ts` `locations` | Flat multilingual names; no parent, type, active, or visible fields |
 | Timed grid | `components/timed-grid/*` | Slot selection, now indicator, overflow chips |
 | Session / pager hooks | `hooks/useVisibleMonth.ts`, `useVisibleWeek.ts`, `useVisibleDay.ts`, `usePagerPageState.ts`, `useWeekViewAxisLock.ts`, `useMonthCalendarSession.ts` | Windowing, remount keys, JS axis lock |
 | Caches | `hooks/useMonthAppointmentsCache.ts`, `useWeekAppointmentsCache.ts` | Bounded Watermelon observers + soft cache |
@@ -84,6 +85,26 @@ There is no REST appointment CRUD API. Appointment persistence on the cloud clin
 SQL scripts were read. They were not executed against any Core database.
 
 Appointment HTTP remains sync-only: `AuthController` and `SyncController`. There is no appointment REST CRUD. Core pull tables are persons, patients, and appointments (`CorePullTableMap.cs` lines 6–11; worker `SyncTableNames.CorePull` lines 21–26). Types and working hours travel Core → cloud → mobile, and mobile may write them to cloud, but they are not applied back to Core.
+
+### 2.4 Location models and contracts
+
+Core stores appointments against `TB_Appointments.OwnerKey`, which the apply procedure treats as numeric `TB_Location.Location_ID` (`04_SP_ApplyAppointmentSync.sql` lines 26–28, 250–258, 309). The current integration surface projects locations as a flat name list.
+
+| Layer | Path | Fields present today |
+| --- | --- | --- |
+| Core claim | `07_SP_ClaimPushLocations.sql` lines 71–91 | `core_id`, `name_en`, `name_ar`, `name_fr`, audit timestamps. Delete when `Operation = 2`. |
+| Core first-sync | `44_SP_FirstSyncLocations.sql` lines 32–44 | Same names. Pages every `TB_Location` row. No `Active` / `Visible` filter. |
+| Core trigger | `25_TR_TB_Location_SyncPushOutbox.sql` lines 38–40 | Treats `Active` 1→0 as a delete outbox operation. This is the only repository evidence that `TB_Location.Active` exists. |
+| Cloud EF | `Location.cs` lines 5–28; `LocationTableConfiguration.cs` | `id`, `core_id`, `name_en`, `name_ar`, `name_fr`, audit. No parent or type. |
+| Core push payload | `CorePushLocationPayload.cs` | Names and identity only. |
+| Mobile pull/push | `MobilePullLocationRecord.cs`, `MobilePushLocationRecord.cs` | Names only. |
+| Watermelon | `schema.ts` lines 15–22; `Location.ts` | Names only. Form options load every local location (`useAppointmentFormOptions.ts` lines 88–91). |
+
+Maintainer-supplied Core location fields that are **not** on the current claim, first-sync, cloud, or mobile contracts: `Parent_Location`, `LocationType`, `Visible`, `RecordStatus`, `SyncDate`. Agents did not query Core. Those names are recorded as integration inputs, not as a verified Core schema dump (REQ-038, REQ-039).
+
+The hierarchy example supplied with CAL-T-001 uses `LocationType` values `Branch` and `Clinic`. It does not establish a dental-chair type or a separate chair table. Appointment location reassignment already exists as an `OwnerKey` update when `@CoreLocationId` is supplied (`04_SP_ApplyAppointmentSync.sql` lines 337–366). Apply checks that the location row exists. It does not check `Active`, `Visible`, type, or parent.
+
+Locations are claimed before appointments (`CorePushTableHandlers.cs` lines 9–19). Mobile pull also sends locations before appointments (`MobilePullTableRegistry.cs` lines 7–16).
 
 ## 3. Dependency and responsibility map
 
@@ -153,7 +174,7 @@ These are observed implementation contracts, not approved product requirements.
 | Views | Month, week, day |
 | Selected day | Stored in `calendarSelectionStore`. Month week-strip follows it. Kept-alive week/day/month pagers can diverge (CAL-F-021). |
 | Week start | Configurable; default 0 (Sunday) |
-| Day view Sundays | Sunday selections coerce to the following Monday (`coerceDayViewDayKey`) |
+| Day view Sundays | Sunday selections coerce to the following Monday (`coerceDayViewDayKey`). CAL-D-008 now requires Sundays to remain available. |
 | Hour grid | Provider working hours per weekday; week view uses an envelope of open days |
 | Closed day | Day view shows a no-working-hours state; week columns shade closed days |
 | Slot snap | Floor to 60 minutes (`TIMED_GRID_SLOT_SNAP_MINUTES = MINUTES_PER_HOUR`), clamped to working window minus default duration |
@@ -493,6 +514,43 @@ These are observed implementation contracts, not approved product requirements.
 - Verification: Maintainer reviews first-sync output; agents do not query Core.
 - Related task: CAL-T-018
 
+### CAL-F-033 — Location sync is a flat name list and cannot support hierarchical resource scheduling
+
+- Severity: High
+- Classification: Confirmed contract gap. Core column list beyond `Location_ID`, names, dates, and trigger-referenced `Active` is not verified from a Core schema dump.
+- Evidence: Section 2.4. `schema.ts` lines 15–22; `07_SP_ClaimPushLocations.sql`; `44_SP_FirstSyncLocations.sql`; `Location.cs`.
+- Current implementation: Mobile appointment forms list every synced location by localized name. There is no parent, type, branch filter, or resource column identity.
+- Consequences: Treatment-room scheduling cannot be implemented on current contracts. Inventing a separate room or chair entity would duplicate Core's location table if that table is hierarchical.
+- Recommendation: Extend the existing location contracts with verified Core fields. Do not add redundant room/branch entities. Chair representation remains CAL-D-025.
+- Verification: Maintainer confirms Core `TB_Location` columns. Agents continue to read only the SQL package.
+- Related task: CAL-T-023
+
+### CAL-F-034 — Day view excludes Sundays
+
+- Severity: Medium
+- Classification: Confirmed current behavior. CAL-D-008 now requires Sundays to be included.
+- Evidence: `coerceDayViewDayKey.ts` lines 8–13; `buildDayViewWindow.ts` lines 10–34.
+- Recommendation: Remove Sunday coercion in the replacement day view. Characterization tests should freeze the current skip as legacy behavior.
+- Related task: CAL-T-002, CAL-T-010
+
+### CAL-F-035 — Core permission catalog is not available to the calendar
+
+- Severity: High
+- Classification: Confirmed authorization gap. REQ-060 is unmet. REQ-Q-017 remains open.
+- Evidence: `MobileSyncAuthorizationService.IsPermissionAllowed` returns true for any authenticated principal (`ISSUE-013`). Seeded roles are Reception, Admit, Admin, and Provider (`RoleTableConfiguration.cs` lines 40–68). Desktop `ROL_ID` fallbacks map ADM/MAN/SEC/DTR/LAB/TRR (`CorePushSyncProviderRepository.cs` lines 247–254). Provider role seed uses `ProviderPanel`, but live pull still returns FullClinic (CAL-F-026).
+- Consequences: Permission-based access to other providers' appointments cannot be implemented without a verified Core permission catalog. Role names in this repository are not a substitute for that catalog.
+- Recommendation: Do not invent permission codes. CAL-T-025 is blocked on CAL-Q-010.
+- Related task: CAL-T-025
+
+### CAL-F-036 — Appointment status catalog and transitions are not defined in this repository
+
+- Severity: High
+- Classification: Confirmed gap for the approved status workflow.
+- Evidence: Create writes `New` (`createAppointment.ts`). Mobile push defaults missing status to `New`. Apply rejects update of Core status `Deleted` and copies supplied status otherwise (`04_SP_ApplyAppointmentSync.sql` lines 167–172, 334–335, 368). No status lookup table or transition matrix was found.
+- Consequences: CAL-D-018 cannot be implemented by inventing statuses. Core must supply the approved catalog.
+- Recommendation: Record CAL-Q-009. Status UI stays blocked until that catalog is provided.
+- Related task: CAL-T-024
+
 ### CAL-F-032 — REQ-043/REQ-044 Core-authoritative conflict handling is hop-local in current code
 
 - Severity: High
@@ -558,7 +616,9 @@ The following remain unreviewed or only partially reviewed. The evaluation is th
 - The majority of the 293 files under `mobile-app/src/features/appointments/` (forms chrome, search UI, drawer, details chrome, localization JSON, many presentational components).
 - Most `mobile-app/src/core/sync` implementation beyond `requestSync`, table names, pull mapping, and startup prefetch.
 - Remaining EF migrations besides the appointment snapshot indexes, and remaining non-appointment sync tables.
-- Remaining Windows service host/install paths, and Core SQL other than the appointment claim/apply/first-sync/outbox scripts cited here.
+- Remaining Windows service host/install paths, and Core SQL other than the appointment and location claim/apply/first-sync/outbox scripts cited here.
+- Core `TB_Location` columns that are not projected by the current SQL package. Those columns were supplied by the maintainer and were not verified by querying Core.
+- Core appointment-status and permission catalogs. They are not present in this repository.
 - Full transitive dependency graphs.
 - Runtime logs, device traces, and production data.
 - Watermelon `Relation.id` runtime behavior for `toAppointmentPreview.ts` line 11; that lookup was not classified as a defect.
@@ -578,3 +638,5 @@ The following remain unreviewed or only partially reviewed. The evaluation is th
 - Mobile architecture docs correctly place calendar ownership in `appointments`. Implementation matches that ownership, but viewport, cache, and gesture concerns are not separated as independent modules.
 - Document 06 previously implied live provider-panel appointment pull. The live resolver returns FullClinic (`MobileSyncService.cs` lines 148–161). Panel filters remain in the repository for a scope that is not currently applied.
 - Earlier rebuild notes described 15-minute slot snap. Source snap is 60 minutes (CAL-F-024).
+- CAL-T-001 approved hierarchical location scheduling. Current location contracts remain a flat name list (CAL-F-033).
+- Role seed data assigns Provider to `ProviderPanel`, while live mobile pull still applies FullClinic.
