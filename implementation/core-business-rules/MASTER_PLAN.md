@@ -1,6 +1,6 @@
 # Master implementation plan
 
-Status: Phase 0 complete. P1-01, P1-02, P1-03, P1-04 and P1-05 are implemented and awaiting review. P1-05 results are recorded in [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md). P1-06 must not start until P1-05 review is accepted.
+Status: Phase 0 complete. P1-01, P1-02, P1-03, P1-04 and P1-05 are implemented and awaiting review. P1-05 results are recorded in [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md) and remediation in [reports/P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md). P1-06 must not start until P1-05 review is accepted.
 
 Implement **one task at a time**. Verify that task before starting the next. Shared rules: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md).
 
@@ -112,4 +112,4 @@ SQL package and desktop compatibility verified on a non-production Core copy by 
 
 ## First task
 
-**P1-05** — Isolate local data and pending work per operator. Specification: [phases/phase-01/P1-05.md](phases/phase-01/P1-05.md). Implemented — Unverified. Results: [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md). Do not start P1-06 until review is accepted.
+**P1-05** — Isolate local data and pending work per operator. Specification: [phases/phase-01/P1-05.md](phases/phase-01/P1-05.md). Implemented — Unverified. Results: [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md). Remediation: [reports/P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md). Do not start P1-06 until review is accepted.

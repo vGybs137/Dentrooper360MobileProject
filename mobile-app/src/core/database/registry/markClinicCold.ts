@@ -1,8 +1,7 @@
 import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
 import { operatorStoreKey } from "../operatorStoreKey";
-import { loadClinicRegistry } from "./loadClinicRegistry";
-import { saveClinicRegistry } from "./saveClinicRegistry";
+import { mutateClinicRegistry } from "./mutateClinicRegistry";
 
 /**
  * Marks a clinic cold after demotion. Clears lastSuccessfulSyncAt so offline
@@ -10,32 +9,30 @@ import { saveClinicRegistry } from "./saveClinicRegistry";
  */
 export async function markClinicCold(
   customerId: string,
-  operatorId?: string | null,
+  operatorId: string,
 ): Promise<void> {
   const id = canonicalCustomerId(customerId);
-  const storeKey = operatorStoreKey(id, operatorId);
-  if (!id) {
+  const resolvedOperatorId = canonicalOperatorId(operatorId);
+  const storeKey = operatorStoreKey(id, resolvedOperatorId);
+  if (!id || !resolvedOperatorId || !storeKey) {
     return;
   }
 
-  const state = await loadClinicRegistry();
-  const key = storeKey && state.clinics[storeKey] ? storeKey : id;
-  const entry = state.clinics[key];
-  if (!entry) {
-    return;
-  }
+  await mutateClinicRegistry((state) => {
+    const entry = state.clinics[storeKey];
+    if (!entry || entry.operatorId !== resolvedOperatorId) {
+      return;
+    }
 
-  entry.isWarm = false;
-  entry.lastSuccessfulSyncAt = null;
-  state.clinics[key] = entry;
-  if (
-    state.activeCustomerId === id &&
-    (!operatorId ||
-      canonicalOperatorId(state.activeOperatorId) ===
-        canonicalOperatorId(operatorId))
-  ) {
-    state.activeCustomerId = null;
-    state.activeOperatorId = null;
-  }
-  await saveClinicRegistry(state);
+    entry.isWarm = false;
+    entry.lastSuccessfulSyncAt = null;
+    state.clinics[storeKey] = entry;
+    if (
+      state.activeCustomerId === id &&
+      canonicalOperatorId(state.activeOperatorId) === resolvedOperatorId
+    ) {
+      state.activeCustomerId = null;
+      state.activeOperatorId = null;
+    }
+  });
 }

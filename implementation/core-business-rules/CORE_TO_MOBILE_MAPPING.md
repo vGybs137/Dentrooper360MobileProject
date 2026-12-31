@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Persistence foundation, operator authentication, operator clinical sessions, outbox operator attribution, outbox integrity remediation, and mobile operator-scoped local stores |
-| Scope | P1-01 identity tables, P1-02 operator authentication state, P1-03 operator sessions, P1-04 outbox attribution, P1-04 outbox integrity remediation, and P1-05 mobile local isolation |
+| Status | Persistence foundation, operator authentication, operator clinical sessions, outbox operator attribution, outbox integrity remediation, mobile operator-scoped local stores, and P1-05 lifecycle remediation |
+| Scope | P1-01 identity tables, P1-02 operator authentication state, P1-03 operator sessions, P1-04 outbox attribution, P1-04 outbox integrity remediation, P1-05 mobile local isolation and P1-05 lifecycle remediation |
 | Authority | Maintainer naming and mapping requirements, 2026-12-30; P1-01 remediation confirmed `ROL_NAME` and `ROL_DESCRIPTION` |
 | Synchronization | Not implemented. P2-01 and P2-02 will ingest Core rows. |
 | Permission evaluation | Not implemented. P3-01 will evaluate `is_allowed`. |

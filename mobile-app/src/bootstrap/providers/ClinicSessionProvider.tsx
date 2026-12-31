@@ -17,8 +17,10 @@ import {
   useAuthStore,
   useAuthUser,
   useCustomerId,
+  useHasActiveProviderSession,
   useHasHydrated,
   useOfflineAccessGranted,
+  useProviderSessionStore,
 } from "@/core/security";
 import { hydrateActiveClinicSyncStatus } from "@/core/sync";
 import { clearScheduleAppointmentsPrefetch } from "@/features/appointments";
@@ -68,9 +70,12 @@ function resolveManagerDatabase(
 
 function sessionCanOpenDatabase(): boolean {
   const latest = useAuthStore.getState();
+  const provider = useProviderSessionStore.getState();
   return Boolean(
     latest.customerId &&
       latest.user?.operatorId &&
+      !latest.logoutInProgress &&
+      !provider.logoutInProgress &&
       (latest.accessToken || latest.offlineAccessGranted),
   );
 }
@@ -87,10 +92,12 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
   const user = useAuthUser();
   const accessToken = useAccessToken();
   const offlineAccessGranted = useOfflineAccessGranted();
+  const hasProviderSession = useHasActiveProviderSession();
   const operatorId = user?.operatorId ?? null;
   const sessionMayOpenDatabase = Boolean(
     customerId &&
       user?.operatorId &&
+      hasProviderSession &&
       (accessToken || offlineAccessGranted),
   );
   const [database, setDatabase] = useState<Database | null>(null);
@@ -218,7 +225,15 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
     return () => {
       cancelled = true;
     };
-  }, [customerId, hasHydrated, openAttempt, operatorId, sessionMayOpenDatabase, user]);
+  }, [
+    customerId,
+    hasHydrated,
+    hasProviderSession,
+    openAttempt,
+    operatorId,
+    sessionMayOpenDatabase,
+    user,
+  ]);
 
   const retryOpen = useMemo(
     () => () => {

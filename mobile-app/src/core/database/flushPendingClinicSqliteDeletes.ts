@@ -72,8 +72,18 @@ async function deleteOrphanedClinicSqliteFiles(): Promise<void> {
  */
 export async function flushPendingClinicSqliteDeletes(): Promise<void> {
   const pending = await readPendingClinicSqliteDeletes();
+  const registry = await loadClinicRegistry();
+  const ownedDbNames = new Set(
+    Object.values(registry.clinics)
+      .map((entry) => entry.dbName)
+      .filter((dbName) => Boolean(dbName)),
+  );
   const stillPending: string[] = [];
   for (const dbName of pending) {
+    if (ownedDbNames.has(dbName)) {
+      stillPending.push(dbName);
+      continue;
+    }
     const deleted = await deleteClinicSqliteFiles(dbName);
     if (!deleted) {
       stillPending.push(dbName);

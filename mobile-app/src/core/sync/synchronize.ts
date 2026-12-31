@@ -11,6 +11,7 @@ import {
   markClinicSynced,
   readActiveOperatorScope,
   setClinicSyncInFlight,
+  type ActiveOperatorScope,
 } from "@/core/database";
 import {
   canonicalCustomerId,
@@ -43,6 +44,8 @@ import type { MobilePushRequest } from "./types";
 
 export type { SynchronizeOptions };
 
+const inFlightScopes = new Map<string, ActiveOperatorScope>();
+
 async function assertSyncNetworkAllowed(): Promise<void> {
   await hydrateSyncStatusStore();
   const wifiOnly = useSyncStatusStore.getState().syncWifiOnly;
@@ -70,13 +73,15 @@ function isMobilePushConflict(error: unknown): boolean {
 async function runSynchronizeOnce(
   customerId: string,
   options: SynchronizeOptions,
+  captured: ActiveOperatorScope,
 ): Promise<void> {
   await assertClinicSyncBinding(customerId, options);
-  const captured = readActiveOperatorScope();
-  if (!captured || captured.customerId !== customerId) {
+  if (captured.customerId !== customerId) {
     throw new ApiError("A signed-in operator is required before sync.", 401);
   }
+  assertCapturedOperatorScope(captured);
   const database = await clinicDatabaseManager.getOrOpen(customerId);
+  assertCapturedOperatorScope(captured);
 
   let appliedSyncScope: string | null = null;
   let scopeVersion: number | null = null;
@@ -122,6 +127,7 @@ async function runSynchronizeOnce(
   assertCapturedOperatorScope(captured);
   const syncedAt = Date.now();
   const persistPanel = isSyncScopeProviderPanelEnabled();
+  assertCapturedOperatorScope(captured);
   await markClinicSynced(
     customerId,
     new Date(syncedAt),
@@ -129,7 +135,9 @@ async function runSynchronizeOnce(
     persistPanel ? scopeVersion : 1,
     captured.operatorId,
   );
+  assertCapturedOperatorScope(captured);
   await hydrateSyncStatusStore();
+  assertCapturedOperatorScope(captured);
   if (
     clinicDatabaseManager.getActiveCustomerId() === customerId &&
     clinicDatabaseManager.getActiveOperatorId() === captured.operatorId
@@ -138,22 +146,26 @@ async function runSynchronizeOnce(
   }
 
   assertCapturedOperatorScope(captured);
-  await backfillPhotosWithoutFailingSync(() =>
-    syncPatientPhotos(database, customerId),
-  );
+  await backfillPhotosWithoutFailingSync(async () => {
+    assertCapturedOperatorScope(captured);
+    await syncPatientPhotos(database, customerId);
+    assertCapturedOperatorScope(captured);
+  });
 }
 
 async function runSynchronizeWithRetries(
   customerId: string,
   options: SynchronizeOptions,
+  captured: ActiveOperatorScope,
 ): Promise<void> {
   try {
-    await runSynchronizeOnce(customerId, options);
+    await runSynchronizeOnce(customerId, options, captured);
   } catch (error) {
     if (isMobilePushConflict(error) || isTransientSyncError(error)) {
       // 409: another writer won. Transient network errors get one retry.
       // Do not switch clinics and never reset the local DB.
-      await runSynchronizeOnce(customerId, options);
+      assertCapturedOperatorScope(captured);
+      await runSynchronizeOnce(customerId, options, captured);
       return;
     }
 
@@ -171,6 +183,10 @@ export async function synchronize(
   }
 
   await assertClinicSyncBinding(normalized, options);
+  const captured = readActiveOperatorScope();
+  if (!captured || captured.customerId !== normalized) {
+    throw new ApiError("A signed-in operator is required before sync.", 401);
+  }
 
   if (options.allowBackgroundClinic) {
     await clinicDatabaseManager.getOrOpen(normalized);
@@ -179,19 +195,36 @@ export async function synchronize(
     // when callers only need ensureActive — sync itself requires network after this).
     await clinicDatabaseManager.ensureActive(normalized);
   }
+  assertCapturedOperatorScope(captured);
 
   await assertSyncNetworkAllowed();
+  assertCapturedOperatorScope(captured);
 
   const existing = getClinicSyncInFlight(normalized);
   if (existing) {
-    return existing;
+    const existingScope = inFlightScopes.get(normalized);
+    if (
+      existingScope &&
+      existingScope.generation === captured.generation &&
+      existingScope.sessionEpoch === captured.sessionEpoch &&
+      existingScope.operatorId === captured.operatorId
+    ) {
+      return existing;
+    }
+    await existing.catch(() => undefined);
+    assertCapturedOperatorScope(captured);
   }
 
   const inFlight = (async () => {
-    await runSynchronizeWithRetries(normalized, options);
+    assertCapturedOperatorScope(captured);
+    await runSynchronizeWithRetries(normalized, options, captured);
   })().finally(() => {
     clearClinicSyncInFlight(normalized, inFlight);
+    if (inFlightScopes.get(normalized) === captured) {
+      inFlightScopes.delete(normalized);
+    }
   });
+  inFlightScopes.set(normalized, captured);
 
   setClinicSyncInFlight(normalized, inFlight);
   return inFlight;

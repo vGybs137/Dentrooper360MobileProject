@@ -1,24 +1,37 @@
-import { canonicalCustomerId } from "@/shared";
+import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
-import { loadClinicRegistry } from "./loadClinicRegistry";
-import { registryEntriesForCustomer } from "./registryEntriesForCustomer";
-import { saveClinicRegistry } from "./saveClinicRegistry";
+import { operatorStoreKey } from "../operatorStoreKey";
+import { mutateClinicRegistry } from "./mutateClinicRegistry";
 
+/**
+ * Removes pairing metadata and, when named, one operator store row.
+ * Other operators' clinical rows stay until that operator is in scope.
+ */
 export async function removeClinicRegistryEntry(
   customerId: string,
+  operatorId?: string | null,
 ): Promise<void> {
   const id = canonicalCustomerId(customerId);
   if (!id) {
     return;
   }
 
-  const state = await loadClinicRegistry();
-  for (const [key] of registryEntriesForCustomer(state, id)) {
-    delete state.clinics[key];
-  }
-  if (state.activeCustomerId === id) {
-    state.activeCustomerId = null;
-    state.activeOperatorId = null;
-  }
-  await saveClinicRegistry(state);
+  const resolvedOperatorId = canonicalOperatorId(operatorId);
+  await mutateClinicRegistry((state) => {
+    delete state.clinics[id];
+    if (resolvedOperatorId) {
+      const storeKey = operatorStoreKey(id, resolvedOperatorId);
+      if (storeKey) {
+        delete state.clinics[storeKey];
+      }
+    }
+    if (
+      state.activeCustomerId === id &&
+      (!resolvedOperatorId ||
+        canonicalOperatorId(state.activeOperatorId) === resolvedOperatorId)
+    ) {
+      state.activeCustomerId = null;
+      state.activeOperatorId = null;
+    }
+  });
 }

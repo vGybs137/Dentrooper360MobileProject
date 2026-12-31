@@ -1,8 +1,7 @@
 import { canonicalCustomerId } from "@/shared";
 
-import { loadClinicRegistry } from "./loadClinicRegistry";
+import { mutateClinicRegistry } from "./mutateClinicRegistry";
 import { registryEntriesForCustomer } from "./registryEntriesForCustomer";
-import { saveClinicRegistry } from "./saveClinicRegistry";
 
 /** A new pair of this clinic cancels a wipe that has not finished. */
 export async function clearClinicPendingRemoval(
@@ -13,16 +12,11 @@ export async function clearClinicPendingRemoval(
     return;
   }
 
-  const state = await loadClinicRegistry();
-  let changed = false;
-  for (const [key, entry] of registryEntriesForCustomer(state, id)) {
-    if (entry.pendingRemoval === true) {
-      state.clinics[key] = { ...entry, pendingRemoval: false };
-      changed = true;
+  await mutateClinicRegistry((state) => {
+    for (const [key, entry] of registryEntriesForCustomer(state, id)) {
+      if (entry.pendingRemoval === true) {
+        state.clinics[key] = { ...entry, pendingRemoval: false };
+      }
     }
-  }
-
-  if (changed) {
-    await saveClinicRegistry(state);
-  }
+  });
 }

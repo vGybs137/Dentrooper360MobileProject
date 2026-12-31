@@ -3,7 +3,6 @@ import {
   clearLogoutPending,
   clearPendingProviderRevocation,
   forgetProviderSession,
-  hasActiveProviderSession,
   hydrateAuthStore,
   markLogoutPending,
   persistPendingProviderRevocation,
@@ -17,14 +16,14 @@ import {
   cancelRequestSync,
   stopConnectivitySync,
   stopPeriodicSync,
-  synchronize,
 } from "@/core/sync";
 
 import { clearUserRuntimeState } from "./clearUserRuntimeState";
 import { stopTokenRefreshService } from "./refresh/tokenRefresh";
 
 /**
- * Marker first, then a final sync, then provider revocation and local deletion.
+ * Seals clinical access immediately, then revokes the provider session and
+ * deletes local credentials. Pending work stays in the original operator file.
  * Device refresh, recovery and pairing state stay, so the next login needs no pairing.
  */
 export async function completeProviderLogout(): Promise<void> {
@@ -35,19 +34,22 @@ export async function completeProviderLogout(): Promise<void> {
     (customerId ? await readProviderSession(customerId) : null);
 
   await runProviderLogout({
-    markPending: markLogoutPending,
+    markPending: async () => {
+      await markLogoutPending();
+      if (session?.token && session.providerId && session.customerId) {
+        await persistPendingProviderRevocation(session);
+      }
+    },
     stopSync: () => {
       cancelRequestSync();
       stopPeriodicSync();
       stopConnectivitySync();
       stopTokenRefreshService();
     },
-    finalSync: async () => {
-      if (customerId && hasActiveProviderSession()) {
-        await synchronize(customerId);
-      }
+    begin: () => {
+      useProviderSessionStore.getState().beginLogout();
+      clinicDatabaseManager.sealActiveAccess();
     },
-    begin: () => useProviderSessionStore.getState().beginLogout(),
     waitForSyncIdle: async () => {
       if (customerId) {
         await waitForClinicSyncIdle(customerId);

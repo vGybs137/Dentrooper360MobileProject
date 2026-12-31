@@ -292,16 +292,16 @@ async function main(): Promise<void> {
     operatorStoreKey(CLINIC_B, OPERATOR_A),
   );
 
+  await signIn(OPERATOR_A, "token-a");
+  const scopeA = readActiveOperatorScope();
+  assert.equal(scopeA?.operatorId, OPERATOR_A);
   await signIn(OPERATOR_B, "token-b");
   const currentScope = readActiveOperatorScope();
   assert.equal(currentScope?.operatorId, OPERATOR_B);
   assert.notEqual(currentScope?.operatorId, OPERATOR_A);
+  assert.ok(scopeA);
   assert.throws(
-    () =>
-      assertCapturedOperatorScope({
-        customerId: CLINIC_A,
-        operatorId: OPERATOR_A,
-      }),
+    () => assertCapturedOperatorScope(scopeA),
     /Synchronization scope changed/,
   );
   assert.equal(readRequestCredentials().providerSessionToken, "token-b");

@@ -1,37 +1,41 @@
 import { Database } from "@nozbe/watermelondb";
 import { hasUnsyncedChanges as watermelonHasUnsyncedChanges } from "@nozbe/watermelondb/sync";
 
-import { useAuthStore } from "@/core/security";
-import { canonicalCustomerId, isWarmLruDemoteEnabled } from "@/shared";
+import { canonicalCustomerId } from "@/shared";
 
+import { captureClinicalDatabaseScope } from "./captureClinicalDatabaseScope";
+import { waitForClinicSyncIdle } from "./clinicSyncLock";
 import { closeClinicDatabase } from "./closeClinicDatabase";
-import { deleteClinicSqliteFiles } from "./deleteClinicSqliteFiles";
 import { deleteClinicOperatorData } from "./deleteClinicOperatorData";
+import { deleteClinicSqliteFiles } from "./deleteClinicSqliteFiles";
 import {
   demoteOperatorClinicDatabase,
   type DemoteClinicResult,
 } from "./demoteOperatorClinicDatabase";
-import { getFreeDiskBytes } from "./getFreeDiskBytes";
-import { isLegacyClinicDbName } from "./isLegacyClinicDbName";
-import { resetAllClinicOperatorData } from "./resetAllClinicOperatorData";
+import { enforceOperatorWarmBudget } from "./enforceOperatorWarmBudget";
+import { openCapturedOperatorStore } from "./openCapturedOperatorStore";
+import type { OpenClinicHandle } from "./openClinicHandle.types";
 import {
   customerIdFromOperatorStoreKey,
   operatorIdFromOperatorStoreKey,
-  operatorStoreKey,
 } from "./operatorStoreKey";
-import { readActiveOperatorScope } from "./readActiveOperatorScope";
+import { queuePendingClinicSqliteDeletes } from "./queuePendingClinicSqliteDeletes";
+import {
+  readActiveOperatorScope,
+  type ActiveOperatorScope,
+} from "./readActiveOperatorScope";
 import type { ClinicRegistryEntry } from "./registry/clinicRegistry.types";
 import { getOrCreateClinicRegistryEntry } from "./registry/getOrCreateClinicRegistryEntry";
-import { listWarmClinicsByLru } from "./registry/listWarmClinicsByLru";
 import { lookupClinicRegistryEntry } from "./registry/lookupClinicRegistryEntry";
 import { markClinicOpened } from "./registry/markClinicOpened";
-import { waitForClinicSyncIdle } from "./clinicSyncLock";
-import { openClinicDatabase } from "./openClinicDatabase";
-import { queuePendingClinicSqliteDeletes } from "./queuePendingClinicSqliteDeletes";
-import { recordWarmCount } from "./warmClinicMetrics";
-import { resolveWarmClinicPolicy } from "./warmClinicPolicy";
+import { resetAllClinicOperatorData } from "./resetAllClinicOperatorData";
+import { sameOperatorScope } from "./sameOperatorScope";
 
 export type { DemoteClinicResult };
+
+function inFlightOpenKey(scope: ActiveOperatorScope): string {
+  return `${scope.storeKey}|${scope.sessionEpoch}|${scope.generation}`;
+}
 
 /**
  * Owns per customer/operator WatermelonDB instances.
@@ -39,7 +43,8 @@ export type { DemoteClinicResult };
  */
 class ClinicDatabaseManager {
   private activeStoreKey: string | null = null;
-  private readonly openDatabases = new Map<string, Database>();
+  private activeScope: ActiveOperatorScope | null = null;
+  private readonly openDatabases = new Map<string, OpenClinicHandle>();
   private readonly inFlightOpens = new Map<string, Promise<Database>>();
   private enforceBudgetChain: Promise<void> = Promise.resolve();
   /** When true, refuse new opens so wipe/remove can close + unlink files. */
@@ -49,14 +54,20 @@ class ClinicDatabaseManager {
    * Pushes the clinic outbox before demotion. Bootstrap binds core/sync here.
    * When unbound, a clinic with unsynced rows stays warm.
    */
-  drainBeforeDemote: ((customerId: string) => Promise<void>) | null = null;
+  drainBeforeDemote:
+    | ((customerId: string, operatorId: string) => Promise<void>)
+    | null = null;
 
   getActiveCustomerId(): string | null {
-    return customerIdFromOperatorStoreKey(this.activeStoreKey);
+    return this.liveHandle()
+      ? customerIdFromOperatorStoreKey(this.activeStoreKey)
+      : null;
   }
 
   getActiveOperatorId(): string | null {
-    return operatorIdFromOperatorStoreKey(this.activeStoreKey);
+    return this.liveHandle()
+      ? operatorIdFromOperatorStoreKey(this.activeStoreKey)
+      : null;
   }
 
   beginExclusiveWipe(): void {
@@ -84,6 +95,33 @@ class ClinicDatabaseManager {
     }
   }
 
+  /** Immediately withholds the active clinical handle. Closing files may follow. */
+  sealActiveAccess(): void {
+    this.activeStoreKey = null;
+    this.activeScope = null;
+    this.notify();
+  }
+
+  private liveHandle(): OpenClinicHandle | null {
+    const current = readActiveOperatorScope();
+    if (
+      !current ||
+      !this.activeScope ||
+      !this.activeStoreKey ||
+      !sameOperatorScope(this.activeScope, current) ||
+      this.activeStoreKey !== current.storeKey
+    ) {
+      return null;
+    }
+
+    const handle = this.openDatabases.get(this.activeStoreKey);
+    if (!handle || !sameOperatorScope(handle.scope, current)) {
+      return null;
+    }
+
+    return handle;
+  }
+
   async releaseOpenDatabases(shouldAbort?: () => boolean): Promise<void> {
     if (shouldAbort?.()) {
       return;
@@ -95,84 +133,99 @@ class ClinicDatabaseManager {
       return;
     }
 
-    this.activeStoreKey = null;
+    const current = readActiveOperatorScope();
+    if (!current) {
+      this.sealActiveAccess();
+    } else if (
+      this.activeScope &&
+      !sameOperatorScope(this.activeScope, current)
+    ) {
+      this.sealActiveAccess();
+    }
+
     const ids = [...this.openDatabases.keys()];
     for (const id of ids) {
       if (shouldAbort?.()) {
         this.notify();
         return;
       }
-      await this.closeOpenHandle(id);
+      const handle = this.openDatabases.get(id);
+      if (handle && current && sameOperatorScope(handle.scope, current)) {
+        continue;
+      }
+      await this.closeOpenHandle(id, handle?.scope.generation);
     }
     this.notify();
   }
 
-  private adoptStoreKey(customerId: string): string {
-    const scope = readActiveOperatorScope();
-    const id = canonicalCustomerId(customerId);
-    if (!id) {
-      throw new Error("customerId is required to open a clinic database.");
-    }
-    if (!scope || scope.customerId !== id) {
-      throw new Error(
-        "A signed-in operator is required to open a clinical database.",
-      );
-    }
-
-    return scope.storeKey;
-  }
-
   requireActive(): Database {
-    if (!this.activeStoreKey) {
+    const handle = this.liveHandle();
+    if (!handle) {
       throw new Error(
         "Clinic database is not ready. Call clinicDatabaseManager.ensureActive(customerId) first.",
       );
     }
 
-    const database = this.openDatabases.get(this.activeStoreKey);
-    if (!database) {
-      throw new Error(
-        `Clinic database for ${this.activeStoreKey} is not open. Call ensureActive first.`,
-      );
-    }
-
-    return database;
+    return handle.database;
   }
 
   tryGetActive(): Database | null {
-    if (!this.activeStoreKey) {
-      return null;
-    }
-
-    return this.openDatabases.get(this.activeStoreKey) ?? null;
+    return this.liveHandle()?.database ?? null;
   }
 
   async ensureActive(customerId: string): Promise<Database> {
-    const storeKey = this.adoptStoreKey(customerId);
-
-    if (this.activeStoreKey === storeKey && this.openDatabases.has(storeKey)) {
-      return this.openDatabases.get(storeKey)!;
+    const scope = captureClinicalDatabaseScope(customerId);
+    const live = this.liveHandle();
+    if (live && sameOperatorScope(live.scope, scope)) {
+      return live.database;
     }
 
     return this.setActive(customerId);
   }
 
   async setActive(customerId: string): Promise<Database> {
-    const storeKey = this.adoptStoreKey(customerId);
+    const captured = captureClinicalDatabaseScope(customerId);
     const previous = this.activeStoreKey;
-    if (previous && previous !== storeKey) {
+    if (previous && previous !== captured.storeKey) {
       await waitForClinicSyncIdle(
         customerIdFromOperatorStoreKey(previous) ?? customerId,
       );
+      if (!sameOperatorScope(captured, readActiveOperatorScope())) {
+        throw new Error(
+          "Clinic database activation was discarded after the operator session changed.",
+        );
+      }
     }
     await waitForClinicSyncIdle(customerId);
+    if (!sameOperatorScope(captured, readActiveOperatorScope())) {
+      throw new Error(
+        "Clinic database activation was discarded after the operator session changed.",
+      );
+    }
 
     const database = await this.getOrOpen(customerId);
-    const currentStoreKey = this.adoptStoreKey(customerId);
-    this.activeStoreKey = currentStoreKey;
+    if (!sameOperatorScope(captured, readActiveOperatorScope())) {
+      throw new Error(
+        "Clinic database activation was discarded after the operator session changed.",
+      );
+    }
+    this.activeStoreKey = captured.storeKey;
+    this.activeScope = captured;
     this.notify();
-    await markClinicOpened(customerId);
-    await this.enforceWarmBudget(currentStoreKey);
+    await markClinicOpened(captured.customerId, captured.operatorId);
+    if (!sameOperatorScope(captured, readActiveOperatorScope())) {
+      this.sealActiveAccess();
+      throw new Error(
+        "Clinic database activation was discarded after the operator session changed.",
+      );
+    }
+    await this.enforceWarmBudget(captured.storeKey);
+    if (!sameOperatorScope(captured, readActiveOperatorScope())) {
+      this.sealActiveAccess();
+      throw new Error(
+        "Clinic database activation was discarded after the operator session changed.",
+      );
+    }
     return database;
   }
 
@@ -183,76 +236,35 @@ class ClinicDatabaseManager {
       );
     }
 
-    const storeKey = this.adoptStoreKey(customerId);
-    const existing = this.openDatabases.get(storeKey);
+    const captured = captureClinicalDatabaseScope(customerId);
+    const existing = this.openDatabases.get(captured.storeKey);
+    if (existing && sameOperatorScope(existing.scope, captured)) {
+      return existing.database;
+    }
     if (existing) {
-      return existing;
+      await this.closeOpenHandle(captured.storeKey, existing.scope.generation);
     }
 
-    if (useAuthStore.getState().logoutInProgress) {
-      throw new Error(
-        "Clinic database opens are suspended while signing out.",
-      );
-    }
-
-    const inFlight = this.inFlightOpens.get(storeKey);
+    const flightKey = inFlightOpenKey(captured);
+    const inFlight = this.inFlightOpens.get(flightKey);
     if (inFlight) {
       return inFlight;
     }
 
-    const openPromise = (async () => {
-      if (useAuthStore.getState().logoutInProgress || this.exclusiveWipe) {
-        throw new Error(
-          "Clinic database opens are suspended while signing out.",
-        );
-      }
-      const scope = readActiveOperatorScope();
-      const entry = await getOrCreateClinicRegistryEntry(
-        customerId,
-        scope?.operatorId,
-      );
-      if (
-        !entry.operatorId ||
-        entry.operatorId !== scope?.operatorId ||
-        isLegacyClinicDbName(entry.dbName) ||
-        !entry.dbName
-      ) {
-        throw new Error(
-          "Refusing to open a clinical database that is not bound to the signed-in operator.",
-        );
-      }
-      const database = await openClinicDatabase(entry.dbName);
-      if (useAuthStore.getState().logoutInProgress || this.exclusiveWipe) {
-        try {
-          await closeClinicDatabase(database);
-        } catch {
-          // The handle must not stay open after sign-out.
-        }
-        throw new Error(
-          "Clinic database opens are suspended while signing out.",
-        );
-      }
-      const stillCurrent = readActiveOperatorScope();
-      if (!stillCurrent || stillCurrent.storeKey !== storeKey) {
-        try {
-          await closeClinicDatabase(database);
-        } catch {
-          // A stale open must not attach to the newly active operator.
-        }
-        throw new Error(
-          "Clinic database open was discarded after the operator session changed.",
-        );
-      }
-      this.openDatabases.set(storeKey, database);
-      this.notify();
-      return database;
-    })().finally(() => {
-      if (this.inFlightOpens.get(storeKey) === openPromise) {
-        this.inFlightOpens.delete(storeKey);
+    const openPromise = openCapturedOperatorStore(
+      {
+        isExclusiveWipe: () => this.exclusiveWipe,
+        openDatabases: this.openDatabases,
+        notify: () => this.notify(),
+      },
+      captured,
+    ).finally(() => {
+      if (this.inFlightOpens.get(flightKey) === openPromise) {
+        this.inFlightOpens.delete(flightKey);
       }
     });
 
-    this.inFlightOpens.set(storeKey, openPromise);
+    this.inFlightOpens.set(flightKey, openPromise);
     return openPromise;
   }
 
@@ -264,12 +276,19 @@ class ClinicDatabaseManager {
     }
 
     const database = await this.getOrOpen(id);
+    if (!sameOperatorScope(scope, readActiveOperatorScope())) {
+      return false;
+    }
     return watermelonHasUnsyncedChanges({ database });
   }
 
   async wasColdBeforeOpen(customerId: string): Promise<boolean> {
-    const entry = await lookupClinicRegistryEntry(customerId);
-    if (!entry?.operatorId) {
+    const scope = captureClinicalDatabaseScope(customerId);
+    const entry = await lookupClinicRegistryEntry(
+      scope.customerId,
+      scope.operatorId,
+    );
+    if (!entry?.operatorId || entry.operatorId !== scope.operatorId) {
       return false;
     }
     return !entry.isWarm;
@@ -277,14 +296,15 @@ class ClinicDatabaseManager {
 
   async demoteClinic(
     customerId: string,
-    operatorId?: string | null,
+    operatorId: string,
   ): Promise<DemoteClinicResult> {
     return demoteOperatorClinicDatabase(
       {
         activeStoreKey: this.activeStoreKey,
         openDatabases: this.openDatabases,
         drainBeforeDemote: this.drainBeforeDemote,
-        closeOpenHandle: (storeKey) => this.closeOpenHandle(storeKey),
+        closeOpenHandle: (storeKey, generation) =>
+          this.closeOpenHandle(storeKey, generation),
       },
       customerId,
       operatorId,
@@ -293,7 +313,13 @@ class ClinicDatabaseManager {
 
   async enforceWarmBudget(activeStoreKey?: string | null): Promise<void> {
     const run = this.enforceBudgetChain.then(() =>
-      this.runEnforceWarmBudget(activeStoreKey ?? this.activeStoreKey),
+      enforceOperatorWarmBudget(
+        {
+          demoteClinic: (customerId, operatorId) =>
+            this.demoteClinic(customerId, operatorId),
+        },
+        activeStoreKey ?? this.activeStoreKey,
+      ),
     );
     this.enforceBudgetChain = run.then(
       () => undefined,
@@ -302,59 +328,37 @@ class ClinicDatabaseManager {
     await run;
   }
 
-  private async runEnforceWarmBudget(
-    activeStoreKey: string | null,
-  ): Promise<void> {
-    if (!isWarmLruDemoteEnabled()) {
-      const warm = await listWarmClinicsByLru();
-      recordWarmCount(warm.length);
-      return;
+  private databaseMap(): Map<string, Database> {
+    const databases = new Map<string, Database>();
+    for (const [key, handle] of this.openDatabases) {
+      databases.set(key, handle.database);
     }
-
-    const policy = resolveWarmClinicPolicy();
-    const maxAttempts = 8;
-
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const warm = await listWarmClinicsByLru();
-      recordWarmCount(warm.length);
-
-      const freeDisk = await getFreeDiskBytes();
-      const overCount = warm.length > policy.maxWarmClinics;
-      const lowDisk =
-        freeDisk != null && freeDisk < policy.minFreeDiskBytes && warm.length > 1;
-
-      if (!overCount && !lowDisk) {
-        return;
-      }
-
-      const victim = warm.find((entry) => {
-        const key = operatorStoreKey(entry.customerId, entry.operatorId);
-        return key !== activeStoreKey;
-      });
-      if (!victim) {
-        return;
-      }
-
-      const result = await this.demoteClinic(
-        victim.customerId,
-        victim.operatorId,
-      );
-      if (result !== "demoted") {
-        return;
-      }
-    }
+    return databases;
   }
 
-  private async closeOpenHandle(storeKey: string): Promise<void> {
-    const database = this.openDatabases.get(storeKey);
-    if (!database) {
+  private async closeOpenHandle(
+    storeKey: string,
+    expectedGeneration?: number,
+  ): Promise<void> {
+    const handle = this.openDatabases.get(storeKey);
+    if (!handle) {
+      return;
+    }
+    if (
+      expectedGeneration != null &&
+      handle.scope.generation !== expectedGeneration
+    ) {
       return;
     }
 
     this.openDatabases.delete(storeKey);
+    if (this.activeStoreKey === storeKey) {
+      this.activeStoreKey = null;
+      this.activeScope = null;
+    }
     this.notify();
     try {
-      await closeClinicDatabase(database);
+      await closeClinicDatabase(handle.database);
     } catch (error) {
       console.warn(
         `[ClinicDatabase] unsafeClose failed for ${storeKey}`,
@@ -373,12 +377,13 @@ class ClinicDatabaseManager {
   async deleteClinicData(customerId: string): Promise<void> {
     await deleteClinicOperatorData(
       {
-        openDatabases: this.openDatabases,
+        openDatabases: this.databaseMap(),
+        openScopes: this.openDatabases,
         activeStoreKey: this.activeStoreKey,
         closeOpenHandle: (storeKey) => this.closeOpenHandle(storeKey),
         unlinkClinicFiles: (dbName) => this.unlinkClinicFiles(dbName),
         clearActiveIfCustomer: () => {
-          this.activeStoreKey = null;
+          this.sealActiveAccess();
         },
         notify: () => this.notify(),
       },
@@ -388,23 +393,20 @@ class ClinicDatabaseManager {
 
   async resetAll(): Promise<void> {
     await resetAllClinicOperatorData({
-      openDatabases: this.openDatabases,
+      openDatabases: this.databaseMap(),
       activeStoreKey: this.activeStoreKey,
       closeOpenHandle: (storeKey) => this.closeOpenHandle(storeKey),
       unlinkClinicFiles: (dbName) => this.unlinkClinicFiles(dbName),
       clearAllHandles: () => {
         this.openDatabases.clear();
-        this.activeStoreKey = null;
-        this.notify();
+        this.sealActiveAccess();
       },
     });
   }
 
   async getRegistryEntry(customerId: string): Promise<ClinicRegistryEntry> {
-    return getOrCreateClinicRegistryEntry(
-      customerId,
-      readActiveOperatorScope()?.operatorId,
-    );
+    const scope = captureClinicalDatabaseScope(customerId);
+    return getOrCreateClinicRegistryEntry(scope.customerId, scope.operatorId);
   }
 }
 

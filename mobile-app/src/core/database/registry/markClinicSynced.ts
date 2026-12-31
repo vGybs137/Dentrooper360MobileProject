@@ -1,9 +1,8 @@
-import { canonicalCustomerId } from "@/shared";
+import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
-import { lookupClinicRegistryEntry } from "./lookupClinicRegistryEntry";
-import { loadClinicRegistry } from "./loadClinicRegistry";
-import { saveClinicRegistry } from "./saveClinicRegistry";
 import { operatorStoreKey } from "../operatorStoreKey";
+import { lookupClinicRegistryEntry } from "./lookupClinicRegistryEntry";
+import { mutateClinicRegistry } from "./mutateClinicRegistry";
 
 export async function markClinicSynced(
   customerId: string,
@@ -13,29 +12,30 @@ export async function markClinicSynced(
   operatorId?: string | null,
 ): Promise<void> {
   const id = canonicalCustomerId(customerId);
-  if (!id) {
+  const resolvedOperatorId = canonicalOperatorId(operatorId);
+  if (!id || !resolvedOperatorId) {
     return;
   }
 
-  const current = await lookupClinicRegistryEntry(id, operatorId);
-  const storeKey = operatorStoreKey(id, operatorId ?? current?.operatorId);
+  const current = await lookupClinicRegistryEntry(id, resolvedOperatorId);
+  const storeKey = operatorStoreKey(id, resolvedOperatorId);
   if (!current || !storeKey) {
     return;
   }
 
-  const state = await loadClinicRegistry();
-  const entry = state.clinics[storeKey];
-  if (!entry) {
-    return;
-  }
+  await mutateClinicRegistry((state) => {
+    const entry = state.clinics[storeKey];
+    if (!entry || entry.operatorId !== resolvedOperatorId) {
+      return;
+    }
 
-  entry.lastSuccessfulSyncAt = syncedAt.toISOString();
-  if (syncScope !== undefined) {
-    entry.syncScope = syncScope;
-  }
-  if (scopeVersion !== undefined) {
-    entry.scopeVersion = scopeVersion;
-  }
-  state.clinics[storeKey] = entry;
-  await saveClinicRegistry(state);
+    entry.lastSuccessfulSyncAt = syncedAt.toISOString();
+    if (syncScope !== undefined) {
+      entry.syncScope = syncScope;
+    }
+    if (scopeVersion !== undefined) {
+      entry.scopeVersion = scopeVersion;
+    }
+    state.clinics[storeKey] = entry;
+  });
 }

@@ -2,17 +2,8 @@ import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
 import { clinicDbNameForOperator } from "../clinicDbNames";
 import { operatorStoreKey } from "../operatorStoreKey";
-import { readActiveOperatorScope } from "../readActiveOperatorScope";
 import type { ClinicRegistryEntry } from "./clinicRegistry.types";
-import { loadClinicRegistry } from "./loadClinicRegistry";
-import { saveClinicRegistry } from "./saveClinicRegistry";
-
-function resolveOperatorId(operatorId?: string | null): string | null {
-  return (
-    canonicalOperatorId(operatorId) ??
-    canonicalOperatorId(readActiveOperatorScope()?.operatorId)
-  );
-}
+import { mutateClinicRegistry } from "./mutateClinicRegistry";
 
 /**
  * Returns the registry row for a clinic.
@@ -29,20 +20,46 @@ export async function getOrCreateClinicRegistryEntry(
     throw new Error("customerId is required to register a clinic database.");
   }
 
-  const resolvedOperatorId = resolveOperatorId(operatorId);
-  const state = await loadClinicRegistry();
+  const resolvedOperatorId = canonicalOperatorId(operatorId);
 
-  if (!resolvedOperatorId) {
-    const existing = state.clinics[id];
+  return mutateClinicRegistry((state) => {
+    if (!resolvedOperatorId) {
+      const existing = state.clinics[id];
+      if (existing) {
+        return existing;
+      }
+
+      const pairingEntry: ClinicRegistryEntry = {
+        customerId: id,
+        operatorId: null,
+        dbName: "",
+        isWarm: false,
+        lastOpenedAt: null,
+        lastSuccessfulSyncAt: null,
+        syncScope: null,
+        scopeVersion: null,
+        lastUserFullName: null,
+        lastUserEmail: null,
+      };
+      state.clinics[id] = pairingEntry;
+      return pairingEntry;
+    }
+
+    const storeKey = operatorStoreKey(id, resolvedOperatorId);
+    if (!storeKey) {
+      throw new Error("operatorId is required to register a clinical database.");
+    }
+
+    const existing = state.clinics[storeKey];
     if (existing) {
       return existing;
     }
 
-    const pairingEntry: ClinicRegistryEntry = {
+    const entry: ClinicRegistryEntry = {
       customerId: id,
-      operatorId: null,
-      dbName: "",
-      isWarm: false,
+      operatorId: resolvedOperatorId,
+      dbName: clinicDbNameForOperator(id, resolvedOperatorId),
+      isWarm: true,
       lastOpenedAt: null,
       lastSuccessfulSyncAt: null,
       syncScope: null,
@@ -50,35 +67,8 @@ export async function getOrCreateClinicRegistryEntry(
       lastUserFullName: null,
       lastUserEmail: null,
     };
-    state.clinics[id] = pairingEntry;
-    await saveClinicRegistry(state);
-    return pairingEntry;
-  }
 
-  const storeKey = operatorStoreKey(id, resolvedOperatorId);
-  if (!storeKey) {
-    throw new Error("operatorId is required to register a clinical database.");
-  }
-
-  const existing = state.clinics[storeKey];
-  if (existing) {
-    return existing;
-  }
-
-  const entry: ClinicRegistryEntry = {
-    customerId: id,
-    operatorId: resolvedOperatorId,
-    dbName: clinicDbNameForOperator(id, resolvedOperatorId),
-    isWarm: true,
-    lastOpenedAt: null,
-    lastSuccessfulSyncAt: null,
-    syncScope: null,
-    scopeVersion: null,
-    lastUserFullName: null,
-    lastUserEmail: null,
-  };
-
-  state.clinics[storeKey] = entry;
-  await saveClinicRegistry(state);
-  return entry;
+    state.clinics[storeKey] = entry;
+    return entry;
+  });
 }

@@ -1,3 +1,4 @@
+import { clinicDatabaseManager } from "@/core/database";
 import {
   clearLogoutPending,
   clearPendingProviderRevocation,
@@ -33,6 +34,7 @@ export async function resumePendingProviderLogout(): Promise<boolean> {
     logoutInProgress: useProviderSessionStore.getState().logoutInProgress,
     begin: () => {
       useProviderSessionStore.getState().beginLogout();
+      clinicDatabaseManager.sealActiveAccess();
     },
     end: () => {
       useProviderSessionStore.getState().endLogout();
@@ -55,6 +57,11 @@ export async function resumePendingProviderLogout(): Promise<boolean> {
         });
       }
       await forgetProviderSession(customerId);
+      try {
+        await clinicDatabaseManager.releaseOpenDatabases();
+      } catch {
+        // Operator files stay on disk for a later authorized login.
+      }
       try {
         clearUserRuntimeState();
       } catch {

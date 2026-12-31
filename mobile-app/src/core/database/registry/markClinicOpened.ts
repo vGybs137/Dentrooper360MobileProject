@@ -1,30 +1,29 @@
 import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
 import { operatorStoreKey } from "../operatorStoreKey";
-import { readActiveOperatorScope } from "../readActiveOperatorScope";
-import { loadClinicRegistry } from "./loadClinicRegistry";
-import { saveClinicRegistry } from "./saveClinicRegistry";
+import { mutateClinicRegistry } from "./mutateClinicRegistry";
 
-export async function markClinicOpened(customerId: string): Promise<void> {
+export async function markClinicOpened(
+  customerId: string,
+  operatorId: string,
+): Promise<void> {
   const id = canonicalCustomerId(customerId);
-  const scope = readActiveOperatorScope();
-  const operatorId =
-    scope && scope.customerId === id ? scope.operatorId : null;
-  const storeKey = operatorStoreKey(id, operatorId);
-  if (!id || !storeKey) {
+  const resolvedOperatorId = canonicalOperatorId(operatorId);
+  const storeKey = operatorStoreKey(id, resolvedOperatorId);
+  if (!id || !resolvedOperatorId || !storeKey) {
     return;
   }
 
-  const state = await loadClinicRegistry();
-  const entry = state.clinics[storeKey];
-  if (!entry) {
-    return;
-  }
+  await mutateClinicRegistry((state) => {
+    const entry = state.clinics[storeKey];
+    if (!entry || entry.operatorId !== resolvedOperatorId) {
+      return;
+    }
 
-  entry.lastOpenedAt = new Date().toISOString();
-  entry.isWarm = true;
-  state.activeCustomerId = id;
-  state.activeOperatorId = canonicalOperatorId(operatorId);
-  state.clinics[storeKey] = entry;
-  await saveClinicRegistry(state);
+    entry.lastOpenedAt = new Date().toISOString();
+    entry.isWarm = true;
+    state.activeCustomerId = id;
+    state.activeOperatorId = resolvedOperatorId;
+    state.clinics[storeKey] = entry;
+  });
 }

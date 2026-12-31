@@ -1,8 +1,7 @@
 import { canonicalCustomerId } from "@/shared";
 
-import { loadClinicRegistry } from "./loadClinicRegistry";
+import { mutateClinicRegistry } from "./mutateClinicRegistry";
 import { registryEntriesForCustomer } from "./registryEntriesForCustomer";
-import { saveClinicRegistry } from "./saveClinicRegistry";
 
 export async function markClinicPendingRemoval(
   customerId: string,
@@ -12,14 +11,9 @@ export async function markClinicPendingRemoval(
     return;
   }
 
-  const state = await loadClinicRegistry();
-  const entries = registryEntriesForCustomer(state, id);
-  if (entries.length === 0) {
-    return;
-  }
-
-  for (const [key, entry] of entries) {
-    state.clinics[key] = { ...entry, pendingRemoval: true };
-  }
-  await saveClinicRegistry(state);
+  await mutateClinicRegistry((state) => {
+    for (const [key, entry] of registryEntriesForCustomer(state, id)) {
+      state.clinics[key] = { ...entry, pendingRemoval: true };
+    }
+  });
 }

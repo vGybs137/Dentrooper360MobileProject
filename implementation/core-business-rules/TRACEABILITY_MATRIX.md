@@ -10,7 +10,7 @@ No task is classified as verified. Existence of related code or tests is not ver
 | P1-02 | Authenticate the Core operator | Backend | Implemented — Unverified | [P1-02.md](phases/phase-01/P1-02.md); remediation [P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md) |
 | P1-03 | Require operator session for clinical sync | Backend | Implemented — Unverified | [P1-03.md](phases/phase-01/P1-03.md); [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md); [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md) |
 | P1-04 | Record authenticated operator on pending changes | Backend | Implemented — Unverified | [P1-04.md](phases/phase-01/P1-04.md); [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md); [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md) |
-| P1-05 | Isolate local data and pending work per operator | Mobile | Implemented — Unverified | [P1-05.md](phases/phase-01/P1-05.md); [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md) |
+| P1-05 | Isolate local data and pending work per operator | Mobile | Implemented — Unverified | [P1-05.md](phases/phase-01/P1-05.md); [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md); [reports/P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
 | P1-06 | Local database encryption and key management | Mobile | Partially Implemented | [P1-06.md](phases/phase-01/P1-06.md) |
 | P2-01 | Sync Core roles and object permissions | Sync | Not Implemented | [P2-01.md](phases/phase-02/P2-01.md) |
 | P2-02 | Sync Core operator accounts | Sync | Not Implemented | [P2-02.md](phases/phase-02/P2-02.md) |
@@ -89,5 +89,13 @@ P1-05 restores these original identifiers. P1-04 remediation had temporarily map
 | REV-409 | Reconstruction of missing frozen Processing payloads | Outstanding Core dispatch blocker; not implemented in P1-05 |
 | REV-410 | Pending/Processing ordering and SQL Server claim concurrency | Outstanding Core dispatch blocker; not implemented in P1-05 |
 | REV-411 | Worker compatibility enforcement before enabling clinical dispatch | Outstanding Core dispatch blocker; not implemented in P1-05 |
+| REV-501 | Active database access must validate live customer/operator scope | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
+| REV-502 | Database lifecycle concurrency bound to captured session generation | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
+| REV-503 | Logout immediately seals clinical access and preserves pending work | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
+| REV-504 | Synchronization bound to originating session generation | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
+| REV-505 | Mandatory matching operator identity for clinical authorization | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
+| REV-506 | Explicit registry identity for pairing versus operator stores | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
+| REV-507 | Safe demotion, deletion and pending file cleanup | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
+| REV-508 | `ClinicDatabaseManager.ts` architecture-policy reassessment | Evidence recorded; maintainer hash approval outstanding |
 
 Clinical Core apply remains disabled until the required activation safeguards are implemented and verified.

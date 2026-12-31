@@ -5,6 +5,9 @@ export { clinicDbNameForCustomer, clinicDbNameForOperator } from "./clinicDbName
 export { isLegacyClinicDbName } from "./isLegacyClinicDbName";
 export { operatorStoreKey } from "./operatorStoreKey";
 export { readActiveOperatorScope } from "./readActiveOperatorScope";
+export type { ActiveOperatorScope } from "./readActiveOperatorScope";
+export { readSavedOperatorIdentity } from "./readSavedOperatorIdentity";
+export { sameOperatorScope } from "./sameOperatorScope";
 export { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames.constants";
 export { sortClinicsByLru } from "./clinicLru";
 export { flushPendingClinicSqliteDeletes } from "./flushPendingClinicSqliteDeletes";

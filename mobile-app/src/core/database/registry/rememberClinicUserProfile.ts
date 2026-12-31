@@ -1,10 +1,9 @@
 import { canonicalCustomerId } from "@/shared";
 
 import { operatorStoreKey } from "../operatorStoreKey";
-import { readActiveOperatorScope } from "../readActiveOperatorScope";
+import { readSavedOperatorIdentity } from "../readSavedOperatorIdentity";
 import { getOrCreateClinicRegistryEntry } from "./getOrCreateClinicRegistryEntry";
-import { loadClinicRegistry } from "./loadClinicRegistry";
-import { saveClinicRegistry } from "./saveClinicRegistry";
+import { mutateClinicRegistry } from "./mutateClinicRegistry";
 
 /**
  * Remembers the signed-in operator profile for a clinic so Settings can show
@@ -25,20 +24,28 @@ export async function rememberClinicUserProfile(
     return;
   }
 
-  const scope = readActiveOperatorScope();
-  const operatorId = scope?.customerId === id ? scope.operatorId : null;
-  await getOrCreateClinicRegistryEntry(id, operatorId);
-  const state = await loadClinicRegistry();
-  const key = operatorStoreKey(id, operatorId) ?? id;
-  const entry = state.clinics[key];
-  if (!entry) {
+  const identity = readSavedOperatorIdentity();
+  const operatorId = identity?.customerId === id ? identity.operatorId : null;
+  if (!operatorId) {
     return;
   }
 
-  state.clinics[key] = {
-    ...entry,
-    lastUserFullName: fullName ?? entry.lastUserFullName,
-    lastUserEmail: email ?? entry.lastUserEmail,
-  };
-  await saveClinicRegistry(state);
+  await getOrCreateClinicRegistryEntry(id, operatorId);
+  const storeKey = operatorStoreKey(id, operatorId);
+  if (!storeKey) {
+    return;
+  }
+
+  await mutateClinicRegistry((state) => {
+    const entry = state.clinics[storeKey];
+    if (!entry || entry.operatorId !== operatorId) {
+      return;
+    }
+
+    state.clinics[storeKey] = {
+      ...entry,
+      lastUserFullName: fullName ?? entry.lastUserFullName,
+      lastUserEmail: email ?? entry.lastUserEmail,
+    };
+  });
 }

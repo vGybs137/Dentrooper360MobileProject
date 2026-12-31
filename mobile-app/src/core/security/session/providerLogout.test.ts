@@ -117,9 +117,6 @@ function logoutSteps(overrides: Partial<ProviderLogoutSteps> = {}): {
     stopSync: () => {
       order.push("stopSync");
     },
-    finalSync: async () => {
-      order.push("finalSync");
-    },
     begin: () => {
       order.push("begin");
       useProviderSessionStore.getState().beginLogout();
@@ -158,7 +155,6 @@ async function testLogoutPreservesDeviceCredentials(): Promise<void> {
   assert.deepEqual(order, [
     "mark",
     "stopSync",
-    "finalSync",
     "begin",
     "waitIdle",
     "revoke",

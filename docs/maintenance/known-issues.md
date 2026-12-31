@@ -2051,7 +2051,7 @@ Authentication Refactoring — Phase 5 added `handleStaleSessionWrite.ts` (archi
 
 Provider logout attempts a final synchronization with the departing provider's session, then keeps the clinic database. Changes that could not be pushed (offline, server error) stay local and are pushed after the next sign-in, under whichever provider signs in next.
 
-P1-05 isolates leftover local queues in operator-scoped SQLite files so the next operator cannot open or submit the previous operator's pending rows. Native verification of that isolation remains outstanding, so this issue stays Deferred until native evidence is recorded.
+P1-05 isolates leftover local queues in operator-scoped SQLite files so the next operator cannot open or submit the previous operator's pending rows. P1-05 remediation seals those handles immediately on logout and binds synchronization to the originating session generation. Native verification of that isolation remains outstanding, so this issue stays Deferred until native evidence is recorded.
 
 ### Evidence (sanitized)
 

@@ -76,7 +76,7 @@ Do not mark a row passed without recorded evidence.
 | Z-03 | Retry of a committed create does not duplicate | P7-04 |
 | DRF-01 | Rejected create/edit remains a private draft and is not auto-resubmitted | P7-08, P7-05 |
 | SEC-01 | Online security change reaches the phone within 5–10 seconds under healthy conditions | P2-07 |
-| ISO-01 | Stale responses cannot cross operator, customer or session boundaries | P1-05, P8-04 | JS: `operatorSessionIsolation`, `clinicSessionDatabase`, `scopedRequestRetry`. Native outstanding. |
+| ISO-01 | Stale responses cannot cross operator, customer or session boundaries | P1-05, P8-04 | JS: `operatorSessionIsolation`, `operatorDatabaseLifecycle`, `clinicSessionDatabase`, `scopedRequestRetry`. Native outstanding. |
 
 ## Phase 8
 
@@ -216,7 +216,19 @@ P1-04 remediation filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 
 | P1-05-A10 | Offline logout records operator-scoped deferred revocation | JS: `finalAcceptanceHardening`, `operatorSessionIsolation`. |
 | P1-05-A11 | Returning operator recovers that operator's stored session and checkpoint | JS: `operatorSessionIsolation`. Native pending-work recovery outstanding. |
 | P1-05-A12 | UI database selection requires matching operator | JS: `clinicSessionDatabase`. |
-| P1-05-N1 | Native SQLCipher open of operator-scoped files, logout, switch and restart | Not run. Android development client was not visible; iOS tools unavailable. |
+| P1-05-R1 | Stale active database access after logout fails closed | JS: `operatorDatabaseLifecycle`. Native outstanding. |
+| P1-05-R2 | Operator switch during database opening discards the stale handle | JS: `operatorDatabaseLifecycle`. Native outstanding. |
+| P1-05-R3 | Same-operator re-login cannot revive a pre-logout synchronization scope | JS: `operatorDatabaseLifecycle`, `operatorSessionIsolation`. |
+| P1-05-R4 | Immediate offline logout seals clinical access and keeps pairing | JS: `operatorDatabaseLifecycle`, `providerLogout`. Native outstanding. |
+| P1-05-R5 | Missing or mismatched operator identity fails closed | JS: `operatorDatabaseLifecycle`, `authGate`. |
+| P1-05-R6 | Pairing-only registry access does not claim a clinical operator row | JS: `operatorDatabaseLifecycle`, `phase5SessionIsolation`. |
+| P1-05-R7 | Concurrent registry updates keep customer and operator rows independent | JS: `operatorDatabaseLifecycle`. |
+| P1-05-R8 | Warm-budget demotion does not open, drain, close or delete a foreign-operator database | JS: `operatorDatabaseLifecycle`. |
+| P1-05-R9 | Sealed pending work and checkpoints stay with the original operator | JS: `operatorDatabaseLifecycle`, `operatorSessionIsolation`. Native outstanding. |
+| P1-05-R10 | Old-session callbacks cannot update a newly authenticated session | JS: `operatorDatabaseLifecycle`. |
+| P1-05-R11 | Concurrent database opening and closing cannot publish a stale handle | JS: `operatorDatabaseLifecycle`. |
+| P1-05-R12 | Existing device pairing, session restoration and refresh remain intact | JS: `phase5SessionIsolation`, `providerSessionRestore`, `scopedRequestRetry`, `finalAcceptanceHardening`. |
+| P1-05-N1 | Native SQLCipher open of operator-scoped files, logout, switch and restart | Not completed. Android device `SM_S918B` attached over wireless ADB; this remediation was not rebuilt onto the device and no two-operator SQLCipher journey was run. iOS tools unavailable. |
 
 ## Tests that cannot run in Phase 0
 

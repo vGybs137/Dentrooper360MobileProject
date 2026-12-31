@@ -52,6 +52,7 @@ const tests = [
   "src/core/session/phase5SessionIsolation.test.ts",
   "src/core/session/finalAcceptanceHardening.test.ts",
   "src/core/session/operatorSessionIsolation.test.ts",
+  "src/core/database/operatorDatabaseLifecycle.test.ts",
   "src/shared/utils/canonicalOperatorId.test.ts",
 ];
 

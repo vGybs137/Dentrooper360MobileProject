@@ -1,5 +1,5 @@
 import { apiAuthBinding, apiMessagesBinding } from "@/core/api";
-import { clinicDatabaseManager } from "@/core/database";
+import { clinicDatabaseManager, readActiveOperatorScope } from "@/core/database";
 import {
   getItem,
   hydrateAuthStore,
@@ -49,7 +49,15 @@ export function bindCoreServices(): void {
     refreshForScope: refreshForRequestScope,
     rejectProviderSession,
   });
-  clinicDatabaseManager.drainBeforeDemote = async (customerId) => {
+  clinicDatabaseManager.drainBeforeDemote = async (customerId, operatorId) => {
+    const scope = readActiveOperatorScope();
+    if (
+      !scope ||
+      scope.customerId !== customerId ||
+      scope.operatorId !== operatorId
+    ) {
+      return;
+    }
     await synchronize(customerId);
   };
   sessionUiBinding.bind(sessionUiTeardown);

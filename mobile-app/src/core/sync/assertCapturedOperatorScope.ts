@@ -1,21 +1,17 @@
 import { ApiError } from "@/core/api";
-import { readActiveOperatorScope } from "@/core/database";
+import {
+  readActiveOperatorScope,
+  sameOperatorScope,
+  type ActiveOperatorScope,
+} from "@/core/database";
 
-export type CapturedOperatorScope = {
-  customerId: string;
-  operatorId: string;
-};
+export type CapturedOperatorScope = ActiveOperatorScope;
 
-/** Revalidates that the originating customer/operator pair is still active. */
+/** Revalidates that the originating clinical session is still active. */
 export function assertCapturedOperatorScope(
   captured: CapturedOperatorScope,
 ): void {
-  const current = readActiveOperatorScope();
-  if (
-    !current ||
-    current.customerId !== captured.customerId ||
-    current.operatorId !== captured.operatorId
-  ) {
+  if (!sameOperatorScope(captured, readActiveOperatorScope())) {
     throw new ApiError(
       "Synchronization scope changed before the clinical write completed.",
       409,

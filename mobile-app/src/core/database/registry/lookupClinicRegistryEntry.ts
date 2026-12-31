@@ -1,29 +1,32 @@
 import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
 import { operatorStoreKey } from "../operatorStoreKey";
-import { readActiveOperatorScope } from "../readActiveOperatorScope";
 import type { ClinicRegistryEntry } from "./clinicRegistry.types";
 import { loadClinicRegistry } from "./loadClinicRegistry";
 
-/** Finds the operator-scoped row when identity is known, otherwise the clinic row. */
+/**
+ * Finds a pairing row when `operatorId` is null, otherwise the operator-scoped
+ * clinical row. Never falls back from one identity to the other.
+ */
 export async function lookupClinicRegistryEntry(
   customerId: string,
-  operatorId?: string | null,
+  operatorId: string | null,
 ): Promise<ClinicRegistryEntry | null> {
   const id = canonicalCustomerId(customerId);
   if (!id) {
     return null;
   }
 
-  const scope = readActiveOperatorScope();
-  const resolvedOperatorId =
-    canonicalOperatorId(operatorId) ??
-    (scope?.customerId === id ? scope.operatorId : null);
   const state = await loadClinicRegistry();
-  const storeKey = operatorStoreKey(id, resolvedOperatorId);
-  if (storeKey && state.clinics[storeKey]) {
-    return state.clinics[storeKey];
+  if (operatorId === null) {
+    return state.clinics[id] ?? null;
   }
 
-  return state.clinics[id] ?? null;
+  const resolvedOperatorId = canonicalOperatorId(operatorId);
+  const storeKey = operatorStoreKey(id, resolvedOperatorId);
+  if (!storeKey) {
+    return null;
+  }
+
+  return state.clinics[storeKey] ?? null;
 }
