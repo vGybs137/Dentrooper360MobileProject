@@ -2,6 +2,7 @@ using System.Globalization;
 using Clinic.Infrastructure.Persistence.Configurations;
 using Clinic.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -94,10 +95,10 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new ProviderWorkingHoursTableConfiguration());
         modelBuilder.ApplyConfiguration(new CoreSessionTableConfiguration());
         modelBuilder.ApplyConfiguration(new DeviceSessionTableConfiguration());
+        modelBuilder.ApplyConfiguration(new DevicePairingTableConfiguration());
         modelBuilder.ApplyConfiguration(new OperatorSessionTableConfiguration());
         modelBuilder.ApplyConfiguration(new RegistrationRecoveryCredentialTableConfiguration());
         modelBuilder.ApplyConfiguration(new SessionRefreshTokenTableConfiguration());
-        modelBuilder.ApplyConfiguration(new DevicePairingTableConfiguration());
         modelBuilder.ApplyConfiguration(new AuthAuditLogTableConfiguration());
         modelBuilder.ApplyConfiguration(new RecallTableConfiguration());
         modelBuilder.ApplyConfiguration(new ServiceStatusTableConfiguration());
@@ -105,12 +106,72 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new TitleTableConfiguration());
         modelBuilder.ApplyConfiguration(new MobileSyncOutboxTableConfiguration());
 
+        ConfigurePairingPrincipalCustomerCheck(modelBuilder);
+
         if (string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal))
         {
             ConfigureSqliteDateTimeOffsets(modelBuilder);
         }
 
         OnModelCreatingPartial(modelBuilder);
+    }
+
+    public override int SaveChanges()
+    {
+        SynchronizePairingPrincipalCustomerIds();
+        return base.SaveChanges();
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        SynchronizePairingPrincipalCustomerIds();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        SynchronizePairingPrincipalCustomerIds();
+        return base.SaveChangesAsync(cancellationToken);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        SynchronizePairingPrincipalCustomerIds();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void ConfigurePairingPrincipalCustomerCheck(ModelBuilder modelBuilder)
+    {
+        bool sqlite = string.Equals(
+            Database.ProviderName,
+            "Microsoft.EntityFrameworkCore.Sqlite",
+            StringComparison.Ordinal);
+        modelBuilder.Entity<DevicePairing>().ToTable(
+            "device_pairings",
+            table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_device_pairings_principal_customer_id",
+                    sqlite
+                        ? "principal_customer_id = IFNULL(customer_id, '00000000-0000-0000-0000-000000000000')"
+                        : "[principal_customer_id] = ISNULL([customer_id], '00000000-0000-0000-0000-000000000000')");
+            });
+    }
+
+    private void SynchronizePairingPrincipalCustomerIds()
+    {
+        foreach (EntityEntry<DevicePairing> entry in ChangeTracker.Entries<DevicePairing>())
+        {
+            // Added rows can set the alternate-key principal. Existing unpaired rows
+            // claim a customer through a combined UPDATE because EF cannot modify keys.
+            if (entry.State != EntityState.Added)
+                continue;
+
+            entry.Property<Guid>("PrincipalCustomerId").CurrentValue =
+                entry.Entity.CustomerId ?? Guid.Empty;
+        }
     }
 
     private static void ConfigureSqliteDateTimeOffsets(ModelBuilder modelBuilder)

@@ -9,6 +9,7 @@
 | Mapping | [CORE_TO_MOBILE_MAPPING.md](../CORE_TO_MOBILE_MAPPING.md) |
 | Status | Implemented — Unverified |
 | Next task | P1-04 is not started |
+| Remediation | [P1-03_REMEDIATION.md](P1-03_REMEDIATION.md) |
 
 ## Scope
 

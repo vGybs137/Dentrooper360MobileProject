@@ -43,6 +43,66 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
         return operatorAccount is null ? null : await MapAsync(operatorAccount, cancellationToken);
     }
 
+    public async Task<AuthOperatorRecord?> GetEligibilityByIdAsync(
+        Guid customerId,
+        Guid operatorId,
+        CancellationToken cancellationToken)
+    {
+        EligibilitySnapshot? snapshot = await _db.Operators
+            .AsNoTracking()
+            .Where(item => item.CustomerId == customerId && item.Id == operatorId)
+            .Select(item => new EligibilitySnapshot
+            {
+                Id = item.Id,
+                CustomerId = item.CustomerId,
+                CoreId = item.CoreId,
+                Username = item.Username,
+                DisplayName = item.DisplayName,
+                ProviderId = item.ProviderId,
+                RoleId = item.RoleId,
+                IsActive = item.IsActive,
+                IsAccountEnabled = item.IsAccountEnabled,
+                IsLocked = item.IsLocked,
+                HasExpiry = item.HasExpiry,
+                ExpiresAt = item.ExpiresAt,
+                FailedLoginAttempts = item.FailedLoginAttempts,
+                LockedUntil = item.LockedUntil,
+                LastSuccessfulLoginAt = item.LastSuccessfulLoginAt,
+                ProviderDeletedAt = _db.Providers
+                    .Where(provider =>
+                        provider.CustomerId == item.CustomerId &&
+                        provider.Id == item.ProviderId)
+                    .Select(provider => provider.DeletedAt)
+                    .FirstOrDefault(),
+                PersonDeletedAt = _db.Providers
+                    .Where(provider =>
+                        provider.CustomerId == item.CustomerId &&
+                        provider.Id == item.ProviderId)
+                    .Select(provider => provider.Person.DeletedAt)
+                    .FirstOrDefault(),
+                PersonIsActive = _db.Providers
+                    .Where(provider =>
+                        provider.CustomerId == item.CustomerId &&
+                        provider.Id == item.ProviderId)
+                    .Select(provider => (bool?)provider.Person.IsActive)
+                    .FirstOrDefault(),
+                ProviderExists = _db.Providers.Any(provider =>
+                    provider.CustomerId == item.CustomerId &&
+                    provider.Id == item.ProviderId),
+                HasMemberships = _db.ProviderClinicMemberships.Any(membership =>
+                    membership.CustomerId == item.CustomerId &&
+                    membership.ProviderId == item.ProviderId),
+                HasActiveMembership = _db.ProviderClinicMemberships.Any(membership =>
+                    membership.CustomerId == item.CustomerId &&
+                    membership.ProviderId == item.ProviderId &&
+                    membership.DeletedAt == null &&
+                    membership.IsActive)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return snapshot is null ? null : MapEligibility(snapshot);
+    }
+
     public async Task<AuthOperatorRecord?> RecordLoginFailureAsync(
         Guid customerId,
         Guid operatorId,
@@ -206,6 +266,85 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
         && (operatorAccount.LockedUntil is null || operatorAccount.LockedUntil <= succeededAt)
         && !(operatorAccount.HasExpiry &&
              (operatorAccount.ExpiresAt is null || operatorAccount.ExpiresAt <= succeededAt));
+
+    private static AuthOperatorRecord MapEligibility(EligibilitySnapshot snapshot)
+    {
+        bool providerIneligible = true;
+        if (!string.IsNullOrWhiteSpace(snapshot.ProviderId) && snapshot.ProviderExists)
+        {
+            bool membershipDeactivated = snapshot.HasMemberships && !snapshot.HasActiveMembership;
+            providerIneligible = snapshot.ProviderDeletedAt is not null
+                || snapshot.PersonDeletedAt is not null
+                || snapshot.PersonIsActive != true
+                || membershipDeactivated;
+        }
+
+        return new AuthOperatorRecord
+        {
+            Id = snapshot.Id,
+            CustomerId = snapshot.CustomerId,
+            CoreId = snapshot.CoreId,
+            Username = snapshot.Username,
+            Password = string.Empty,
+            DisplayName = snapshot.DisplayName,
+            ProviderId = snapshot.ProviderId,
+            RoleId = snapshot.RoleId,
+            IsActive = snapshot.IsActive,
+            IsAccountEnabled = snapshot.IsAccountEnabled,
+            IsLocked = snapshot.IsLocked,
+            HasExpiry = snapshot.HasExpiry,
+            ExpiresAt = snapshot.ExpiresAt,
+            FailedLoginAttempts = snapshot.FailedLoginAttempts,
+            LockedUntil = snapshot.LockedUntil,
+            LastSuccessfulLoginAt = snapshot.LastSuccessfulLoginAt,
+            IsProviderUnlinkedOrIneligible = providerIneligible
+        };
+    }
+
+    private sealed class EligibilitySnapshot
+    {
+        public required Guid Id { get; init; }
+
+        public required Guid CustomerId { get; init; }
+
+        public required string CoreId { get; init; }
+
+        public required string Username { get; init; }
+
+        public string? DisplayName { get; init; }
+
+        public string? ProviderId { get; init; }
+
+        public required Guid RoleId { get; init; }
+
+        public required bool IsActive { get; init; }
+
+        public required bool IsAccountEnabled { get; init; }
+
+        public required bool IsLocked { get; init; }
+
+        public required bool HasExpiry { get; init; }
+
+        public DateTimeOffset? ExpiresAt { get; init; }
+
+        public required int FailedLoginAttempts { get; init; }
+
+        public DateTimeOffset? LockedUntil { get; init; }
+
+        public DateTimeOffset? LastSuccessfulLoginAt { get; init; }
+
+        public DateTimeOffset? ProviderDeletedAt { get; init; }
+
+        public DateTimeOffset? PersonDeletedAt { get; init; }
+
+        public bool? PersonIsActive { get; init; }
+
+        public required bool ProviderExists { get; init; }
+
+        public required bool HasMemberships { get; init; }
+
+        public required bool HasActiveMembership { get; init; }
+    }
 
     private async Task<AuthOperatorRecord> MapAsync(Operator operatorAccount, CancellationToken cancellationToken)
     {

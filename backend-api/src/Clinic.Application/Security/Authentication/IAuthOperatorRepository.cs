@@ -12,6 +12,15 @@ public interface IAuthOperatorRepository
         Guid operatorId,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Loads operator eligibility without retrieving credential material.
+    /// The returned <see cref="AuthOperatorRecord.Password"/> is empty and must not be used for login.
+    /// </summary>
+    Task<AuthOperatorRecord?> GetEligibilityByIdAsync(
+        Guid customerId,
+        Guid operatorId,
+        CancellationToken cancellationToken);
+
     Task<AuthOperatorRecord?> RecordLoginFailureAsync(
         Guid customerId,
         Guid operatorId,

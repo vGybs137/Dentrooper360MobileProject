@@ -150,14 +150,57 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
 
         entity ??= CreateUnpaired(pairing, succeededAt);
 
+        bool claimingExistingUnpairedRow =
+            _db.Entry(entity).State != EntityState.Added &&
+            entity.CustomerId is null &&
+            pairing.CustomerId is not null;
+
         ApplyMetadata(entity, pairing);
-        entity.CustomerId = pairing.CustomerId;
         entity.FailedAttempts = 0;
         entity.IsLocked = false;
         entity.LockedUntil = null;
         entity.PairedAt ??= succeededAt;
         entity.UpdatedAt = succeededAt;
         entity.ConcurrencyVersion++;
+
+        if (claimingExistingUnpairedRow && _db.Database.IsRelational())
+        {
+            Guid claimedCustomerId = pairing.CustomerId!.Value;
+            Guid pairingId = entity.Id;
+            await _db.DevicePairings
+                .Where(item => item.Id == pairingId)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(item => item.CustomerId, claimedCustomerId)
+                        .SetProperty(item => EF.Property<Guid>(item, "PrincipalCustomerId"), claimedCustomerId)
+                        .SetProperty(item => item.ProductId, entity.ProductId)
+                        .SetProperty(item => item.DeviceName, entity.DeviceName)
+                        .SetProperty(item => item.Platform, entity.Platform)
+                        .SetProperty(item => item.Version, entity.Version)
+                        .SetProperty(item => item.ApiKeyHash, entity.ApiKeyHash)
+                        .SetProperty(item => item.RegistrationKeyHash, entity.RegistrationKeyHash)
+                        .SetProperty(item => item.PairedAt, entity.PairedAt)
+                        .SetProperty(item => item.UpdatedAt, entity.UpdatedAt)
+                        .SetProperty(item => item.FailedAttempts, 0)
+                        .SetProperty(item => item.IsLocked, false)
+                        .SetProperty(item => item.LockedUntil, (DateTimeOffset?)null)
+                        .SetProperty(item => item.ConcurrencyVersion, entity.ConcurrencyVersion),
+                    cancellationToken);
+            _db.Entry(entity).State = EntityState.Detached;
+            entity = await _db.DevicePairings.SingleAsync(item => item.Id == pairingId, cancellationToken);
+        }
+        else if (claimingExistingUnpairedRow)
+        {
+            DevicePairing claimed = CloneClaimedPairing(entity, pairing.CustomerId!.Value);
+            _db.DevicePairings.Remove(entity);
+            await _db.SaveChangesAsync(cancellationToken);
+            _db.DevicePairings.Add(claimed);
+            entity = claimed;
+        }
+        else
+        {
+            entity.CustomerId = pairing.CustomerId;
+        }
 
         List<DevicePairing> otherRows = await _db.DevicePairings
             .Where(item => item.DeviceId == pairing.DeviceId && item.Id != entity.Id)
@@ -243,6 +286,26 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
         entity.ApiKeyHash = pairing.ApiKeyHash;
         entity.RegistrationKeyHash = pairing.RegistrationKeyHash;
     }
+
+    private static DevicePairing CloneClaimedPairing(DevicePairing entity, Guid customerId) =>
+        new()
+        {
+            Id = entity.Id,
+            CustomerId = customerId,
+            ProductId = entity.ProductId,
+            DeviceId = entity.DeviceId,
+            DeviceName = entity.DeviceName,
+            Platform = entity.Platform,
+            Version = entity.Version,
+            ApiKeyHash = entity.ApiKeyHash,
+            RegistrationKeyHash = entity.RegistrationKeyHash,
+            PairedAt = entity.PairedAt,
+            UpdatedAt = entity.UpdatedAt,
+            FailedAttempts = entity.FailedAttempts,
+            IsLocked = entity.IsLocked,
+            LockedUntil = entity.LockedUntil,
+            ConcurrencyVersion = entity.ConcurrencyVersion
+        };
 
     private static DevicePairingRecord Map(DevicePairing pairing) =>
         new()

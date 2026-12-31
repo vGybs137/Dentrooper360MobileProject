@@ -15,7 +15,8 @@ namespace Clinic.Tests.Persistence;
 public sealed class P103SqlServerMigrationTests
 {
     private const string PreviousMigrationId = "20261231041717_AddAuthAuditOperatorId";
-    private const string CurrentMigrationId = "20261231045321_RenameProviderSessionsToOperatorSessions";
+    private const string CurrentMigrationId = "20261231054500_HardenOperatorSessionTenantRelationships";
+    private const string OperatorSessionMigrationId = "20261231045321_RenameProviderSessionsToOperatorSessions";
     private const string EphemeralCatalogPrefix = "Dentrooper360_P103MigrationTest_";
 
     [P103SqlServerMigrationFact]
@@ -47,6 +48,24 @@ public sealed class P103SqlServerMigrationTests
     }
 
     [P103SqlServerMigrationFact]
+    public async Task RollbackTenantRelationshipMigration_RestoresIdOnlyProviderAndPairingKeys()
+    {
+        await using P103SqlServerMigrationDatabase database = await P103SqlServerMigrationDatabase.CreateAsync();
+        await using ClinicDbContext db = database.CreateContext();
+
+        await db.Database.MigrateAsync();
+        await AssertCurrentP103SchemaAsync(database.ConnectionString);
+
+        await db.Database.MigrateAsync(OperatorSessionMigrationId);
+
+        Assert.True(await ConstraintExistsAsync(database.ConnectionString, "FK_operator_sessions_provider"));
+        Assert.True(await ConstraintExistsAsync(database.ConnectionString, "FK_operator_sessions_device_pairings"));
+        Assert.False(await ConstraintExistsAsync(database.ConnectionString, "FK_operator_sessions_provider_tenant"));
+        Assert.False(await ConstraintExistsAsync(database.ConnectionString, "FK_operator_sessions_pairing_tenant_device"));
+        _ = CurrentMigrationId;
+    }
+
+    [P103SqlServerMigrationFact]
     public async Task RollbackToPreviousSchema_RestoresProviderSessionsWithNullableOperatorId()
     {
         await using P103SqlServerMigrationDatabase database = await P103SqlServerMigrationDatabase.CreateAsync();
@@ -70,8 +89,11 @@ public sealed class P103SqlServerMigrationTests
         Assert.False(await TableExistsAsync(connectionString, "provider_sessions"));
         Assert.True(await ConstraintExistsAsync(connectionString, "PK_operator_sessions"));
         Assert.True(await ConstraintExistsAsync(connectionString, "FK_operator_sessions_operator_tenant"));
-        Assert.True(await ConstraintExistsAsync(connectionString, "FK_operator_sessions_provider"));
-        Assert.True(await ConstraintExistsAsync(connectionString, "FK_operator_sessions_device_pairings"));
+        Assert.True(await ConstraintExistsAsync(connectionString, "FK_operator_sessions_provider_tenant"));
+        Assert.True(await ConstraintExistsAsync(connectionString, "FK_operator_sessions_pairing_tenant_device"));
+        Assert.True(await ConstraintExistsAsync(connectionString, "AK_device_pairings_id_principal_customer_id_device_id"));
+        Assert.True(await ConstraintExistsAsync(connectionString, "CK_device_pairings_principal_customer_id"));
+        Assert.False(await ColumnIsNullableAsync(connectionString, "device_pairings", "principal_customer_id"));
         Assert.True(await ConstraintExistsAsync(connectionString, "CK_operator_sessions_operator_id_not_empty"));
         Assert.True(await IndexExistsAsync(connectionString, "operator_sessions", "UX_operator_sessions_credential_hash", unique: true));
         Assert.True(await IndexExistsAsync(

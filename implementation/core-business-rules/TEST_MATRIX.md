@@ -132,6 +132,7 @@ Full-suite comparison is recorded in [reports/P1-01_RESULTS.md](reports/P1-01_RE
 P1-02 filtered Release suite: 401 passed, 1 failed, 11 skipped, 413 total. See [reports/P1-02_RESULTS.md](reports/P1-02_RESULTS.md).
 P1-02 remediation filtered Release suite: 414 passed, 1 failed, 11 skipped, 426 total. See [reports/P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md).
 P1-03 filtered Release suite: 440 passed, 1 failed, 16 skipped, 457 total. See [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md).
+P1-03 remediation filtered Release suite: 459 passed, 1 failed, 20 skipped, 480 total. See [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md).
 
 ## P1-03 operator sessions
 
@@ -149,9 +150,15 @@ P1-03 filtered Release suite: 440 passed, 1 failed, 16 skipped, 457 total. See [
 | P1-03-R207 | Deterministic success/lockout ordering | Passed: `OrderedSuccessThenFailures_LocksOnlyAfterTheConfiguredThreshold`, `OrderedLockoutThenSuccess_DoesNotClearAnActiveLock`, `OrderedLoginSuccessThenLockout_KeepsTheIssuedSessionUntilValidationSeesTheLock`, `OrderedLockoutThenLoginIssuance_DoesNotCreateASession` |
 | P1-03-R208 | Failed login does not leave a usable session or record success | Passed: `IssueAndCompleteLogin_WrongPasswordHash_DoesNotInsertASessionOrRecordSuccess`, `IssueAndCompleteLogin_PasswordChangedBeforeIssuance_DoesNotInsertASessionOrRecordSuccess`, `IssueAndCompleteLogin_CancelledToken_DoesNotLeaveAUsableSession`, `IssueAndCompleteLogin_PersistenceFailure_DoesNotRecordSuccessOrLeaveASession` |
 | P1-03-R209 | Validation cannot authorize a revoked session | Passed: `OrderedRevocationThenValidation_DoesNotAuthorizeTheRevokedSession`, `OrderedValidationThenRevocation_AllowsTheCompletedValidationThenRejectsLaterRequests`, `ConcurrentValidationAndRevocation_DoesNotAuthorizeARevokedSession` |
-| P1-03-R210 | Session validation query count remains bounded | Passed: `ValidateAndTouch_QueryCount_DoesNotIncludeASeparateProviderLookupInTheSessionService` measured 10 SQLite commands |
+| P1-03-R210 | Session validation query count remains bounded | Passed: `ValidateAndTouch_QueryCount_DoesNotIncludeASeparateProviderLookupInTheSessionService` measured 6 SQLite commands after remediation; P1-03 baseline was 10 |
 | P1-03-SQL1 | Isolated SQL Server operator-session schema and independence | Skipped pending authorization: `P103SqlServerAuthIntegrationTests` |
-| P1-03-SQL2 | Isolated SQL Server apply/rollback of the operator-session rename | Skipped pending authorization: `P103SqlServerMigrationTests` |
+| P1-03-SQL2 | Isolated SQL Server apply/rollback of the operator-session rename and tenant-relationship migration | Skipped pending authorization: `P103SqlServerMigrationTests` |
+| P1-03-R301 | Database rejects cross-tenant and mismatched-device operator-session relationships | Passed: `CrossTenantProviderRelationship_CannotBePersisted`, `CrossTenantPairingRelationship_CannotBePersisted`, `MismatchedDevicePairingRelationship_CannotBePersisted`, `UnpairedDeviceRegistration_CanPersistWithNullCustomerId`, `UnpairedRegistration_CanBeClaimedThenPersistAnOperatorSession`, `PairingRemoval_StillCascadesOperatorSessions` |
+| P1-03-R302 | Concurrent or out-of-order activity cannot move session timestamps backwards or revive expired sessions | Passed: `OutOfOrderActivityUpdate_DoesNotMoveLastActivityOrSlidingExpiryBackwards`, `ActivityUpdate_DoesNotReviveExpiredOrRevokedSessions`, `SlidingExpiry_NeverExceedsAbsoluteExpiry` |
+| P1-03-R303 | Session validation avoids credential material and stays below the P1-03 query-count baseline | Passed: `ValidateAndTouch_QueryCount_DoesNotIncludeASeparateProviderLookupInTheSessionService` measured 6 SQLite commands and no password column |
+| P1-03-R304 | Issuance cannot survive a concurrent operator, provider or registration revocation | Passed: ordered disable/issue, issue/revoke, provider deactivation/issue, issue/provider-revoke, registration revoke/issue, issue/registration-revoke, and `ConcurrentIssuanceAndOperatorRevocation_DoesNotLeaveAnActiveSessionForARevokedOperator` |
+| P1-03-R305 | Final validation rejects a session that expires, is revoked or loses required identity during the request | Passed: `FinalValidation_RejectsASessionThatExpiresDuringTheRequest` |
+| P1-03-SQL3 | Isolated SQL Server tenant FKs, cross-tenant insert refusal and credential-hash seek preparation | Skipped pending authorization: `P103RemediationSqlServerTests` |
 
 ## Tests that cannot run in Phase 0
 

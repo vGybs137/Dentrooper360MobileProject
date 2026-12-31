@@ -85,9 +85,10 @@ public sealed class OperatorSessionTableConfiguration : IEntityTypeConfiguration
 
         builder.HasOne(e => e.Provider)
             .WithMany(provider => provider.OperatorSessions)
-            .HasForeignKey(e => e.ProviderId)
+            .HasForeignKey(e => new { e.CustomerId, e.ProviderId })
+            .HasPrincipalKey(provider => new { provider.CustomerId, provider.Id })
             .OnDelete(DeleteBehavior.Cascade)
-            .HasConstraintName("FK_operator_sessions_provider");
+            .HasConstraintName("FK_operator_sessions_provider_tenant");
 
         builder.HasOne(e => e.Operator)
             .WithMany(op => op.OperatorSessions)
@@ -99,8 +100,9 @@ public sealed class OperatorSessionTableConfiguration : IEntityTypeConfiguration
 
         builder.HasOne(e => e.DevicePairing)
             .WithMany(pairing => pairing.OperatorSessions)
-            .HasForeignKey(e => e.DevicePairingId)
+            .HasForeignKey(e => new { e.DevicePairingId, e.CustomerId, e.DeviceId })
+            .HasPrincipalKey("Id", "PrincipalCustomerId", "DeviceId")
             .OnDelete(DeleteBehavior.Cascade)
-            .HasConstraintName("FK_operator_sessions_device_pairings");
+            .HasConstraintName("FK_operator_sessions_pairing_tenant_device");
     }
 }

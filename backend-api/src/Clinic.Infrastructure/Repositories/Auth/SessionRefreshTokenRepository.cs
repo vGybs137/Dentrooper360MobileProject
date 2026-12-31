@@ -349,7 +349,8 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
             // Canonical parent-first lock order:
             // 1. device_pairings (when device-bound) -> 2. core_sessions / 3. device_sessions ->
-            // 4. operator_sessions -> 5. session_refresh_tokens -> 6. registration_recovery_credentials
+            // 4. operators / providers (session issuance) -> 5. operator_sessions ->
+            // 6. session_refresh_tokens -> 7. registration_recovery_credentials
             if (candidate.DevicePairingId is Guid candidateRegId)
                 await AcquireRegistrationLockAsync(candidateRegId, cancellationToken);
 

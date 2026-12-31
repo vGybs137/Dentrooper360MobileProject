@@ -395,10 +395,18 @@ public sealed class OperatorSessionRelationalTests : IDisposable
         Assert.Equal(user.OperatorId, result.OperatorId);
         Assert.Equal(user.ProviderId, result.ProviderId);
         _output.WriteLine($"ValidateAndTouchAsync SQLite command count: {interceptor.Total}");
-        Assert.InRange(interceptor.Total, 1, 20);
+        foreach (string commandText in interceptor.CommandTexts)
+            _output.WriteLine(commandText);
+
+        Assert.Equal(6, interceptor.Total);
+        Assert.True(interceptor.Total < 10, "REV-303 requires fewer than the P1-03 baseline of 10 commands.");
         Assert.Contains(
             interceptor.CommandTexts,
             sql => sql.Contains("operator_sessions", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            interceptor.CommandTexts,
+            sql => sql.Contains("\"password\"", StringComparison.OrdinalIgnoreCase) ||
+                   sql.Contains("[password]", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

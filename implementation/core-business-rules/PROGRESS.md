@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current phase | 1 — P1-03 implemented, awaiting review |
-| Branch / SHA | `feature/core-business-rules-integration` / `9b423575` plus uncommitted P1-03 |
+| Current phase | 1 — P1-03 implemented and remediated, awaiting review |
+| Branch / SHA | `feature/core-business-rules-integration` / `465134c1` plus uncommitted P1-03 remediation |
 | Original tasks reconciled | 39 / 39 |
 | Supplementary tasks mapped | 8 / 8 |
 | Finalized tasks | 47 |
@@ -35,11 +35,12 @@
 - [x] P1-02 authentication security remediation (REV-201–REV-204)
 - [ ] Maintainer review of P1-02
 - [x] P1-03 operator session architecture implemented
+- [x] P1-03 operator session security and performance remediation (REV-301–REV-305)
 - [ ] Maintainer review of P1-03
 
 ## Next action
 
-Maintainer review of [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md). Do not start `P1-04` until that review is accepted. P1-01, P1-02 and P1-03 SQL Server migration verification remains pending.
+Maintainer review of [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md) and [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md). Do not start `P1-04` until that review is accepted. P1-01, P1-02 and P1-03 SQL Server migration verification remains pending.
 
 ## Implementation log
 
@@ -52,3 +53,4 @@ Maintainer review of [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md). Do no
 | 2026-12-30 | P1-02 | Operator login, independent mobile lockout, session `operator_id`, synthetic operator fixtures. P1-03 not started. |
 | 2026-12-31 | P1-02 remediation | Atomic lockout updates, bounded username lookup, operator audit attribution, login success after session issuance. P1-03 not started. |
 | 2026-12-31 | P1-03 | Operator clinical sessions, required operator identity, independent operator revocation, REV-206–REV-210, operator audit attribution. P1-04 not started. |
+| 2026-12-31 | P1-03 remediation | Tenant-aware session foreign keys, monotonic activity updates, validation query consolidation, issuance/revocation locking, final expiry checks. P1-04 not started. |

@@ -1,6 +1,6 @@
 # Master implementation plan
 
-Status: Phase 0 complete. P1-01, P1-02 and P1-03 are implemented and awaiting review. P1-04 must not start until P1-03 review is accepted.
+Status: Phase 0 complete. P1-01, P1-02 and P1-03 are implemented and awaiting review. P1-03 remediation is recorded in [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md). P1-04 must not start until P1-03 review is accepted.
 
 Implement **one task at a time**. Verify that task before starting the next. Shared rules: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md).
 

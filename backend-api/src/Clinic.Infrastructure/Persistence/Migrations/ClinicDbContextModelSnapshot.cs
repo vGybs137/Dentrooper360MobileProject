@@ -659,6 +659,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("platform");
 
+                    b.Property<Guid>("PrincipalCustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("principal_customer_id");
+
                     b.Property<string>("ProductId")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -683,6 +687,9 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasAlternateKey("Id", "PrincipalCustomerId", "DeviceId")
+                        .HasName("AK_device_pairings_id_principal_customer_id_device_id");
+
                     b.HasIndex(new[] { "CustomerId" }, "IX_device_pairings_customer_id");
 
                     b.HasIndex(new[] { "RegistrationKeyHash" }, "IX_device_pairings_registration_key_hash");
@@ -699,7 +706,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[customer_id] IS NULL");
 
-                    b.ToTable("device_pairings", (string)null);
+                    b.ToTable("device_pairings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_device_pairings_principal_customer_id", "[principal_customer_id] = ISNULL([customer_id], '00000000-0000-0000-0000-000000000000')");
+                        });
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.DeviceSession", b =>
@@ -1235,11 +1245,11 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProviderId");
-
                     b.HasIndex(new[] { "CustomerId", "OperatorId", "RevokedAt" }, "IX_operator_sessions_customer_operator_revoked_at");
 
                     b.HasIndex(new[] { "CustomerId", "ProviderId", "RevokedAt" }, "IX_operator_sessions_customer_provider_revoked_at");
+
+                    b.HasIndex(new[] { "DevicePairingId", "CustomerId", "DeviceId" }, "IX_operator_sessions_device_pairing_id_customer_id_device_id");
 
                     b.HasIndex(new[] { "DevicePairingId", "RevokedAt" }, "IX_operator_sessions_device_pairing_id_revoked_at");
 
@@ -3078,17 +3088,19 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.DevicePairing", "DevicePairing")
                         .WithMany("OperatorSessions")
-                        .HasForeignKey("DevicePairingId")
+                        .HasForeignKey("DevicePairingId", "CustomerId", "DeviceId")
+                        .HasPrincipalKey("Id", "PrincipalCustomerId", "DeviceId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("FK_operator_sessions_device_pairings");
+                        .HasConstraintName("FK_operator_sessions_pairing_tenant_device");
 
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
                         .WithMany("OperatorSessions")
-                        .HasForeignKey("ProviderId")
+                        .HasForeignKey("CustomerId", "ProviderId")
+                        .HasPrincipalKey("CustomerId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("FK_operator_sessions_provider");
+                        .HasConstraintName("FK_operator_sessions_provider_tenant");
 
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Operator", "Operator")
                         .WithMany("OperatorSessions")

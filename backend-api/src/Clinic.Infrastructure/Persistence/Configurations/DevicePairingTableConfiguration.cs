@@ -18,6 +18,12 @@ public sealed class DevicePairingTableConfiguration : IEntityTypeConfiguration<D
 
         builder.Property(e => e.CustomerId).HasColumnName("customer_id");
 
+        // Non-null principal for operator-session tenant/device FKs. Unpaired rows keep
+        // customer_id null; this stored value is the empty GUID and cannot match a session.
+        // A computed column cannot be an EF key because pairing updates customer_id.
+        builder.Property<Guid>("PrincipalCustomerId")
+            .HasColumnName("principal_customer_id");
+
         builder.Property(e => e.ProductId)
             .HasMaxLength(100)
             .HasColumnName("product_id");
@@ -76,5 +82,8 @@ public sealed class DevicePairingTableConfiguration : IEntityTypeConfiguration<D
         builder.HasIndex(e => e.RegistrationKeyHash, "IX_device_pairings_registration_key_hash");
 
         builder.HasIndex(e => e.CustomerId, "IX_device_pairings_customer_id");
+
+        builder.HasAlternateKey("Id", "PrincipalCustomerId", "DeviceId")
+            .HasName("AK_device_pairings_id_principal_customer_id_device_id");
     }
 }

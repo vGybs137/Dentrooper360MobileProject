@@ -123,7 +123,7 @@ public sealed class OperatorSessionService : IOperatorSessionService
                 session);
         }
 
-        AuthOperatorRecord? operatorAccount = await _operators.GetByIdAsync(
+        AuthOperatorRecord? operatorAccount = await _operators.GetEligibilityByIdAsync(
             session.CustomerId,
             session.OperatorId,
             cancellationToken);
@@ -157,7 +157,7 @@ public sealed class OperatorSessionService : IOperatorSessionService
             return FailedResult(status, reloaded ?? session);
         }
 
-        AuthOperatorRecord? afterTouch = await _operators.GetByIdAsync(
+        AuthOperatorRecord? afterTouch = await _operators.GetEligibilityByIdAsync(
             updated.CustomerId,
             updated.OperatorId,
             cancellationToken);
@@ -170,29 +170,12 @@ public sealed class OperatorSessionService : IOperatorSessionService
             return staleFailure;
 
         OperatorSessionRecord? confirmed = await _repository.GetByIdAsync(updated.Id, cancellationToken);
-        if (confirmed is null || confirmed.RevokedAt is not null)
+        if (confirmed is null)
         {
-            return FailedResult(
-                OperatorSessionValidationStatus.Revoked,
-                confirmed ?? updated);
+            return FailedResult(OperatorSessionValidationStatus.Revoked, updated);
         }
 
-        return new OperatorSessionValidationResult
-        {
-            Status = OperatorSessionValidationStatus.Valid,
-            SessionId = confirmed.Id,
-            OperatorId = confirmed.OperatorId,
-            ProviderId = confirmed.ProviderId,
-            Context = new OperatorAuthContext(
-                confirmed.Id,
-                confirmed.OperatorId,
-                confirmed.ProviderId,
-                confirmed.CustomerId,
-                confirmed.DevicePairingId,
-                confirmed.DeviceId,
-                confirmed.ExpiresAt,
-                confirmed.AbsoluteExpiresAt)
-        };
+        return FinalizeValidation(confirmed, deviceContext);
     }
 
     public Task<OperatorSessionRecord?> RevokeByCredentialAsync(
@@ -298,7 +281,7 @@ public sealed class OperatorSessionService : IOperatorSessionService
         if (operatorId == Guid.Empty)
             throw new ArgumentException("OperatorId must not be empty.", nameof(operatorId));
 
-        AuthOperatorRecord? operatorAccount = await _operators.GetByIdAsync(
+        AuthOperatorRecord? operatorAccount = await _operators.GetEligibilityByIdAsync(
             customerId,
             operatorId,
             cancellationToken);
@@ -401,6 +384,56 @@ public sealed class OperatorSessionService : IOperatorSessionService
         !OperatorAuthentication.IsDisabled(operatorAccount) &&
         !OperatorAuthentication.IsExpired(operatorAccount, now) &&
         !OperatorAuthentication.IsCurrentlyLocked(operatorAccount, now);
+
+    /// <summary>
+    /// Final request-authorization check against current server time, sliding and
+    /// absolute expiry, revocation and required identity. A completed earlier check
+    /// cannot authorize an already expired or revoked session.
+    /// </summary>
+    private OperatorSessionValidationResult FinalizeValidation(
+        OperatorSessionRecord session,
+        DeviceAuthContext deviceContext)
+    {
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        if (session.RevokedAt is not null)
+        {
+            return FailedResult(OperatorSessionValidationStatus.Revoked, session);
+        }
+
+        if (session.ExpiresAt <= now || session.AbsoluteExpiresAt <= now)
+        {
+            return FailedResult(OperatorSessionValidationStatus.Expired, session);
+        }
+
+        if (session.OperatorId == Guid.Empty)
+        {
+            return FailedResult(OperatorSessionValidationStatus.Invalid, session);
+        }
+
+        if (session.CustomerId != deviceContext.CustomerId ||
+            session.DevicePairingId != deviceContext.RegistrationId ||
+            session.DeviceId != deviceContext.DeviceId)
+        {
+            return FailedResult(OperatorSessionValidationStatus.BindingMismatch, session);
+        }
+
+        return new OperatorSessionValidationResult
+        {
+            Status = OperatorSessionValidationStatus.Valid,
+            SessionId = session.Id,
+            OperatorId = session.OperatorId,
+            ProviderId = session.ProviderId,
+            Context = new OperatorAuthContext(
+                session.Id,
+                session.OperatorId,
+                session.ProviderId,
+                session.CustomerId,
+                session.DevicePairingId,
+                session.DeviceId,
+                session.ExpiresAt,
+                session.AbsoluteExpiresAt)
+        };
+    }
 
     private static OperatorSessionValidationResult InvalidResult() =>
         new()

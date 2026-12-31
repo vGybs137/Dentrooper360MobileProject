@@ -3,9 +3,10 @@ namespace Clinic.Application.Security.Sessions;
 public interface IOperatorSessionRepository
 {
     /// <summary>
-    /// Inserts the session under the registration lock only while <paramref name="deviceSessionId"/>
-    /// is an active device session of the same registration and device, so issuance cannot
-    /// outlive a concurrent registration-wide revocation.
+    /// Inserts the session under the registration, operator and provider locks only while
+    /// <paramref name="deviceSessionId"/> is an active device session of the same registration
+    /// and device, so issuance cannot outlive a concurrent registration-wide, operator-wide
+    /// or provider-wide revocation.
     /// </summary>
     Task<bool> AddForActiveDeviceSessionAsync(
         OperatorSessionRecord session,

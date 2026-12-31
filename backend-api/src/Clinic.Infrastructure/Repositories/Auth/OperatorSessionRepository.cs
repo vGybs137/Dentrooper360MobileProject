@@ -45,7 +45,25 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
     {
         OperatorSession? session = await _db.OperatorSessions
             .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.CredentialHash == credentialHash, cancellationToken);
+            .Where(item => item.CredentialHash == credentialHash)
+            .Select(item => new OperatorSession
+            {
+                Id = item.Id,
+                CustomerId = item.CustomerId,
+                OperatorId = item.OperatorId,
+                ProviderId = item.ProviderId,
+                DevicePairingId = item.DevicePairingId,
+                DeviceId = item.DeviceId,
+                CredentialHash = string.Empty,
+                CreatedAt = item.CreatedAt,
+                LastActivityAt = item.LastActivityAt,
+                ExpiresAt = item.ExpiresAt,
+                AbsoluteExpiresAt = item.AbsoluteExpiresAt,
+                RevokedAt = item.RevokedAt,
+                RevocationReason = item.RevocationReason,
+                ConcurrencyVersion = item.ConcurrencyVersion
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
         return session is null ? null : Map(session);
     }
@@ -56,7 +74,25 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
     {
         OperatorSession? session = await _db.OperatorSessions
             .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.Id == sessionId, cancellationToken);
+            .Where(item => item.Id == sessionId)
+            .Select(item => new OperatorSession
+            {
+                Id = item.Id,
+                CustomerId = item.CustomerId,
+                OperatorId = item.OperatorId,
+                ProviderId = item.ProviderId,
+                DevicePairingId = item.DevicePairingId,
+                DeviceId = item.DeviceId,
+                CredentialHash = string.Empty,
+                CreatedAt = item.CreatedAt,
+                LastActivityAt = item.LastActivityAt,
+                ExpiresAt = item.ExpiresAt,
+                AbsoluteExpiresAt = item.AbsoluteExpiresAt,
+                RevokedAt = item.RevokedAt,
+                RevocationReason = item.RevocationReason,
+                ConcurrencyVersion = item.ConcurrencyVersion
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
         return session is null ? null : Map(session);
     }
@@ -77,8 +113,14 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
                     && item.AbsoluteExpiresAt > nowUtc)
                 .ExecuteUpdateAsync(
                     setters => setters
-                        .SetProperty(item => item.LastActivityAt, nowUtc)
-                        .SetProperty(item => item.ExpiresAt, newExpiresAt)
+                        .SetProperty(
+                            item => item.LastActivityAt,
+                            item => item.LastActivityAt < nowUtc ? nowUtc : item.LastActivityAt)
+                        .SetProperty(
+                            item => item.ExpiresAt,
+                            item => item.ExpiresAt < newExpiresAt
+                                ? (newExpiresAt > item.AbsoluteExpiresAt ? item.AbsoluteExpiresAt : newExpiresAt)
+                                : item.ExpiresAt)
                         .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
                     cancellationToken);
 
@@ -103,8 +145,15 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
                 return null;
             }
 
-            entity.LastActivityAt = nowUtc;
-            entity.ExpiresAt = newExpiresAt;
+            if (entity.LastActivityAt < nowUtc)
+                entity.LastActivityAt = nowUtc;
+
+            DateTimeOffset cappedExpiresAt = newExpiresAt > entity.AbsoluteExpiresAt
+                ? entity.AbsoluteExpiresAt
+                : newExpiresAt;
+            if (entity.ExpiresAt < cappedExpiresAt)
+                entity.ExpiresAt = cappedExpiresAt;
+
             entity.ConcurrencyVersion++;
             await _db.SaveChangesAsync(cancellationToken);
 
@@ -215,14 +264,22 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
     {
         if (_db.Database.IsRelational())
         {
-            return await _db.OperatorSessions
-                .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
-                .ExecuteUpdateAsync(
-                    setters => setters
-                        .SetProperty(item => item.RevokedAt, revokedAt)
-                        .SetProperty(item => item.RevocationReason, reason)
-                        .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
-                    cancellationToken);
+            IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+                await AcquireRegistrationLockAsync(devicePairingId, cancellationToken);
+                int revoked = await _db.OperatorSessions
+                    .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(item => item.RevokedAt, revokedAt)
+                            .SetProperty(item => item.RevocationReason, reason)
+                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                        cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+                return revoked;
+            });
         }
 
         await InMemoryGate.WaitAsync(cancellationToken);
@@ -259,16 +316,24 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
     {
         if (_db.Database.IsRelational())
         {
-            return await _db.OperatorSessions
-                .Where(item => item.CustomerId == customerId
-                    && item.ProviderId == providerId
-                    && item.RevokedAt == null)
-                .ExecuteUpdateAsync(
-                    setters => setters
-                        .SetProperty(item => item.RevokedAt, revokedAt)
-                        .SetProperty(item => item.RevocationReason, reason)
-                        .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
-                    cancellationToken);
+            IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+                await AcquireProviderLockAsync(customerId, providerId, cancellationToken);
+                int revoked = await _db.OperatorSessions
+                    .Where(item => item.CustomerId == customerId
+                        && item.ProviderId == providerId
+                        && item.RevokedAt == null)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(item => item.RevokedAt, revokedAt)
+                            .SetProperty(item => item.RevocationReason, reason)
+                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                        cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+                return revoked;
+            });
         }
 
         await InMemoryGate.WaitAsync(cancellationToken);
@@ -307,16 +372,24 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
     {
         if (_db.Database.IsRelational())
         {
-            return await _db.OperatorSessions
-                .Where(item => item.CustomerId == customerId
-                    && item.OperatorId == operatorId
-                    && item.RevokedAt == null)
-                .ExecuteUpdateAsync(
-                    setters => setters
-                        .SetProperty(item => item.RevokedAt, revokedAt)
-                        .SetProperty(item => item.RevocationReason, reason)
-                        .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
-                    cancellationToken);
+            IExecutionStrategy strategy = _db.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
+                await AcquireOperatorLockAsync(customerId, operatorId, cancellationToken);
+                int revoked = await _db.OperatorSessions
+                    .Where(item => item.CustomerId == customerId
+                        && item.OperatorId == operatorId
+                        && item.RevokedAt == null)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(item => item.RevokedAt, revokedAt)
+                            .SetProperty(item => item.RevocationReason, reason)
+                            .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
+                        cancellationToken);
+                await tx.CommitAsync(cancellationToken);
+                return revoked;
+            });
         }
 
         await InMemoryGate.WaitAsync(cancellationToken);
@@ -361,12 +434,13 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
             {
                 await using IDbContextTransaction tx = await _db.Database.BeginTransactionAsync(cancellationToken);
 
-                // Same parent-first lock order as registration-wide revocation (device_pairings first).
-                await _db.DevicePairings
-                    .Where(item => item.Id == session.DevicePairingId)
-                    .ExecuteUpdateAsync(
-                        setters => setters.SetProperty(item => item.UpdatedAt, item => item.UpdatedAt),
-                        cancellationToken);
+                // Parent-first lock order:
+                // device_pairings -> operators -> providers -> operator_sessions.
+                // Registration-wide revocation locks the pairing first. Operator-wide and
+                // provider-wide revocation lock the operator or provider row before sessions.
+                await AcquireRegistrationLockAsync(session.DevicePairingId, cancellationToken);
+                await AcquireOperatorLockAsync(session.CustomerId, session.OperatorId, cancellationToken);
+                await AcquireProviderLockAsync(session.CustomerId, session.ProviderId, cancellationToken);
 
                 if (!await HasActiveDeviceSessionAsync(session, deviceSessionId, nowUtc, cancellationToken) ||
                     !await IsOperatorEligibleForIssuanceAsync(session, expectedPasswordHash, nowUtc, cancellationToken))
@@ -431,6 +505,33 @@ public sealed class OperatorSessionRepository(ClinicDbContext db) : IOperatorSes
             InMemoryGate.Release();
         }
     }
+
+    private Task AcquireRegistrationLockAsync(Guid devicePairingId, CancellationToken cancellationToken) =>
+        _db.DevicePairings
+            .Where(item => item.Id == devicePairingId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(item => item.UpdatedAt, item => item.UpdatedAt),
+                cancellationToken);
+
+    private Task AcquireOperatorLockAsync(
+        Guid customerId,
+        Guid operatorId,
+        CancellationToken cancellationToken) =>
+        _db.Operators
+            .Where(item => item.CustomerId == customerId && item.Id == operatorId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(item => item.LastModifiedAt, item => item.LastModifiedAt),
+                cancellationToken);
+
+    private Task AcquireProviderLockAsync(
+        Guid customerId,
+        string providerId,
+        CancellationToken cancellationToken) =>
+        _db.Providers
+            .Where(item => item.CustomerId == customerId && item.Id == providerId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(item => item.LastModifiedAt, item => item.LastModifiedAt),
+                cancellationToken);
 
     private Task<bool> HasActiveDeviceSessionAsync(
         OperatorSessionRecord session,

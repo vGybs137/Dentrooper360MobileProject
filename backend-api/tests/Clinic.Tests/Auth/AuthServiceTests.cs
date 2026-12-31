@@ -524,6 +524,12 @@ public sealed class AuthServiceTests
                     ? _operator
                     : null);
 
+        public Task<AuthOperatorRecord?> GetEligibilityByIdAsync(
+            Guid customerId,
+            Guid operatorId,
+            CancellationToken cancellationToken) =>
+            GetByIdAsync(customerId, operatorId, cancellationToken);
+
         public Task<AuthOperatorRecord?> RecordLoginFailureAsync(
             Guid customerId,
             Guid operatorId,
