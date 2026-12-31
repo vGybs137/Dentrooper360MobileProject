@@ -279,7 +279,7 @@ Legacy characterization must stay green until those replacements are authorized 
 
 ## 12. CAL-T-003 performance baseline procedure
 
-Date prepared: 2026-12-31. Instrumentation corrected: 2026-12-31. Branch: `feature/calendar-improvements`. This section is a measurement procedure. It is not a completed device campaign. No JS/UI FPS, memory, blank-page, hitch, or latency numbers are recorded here.
+Date prepared: 2026-12-31. Instrumentation corrected: 2026-12-31. PERF-001 and PERF-006 follow-up: 2026-12-31. Branch: `feature/calendar-improvements`. This section is a measurement procedure. It is not a completed device campaign. No JS/UI FPS, memory, blank-page, hitch, or latency numbers are recorded here.
 
 ### 12.1 Status of device findings
 
@@ -318,13 +318,13 @@ No new dependency was added. Use only tools already available to this Expo 57 / 
 
 Document 06 requires release-like builds for acceptance measurements. Development tools are for counters and diagnosis. React Native profiling guidance also requires Development Mode off for frame measurements.
 
-The locked cache hooks `useMonthAppointmentsCache.ts` and `useWeekAppointmentsCache.ts` were not edited. Loaded cache keys include the soft-cache window and are not the live observer count. Live appointment subscriptions are counted by a measurement-only Query observer wrapper.
+The locked cache hooks `useMonthAppointmentsCache.ts` and `useWeekAppointmentsCache.ts` were not edited. Loaded cache keys include the soft-cache window and are not the live observer count. Live appointment subscriptions are counted by wrapping `collection.query` on the active clinic database only. `Query.prototype` is not patched. The original observable object is preserved, including `pipe`. The probe installs only when measurement tooling is enabled and a measurement session is active, and it uninstalls with that session.
 
 Frame gaps are aggregated outside React state and published to the overlay once per second.
 
 ### 12.3 Synthetic datasets
 
-Use an isolated clinic that contains no untracked appointments. Confirm isolation in the overlay before seeding. Fixtures are local-only Watermelon rows inserted as `_status: synced`, so they never enter the push change set. Identities are stored in a per-clinic registry and cleared only by those IDs. Subject text is display-only. Keep the measurement device offline after seeding: a later pull can replace synced local-only rows that are absent from the server. The same generator and seed path are used for development and for release-like measurement builds.
+Use an isolated clinic that contains no untracked appointments. Confirm isolation in the overlay before seeding. Fixtures are local-only Watermelon rows inserted as `_status: synced`. Exclusion is verified with WatermelonDB `fetchLocalChanges`, `hasUnsyncedChanges`, and `synchronize()`, which is the same local change-set pipeline used by clinic sync. Identities are stored in a per-clinic registry and cleared only by those IDs, including tombstones left by a soft-delete. Subject text is display-only. While the measurement overlay is mounted, a write guard rewrites edited fixtures back to `_status: synced` and permanently removes soft-deleted fixtures so those writes cannot enter `created`, `updated`, or `deleted`. Keep the measurement device offline after seeding: a later pull can replace synced local-only rows that are absent from the server. The same generator and seed path are used for development and for release-like measurement builds.
 
 | Dataset | Window | Per-day contents |
 | --- | --- | --- |
@@ -402,6 +402,7 @@ Store each trace with device, OS, refresh rate, SHA, dataset, build type, and sc
 - [ ] SHA, device, OS, refresh rate, and build type recorded
 - [ ] Development build installed for overlay counters
 - [ ] Release-like measurement build compiled with the baseline flag if fixture seeding is required
+- [ ] Store production build omits `EXPO_PUBLIC_CALENDAR_PERFORMANCE_BASELINE` and does not mount the overlay
 - [ ] Overlay enabled only for setup and readout, then hidden before gesture recording
 - [ ] Required datasets seeded and later cleared by tracked identities
 - [ ] Month, week, and day warmed
@@ -455,13 +456,23 @@ Unrun items:
 
 | Check | Outcome |
 | --- | --- |
-| Physical Android device in this environment | Not available. `adb` was not installed. |
-| Physical iOS device in this environment | Not available. Host is Windows; `xcrun` was not installed. |
+| Physical Android device in this environment | Not available. |
+| Physical iOS device in this environment | Not available. Host is Windows. |
 | Device measurements | None taken. |
-| Development-only instrumentation | Overlay, pager/cache counters, JS frame probe, fixture seed/clear. Production trees do not mount the overlay. |
-| PERF-001–PERF-007 corrections | Local-only synced fixtures, tracked IDs, isolated-clinic gate, aggregated frame stats, actual mounts, live subscription counter, explicit overlay enable/hide, expanded datasets. |
+| PERF-001 | Seeded fixtures produced an empty appointments change set from `fetchLocalChanges`. `hasUnsyncedChanges` was false. `synchronize()` did not call `pushChanges`. An unguarded edit entered `updated`. With the overlay write guard, edit and `markAsDeleted` left the change set empty. Clear removed tracked live rows and tombstones. A second clinic with an untracked appointment was refused and left unchanged. |
+| PERF-006 | `Query.prototype.observe` and `observeWithColumns` stayed unmodified. Appointment `observeWithColumns` kept `pipe` and `subscribe`. Counters rose on subscribe and returned to 0 on unsubscribe. Subscribe throw and observer `error` did not leak the count. Uninstall restored the original `collection.query`. With the baseline flag unset and `__DEV__` false, install was a no-op. |
+| Production inactivity | Overlay, write guard, and subscription probe run only when `__DEV__` is true or `EXPO_PUBLIC_CALENDAR_PERFORMANCE_BASELINE` is enabled. |
 | Locked cache hooks | Unchanged. |
-| `npm run check` in `mobile-app` | Exit 0 on Node `24.22.1`. `typecheck`, `lint:ci` (0 errors, 0 warnings, 4 suppressed), `check:architecture`, `check:naming`, `check:responsibilities` (176 accepted ceilings, 0 new, 0 metric regressions), `check:baseline-integrity`, `test:validation` (69 passed), `test:hardening` (`buildCalendarPerformanceFixture.test.ts`, `calendarPerformanceIsolation.test.ts`, and `calendarPerformanceProbeTrackers.test.ts` passed; `hardening: all mobile unit tests passed`), and `i18n:check` all exited 0. |
-| `npm run check:ci` / `npm run audit:ci` | Not run. No dependency or lockfile change. |
+| Remaining limitations | Keep the device offline after seeding. Pull can still replace local-only synced rows. Write-guard protection requires the measurement overlay to be mounted, and it restores fixtures in the write that follows the original mutation. Node LokiJS tests are not SQLCipher device runs. |
+| `npm run check` in `mobile-app` | Exit 0 on Node `24.22.1`. `typecheck`, `lint:ci` (0 errors, 0 warnings, 4 suppressed), `check:architecture`, `check:naming`, `check:responsibilities` (176 accepted ceilings, 0 new, 0 metric regressions), `check:baseline-integrity`, `test:validation` (69 passed), `test:hardening` (`calendarPerformanceSyncIsolation.test.ts` and `calendarPerformanceSubscriptionProbe.test.ts` passed; `hardening: all mobile unit tests passed`), and `i18n:check` all exited 0. |
+| `npm run check:ci` | Deterministic gates passed. `audit:ci` exited 1. See ISSUE-032. No dependency or lockfile change. |
+
+### 12.9 Physical-device campaign
+
+1. Use an isolated clinic, synthetic provider, and one location. Keep the device offline after seeding.
+2. Install a development build, or a release-like build compiled with `EXPO_PUBLIC_CALENDAR_PERFORMANCE_BASELINE=1`. Store builds omit that flag.
+3. Open Schedule, tap `CAL-T-003`, confirm isolation, seed one dataset, hide the overlay, then run section 12.5 three times.
+4. Record overlay `calc`, `mount`, cache keys, and `subs` separately. Do not invent FPS, memory, or latency numbers.
+5. Clear fixtures by tracked IDs before leaving the clinic. Copy section 12.7 for each device, dataset, and build type.
 
 CAL-T-004 remains unauthorized until physical-device results are recorded and the maintainer approves.

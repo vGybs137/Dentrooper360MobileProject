@@ -9,21 +9,31 @@ export async function destroyTrackedCalendarPerformanceFixtures(
   database: Database,
   trackedIds: readonly string[],
 ): Promise<number> {
-  const existingIds = await database
-    .get<Appointment>("appointments")
-    .query()
-    .fetchIds();
-  const ids = selectCalendarPerformanceFixtureIdsToDestroy(
+  const collection = database.get<Appointment>("appointments");
+  const liveIds = await collection.query().fetchIds();
+  const deletedIds = await database.adapter.getDeletedRecords("appointments");
+  const liveTracked = selectCalendarPerformanceFixtureIdsToDestroy(
     trackedIds,
-    existingIds,
+    liveIds,
+  );
+  const deletedTracked = selectCalendarPerformanceFixtureIdsToDestroy(
+    trackedIds,
+    deletedIds,
   );
 
   await database.write(async () => {
-    for (const id of ids) {
-      const appointment = await database.get<Appointment>("appointments").find(id);
+    for (const id of liveTracked) {
+      const appointment = await collection.find(id);
       await appointment.destroyPermanently();
     }
   });
 
-  return ids.length;
+  if (deletedTracked.length > 0) {
+    await database.adapter.destroyDeletedRecords(
+      "appointments",
+      deletedTracked,
+    );
+  }
+
+  return liveTracked.length + deletedTracked.length;
 }

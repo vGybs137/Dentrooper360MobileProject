@@ -29,7 +29,8 @@ export type SeedCalendarPerformanceFixtureInput = {
 
 /**
  * Measurement-only local seed.
- * Rows are inserted as `_status: synced` so they never enter synchronization.
+ * Rows are inserted as `_status: synced`. The overlay write guard keeps later
+ * edits and deletes out of the WatermelonDB sync change set.
  */
 export async function seedCalendarPerformanceFixture({
   database,

@@ -1048,6 +1048,8 @@ The npm audit reported known advisories in direct and transitive packages. Advis
 
 `npm audit --json` exited 1 with 37 total advisories: 2 critical, 15 high, 20 moderate, 0 low, 0 info. Direct packages with advisories include `axios` (high), `expo-router` (high), `expo` (moderate), `@nozbe/watermelondb` (moderate), and `react-native-svg` (moderate). Critical reports name transitive `cross-spawn` and `shell-quote`.
 
+On 2026-12-31, CAL-T-003 verification re-ran `npm run check:ci` in `mobile-app` on Node `24.22.1`. Deterministic gates passed. `audit:ci` exited 1 with unexempted advisories, pending proposed exceptions, a severity increase on `css-select`, and an obsolete `plist` exception. No `package.json` or lockfile change was made in that task.
+
 ### Potential impact
 
 Dependencies may carry known vulnerabilities until a reviewed upgrade is authorized. Cleanup protocol CL-007 forbids dependency changes.

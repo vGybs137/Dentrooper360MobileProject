@@ -3,16 +3,10 @@ import assert from "node:assert/strict";
 import { buildLocalOnlyCalendarPerformanceRaw } from "./buildLocalOnlyCalendarPerformanceRaw";
 import { clinicHasForeignCalendarPerformanceAppointments } from "./clinicHasForeignCalendarPerformanceAppointments";
 import { isCalendarPerformanceBaselineEnabled } from "./isCalendarPerformanceBaselineEnabled";
-import { isCalendarPerformanceRecordExcludedFromPush } from "./isCalendarPerformanceRecordExcludedFromPush";
 import { parseCalendarPerformanceFixtureRegistry } from "./parseCalendarPerformanceFixtureRegistry";
 import { sanitizeCalendarPerformanceClinicFileId } from "./sanitizeCalendarPerformanceClinicFileId";
 import { selectCalendarPerformanceFixtureIdsToDestroy } from "./selectCalendarPerformanceFixtureIdsToDestroy";
 import { serializeCalendarPerformanceFixtureRegistry } from "./serializeCalendarPerformanceFixtureRegistry";
-
-assert.equal(isCalendarPerformanceRecordExcludedFromPush("synced"), true);
-assert.equal(isCalendarPerformanceRecordExcludedFromPush("created"), false);
-assert.equal(isCalendarPerformanceRecordExcludedFromPush("updated"), false);
-assert.equal(isCalendarPerformanceRecordExcludedFromPush("deleted"), false);
 
 assert.equal(
   clinicHasForeignCalendarPerformanceAppointments([], []),
@@ -57,7 +51,6 @@ const raw = buildLocalOnlyCalendarPerformanceRaw({
   },
 });
 assert.equal(raw._status, "synced");
-assert.equal(isCalendarPerformanceRecordExcludedFromPush(raw._status), true);
 assert.equal(raw.id, "fixture-id-1");
 
 const registry = parseCalendarPerformanceFixtureRegistry(

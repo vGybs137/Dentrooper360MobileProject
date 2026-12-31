@@ -1,12 +1,13 @@
 import { useEffect } from "react";
+import { useDatabase } from "@nozbe/watermelondb/react";
 
 import { useCalendarPerformanceProbeStore } from "../state/calendarPerformanceProbeStore";
-import { installCalendarPerformanceSubscriptionProbe } from "../utils/installCalendarPerformanceSubscriptionProbe";
-import { calendarPerformanceSubscriptionCounter } from "../utils/calendarPerformanceSubscriptionCounter";
+import { calendarPerformanceSubscriptionProbe } from "../utils/calendarPerformanceSubscriptionProbe";
 import { isCalendarPerformanceBaselineEnabled } from "../utils/isCalendarPerformanceBaselineEnabled";
 
-/** Keep the appointment observer counter installed for the measurement session. */
+/** Count appointment observers only for an active measurement session. */
 export function useCalendarPerformanceSubscriptionProbe(): void {
+  const database = useDatabase();
   const measurementActive = useCalendarPerformanceProbeStore(
     (state) => state.measurementActive,
   );
@@ -16,9 +17,9 @@ export function useCalendarPerformanceSubscriptionProbe(): void {
       return;
     }
 
-    installCalendarPerformanceSubscriptionProbe();
+    calendarPerformanceSubscriptionProbe.install(database);
     return () => {
-      calendarPerformanceSubscriptionCounter.reset();
+      calendarPerformanceSubscriptionProbe.uninstall();
     };
-  }, [measurementActive]);
+  }, [database, measurementActive]);
 }

@@ -1,22 +1,18 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { useCalendarPerformanceFixtureWriteGuard } from "../hooks/useCalendarPerformanceFixtureWriteGuard";
 import { useCalendarPerformanceFrameProbe } from "../hooks/useCalendarPerformanceFrameProbe";
 import { useCalendarPerformanceStatsPublisher } from "../hooks/useCalendarPerformanceStatsPublisher";
 import { useCalendarPerformanceSubscriptionProbe } from "../hooks/useCalendarPerformanceSubscriptionProbe";
 import { useCalendarPerformanceProbeStore } from "../state/calendarPerformanceProbeStore";
 import { useCalendarSelectionStore } from "../state/calendarSelectionStore";
 import { isCalendarPerformanceBaselineEnabled } from "../utils/isCalendarPerformanceBaselineEnabled";
-import { installCalendarPerformanceSubscriptionProbe } from "../utils/installCalendarPerformanceSubscriptionProbe";
 import type { ScheduleViewMode } from "../state/scheduleViewModeStore";
 
 import { CalendarPerformanceControls } from "./CalendarPerformanceControls";
 import { CalendarPerformanceEnableChip } from "./CalendarPerformanceEnableChip";
 import { CalendarPerformanceStats } from "./CalendarPerformanceStats";
-
-if (isCalendarPerformanceBaselineEnabled()) {
-  installCalendarPerformanceSubscriptionProbe();
-}
 
 type CalendarPerformanceOverlayProps = {
   viewMode: ScheduleViewMode;
@@ -32,6 +28,7 @@ export function CalendarPerformanceOverlay({
   useCalendarPerformanceFrameProbe();
   useCalendarPerformanceStatsPublisher();
   useCalendarPerformanceSubscriptionProbe();
+  useCalendarPerformanceFixtureWriteGuard();
 
   const selectedDayKey = useCalendarSelectionStore(
     (state) => state.selectedDayKey,
