@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | CAL-T-001 and CAL-T-002 complete. Later tasks are not authorized. |
+| Status | CAL-T-001 and CAL-T-002 complete. CAL-T-003 procedure prepared; physical-device results pending. Later tasks are not authorized. |
 | Strategy | Build the replacement beside the legacy calendar behind a feature flag. Remove legacy only after Document 06 gates. |
 | Branch | `feature/calendar-improvements` in worktree `D:/Dentrooper360-calendar` |
 
@@ -42,9 +42,10 @@ No implementation task is authorized by this document.
 
 - Objective: Confirm or refute blank pages, jumps, and chunky vertical scroll on physical devices.
 - Dependencies: None beyond device access. May run in parallel with CAL-T-002.
-- Deliverables: Trace notes for CAL-F-001–006, CAL-F-021, CAL-F-022.
-- Acceptance: Each lead is runtime-confirmed or not reproduced.
+- Deliverables: Trace notes for CAL-F-001–006, CAL-F-021, CAL-F-022. Procedure, fixtures, checklist, and results template are in Document 06 section 12.
+- Acceptance: Each lead is runtime-confirmed or not reproduced. Physical-device evidence is still required.
 - Approval: Device access.
+- Status: Procedure prepared. Device campaign not run. CAL-T-004 remains unauthorized.
 
 ## Phase 1 — Engine foundations
 

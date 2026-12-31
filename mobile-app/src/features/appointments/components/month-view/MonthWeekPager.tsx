@@ -20,6 +20,7 @@ import {
 } from "../../utils/calendar";
 
 import { MONTH_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
+import { useRecordCalendarPagerMount } from "../../hooks/useRecordCalendarPagerMount";
 import type { DayPressCallback, MonthWeekPagerHandle } from "../../types";
 import type { DayCellEventIndicators } from "./DayCell";
 
@@ -88,8 +89,7 @@ const MonthWeekPagerInner = forwardRef<MonthWeekPagerHandle, MonthWeekPagerProps
       }),
       [],
     );
-
-    const pages = useMemo(
+    useRecordCalendarPagerMount("month-week", weeks.length, pageIndex, MONTH_VIEW_PAGER_RENDER_RADIUS); const pages = useMemo(
       () =>
         weeks.map((weekStartKey, index) => {
           const shouldRender =

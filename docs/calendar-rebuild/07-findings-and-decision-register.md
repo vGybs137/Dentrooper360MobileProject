@@ -4,7 +4,7 @@
 | --- | --- |
 | Baseline | `6df877c74003718097d11a46319521c45e18cf98` |
 | Calendar Kit | `f1b97f9771daf23ecc93cef3de0faee09f3a2b21` |
-| Status | CAL-T-001 decisions recorded. CAL-T-002 characterization complete. Implementation not authorized. |
+| Status | CAL-T-001 decisions recorded. CAL-T-002 characterization complete. CAL-T-003 procedure prepared; device findings remain unverified. Implementation not authorized. |
 
 Identifiers are stable. New items append; existing IDs are not reused.
 

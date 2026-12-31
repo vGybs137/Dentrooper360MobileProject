@@ -5,6 +5,7 @@ import { semantic } from "@/design-system";
 
 import { DAY_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
 import { useWeekViewAxisLock } from "../../hooks/useWeekViewAxisLock";
+import { useRecordCalendarPagerMount } from "../../hooks/useRecordCalendarPagerMount";
 import { useAddAppointmentStore } from "../../state/addAppointmentStore";
 import type { MonthDayEventPreview } from "../../types";
 import type { DayKey } from "../../utils/calendar";
@@ -42,7 +43,6 @@ function DayCalendarPagerComponent({
     lockPagerForVerticalScroll,
     resetAxisLock,
   } = useWeekViewAxisLock();
-
   const clearOrCloseAddAppointment = useAddAppointmentStore(
     (state) => state.clearOrClose,
   );
@@ -57,7 +57,7 @@ function DayCalendarPagerComponent({
     [clearOrCloseAddAppointment, onPageSelected],
   );
 
-  const pages = useMemo(
+  useRecordCalendarPagerMount("day", days.length, pageIndex, DAY_VIEW_PAGER_RENDER_RADIUS); const pages = useMemo(
     () =>
       days.map((dayKey, index) => {
         const shouldRender =

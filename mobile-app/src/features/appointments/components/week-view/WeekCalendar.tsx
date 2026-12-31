@@ -7,6 +7,7 @@ import { DayEventsSheet } from "../day-events-sheet";
 import { WEEK_VIEW_GUTTER_WIDTH } from "../../constants/schedule.constants";
 import { WeekHighlightDayContext } from "../../state/WeekHighlightDayContext";
 import { useDayEventsSheetProgress } from "../../hooks/useDayEventsSheetProgress";
+import { useRecordCalendarCacheKeys } from "../../hooks/useRecordCalendarCacheKeys";
 import { useWeekAppointmentsCache } from "../../hooks/useWeekAppointmentsCache";
 import { useVisibleWeek } from "../../hooks/useVisibleWeek";
 import {
@@ -43,7 +44,7 @@ export function WeekCalendar({ weekStartsOn = 0 }: WeekCalendarProps) {
     windowKey,
   } = useVisibleWeek(weekStartsOn);
 
-  const { ensureVisibleWindow, getEventsForWeek, getEventsForDay } =
+  const { ensureVisibleWindow, getEventsForWeek, getEventsForDay, loadedWeekStartKeys } =
     useWeekAppointmentsCache({
       isDragging,
     });
@@ -109,7 +110,7 @@ export function WeekCalendar({ weekStartsOn = 0 }: WeekCalendarProps) {
     ensureVisibleWindow(visibleWeekStart);
   }, [ensureVisibleWindow, visibleWeekStart]);
 
-  const weekEndKey = useMemo(
+  useRecordCalendarCacheKeys("week", loadedWeekStartKeys.length); const weekEndKey = useMemo(
     () => toDayKey(addDays(parseDayKey(visibleWeekStart), 6)),
     [visibleWeekStart],
   );

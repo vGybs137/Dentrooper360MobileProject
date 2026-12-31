@@ -6,6 +6,7 @@ import { useNativeColors } from "@/design-system";
 import { DayEventsSheet } from "../day-events-sheet";
 import { SheetOpenProgressContext } from "../../state/SheetOpenProgressContext";
 import { useMonthCalendarSession } from "../../hooks/useMonthCalendarSession";
+import { useRecordCalendarCacheKeys } from "../../hooks/useRecordCalendarCacheKeys";
 import { useMonthSheetGeometry } from "../../hooks/useMonthSheetGeometry";
 import type { WeekdayIndex } from "../../utils/calendar";
 
@@ -32,8 +33,7 @@ export function MonthCalendar({ weekStartsOn = 0 }: MonthCalendarProps) {
     monthEventIndicators, openSwipeGesture,
   } = useMonthCalendarSession({ weekStartsOn });
   const geometry = useMonthSheetGeometry({ openProgress, setSnapHeight, visibleMonth, weekStartsOn, selectedDayKey });
-
-  return (
+  useRecordCalendarCacheKeys("month", Object.keys(cache).length); return (
     <SheetOpenProgressContext.Provider value={openProgress}>
       <View className="w-full flex-1 self-stretch">
         {/* Clip the closed sheet so its chrome can't paint under Quick Add / tabs. */}

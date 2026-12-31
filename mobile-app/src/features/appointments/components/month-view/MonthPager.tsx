@@ -21,6 +21,7 @@ import {
 } from "../../utils/calendar";
 
 import { MONTH_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
+import { useRecordCalendarPagerMount } from "../../hooks/useRecordCalendarPagerMount";
 import type { DayPressCallback, MonthPagerHandle } from "../../types";
 import type { DayCellEventIndicators } from "./DayCell";
 
@@ -149,8 +150,7 @@ const MonthPagerInner = forwardRef<MonthPagerHandle, MonthPagerProps>(
   ) {
     const pagerRef = useRef<PagerViewRef>(null);
     const pageMargin = semantic.space.stack.compact;
-
-    useImperativeHandle(
+    useRecordCalendarPagerMount("month", months.length, pageIndex, MONTH_VIEW_PAGER_RENDER_RADIUS); useImperativeHandle(
       ref,
       () => ({
         setPage: (index: number) => {
@@ -162,7 +162,6 @@ const MonthPagerInner = forwardRef<MonthPagerHandle, MonthPagerProps>(
       }),
       [],
     );
-
     return (
       <AnimatedPagerView
         ref={pagerRef}

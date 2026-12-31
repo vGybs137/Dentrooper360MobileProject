@@ -1,10 +1,12 @@
 import { memo, useLayoutEffect, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { CalendarPerformanceOverlay } from "../components/CalendarPerformanceOverlay";
 import { DayCalendar } from "../components/day-view";
 import { MonthCalendar } from "../components/month-view";
 import { ScheduleScreenLayout } from "../components/ScheduleScreenLayout";
 import { WeekCalendar } from "../components/week-view";
+import { useRecordCalendarKeepAlive } from "../hooks/useRecordCalendarKeepAlive";
 import {
   useSchedulePreferencesHasHydrated,
   useSchedulePreferencesStore,
@@ -78,6 +80,8 @@ function ScheduleCalendarViewsComponent() {
     applyScheduleViewPreference();
   }, [preferencesHydrated]);
 
+  useRecordCalendarKeepAlive(mounted);
+
   return (
     <ScheduleScreenLayout>
       <View style={styles.host}>
@@ -96,6 +100,7 @@ function ScheduleCalendarViewsComponent() {
             <DayCalendar weekStartsOn={weekStartsOn} />
           </CalendarLayer>
         ) : null}
+        {__DEV__ ? <CalendarPerformanceOverlay viewMode={viewMode} /> : null}
       </View>
     </ScheduleScreenLayout>
   );

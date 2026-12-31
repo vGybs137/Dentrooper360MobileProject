@@ -6,6 +6,7 @@ import { useNativeColors, semantic } from "@/design-system";
 import { WEEK_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
 import type { WeekEventsByDay } from "../../hooks/useWeekAppointmentsCache";
 import { useWeekViewAxisLock } from "../../hooks/useWeekViewAxisLock";
+import { useRecordCalendarPagerMount } from "../../hooks/useRecordCalendarPagerMount";
 import { useAddAppointmentStore } from "../../state/addAppointmentStore";
 import type { DayPressCallback } from "../../types";
 import type { DayKey, WeekdayIndex } from "../../utils/calendar";
@@ -117,7 +118,6 @@ function WeekCalendarPagerComponent({
     lockPagerForVerticalScroll,
     resetAxisLock,
   } = useWeekViewAxisLock();
-
   const clearOrCloseAddAppointment = useAddAppointmentStore(
     (state) => state.clearOrClose,
   );
@@ -132,7 +132,7 @@ function WeekCalendarPagerComponent({
     [clearOrCloseAddAppointment, onPageSelected],
   );
 
-  const pages = useMemo(
+  useRecordCalendarPagerMount("week", weeks.length, pageIndex, WEEK_VIEW_PAGER_RENDER_RADIUS); const pages = useMemo(
     () =>
       weeks.map((weekStartKey, index) => {
         const shouldRender =

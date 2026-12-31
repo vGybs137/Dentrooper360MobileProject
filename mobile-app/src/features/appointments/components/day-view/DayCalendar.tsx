@@ -3,6 +3,7 @@ import { View, type NativeSyntheticEvent } from "react-native";
 import type { PagerViewOnPageSelectedEventData } from "react-native-pager-view";
 
 import { WEEK_VIEW_GUTTER_WIDTH } from "../../constants/schedule.constants";
+import { useRecordCalendarCacheKeys } from "../../hooks/useRecordCalendarCacheKeys";
 import { useWeekAppointmentsCache } from "../../hooks/useWeekAppointmentsCache";
 import { useVisibleDay } from "../../hooks/useVisibleDay";
 import {
@@ -49,7 +50,7 @@ export function DayCalendar({ weekStartsOn = 0 }: DayCalendarProps) {
     windowKey,
   } = useVisibleDay(dayViewDayKey);
 
-  const { ensureVisibleWindow, getEventsForDay } = useWeekAppointmentsCache({
+  const { ensureVisibleWindow, getEventsForDay, loadedWeekStartKeys } = useWeekAppointmentsCache({
     isDragging,
   });
 
@@ -57,7 +58,7 @@ export function DayCalendar({ weekStartsOn = 0 }: DayCalendarProps) {
     ensureVisibleWindow(weekStartDayKey(visibleDayKey, weekStartsOn));
   }, [ensureVisibleWindow, visibleDayKey, weekStartsOn]);
 
-  const handlePageSelected = useCallback(
+  useRecordCalendarCacheKeys("day", loadedWeekStartKeys.length); const handlePageSelected = useCallback(
     (event: NativeSyntheticEvent<PagerViewOnPageSelectedEventData>) => {
       onPageSelected(event);
       const nextDayKey = days[event.nativeEvent.position];

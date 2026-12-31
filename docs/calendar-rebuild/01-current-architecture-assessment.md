@@ -5,7 +5,7 @@
 | Status | Investigation complete. CAL-T-001 architecture finalization recorded approved decisions. Implementation is not authorized. |
 | Baseline | Source assessment `6df877c74003718097d11a46319521c45e18cf98`. Documentation HEAD at finalization start: `bee8d1e02c306d997c36e68f1a753ace129b1ee6`. |
 | Scope | Calendar UI, scheduling, appointment lifecycle, mobile data, backend sync, Windows sync |
-| Runtime verification | Not performed. Physical-device profiling is required before any performance claim. |
+| Runtime verification | Not performed. CAL-T-003 prepared the measurement procedure. Physical-device profiling is still required before any performance claim. |
 
 This evaluation is a subsystem investigation of calendar, scheduling, and appointment handling. It is not exhaustive of the entire monorepository. Files that were not line-reviewed are listed in the coverage manifest.
 
