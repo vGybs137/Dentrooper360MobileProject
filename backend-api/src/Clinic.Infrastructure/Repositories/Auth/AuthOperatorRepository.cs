@@ -15,14 +15,10 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
         string username,
         CancellationToken cancellationToken)
     {
-        string normalizedUsername = username.ToLowerInvariant();
-
-        List<Operator> matches = await _db.Operators
-            .AsNoTracking()
-            .Where(item =>
-                item.CustomerId == customerId &&
-                item.Username.ToLower() == normalizedUsername)
-            .ToListAsync(cancellationToken);
+        List<Operator> matches = await FindUsernameMatchesAsync(
+            customerId,
+            username,
+            cancellationToken);
 
         if (matches.Count == 0)
             return AuthOperatorLookupResult.Missing;
@@ -55,45 +51,35 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
     {
         if (_db.Database.IsRelational())
         {
+            DateTimeOffset lockedUntil = failedAt.Add(AuthLockoutDefaults.LockoutDuration);
+            int maxFailedAttempts = AuthLockoutDefaults.MaxFailedAttempts;
+
+            // One UPDATE owns both the counter and the lockout transition. SQL SET clauses
+            // evaluate against the pre-update row, so concurrent failures cannot interleave
+            // between increment and lock write.
             int updated = await _db.Operators
                 .Where(item => item.CustomerId == customerId && item.Id == operatorId)
                 .ExecuteUpdateAsync(
-                    setters => setters.SetProperty(
-                        item => item.FailedLoginAttempts,
-                        item => item.LockedUntil != null && item.LockedUntil <= failedAt
-                            ? 1
-                            : item.FailedLoginAttempts + 1),
+                    setters => setters
+                        .SetProperty(
+                            item => item.FailedLoginAttempts,
+                            item => item.LockedUntil != null && item.LockedUntil <= failedAt
+                                ? 1
+                                : item.FailedLoginAttempts + 1)
+                        .SetProperty(
+                            item => item.LockedUntil,
+                            item =>
+                                (item.LockedUntil != null && item.LockedUntil <= failedAt
+                                    ? 1
+                                    : item.FailedLoginAttempts + 1) >= maxFailedAttempts
+                                    ? lockedUntil
+                                    : item.LockedUntil != null && item.LockedUntil <= failedAt
+                                        ? (DateTimeOffset?)null
+                                        : item.LockedUntil),
                     cancellationToken);
 
             if (updated == 0)
                 return null;
-
-            Operator? afterIncrement = await _db.Operators
-                .AsNoTracking()
-                .FirstOrDefaultAsync(
-                    item => item.CustomerId == customerId && item.Id == operatorId,
-                    cancellationToken);
-
-            if (afterIncrement is null)
-                return null;
-
-            if (afterIncrement.FailedLoginAttempts >= AuthLockoutDefaults.MaxFailedAttempts)
-            {
-                DateTimeOffset lockedUntil = failedAt.Add(AuthLockoutDefaults.LockoutDuration);
-                await _db.Operators
-                    .Where(item => item.CustomerId == customerId && item.Id == operatorId)
-                    .ExecuteUpdateAsync(
-                        setters => setters.SetProperty(item => item.LockedUntil, lockedUntil),
-                        cancellationToken);
-            }
-            else if (afterIncrement.LockedUntil is { } expiredLock && expiredLock <= failedAt)
-            {
-                await _db.Operators
-                    .Where(item => item.CustomerId == customerId && item.Id == operatorId)
-                    .ExecuteUpdateAsync(
-                        setters => setters.SetProperty(item => item.LockedUntil, (DateTimeOffset?)null),
-                        cancellationToken);
-            }
 
             return await GetByIdAsync(customerId, operatorId, cancellationToken);
         }
@@ -127,7 +113,7 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
         }
     }
 
-    public async Task RecordLoginSuccessAsync(
+    public async Task<bool> RecordLoginSuccessAsync(
         Guid customerId,
         Guid operatorId,
         DateTimeOffset succeededAt,
@@ -135,15 +121,25 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
     {
         if (_db.Database.IsRelational())
         {
-            await _db.Operators
-                .Where(item => item.CustomerId == customerId && item.Id == operatorId)
+            int updated = await _db.Operators
+                .Where(item =>
+                    item.CustomerId == customerId &&
+                    item.Id == operatorId &&
+                    item.IsActive &&
+                    item.IsAccountEnabled &&
+                    !item.IsLocked &&
+                    item.ProviderId != null &&
+                    item.ProviderId != string.Empty &&
+                    (item.LockedUntil == null || item.LockedUntil <= succeededAt) &&
+                    (!item.HasExpiry || (item.ExpiresAt != null && item.ExpiresAt > succeededAt)))
                 .ExecuteUpdateAsync(
                     setters => setters
                         .SetProperty(item => item.FailedLoginAttempts, 0)
                         .SetProperty(item => item.LockedUntil, (DateTimeOffset?)null)
                         .SetProperty(item => item.LastSuccessfulLoginAt, succeededAt),
                     cancellationToken);
-            return;
+
+            return updated == 1;
         }
 
         await InMemoryGate.WaitAsync(cancellationToken);
@@ -153,19 +149,60 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
                 .FirstOrDefaultAsync(
                     item => item.CustomerId == customerId && item.Id == operatorId,
                     cancellationToken);
-            if (tracked is null)
-                return;
+            if (tracked is null || !CanRecordSuccess(tracked, succeededAt))
+                return false;
 
             tracked.FailedLoginAttempts = 0;
             tracked.LockedUntil = null;
             tracked.LastSuccessfulLoginAt = succeededAt;
             await _db.SaveChangesAsync(cancellationToken);
+            return true;
         }
         finally
         {
             InMemoryGate.Release();
         }
     }
+
+    private async Task<List<Operator>> FindUsernameMatchesAsync(
+        Guid customerId,
+        string username,
+        CancellationToken cancellationToken)
+    {
+        IQueryable<Operator> tenantOperators = _db.Operators
+            .AsNoTracking()
+            .Where(item => item.CustomerId == customerId);
+
+        if (_db.Database.IsSqlServer())
+        {
+            // Equality can use IX_operators_customer_id_username when the database collation
+            // is case-insensitive. SQL Server default collations are typically CI.
+            List<Operator> equalityMatches = await tenantOperators
+                .Where(item => item.Username == username)
+                .Take(2)
+                .ToListAsync(cancellationToken);
+
+            if (equalityMatches.Count > 1)
+                return equalityMatches;
+        }
+
+        // Preserve approved case-insensitive matching. LOWER(username) is not sargable
+        // on IX_operators_customer_id_username; remaining collation dependency is documented.
+        string normalizedUsername = username.ToLowerInvariant();
+        return await tenantOperators
+            .Where(item => item.Username.ToLower() == normalizedUsername)
+            .Take(2)
+            .ToListAsync(cancellationToken);
+    }
+
+    private static bool CanRecordSuccess(Operator operatorAccount, DateTimeOffset succeededAt) =>
+        operatorAccount.IsActive
+        && operatorAccount.IsAccountEnabled
+        && !operatorAccount.IsLocked
+        && !string.IsNullOrWhiteSpace(operatorAccount.ProviderId)
+        && (operatorAccount.LockedUntil is null || operatorAccount.LockedUntil <= succeededAt)
+        && !(operatorAccount.HasExpiry &&
+             (operatorAccount.ExpiresAt is null || operatorAccount.ExpiresAt <= succeededAt));
 
     private async Task<AuthOperatorRecord> MapAsync(Operator operatorAccount, CancellationToken cancellationToken)
     {

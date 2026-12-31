@@ -18,7 +18,11 @@ public interface IAuthOperatorRepository
         DateTimeOffset failedAt,
         CancellationToken cancellationToken);
 
-    Task RecordLoginSuccessAsync(
+    /// <summary>
+    /// Records a successful login only when the operator is still eligible and not locked.
+    /// Returns <c>false</c> when the conditional update does not apply.
+    /// </summary>
+    Task<bool> RecordLoginSuccessAsync(
         Guid customerId,
         Guid operatorId,
         DateTimeOffset succeededAt,

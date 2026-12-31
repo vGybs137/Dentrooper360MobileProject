@@ -1,6 +1,6 @@
 # Master implementation plan
 
-Status: Phase 0 complete. P1-01 and P1-02 are implemented and awaiting review. P1-03 must not start until P1-02 review is accepted.
+Status: Phase 0 complete. P1-01 and P1-02 are implemented and awaiting review. P1-02 authentication security remediation is complete. P1-03 must not start until P1-02 review is accepted.
 
 Implement **one task at a time**. Verify that task before starting the next. Shared rules: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md).
 
@@ -112,4 +112,4 @@ SQL package and desktop compatibility verified on a non-production Core copy by 
 
 ## First task
 
-**P1-02** — Sign in with the actual Core operator account. Specification: [phases/phase-01/P1-02.md](phases/phase-01/P1-02.md). Implemented — Unverified. Results: [reports/P1-02_RESULTS.md](reports/P1-02_RESULTS.md). Do not start P1-03 until review is accepted.
+**P1-02** — Sign in with the actual Core operator account. Specification: [phases/phase-01/P1-02.md](phases/phase-01/P1-02.md). Implemented — Unverified. Results: [reports/P1-02_RESULTS.md](reports/P1-02_RESULTS.md). Remediation: [reports/P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md). Do not start P1-03 until review is accepted.

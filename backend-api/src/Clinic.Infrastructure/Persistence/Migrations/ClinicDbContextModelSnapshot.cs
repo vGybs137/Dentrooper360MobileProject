@@ -282,6 +282,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("occurred_at");
 
+                    b.Property<Guid?>("OperatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("operator_id");
+
                     b.Property<string>("ProviderId")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)")
@@ -310,6 +314,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.HasIndex(new[] { "EventType", "OccurredAt" }, "IX_auth_audit_logs_event_type_occurred_at");
 
                     b.HasIndex(new[] { "OccurredAt" }, "IX_auth_audit_logs_occurred_at");
+
+                    b.HasIndex(new[] { "OperatorId", "OccurredAt" }, "IX_auth_audit_logs_operator_id_occurred_at");
 
                     b.HasIndex(new[] { "ProviderId", "OccurredAt" }, "IX_auth_audit_logs_provider_id_occurred_at");
 

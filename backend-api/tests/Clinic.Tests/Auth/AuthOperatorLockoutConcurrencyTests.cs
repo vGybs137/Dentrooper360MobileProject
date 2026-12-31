@@ -67,9 +67,156 @@ public sealed class AuthOperatorLockoutConcurrencyTests : IDisposable
         Operator operatorAccount = await verify.Operators.SingleAsync(item => item.Id == _operatorId);
         Assert.Equal(attempts, operatorAccount.FailedLoginAttempts);
         Assert.NotNull(operatorAccount.LockedUntil);
+        Assert.Equal(now.Add(AuthLockoutDefaults.LockoutDuration), operatorAccount.LockedUntil);
         Assert.False(operatorAccount.IsLocked);
         Assert.True(operatorAccount.IsActive);
         Assert.True(operatorAccount.IsAccountEnabled);
+    }
+
+    [Fact]
+    public async Task ConcurrentMixedSuccessAndFailure_DoesNotClearAConcurrentLockout()
+    {
+        DateTimeOffset now = DateTimeOffset.Parse("2026-12-30T12:00:00Z");
+        const int failures = 8;
+
+        Task[] attempts =
+        [
+            .. Enumerable.Range(0, failures).Select(_ => Task.Run(async () =>
+            {
+                await using ClinicDbContext db = CreateContext();
+                AuthOperatorRepository repository = new(db);
+                await repository.RecordLoginFailureAsync(
+                    _customerId,
+                    _operatorId,
+                    now,
+                    CancellationToken.None);
+            })),
+            .. Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+            {
+                await using ClinicDbContext db = CreateContext();
+                AuthOperatorRepository repository = new(db);
+                await repository.RecordLoginSuccessAsync(
+                    _customerId,
+                    _operatorId,
+                    now,
+                    CancellationToken.None);
+            }))
+        ];
+
+        await Task.WhenAll(attempts);
+
+        await using ClinicDbContext verify = CreateContext();
+        Operator operatorAccount = await verify.Operators.SingleAsync(item => item.Id == _operatorId);
+        Assert.False(operatorAccount.IsLocked);
+        Assert.True(operatorAccount.IsActive);
+        Assert.True(operatorAccount.IsAccountEnabled);
+        Assert.True(operatorAccount.FailedLoginAttempts >= 0);
+        if (operatorAccount.LockedUntil is { } lockedUntil && lockedUntil > now)
+            Assert.True(operatorAccount.FailedLoginAttempts >= AuthLockoutDefaults.MaxFailedAttempts);
+    }
+
+    [Fact]
+    public async Task FifthFailedLogin_LocksTheOperatorAtomically()
+    {
+        DateTimeOffset now = DateTimeOffset.Parse("2026-12-30T12:00:00Z");
+        AuthOperatorRepository repository = new(_db);
+
+        for (int attempt = 1; attempt < AuthLockoutDefaults.MaxFailedAttempts; attempt++)
+        {
+            AuthOperatorRecord? afterFailure = await repository.RecordLoginFailureAsync(
+                _customerId,
+                _operatorId,
+                now,
+                CancellationToken.None);
+            Assert.NotNull(afterFailure);
+            Assert.Equal(attempt, afterFailure.FailedLoginAttempts);
+            Assert.Null(afterFailure.LockedUntil);
+        }
+
+        AuthOperatorRecord? locked = await repository.RecordLoginFailureAsync(
+            _customerId,
+            _operatorId,
+            now,
+            CancellationToken.None);
+        Assert.NotNull(locked);
+        Assert.Equal(AuthLockoutDefaults.MaxFailedAttempts, locked.FailedLoginAttempts);
+        Assert.Equal(now.Add(AuthLockoutDefaults.LockoutDuration), locked.LockedUntil);
+        Assert.False(locked.IsLocked);
+    }
+
+    [Fact]
+    public async Task ExpiredLockout_FailureResetsTheCounterAndClearsTheLock()
+    {
+        DateTimeOffset now = DateTimeOffset.Parse("2026-12-30T12:00:00Z");
+        Operator operatorAccount = await _db.Operators.SingleAsync(item => item.Id == _operatorId);
+        operatorAccount.FailedLoginAttempts = AuthLockoutDefaults.MaxFailedAttempts;
+        operatorAccount.LockedUntil = now.AddMinutes(-1);
+        await _db.SaveChangesAsync();
+
+        await using ClinicDbContext db = CreateContext();
+        AuthOperatorRepository repository = new(db);
+        AuthOperatorRecord? afterFailure = await repository.RecordLoginFailureAsync(
+            _customerId,
+            _operatorId,
+            now,
+            CancellationToken.None);
+
+        Assert.NotNull(afterFailure);
+        Assert.Equal(1, afterFailure.FailedLoginAttempts);
+        Assert.Null(afterFailure.LockedUntil);
+        Assert.False(afterFailure.IsLocked);
+    }
+
+    [Fact]
+    public async Task ExpiredLockout_SuccessIsAllowedAndResetsMobileState()
+    {
+        DateTimeOffset now = DateTimeOffset.Parse("2026-12-30T12:00:00Z");
+        Operator operatorAccount = await _db.Operators.SingleAsync(item => item.Id == _operatorId);
+        operatorAccount.FailedLoginAttempts = AuthLockoutDefaults.MaxFailedAttempts;
+        operatorAccount.LockedUntil = now.AddMinutes(-1);
+        await _db.SaveChangesAsync();
+
+        await using ClinicDbContext db = CreateContext();
+        AuthOperatorRepository repository = new(db);
+        bool recorded = await repository.RecordLoginSuccessAsync(
+            _customerId,
+            _operatorId,
+            now,
+            CancellationToken.None);
+
+        Assert.True(recorded);
+        Operator updated = await db.Operators.AsNoTracking().SingleAsync(item => item.Id == _operatorId);
+        Assert.Equal(0, updated.FailedLoginAttempts);
+        Assert.Null(updated.LockedUntil);
+        Assert.Equal(now, updated.LastSuccessfulLoginAt);
+        Assert.False(updated.IsLocked);
+    }
+
+    [Fact]
+    public async Task ActiveLockout_SuccessDoesNotClearMobileOrCoreLockState()
+    {
+        DateTimeOffset now = DateTimeOffset.Parse("2026-12-30T12:00:00Z");
+        DateTimeOffset lockedUntil = now.AddMinutes(10);
+        Operator operatorAccount = await _db.Operators.SingleAsync(item => item.Id == _operatorId);
+        operatorAccount.FailedLoginAttempts = AuthLockoutDefaults.MaxFailedAttempts;
+        operatorAccount.LockedUntil = lockedUntil;
+        operatorAccount.IsLocked = false;
+        await _db.SaveChangesAsync();
+
+        await using ClinicDbContext db = CreateContext();
+        AuthOperatorRepository repository = new(db);
+        bool recorded = await repository.RecordLoginSuccessAsync(
+            _customerId,
+            _operatorId,
+            now,
+            CancellationToken.None);
+
+        Assert.False(recorded);
+        Operator updated = await db.Operators.AsNoTracking().SingleAsync(item => item.Id == _operatorId);
+        Assert.Equal(AuthLockoutDefaults.MaxFailedAttempts, updated.FailedLoginAttempts);
+        Assert.Equal(lockedUntil, updated.LockedUntil);
+        Assert.Null(updated.LastSuccessfulLoginAt);
+        Assert.False(updated.IsLocked);
     }
 
     private ClinicDbContext CreateContext()

@@ -13,6 +13,12 @@ public sealed class AuthAuditLog
 
     public string? ProviderId { get; set; }
 
+    /// <summary>
+    /// Authenticated or resolved operator. Distinct from <see cref="ProviderId"/>.
+    /// Null when the operator cannot be resolved. No foreign key, matching other audit identifiers.
+    /// </summary>
+    public Guid? OperatorId { get; set; }
+
     public string? AccountId { get; set; }
 
     public Guid? CustomerId { get; set; }

@@ -122,9 +122,15 @@ Full-suite comparison is recorded in [reports/P1-01_RESULTS.md](reports/P1-01_RE
 | P1-02-A6 | Successful login resets the failed-login counter without changing Core lock | Passed: `Login_Success_ResetsFailedLoginCounterWithoutChangingCoreLock` |
 | P1-02-A7 | Failed login does not overwrite Core security fields | Passed: `Login_FailedAttempts_DoNotOverwriteCoreSecurityFields` |
 | P1-02-A8 | Concurrent failed logins increment the operator counter atomically | Passed: `ConcurrentFailedLogins_IncrementTheOperatorCounterAtomically` |
+| P1-02-R201a | Concurrent mixed success and failure cannot leave a lockout cleared by success | Passed: `ConcurrentMixedSuccessAndFailure_DoesNotClearAConcurrentLockout` |
+| P1-02-R201b | Fifth failure locks; expired lockout resets on the next failure or allows success | Passed: `FifthFailedLogin_LocksTheOperatorAtomically`, `ExpiredLockout_FailureResetsTheCounterAndClearsTheLock`, `ExpiredLockout_SuccessIsAllowedAndResetsMobileState`, `ActiveLockout_SuccessDoesNotClearMobileOrCoreLockState` |
+| P1-02-R202 | Username lookup is tenant-scoped, case-insensitive and fail-closed on duplicates | Passed: `AuthOperatorLookupTests` and `Login_CaseInsensitiveUsername_AuthenticatesTheSameOperator` |
+| P1-02-R203 | Login success, failure and lockout audits distinguish operator and provider | Passed: `LoginAsync_Success_AuditsOperatorAndProviderSeparately`, `Login_UnresolvedUsername_LeavesOperatorAuditAttributionNull`, operator login contract audit assertions |
+| P1-02-R204 | Failed session issuance does not record a successful login | Passed: `LoginAsync_FailedSessionIssuance_DoesNotRecordSuccessfulLogin` |
 | P1-01-SQL1–SQL3 | Isolated P1-01 SQL Server migration apply/rollback | Still skipped. P1-02 did not mark these verified. |
 
 P1-02 filtered Release suite: 401 passed, 1 failed, 11 skipped, 413 total. See [reports/P1-02_RESULTS.md](reports/P1-02_RESULTS.md).
+P1-02 remediation filtered Release suite: 414 passed, 1 failed, 11 skipped, 426 total. See [reports/P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md).
 
 ## Tests that cannot run in Phase 0
 

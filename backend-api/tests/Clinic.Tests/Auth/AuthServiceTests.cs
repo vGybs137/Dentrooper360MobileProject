@@ -139,6 +139,75 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
+    public async Task LoginAsync_FailedSessionIssuance_DoesNotRecordSuccessfulLogin()
+    {
+        AuthProviderRecord provider = CreateProvider();
+        FakeAuthOperatorRepository operators = new(CreateOperator());
+        RecordingAuthAuditService audit = new();
+        AuthService service = CreateService(
+            provider,
+            operatorRepository: operators,
+            sessionService: new FakeProviderSessionService(issueSession: false),
+            audit: audit);
+
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(),
+            ValidLogin(),
+            CancellationToken.None);
+
+        Assert.False(response.Success);
+        Assert.Equal(401, response.StatusCode);
+        Assert.Equal(AuthErrorCodes.SessionRevoked, response.Errors![0].Code);
+        Assert.Null(operators.LastSuccessfulLoginAt);
+        Assert.DoesNotContain(audit.Events, item => item.EventType == AuthAuditEventType.LoginSucceeded);
+        AuthAuditEvent failed = Assert.Single(audit.Events, item => item.EventType == AuthAuditEventType.LoginFailed);
+        Assert.Equal(OperatorId, failed.OperatorId);
+        Assert.Equal("provider-1", failed.ProviderId);
+    }
+
+    [Fact]
+    public async Task LoginAsync_Success_AuditsOperatorAndProviderSeparately()
+    {
+        AuthProviderRecord provider = CreateProvider();
+        RecordingAuthAuditService audit = new();
+        AuthService service = CreateService(provider, audit: audit);
+
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(),
+            ValidLogin(),
+            CancellationToken.None);
+
+        Assert.True(response.Success);
+        AuthAuditEvent succeeded = Assert.Single(audit.Events, item => item.EventType == AuthAuditEventType.LoginSucceeded);
+        Assert.Equal(OperatorId, succeeded.OperatorId);
+        Assert.Equal("provider-1", succeeded.ProviderId);
+    }
+
+    [Fact]
+    public async Task LoginAsync_UnresolvedUsername_LeavesOperatorAuditAttributionNull()
+    {
+        AuthProviderRecord provider = CreateProvider();
+        RecordingAuthAuditService audit = new();
+        AuthService service = CreateService(provider, audit: audit);
+
+        ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
+            DevicePrincipal(),
+            new LoginRequest
+            {
+                CustomerId = CustomerId.ToString(),
+                Username = "missing",
+                Password = "secret",
+                DeviceId = DeviceId.ToString()
+            },
+            CancellationToken.None);
+
+        Assert.False(response.Success);
+        AuthAuditEvent failed = Assert.Single(audit.Events, item => item.EventType == AuthAuditEventType.LoginFailed);
+        Assert.Null(failed.OperatorId);
+        Assert.Null(failed.ProviderId);
+    }
+
+    [Fact]
     public async Task RefreshAsync_ReturnsNewSessionForValidOpaqueToken()
     {
         AuthService service = CreateService(CreateProvider(), refreshStatus: SessionRefreshStatus.Rotated);
@@ -312,18 +381,21 @@ public sealed class AuthServiceTests
         FakeAuthProviderRepository? repository = null,
         bool devicePaired = true,
         IAuthContextAccessor? authContext = null,
-        AuthOperatorRecord? operatorAccount = null) =>
+        AuthOperatorRecord? operatorAccount = null,
+        FakeAuthOperatorRepository? operatorRepository = null,
+        FakeProviderSessionService? sessionService = null,
+        IAuthAuditService? audit = null) =>
         new(
-            new FakeAuthOperatorRepository(operatorAccount ?? CreateOperator()),
+            operatorRepository ?? new FakeAuthOperatorRepository(operatorAccount ?? CreateOperator()),
             repository ?? new FakeAuthProviderRepository(provider),
             new FakeProviderClinicMembershipRepository(provider),
             new FakeCustomerDefaultCurrencyRepository(currencySymbol),
             new FakeDevicePairingRepository(devicePaired),
             _passwordProtector,
             new FakeSessionRefreshTokenService(refreshStatus),
-            new FakeProviderSessionService(),
+            sessionService ?? new FakeProviderSessionService(),
             authContext ?? new AuthContextAccessor(),
-            new NoOpAuthAuditService(),
+            audit ?? new NoOpAuthAuditService(),
             TimeProvider.System);
 
     private sealed class FakeCustomerDefaultCurrencyRepository(string? currencySymbol)
@@ -496,14 +568,25 @@ public sealed class AuthServiceTests
             return Task.FromResult<AuthOperatorRecord?>(_operator);
         }
 
-        public Task RecordLoginSuccessAsync(
+        public Task<bool> RecordLoginSuccessAsync(
             Guid customerId,
             Guid operatorId,
             DateTimeOffset succeededAt,
             CancellationToken cancellationToken)
         {
             if (customerId != _operator.CustomerId || operatorId != _operator.Id)
-                return Task.CompletedTask;
+                return Task.FromResult(false);
+
+            if (!_operator.IsActive ||
+                !_operator.IsAccountEnabled ||
+                _operator.IsLocked ||
+                string.IsNullOrWhiteSpace(_operator.ProviderId) ||
+                _operator.IsProviderUnlinkedOrIneligible ||
+                (_operator.LockedUntil is { } lockedUntil && lockedUntil > succeededAt) ||
+                (_operator.HasExpiry && (_operator.ExpiresAt is null || _operator.ExpiresAt <= succeededAt)))
+            {
+                return Task.FromResult(false);
+            }
 
             _operator = new AuthOperatorRecord
             {
@@ -525,8 +608,10 @@ public sealed class AuthServiceTests
                 LastSuccessfulLoginAt = succeededAt,
                 IsProviderUnlinkedOrIneligible = _operator.IsProviderUnlinkedOrIneligible
             };
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
+
+        public DateTimeOffset? LastSuccessfulLoginAt => _operator.LastSuccessfulLoginAt;
     }
 
     private sealed class FakeAuthProviderRepository(AuthProviderRecord provider) : IAuthProviderRepository
@@ -635,7 +720,18 @@ public sealed class AuthServiceTests
             Task.FromResult(true);
     }
 
-    private sealed class FakeProviderSessionService : IProviderSessionService
+    private sealed class RecordingAuthAuditService : IAuthAuditService
+    {
+        public List<AuthAuditEvent> Events { get; } = [];
+
+        public Task RecordAsync(AuthAuditEvent auditEvent, CancellationToken cancellationToken)
+        {
+            Events.Add(auditEvent);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeProviderSessionService(bool issueSession = true) : IProviderSessionService
     {
         public Task<IssuedProviderSession?> IssueAsync(
             string providerId,
@@ -645,13 +741,15 @@ public sealed class AuthServiceTests
             Guid deviceSessionId,
             Guid operatorId,
             CancellationToken cancellationToken) =>
-            Task.FromResult<IssuedProviderSession?>(new IssuedProviderSession
-            {
-                SessionId = Guid.NewGuid(),
-                RawToken = RefreshTokenGenerator.GenerateOpaqueToken(),
-                ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
-                AbsoluteExpiresAt = DateTimeOffset.UtcNow.AddDays(30)
-            });
+            Task.FromResult<IssuedProviderSession?>(issueSession
+                ? new IssuedProviderSession
+                {
+                    SessionId = Guid.NewGuid(),
+                    RawToken = RefreshTokenGenerator.GenerateOpaqueToken(),
+                    ExpiresAt = DateTimeOffset.UtcNow.AddDays(7),
+                    AbsoluteExpiresAt = DateTimeOffset.UtcNow.AddDays(30)
+                }
+                : null);
 
         public Task<int> RevokeByOperatorAndCustomerAsync(
             Guid operatorId,

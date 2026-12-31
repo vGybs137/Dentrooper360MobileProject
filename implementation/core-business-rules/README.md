@@ -2,7 +2,7 @@
 
 Phase 0 documentation for integrating approved Core business rules into the Dentrooper 360 mobile ecosystem.
 
-Phase 0 documentation is complete. P1-01 schema work and P1-02 operator authentication are implemented and awaiting review. Existing project documentation under `docs/`, `backend-api/docs/`, `mobile-app/docs/` and `sync-service/docs/` was left unchanged except the backend security module note.
+Phase 0 documentation is complete. P1-01 schema work and P1-02 operator authentication are implemented and awaiting review. P1-02 authentication security remediation is complete. Existing project documentation under `docs/`, `backend-api/docs/`, `mobile-app/docs/` and `sync-service/docs/` was left unchanged except the backend security module notes.
 
 ## Baseline
 
@@ -16,7 +16,7 @@ Phase 0 documentation is complete. P1-01 schema work and P1-02 operator authenti
 | Supplementary tasks | 8 (`P1-06`, `P2-07`, `P3-06`, `P3-07`, `P5-06`, `P7-06`, `P7-08`, `P8-04`) |
 | Finalized task count | 47 |
 | First implementation task | `P1-01` (Implemented — Unverified; awaiting review) |
-| Current implementation task | `P1-02` (Implemented — Unverified; awaiting review) |
+| Current implementation task | `P1-02` (Implemented — Unverified; remediation complete; awaiting review) |
 
 ## How to use this workspace
 
@@ -42,6 +42,7 @@ Phase 0 documentation is complete. P1-01 schema work and P1-02 operator authenti
 | [reports/P1-01_RESULTS.md](reports/P1-01_RESULTS.md) | P1-01 implementation results |
 | [reports/P1-01_REMEDIATION.md](reports/P1-01_REMEDIATION.md) | P1-01 post-implementation remediation |
 | [reports/P1-02_RESULTS.md](reports/P1-02_RESULTS.md) | P1-02 implementation results |
+| [reports/P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md) | P1-02 authentication security remediation |
 | [CORE_TO_MOBILE_MAPPING.md](CORE_TO_MOBILE_MAPPING.md) | Core-to-mobile persistence mapping specification |
 | `references/` | Copied source documents and extracted text |
 | `phases/` | Phase gates and per-task specifications |

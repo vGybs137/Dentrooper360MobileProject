@@ -32,6 +32,7 @@ public sealed class EfAuthAuditService(
             EventType = eventType,
             OccurredAt = auditEvent.OccurredAt,
             ProviderId = Truncate(auditEvent.ProviderId, 450),
+            OperatorId = auditEvent.OperatorId,
             AccountId = Truncate(auditEvent.AccountId, 450),
             CustomerId = auditEvent.CustomerId,
             FromCustomerId = auditEvent.FromCustomerId,
@@ -64,10 +65,11 @@ public sealed class EfAuthAuditService(
         }
 
         _logger.LogInformation(
-            "Auth audit {EventType} succeeded={Succeeded} customer={CustomerId} provider={ProviderId} device={DeviceId} reason={FailureReason}",
+            "Auth audit {EventType} succeeded={Succeeded} customer={CustomerId} operator={OperatorId} provider={ProviderId} device={DeviceId} reason={FailureReason}",
             eventType,
             auditEvent.Succeeded,
             auditEvent.CustomerId,
+            auditEvent.OperatorId,
             auditEvent.ProviderId,
             auditEvent.DeviceId,
             auditEvent.FailureReason);

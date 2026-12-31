@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Persistence foundation plus operator authentication |
+| Status | Persistence foundation plus operator authentication and login audit attribution |
 | Scope | P1-01 identity tables and P1-02 operator authentication state |
 | Authority | Maintainer naming and mapping requirements, 2026-12-30; P1-01 remediation confirmed `ROL_NAME` and `ROL_DESCRIPTION` |
 | Synchronization | Not implemented. P2-01 and P2-02 will ingest Core rows. |
@@ -34,7 +34,7 @@ Evidence labels:
 | *(none)* | Backend convention | `id` | `uniqueidentifier` | Required | Generated internal primary key | Not a Core column |
 | *(resolved from clinic connection)* | Documented isolation rule | `customer_id` | `uniqueidentifier` | Required | Tenant id is never taken from a Core row as authority | |
 | `CodeOperateur` | Documented Core concept; maintainer-specified `core_id` | `core_id` | `nvarchar(150)` | Required | Store the original Core identifier as text. Unique with `customer_id`. | Core SQL type, length and format |
-| `Loginname` | Documented in P2-02 field list; maintainer-specified `username` | `username` | `nvarchar(150)` | Required | Copy login name. Non-unique index `(customer_id, username)` supports P1-02 lookup. No uniqueness constraint. | Core type, length, collation, duplicate login names. P1-02 must reject an ambiguous username. |
+| `Loginname` | Documented in P2-02 field list; maintainer-specified `username` | `username` | `nvarchar(150)` | Required | Copy login name. Non-unique index `(customer_id, username)` supports P1-02 lookup. Lookup loads at most two matches. No uniqueness constraint. | Core type, length, collation, duplicate login names. P1-02 must reject an ambiguous username. Case-insensitive matching remains dependent on Core/SQL Server collation. |
 | `OperateurFullName` | Maintainer-specified mapping | `display_name` | `nvarchar(200)` | Optional | Copy display name when present | Source column was not in the original P2-02 publish list. Core type, length and nullability unverified. |
 | Credential / hash | P2-02 says publish a compatible protected credential/hash. Exact Core column name was not restated in the naming review. | `password` | `varchar(max)` | Required | Reuse existing server-side credential storage. Never expose hashes. P1-02 verifies this column with the existing password protector. | Exact Core credential column name, hash format and whether protection happens in sync or login |
 | `IsProvider` | Documented Core concept; maintainer-specified resolution to `provider_id` | `provider_id` | `nvarchar(450)` | Optional | Resolve to the internal `providers.id` in the same `customer_id`. Do not store the raw Core `IsProvider` value in domain models. | Whether `IsProvider` is a provider identifier, a flag, or both. Resolution algorithm belongs to P2-02. |
@@ -53,7 +53,9 @@ Evidence labels:
 
 `provider_id` stays nullable so an operator without a resolved provider can be stored. P1-02 refuses login when `provider_id` is missing or the linked provider is ineligible.
 
-P1-02 login looks up `(customer_id, username)`. Duplicate matches fail closed. Username uniqueness remains unenforced.
+P1-02 login looks up `(customer_id, username)`. Duplicate matches fail closed. Username uniqueness remains unenforced. Lookup loads at most two matching operators.
+
+On SQL Server, login first tries `username` equality so `IX_operators_customer_id_username` can be used when the database collation is case-insensitive. SQL Server default collations are typically case-insensitive, but the hosted Core/SQL Server collation is unverified. Case-insensitive matching is preserved with a `LOWER(username)` fallback, which is not sargable on that index. SQLite and in-memory stores use the `LOWER(username)` path because those test providers are typically case-sensitive. Ambiguous matches, including case-variant duplicates, still fail closed. No failed-login counter is incremented for an ambiguous username.
 
 ## `TB_ROLES` → `roles`
 
@@ -90,6 +92,8 @@ Existing mapping is unchanged. Providers remain unique by `(customer_id, core_id
 - `is_account_enabled` is the Core `ActiveOperatore` gate, not a synonym for `is_active`.
 - `is_locked` is the Core operator lock, not the provider login-attempt lockout and not mobile-managed operator lockout (`locked_until`).
 - Duplicate operator usernames are allowed in storage until Core uniqueness is confirmed. P1-02 rejects an ambiguous `(customer_id, username)` match.
+- Authentication audits store `provider_id` and nullable `operator_id` as separate identifiers. `operator_id` is a backend authentication attribution column, not a Core source column. It remains null when the operator cannot be resolved.
+- Core `Loginname` collation is unverified. Approved operator login matching remains case-insensitive until that evidence is supplied.
 - `has_expiry` / `expires_at` follow Core expiry rules; comparison details remain unverified.
 - Missing or null `is_allowed` must fail closed in later authorization work. Core desktop currently treats a missing permission row as visible.
 - `permission_context` is part of permission identity.

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Crypto;
 using Clinic.Contracts.Auth;
@@ -49,6 +50,14 @@ public sealed class AuthOperatorLoginContractTests : IClassFixture<CorePushWebAp
         Assert.Null(operatorAccount.LockedUntil);
         Assert.NotNull(operatorAccount.LastSuccessfulLoginAt);
         Assert.False(operatorAccount.IsLocked);
+
+        AuthAuditLog successAudit = await db.AuthAuditLogs.SingleAsync(item =>
+            item.CustomerId == user.CustomerId &&
+            item.EventType == nameof(AuthAuditEventType.LoginSucceeded));
+        Assert.Equal(user.OperatorId, successAudit.OperatorId);
+        Assert.Equal(user.ProviderId, successAudit.ProviderId);
+        Assert.True(successAudit.Succeeded);
+        Assert.DoesNotContain("secret", successAudit.MetadataJson ?? string.Empty, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -71,6 +80,48 @@ public sealed class AuthOperatorLoginContractTests : IClassFixture<CorePushWebAp
         var (providerUsername, providerBody) = await LoginAsync(user.CustomerId, "provider-only", "provider-secret");
         Assert.Equal(HttpStatusCode.Unauthorized, providerUsername.StatusCode);
         Assert.Contains(AuthErrorCodes.InvalidCredentials, CorePushHttp.ErrorCodes(providerBody));
+
+        using IServiceScope auditScope = _factory.Services.CreateScope();
+        ClinicDbContext auditDb = auditScope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        AuthAuditLog failureAudit = await auditDb.AuthAuditLogs
+            .Where(item =>
+                item.CustomerId == user.CustomerId &&
+                item.EventType == nameof(AuthAuditEventType.LoginFailed) &&
+                item.OperatorId == user.OperatorId)
+            .OrderByDescending(item => item.OccurredAt)
+            .FirstAsync();
+        Assert.Equal(user.ProviderId, failureAudit.ProviderId);
+        Assert.False(failureAudit.Succeeded);
+    }
+
+    [Fact]
+    public async Task Login_CaseInsensitiveUsername_AuthenticatesTheSameOperator()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+
+        var (response, body) = await LoginAsync(user.CustomerId, "ADA", AuthTestSeed.Password);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(user.OperatorId.ToString("D"), CorePushHttp.Data(body).GetProperty("operator_id").GetString());
+    }
+
+    [Fact]
+    public async Task Login_UnresolvedUsername_LeavesOperatorAuditAttributionNull()
+    {
+        AuthTestUser user = AuthTestSeed.SeedProvider(_factory);
+
+        var (response, body) = await LoginAsync(user.CustomerId, "missing", AuthTestSeed.Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(AuthErrorCodes.InvalidCredentials, CorePushHttp.ErrorCodes(body));
+
+        using IServiceScope scope = _factory.Services.CreateScope();
+        ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        AuthAuditLog failureAudit = await db.AuthAuditLogs.SingleAsync(item =>
+            item.CustomerId == user.CustomerId &&
+            item.EventType == nameof(AuthAuditEventType.LoginFailed));
+        Assert.Null(failureAudit.OperatorId);
+        Assert.Null(failureAudit.ProviderId);
     }
 
     [Fact]
@@ -189,6 +240,12 @@ public sealed class AuthOperatorLoginContractTests : IClassFixture<CorePushWebAp
         Assert.All(
             await verifyDb.Operators.Where(item => item.CustomerId == user.CustomerId).ToListAsync(),
             item => Assert.Equal(0, item.FailedLoginAttempts));
+
+        AuthAuditLog failureAudit = await verifyDb.AuthAuditLogs.SingleAsync(item =>
+            item.CustomerId == user.CustomerId &&
+            item.EventType == nameof(AuthAuditEventType.LoginFailed));
+        Assert.Null(failureAudit.OperatorId);
+        Assert.Null(failureAudit.ProviderId);
     }
 
     [Fact]
@@ -261,6 +318,15 @@ public sealed class AuthOperatorLoginContractTests : IClassFixture<CorePushWebAp
         Assert.Null(operatorB.LockedUntil);
         Assert.False(operatorA.IsLocked);
         Assert.False(operatorB.IsLocked);
+
+        AuthAuditLog lockAudit = await verifyDb.AuthAuditLogs
+            .Where(item =>
+                item.CustomerId == first.CustomerId &&
+                item.EventType == nameof(AuthAuditEventType.AccountLocked))
+            .OrderByDescending(item => item.OccurredAt)
+            .FirstAsync();
+        Assert.Equal(first.OperatorId, lockAudit.OperatorId);
+        Assert.Equal(first.ProviderId, lockAudit.ProviderId);
     }
 
     [Fact]

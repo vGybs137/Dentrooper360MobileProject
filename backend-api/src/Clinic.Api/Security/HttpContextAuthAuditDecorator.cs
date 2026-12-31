@@ -33,6 +33,7 @@ public sealed class HttpContextAuthAuditDecorator(
             EventType = auditEvent.EventType,
             OccurredAt = auditEvent.OccurredAt,
             ProviderId = auditEvent.ProviderId,
+            OperatorId = auditEvent.OperatorId,
             AccountId = auditEvent.AccountId,
             CustomerId = auditEvent.CustomerId,
             FromCustomerId = auditEvent.FromCustomerId,

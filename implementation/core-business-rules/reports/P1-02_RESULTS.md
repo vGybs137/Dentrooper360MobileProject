@@ -8,6 +8,7 @@
 | Task | [P1-02](../phases/phase-01/P1-02.md) |
 | Mapping | [CORE_TO_MOBILE_MAPPING.md](../CORE_TO_MOBILE_MAPPING.md) |
 | Status | Implemented — Unverified |
+| Remediation | [P1-02_REMEDIATION.md](P1-02_REMEDIATION.md) |
 | Next task | P1-03 is not started |
 
 ## Scope

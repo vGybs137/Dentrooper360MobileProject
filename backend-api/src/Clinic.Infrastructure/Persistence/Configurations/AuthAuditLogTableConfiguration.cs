@@ -27,6 +27,9 @@ public sealed class AuthAuditLogTableConfiguration : IEntityTypeConfiguration<Au
             .HasMaxLength(450)
             .HasColumnName("provider_id");
 
+        builder.Property(e => e.OperatorId)
+            .HasColumnName("operator_id");
+
         builder.Property(e => e.AccountId)
             .HasMaxLength(450)
             .HasColumnName("account_id");
@@ -76,6 +79,10 @@ public sealed class AuthAuditLogTableConfiguration : IEntityTypeConfiguration<Au
         builder.HasIndex(
             e => new { e.ProviderId, e.OccurredAt },
             "IX_auth_audit_logs_provider_id_occurred_at");
+
+        builder.HasIndex(
+            e => new { e.OperatorId, e.OccurredAt },
+            "IX_auth_audit_logs_operator_id_occurred_at");
 
         builder.HasIndex(
             e => new { e.DeviceId, e.OccurredAt },

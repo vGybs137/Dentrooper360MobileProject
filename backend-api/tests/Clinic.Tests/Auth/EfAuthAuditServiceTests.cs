@@ -21,6 +21,7 @@ public sealed class EfAuthAuditServiceTests
                 EventType = AuthAuditEventType.LoginSucceeded,
                 OccurredAt = DateTimeOffset.Parse("2026-09-15T12:00:00Z"),
                 ProviderId = "provider-1",
+                OperatorId = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"),
                 CustomerId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
                 DeviceId = "22222222-2222-2222-2222-222222222222",
                 Succeeded = true,
@@ -37,6 +38,8 @@ public sealed class EfAuthAuditServiceTests
         var row = Assert.Single(db.AuthAuditLogs);
         Assert.Equal(nameof(AuthAuditEventType.LoginSucceeded), row.EventType);
         Assert.True(row.Succeeded);
+        Assert.Equal("provider-1", row.ProviderId);
+        Assert.Equal(Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff"), row.OperatorId);
         Assert.Equal("127.0.0.1", row.IpAddress);
         Assert.Contains("pair_kind", row.MetadataJson);
         Assert.DoesNotContain("should-be-stripped", row.MetadataJson ?? string.Empty);
