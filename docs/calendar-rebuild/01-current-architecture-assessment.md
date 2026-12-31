@@ -371,10 +371,10 @@ These are observed implementation contracts, not approved product requirements.
 ### CAL-F-018 — Calendar unit tests are incomplete and some are not in `test:hardening`
 
 - Severity: Medium
-- Classification: Test-coverage gap.
-- Evidence: Tests exist for pager window, month layout, quick-add, overlap, assignColumns, layoutTimedDayColumn, scheduleEvents. `run-hardening-tests.mts` includes pagerWindow, monthViewLayout, parseQuickAdd, and scopeDefaultLocation, but not the timed-event-layout tests or `scheduleEvents.test.ts`.
-- Consequences: Layout regressions can pass `npm run check`.
-- Recommendation: Add the existing layout tests to the hardening gate as part of CAL-T-002, without changing production code.
+- Classification: Test-coverage gap. Characterization coverage landed in CAL-T-002.
+- Evidence at investigation: Tests existed for pager window, month layout, quick-add, overlap, assignColumns, layoutTimedDayColumn, scheduleEvents. `run-hardening-tests.mts` included pagerWindow, monthViewLayout, parseQuickAdd, and scopeDefaultLocation, but not the timed-event-layout tests or `scheduleEvents.test.ts`.
+- Consequences at investigation: Layout regressions could pass `npm run check`.
+- CAL-T-002 result: Existing omitted calendar tests and new characterization suites now run in `test:hardening`. Remaining gaps are listed in Document 06 section 11.
 - Related task: CAL-T-002
 
 ### CAL-F-019 — No gesture, pager, or device performance tests
@@ -593,13 +593,17 @@ These are observed implementation contracts, not approved product requirements.
 
 ## 9. Existing test coverage
 
-| Layer | Present | Missing |
+Investigation snapshot, then CAL-T-002:
+
+| Layer | Present after CAL-T-002 | Still missing |
 | --- | --- | --- |
-| Mobile unit | Pager recenter helpers, month layout, quick-add parser, some layout tests | DST, overlap queries, cache races, pager remount |
-| Mobile hardening gate | Subset of appointment tests | Timed layout tests not listed in `run-hardening-tests.mts` |
+| Mobile unit | Pager window, date math, leap years, DST clip/query bounds, Sunday skip, month grid, overlap layout, dense overflow, day clipping, 60-minute snap, working hours, month/week maps, query predicates, create-path validation, schema and sync-contract source checks | Live Watermelon observers, cache races, pager remount, component rendering |
+| Mobile hardening gate | Calendar characterization suites, including previously omitted timed-layout and `scheduleEvents` tests, now run in `test:hardening` | Component, gesture, and device tests |
 | Backend | Mobile/Core push-pull engine tests, provider-panel pull tests | Appointment interval validation, scheduling rules |
-| Sync service | `CorePullAppointmentTests`, SQL contract tests | Calendar-driven reschedule payloads (none exist) |
+| Sync service | `CorePullAppointmentTests`, SQL package contract tests that read shipped scripts | Calendar-driven reschedule payloads (none exist); Core apply runtime |
 | Device | Manual smoke checklist in `mobile-app/docs/validation.md` | Scripted gesture/performance protocol |
+
+Results are in Document 06 section 11.
 
 ## 10. Review coverage manifest
 

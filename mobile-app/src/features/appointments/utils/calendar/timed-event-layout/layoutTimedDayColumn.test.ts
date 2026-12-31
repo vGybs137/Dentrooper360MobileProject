@@ -105,4 +105,24 @@ function assertVisibleIds(
   assert.equal(result.visible[0].maxColumns, 3);
 }
 
+// Dense identical-start fixture: 40 overlapping events keep 3 visible and hide 37.
+{
+  const result = layoutTimedDayColumn(
+    Array.from({ length: 40 }, (_, index) => event(`dense-${index}`, 9, 0, 10, 0)),
+  );
+  assert.equal(result.visible.length, 3);
+  assert.equal(result.overflows.length, 1);
+  assert.equal(result.overflows[0].count, 37);
+  assert.equal(result.visible[0].maxColumns, 3);
+  const visibleIds = result.visible.map((item) => item.id).sort();
+  const again = layoutTimedDayColumn(
+    Array.from({ length: 40 }, (_, index) => event(`dense-${index}`, 9, 0, 10, 0)),
+  );
+  assert.deepEqual(
+    again.visible.map((item) => item.id).sort(),
+    visibleIds,
+    "dense overflow selection is deterministic",
+  );
+}
+
 console.log("layoutTimedDayColumn.test.ts: all tests passed");

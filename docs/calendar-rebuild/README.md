@@ -1,6 +1,6 @@
 # Calendar, Scheduling, and Appointment Engine Rebuild
 
-Status: CAL-T-001 architecture finalization complete. Implementation is not authorized.
+Status: CAL-T-001 architecture finalization and CAL-T-002 characterization tests complete. Implementation is not authorized.
 
 | Field | Value |
 | --- | --- |

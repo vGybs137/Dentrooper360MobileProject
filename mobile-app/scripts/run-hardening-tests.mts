@@ -34,9 +34,30 @@ const tests = [
   "src/core/database/query/idLookup.test.ts",
   "src/features/patients/utils/patientSuggestionQuery.test.ts",
   "src/features/appointments/utils/calendar/pagerWindow.test.ts",
+  "src/features/appointments/utils/calendar/clipEventToDay.test.ts",
+  "src/features/appointments/utils/calendar/calendarDateMath.test.ts",
+  "src/features/appointments/utils/calendar/calendarDstBoundaries.test.ts",
+  "src/features/appointments/utils/calendar/buildDayViewWindow.test.ts",
+  "src/features/appointments/utils/calendar/buildMonthGrid.test.ts",
+  "src/features/appointments/utils/calendar/timed-event-layout/overlap.test.ts",
+  "src/features/appointments/utils/calendar/timed-event-layout/assignColumns.test.ts",
+  "src/features/appointments/utils/calendar/timed-event-layout/layoutTimedDayColumn.test.ts",
+  "src/features/appointments/components/timed-grid/layoutDayColumnEvents.test.ts",
+  "src/features/appointments/components/timed-grid/snapMinutesToGrid.test.ts",
   "src/features/appointments/utils/monthViewLayout.test.ts",
+  "src/features/appointments/utils/scheduleEvents.test.ts",
+  "src/features/appointments/utils/workingHoursAvailability.test.ts",
+  "src/features/appointments/utils/buildMonthDayMap.test.ts",
+  "src/features/appointments/utils/buildWeekDayMap.test.ts",
+  "src/features/appointments/utils/appointmentQueryPredicates.test.ts",
+  "src/features/appointments/utils/appointmentCreateValidation.test.ts",
+  "src/features/appointments/utils/appointmentSyncContracts.test.ts",
+  "src/features/appointments/utils/legacyCalendarSourceDefects.test.ts",
+  "src/features/patients/utils/addPatientFormGates.test.ts",
+  "src/core/database/appointmentSchemaContract.test.ts",
   "src/features/patients/services/addPatientAppointmentBinding.test.ts",
-  "src/features/patients/services/patientScheduleBinding.test.ts",  "src/core/sync/syncRetry.test.ts",
+  "src/features/patients/services/patientScheduleBinding.test.ts",
+  "src/core/sync/syncRetry.test.ts",
   "src/core/sync/clinicalPull.test.ts",
   "src/bootstrap/providers/clinicSessionDatabase.test.ts",
   "src/bootstrap/startup/resolveStartupStep.test.ts",
@@ -70,7 +91,14 @@ for (const relative of tests) {
     {
       cwd: root,
       stdio: "inherit",
-      env: { ...process.env, TSX_TSCONFIG_PATH: tsconfig },
+      env: {
+        ...process.env,
+        TSX_TSCONFIG_PATH: tsconfig,
+        ...(relative.includes("clipEventToDay.test.ts") ||
+        relative.includes("calendarDstBoundaries.test.ts")
+          ? { TZ: "America/New_York" }
+          : {}),
+      },
     },
   );
 

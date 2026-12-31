@@ -4,7 +4,7 @@
 | --- | --- |
 | Baseline | `6df877c74003718097d11a46319521c45e18cf98` |
 | Calendar Kit | `f1b97f9771daf23ecc93cef3de0faee09f3a2b21` |
-| Status | CAL-T-001 decisions recorded. Implementation not authorized. |
+| Status | CAL-T-001 decisions recorded. CAL-T-002 characterization complete. Implementation not authorized. |
 
 Identifiers are stable. New items append; existing IDs are not reused.
 
@@ -24,7 +24,7 @@ Identifiers are stable. New items append; existing IDs are not reused.
 | CAL-F-025 | Medium | Add-patient create skips schedule-form hours blocking. All paths must share validation. | `addPatientFormGates.ts` 29–34 | CAL-T-016 |
 | CAL-F-028 | Medium | Mobile push stores description without the 150-character limit. | `MobilePushSyncAppointmentRepository.cs` 211 | CAL-T-018 |
 | CAL-F-029 | Medium | Core apply never returns `CONFLICT`. | `CorePullAppointmentTableHandler.cs` 81–88 | CAL-T-018 |
-| CAL-F-033 | High | Location sync is a flat name list. Hierarchy fields are absent from current contracts. | Document 01 section 2.4 | CAL-T-023 |
+| CAL-F-033 | High | Location sync is a flat name list. Hierarchy fields are absent from current contracts. | Document 01 section 2.4 | CAL-T-023, CAL-T-029, CAL-T-030 |
 | CAL-F-034 | Medium | Day view excludes Sundays. Sundays must now be included. | `coerceDayViewDayKey.ts` 8–13 | CAL-T-010 |
 
 ## 2. Architectural weaknesses
@@ -85,10 +85,10 @@ Identifiers are stable. New items append; existing IDs are not reused.
 | CAL-I-005 | Remove drag-time subscription pause | CAL-T-014 |
 | CAL-I-006 | Parallel flagged replacement | CAL-ADR-006 |
 | CAL-I-007 | Pinch / drag / resize / long-press create | CAL-T-019 |
-| CAL-I-008 | Add omitted layout tests to hardening gate | CAL-T-002 |
+| CAL-I-008 | Add omitted layout tests to hardening gate | CAL-T-002 complete |
 | CAL-I-009 | Selected-day identity across views | CAL-T-013 |
 | CAL-I-010 | Interactive overflow | CAL-T-017 |
-| CAL-I-011 | Hierarchical location resource columns | CAL-T-023 |
+| CAL-I-011 | Hierarchical location resource columns | CAL-T-023, CAL-T-029, CAL-T-030 |
 | CAL-I-012 | Centralized mutation commands | CAL-T-008, CAL-T-015 |
 
 ## 6. Missing features

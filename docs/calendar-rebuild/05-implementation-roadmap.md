@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | CAL-T-001 complete. Later tasks are not authorized. |
+| Status | CAL-T-001 and CAL-T-002 complete. Later tasks are not authorized. |
 | Strategy | Build the replacement beside the legacy calendar behind a feature flag. Remove legacy only after Document 06 gates. |
 | Branch | `feature/calendar-improvements` in worktree `D:/Dentrooper360-calendar` |
 
@@ -35,7 +35,8 @@ No implementation task is authorized by this document.
 - Risks: Encoding defects as desired target behavior.
 - Rollback: Delete added tests.
 - Approval: Maintainer authorization to add tests.
-- Recommended first implementation task after approval.
+- Status: Complete as tests and documentation. Implementation remains unauthorized.
+- Recommended first later task after approval: CAL-T-003 device reproduction, in parallel with remaining Phase 1 engine work.
 
 ### CAL-T-003 — Device reproduction of known navigation problems
 
@@ -81,10 +82,10 @@ No implementation task is authorized by this document.
 ### CAL-T-008 — Shared scheduling command skeleton
 
 - Objective: Centralize create/update/delete/reschedule entry points without changing wire behavior yet.
-- Dependencies: CAL-T-001.
+- Dependencies: CAL-T-001, CAL-T-002.
 - Acceptance: Form, quick-add, and add-patient call the same command API. Characterization of current validation differences is recorded.
 - Approval: Implementation authorization.
-- Note: Full rule parity lands in CAL-T-016.
+- Note: Full rule parity lands in CAL-T-016. Patient-less create is not released here.
 
 ### CAL-T-009 — Core contract confirmation pack
 
@@ -123,38 +124,73 @@ No implementation task is authorized by this document.
 - Dependencies: CAL-T-006.
 - Acceptance: Overlap queries, bounded observers, no drag-delay empty grids. Provider filters remain fail-closed until CAL-T-025.
 
+### CAL-T-025 — Permission enforcement and disabled operators
+
+- Objective: Enforce verified Core grants and block deactivated operators before any other-provider calendar surface ships.
+- Dependencies: CAL-T-009 permission catalog.
+- Acceptance: Other-provider access follows verified grants; deactivated operators cannot mutate; fail closed if grants are missing.
+- Blocked on CAL-Q-010.
+- Sequencing: Completes before CAL-T-022.
+
 ### CAL-T-022 — Multi-provider columns
 
 - Objective: Day/week resource-style provider columns using granted provider sets.
-- Dependencies: CAL-T-010, CAL-T-014, CAL-T-009 for permission catalog if visibility is permission-based.
+- Dependencies: CAL-T-010, CAL-T-014, CAL-T-025.
 - Acceptance: Columns render granted providers only; queries stay bounded.
 - Risks: Shipping multi-provider UI before permission enforcement.
 - Rollback: Flag off.
-- Blocked for permission-complete behavior until CAL-T-025.
 
-### CAL-T-023 — Hierarchical location sync and resource columns
+### CAL-T-023 — Location schema extension
 
-- Objective: Extend location contracts with verified Core hierarchy fields and render resource columns.
-- Dependencies: CAL-T-009 location verification, CAL-T-010, CAL-T-014.
-- Affected modules: Wizard SQL package, worker claim mapping, backend contracts/EF/Watermelon schema, mobile location tree, resource view.
-- Acceptance: Parent/child locations sync in order; branch and treatment-room filters work; appointment `location_id` still maps to Core `OwnerKey`.
+- Objective: Add verified Core hierarchy fields to Watermelon and backend location contracts.
+- Dependencies: CAL-T-009 location verification.
+- Affected modules: Backend contracts/EF, Watermelon schema and migrations, mobile location model.
+- Acceptance: Schema stores verified parent, type, and status fields. Appointment `location_id` still maps to Core `OwnerKey`. Unverified columns are not invented.
 - Risks: REQ-039; unverified chair type.
-- Rollback: Revert schema/sync commits; flag off.
+- Rollback: Revert schema commits.
 - Approval: Mandatory. Agents do not execute Core SQL.
 - Blocked until location fields are verified. Chair columns blocked on CAL-D-025.
+- Note: Synchronization is CAL-T-029. Resource UI is CAL-T-030.
+
+### CAL-T-029 — Location synchronization
+
+- Objective: Sync hierarchical locations parent-before-child through the existing wizard, worker, and mobile pull/push path.
+- Dependencies: CAL-T-023.
+- Affected modules: Wizard SQL package, worker claim mapping, backend and mobile sync payloads.
+- Acceptance: Parent rows apply before children; current appointment `location_id` mapping is preserved.
+- Risks: REQ-039; unverified `Active` / `Visible` / `RecordStatus` semantics (CAL-Q-012).
+- Rollback: Revert sync commits.
+- Approval: Mandatory. Agents do not execute Core SQL.
+
+### CAL-T-030 — Resource location UI
+
+- Objective: Render hierarchical location resource columns and filters after schema and sync exist.
+- Dependencies: CAL-T-010, CAL-T-014, CAL-T-029.
+- Acceptance: Branch and treatment-room filters work; resource columns use synced location identities.
+- Risks: CAL-D-024 resource overlap remains open; CAL-D-025 chair representation remains open.
+- Rollback: Flag off.
 
 ## Phase 3 — Lifecycle, rules, permissions
 
 ### CAL-T-015 — Command-layer writes
 
 - Dependencies: CAL-T-008.
-- Acceptance: Create/edit/delete/location reassignment go through commands; own-only check lives in the command until permissions land.
+- Acceptance: Create/edit/delete/location reassignment go through commands; own-only check lives in the command until CAL-T-025.
+
+### CAL-T-028 — Optional-patient Core apply
+
+- Objective: Allow Core apply of appointments without a patient, without fake patients.
+- Dependencies: CAL-D-006, maintainer Core SQL approval.
+- Acceptance: Patient-less mobile appointment can apply; existing patient-linked appointments unchanged.
+- Approval: Mandatory. Agents do not execute Core SQL.
+- Blocker: REQ-039 / Core apply currently requires patient GUID.
+- Sequencing: Completes before CAL-T-016 releases patient-less appointment creation.
 
 ### CAL-T-016 — Approved scheduling rules
 
 - Objective: Identical validation on every path: invalid interval reject, provider overlap warning, optional patient, out-of-hours allowed with distinction, Sunday-inclusive scheduling.
-- Dependencies: CAL-T-015.
-- Acceptance: Form, quick-add, add-patient, and later drag/resize share one rule set.
+- Dependencies: CAL-T-015, CAL-T-028.
+- Acceptance: Form, quick-add, add-patient, and later drag/resize share one rule set. Patient-less create is released only after CAL-T-028.
 - Approval: Already recorded in CAL-T-001; implementation still needs authorization.
 
 ### CAL-T-017 — Accessibility, overflow, RTL, availability
@@ -169,43 +205,31 @@ No implementation task is authorized by this document.
 - Acceptance: Contract tests; Core-authoritative policy unchanged.
 - Approval: Mandatory.
 
-### CAL-T-028 — Optional-patient Core apply
-
-- Objective: Allow Core apply of appointments without a patient, without fake patients.
-- Dependencies: CAL-D-006, maintainer Core SQL approval.
-- Acceptance: Patient-less mobile appointment can apply; existing patient-linked appointments unchanged.
-- Approval: Mandatory. Agents do not execute Core SQL.
-- Blocker: REQ-039 / Core apply currently requires patient GUID.
-
 ### CAL-T-024 — Status workflow
 
 - Dependencies: CAL-T-009 status catalog, CAL-T-015.
 - Acceptance: Only verified Core statuses and transitions are offered.
 - Blocked on CAL-Q-009.
 
-### CAL-T-025 — Permission enforcement and disabled operators
-
-- Dependencies: CAL-T-009 permission catalog.
-- Acceptance: Other-provider access follows verified grants; deactivated operators cannot mutate; fail closed if grants are missing.
-- Blocked on CAL-Q-010.
-
-### CAL-T-019 — Pinch, drag-reschedule, resize, long-press create
-
-- Dependencies: CAL-T-012, CAL-T-016, CAL-T-017. Resource-aware drag also depends on CAL-T-023 and CAL-D-024.
-- Acceptance: Gestures call scheduling commands; snap uses configured interval; accessibility alternatives exist.
-- Rollback: Feature flags.
-
 ### CAL-T-027 — Configurable snap and availability visualization completion
 
 - Dependencies: CAL-T-005, CAL-T-012, CAL-Q-011.
 - Acceptance: Snap interval is configurable; availability visualization matches CAL-D-014.
+- Sequencing: Completes before CAL-T-019 drag and resize.
+
+### CAL-T-019 — Pinch, drag-reschedule, resize, long-press create
+
+- Dependencies: CAL-T-012, CAL-T-016, CAL-T-017, CAL-T-027. Resource-aware drag also depends on CAL-T-030 and CAL-D-024.
+- Acceptance: Gestures call scheduling commands; snap uses the configured interval from CAL-T-027; accessibility alternatives exist.
+- Rollback: Feature flags.
 
 ## Phase 4 — Verification and cutover
 
 ### CAL-T-020 — Performance and regression campaign
 
-- Dependencies: CAL-T-010–017, CAL-T-019, CAL-T-022. CAL-T-023–025 if those features are in the release cut.
-- Acceptance: Document 06 release criteria.
+- Dependencies: CAL-T-008, CAL-T-010–019, CAL-T-022–025, CAL-T-027–030. CAL-T-009 catalogs must be closed or the corresponding feature explicitly excluded from the cut.
+- Acceptance: Document 06 release criteria for every approved release feature. Recurrence, tablets, and landscape stay deferred.
+- Note: Final verification includes multi-provider, hierarchical resources, permission enforcement, status workflow, optional-patient Core apply, configurable snap, pinch/drag/resize, overnight/DST/Sunday/out-of-hours, and interactive overflow.
 
 ### CAL-T-021 — Legacy removal
 
@@ -217,21 +241,19 @@ No implementation task is authorized by this document.
 ```
 CAL-T-001
   -> CAL-T-002, CAL-T-003, CAL-T-009
-    -> CAL-T-004, CAL-T-005, CAL-T-008
-      -> CAL-T-006, CAL-T-007
-        -> CAL-T-010, CAL-T-014
-          -> CAL-T-011, CAL-T-012
-            -> CAL-T-013, CAL-T-015, CAL-T-017, CAL-T-027
-              -> CAL-T-016, CAL-T-018, CAL-T-022
-                -> CAL-T-023 (after location verification)
-                  -> CAL-T-019
-                    -> CAL-T-024, CAL-T-025, CAL-T-028 (as blockers close)
-                      -> CAL-T-020
-                        -> CAL-T-021
+    -> CAL-T-004, CAL-T-005, CAL-T-008, CAL-T-018, CAL-T-023 (after location verification), CAL-T-025 (after permission catalog), CAL-T-028 (after Core SQL approval)
+      -> CAL-T-006, CAL-T-015, CAL-T-029
+        -> CAL-T-007, CAL-T-010, CAL-T-014
+          -> CAL-T-011, CAL-T-012, CAL-T-022, CAL-T-024, CAL-T-030
+            -> CAL-T-013, CAL-T-016, CAL-T-027
+              -> CAL-T-017
+                -> CAL-T-019
+                  -> CAL-T-020
+                    -> CAL-T-021
 ```
 
-CAL-T-009 can start immediately and unblocks later Core-dependent tasks. Engine work must not wait for recurrence, tablets, or landscape.
+CAL-T-009 can start immediately and unblocks later Core-dependent tasks. Permission enforcement (CAL-T-025) precedes multi-provider columns (CAL-T-022). Configurable snap (CAL-T-027) precedes drag and resize (CAL-T-019). Optional-patient Core apply (CAL-T-028) precedes releasing patient-less creation (CAL-T-016). Location schema (CAL-T-023), synchronization (CAL-T-029), and resource UI (CAL-T-030) stay separate. Engine work must not wait for recurrence, tablets, or landscape.
 
 ## Rollback strategy
 
-Until CAL-T-021, the production schedule route renders the legacy calendar when the flag is off. Location schema/sync changes, if authorized, need their own rollback because they alter contracts. Appointment writes otherwise remain on the existing appointment schema.
+Until CAL-T-021, the production schedule route renders the legacy calendar when the flag is off. Location schema and sync changes, if authorized, need their own rollback because they alter contracts. Appointment writes otherwise remain on the existing appointment schema.

@@ -29,5 +29,7 @@ assert.equal(shouldRecenterPagerWindow(0, 5, 2), false);
 assert.equal(shouldIgnoreStalePagerSelection(22, 12, 100, 200), true);
 assert.equal(shouldIgnoreStalePagerSelection(12, 12, 100, 200), false);
 assert.equal(shouldIgnoreStalePagerSelection(22, 12, 200, 200), false);
+assert.equal(shouldIgnoreStalePagerSelection(12, 12, 100, 200), false);
+assert.equal(shouldIgnoreStalePagerSelection(11, 12, 100, 200), true);
 
 console.log("pagerWindow: all assertions passed");
