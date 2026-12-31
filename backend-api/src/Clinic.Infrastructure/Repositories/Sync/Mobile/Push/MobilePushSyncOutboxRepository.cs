@@ -1,6 +1,7 @@
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Sync.Mobile.Push;
 using Clinic.Sync.Mobile.Push.Abstraction;
 using Clinic.Sync.Mobile.Push.Context;
 using Clinic.Sync.Mobile.Push.Helpers;
@@ -18,28 +19,45 @@ public sealed class MobilePushSyncOutboxRepository(ClinicDbContext db) : IMobile
         if (context.OutboxEntries.Count == 0)
             return;
 
+        RequireTrustedAttribution(context);
+
         Dictionary<(SyncEntityType EntityType, string EntityId), SyncEntityOperation> merged = MergeEntries(context.OutboxEntries);
 
         string[] entityIds = [.. merged.Keys.Select(key => key.EntityId).Distinct()];
         SyncEntityType[] entityTypes = [.. merged.Keys.Select(key => key.EntityType).Distinct()];
 
-        List<MobileSyncOutbox> existingPending = await _db.MobileSyncOutbox
+        List<MobileSyncOutbox> existingOpen = await _db.MobileSyncOutbox
             .Where(item =>
                 item.CustomerId == context.CustomerId &&
-                item.Status == SyncOperationStatus.Pending &&
+                (item.Status == SyncOperationStatus.Pending || item.Status == SyncOperationStatus.Processing) &&
                 entityIds.Contains(item.EntityId) &&
                 entityTypes.Contains(item.EntityType))
             .ToListAsync(cancellationToken);
 
-        Dictionary<(SyncEntityType EntityType, string EntityId), MobileSyncOutbox> existingByKey =
-            existingPending.ToDictionary(item => (item.EntityType, item.EntityId));
-
         foreach (KeyValuePair<(SyncEntityType EntityType, string EntityId), SyncEntityOperation> entry in merged)
         {
-            if (existingByKey.TryGetValue(entry.Key, out MobileSyncOutbox? existing))
+            List<MobileSyncOutbox> matching = [.. existingOpen.Where(item =>
+                item.EntityType == entry.Key.EntityType &&
+                item.EntityId == entry.Key.EntityId)];
+
+            foreach (MobileSyncOutbox existing in matching)
             {
-                existing.Operation = MobilePushOutboxOperationMerger.Merge(existing.Operation, entry.Value);
-                existing.CreatedAt = context.SyncTimestamp;
+                if (!IsSameTrustedAuthor(existing, context))
+                {
+                    throw new MobilePushAuthorConflictException(
+                        entry.Key.EntityType.ToString(),
+                        entry.Key.EntityId);
+                }
+            }
+
+            MobileSyncOutbox? pendingSameAuthor = matching.Find(item =>
+                item.Status == SyncOperationStatus.Pending);
+
+            if (pendingSameAuthor is not null)
+            {
+                pendingSameAuthor.Operation = MobilePushOutboxOperationMerger.Merge(
+                    pendingSameAuthor.Operation,
+                    entry.Value);
                 continue;
             }
 
@@ -51,10 +69,30 @@ public sealed class MobilePushSyncOutboxRepository(ClinicDbContext db) : IMobile
                 EntityId = entry.Key.EntityId,
                 Operation = entry.Value,
                 Status = SyncOperationStatus.Pending,
-                CreatedAt = context.SyncTimestamp
+                CreatedAt = context.SyncTimestamp,
+                OperatorId = context.OperatorId,
+                OperatorCoreId = context.OperatorCoreId,
+                BranchId = context.BranchId,
+                OperatorSessionId = context.OperatorSessionId
             });
         }
     }
+
+    private static void RequireTrustedAttribution(MobilePushSyncContext context)
+    {
+        if (context.OperatorId == Guid.Empty ||
+            context.OperatorSessionId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(context.OperatorCoreId))
+        {
+            throw new MobilePushMissingAttributionException();
+        }
+    }
+
+    private static bool IsSameTrustedAuthor(MobileSyncOutbox existing, MobilePushSyncContext context) =>
+        existing.OperatorId == context.OperatorId &&
+        !string.IsNullOrWhiteSpace(existing.OperatorCoreId) &&
+        existing.OperatorSessionId is not null &&
+        existing.OperatorSessionId != Guid.Empty;
 
     private static Dictionary<(SyncEntityType EntityType, string EntityId), SyncEntityOperation> MergeEntries(
         IReadOnlyList<MobilePushSyncOutboxEntry> entries)

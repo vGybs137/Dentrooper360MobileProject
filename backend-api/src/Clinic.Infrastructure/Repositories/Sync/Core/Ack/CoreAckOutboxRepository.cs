@@ -34,7 +34,11 @@ public sealed class CoreAckOutboxRepository(ClinicDbContext db) : ICoreAckOutbox
             EntityType = row.EntityType,
             EntityId = row.EntityId,
             Operation = row.Operation,
-            BatchId = row.BatchId
+            BatchId = row.BatchId,
+            OperatorId = row.OperatorId,
+            OperatorCoreId = row.OperatorCoreId,
+            BranchId = row.BranchId,
+            OperatorSessionId = row.OperatorSessionId
         })];
     }
 

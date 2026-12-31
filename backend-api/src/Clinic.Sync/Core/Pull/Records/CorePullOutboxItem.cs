@@ -13,4 +13,12 @@ public sealed class CorePullOutboxItem
     public SyncEntityOperation Operation { get; init; }
 
     public Guid? BatchId { get; init; }
+
+    public Guid? OperatorId { get; init; }
+
+    public string? OperatorCoreId { get; init; }
+
+    public Guid? BranchId { get; init; }
+
+    public Guid? OperatorSessionId { get; init; }
 }

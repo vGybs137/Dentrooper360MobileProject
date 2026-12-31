@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Dentrooper360SyncService.Worker.Clinic.Contracts.Common;
 using Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull;
 
 namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Appointments;
 
@@ -82,6 +83,16 @@ internal static class CorePullAppointmentBatch
                 mobileIds.Remove(mobileId);
                 rejections.Add(Duplicate(mobileId, coreId));
 
+                continue;
+            }
+
+            if (CorePullOperatorAttribution.RejectReason(appointment.OperatorCoreId) is { } attributionRejection)
+            {
+                rejections.Add(new CorePullAppointmentRejection(
+                    mobileId,
+                    coreId,
+                    attributionRejection.Code,
+                    attributionRejection.Message));
                 continue;
             }
 

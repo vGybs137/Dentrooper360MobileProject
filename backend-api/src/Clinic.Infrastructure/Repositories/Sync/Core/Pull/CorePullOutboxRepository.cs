@@ -24,7 +24,12 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
                 item.CustomerId == customerId &&
                 item.Status == SyncOperationStatus.Processing &&
                 item.BatchId != null &&
-                entityTypes.Contains(item.EntityType));
+                entityTypes.Contains(item.EntityType) &&
+                item.OperatorId != null &&
+                item.OperatorCoreId != null &&
+                item.OperatorCoreId != "" &&
+                item.OperatorCoreId != "-1" &&
+                item.OperatorSessionId != null);
 
         Guid? batchId = await openRows
             .OrderBy(item => item.CreatedAt)
@@ -59,7 +64,12 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
             .Where(item =>
                 item.CustomerId == customerId &&
                 item.Status == SyncOperationStatus.Pending &&
-                entityTypes.Contains(item.EntityType))
+                entityTypes.Contains(item.EntityType) &&
+                item.OperatorId != null &&
+                item.OperatorCoreId != null &&
+                item.OperatorCoreId != "" &&
+                item.OperatorCoreId != "-1" &&
+                item.OperatorSessionId != null)
             .OrderBy(item => item.EntityType)
             .ThenBy(item => item.CreatedAt)
             .Take(limit)
@@ -86,7 +96,11 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
             EntityType = row.EntityType,
             EntityId = row.EntityId,
             Operation = row.Operation,
-            BatchId = row.BatchId
+            BatchId = row.BatchId,
+            OperatorId = row.OperatorId,
+            OperatorCoreId = row.OperatorCoreId,
+            BranchId = row.BranchId,
+            OperatorSessionId = row.OperatorSessionId
         };
     }
 }

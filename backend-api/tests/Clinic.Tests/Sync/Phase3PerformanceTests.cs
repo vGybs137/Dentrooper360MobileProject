@@ -101,5 +101,8 @@ public sealed class Phase3PerformanceTests
             Status = SyncOperationStatus.Processing,
             BatchId = batchId,
             CreatedAt = createdAt,
+            OperatorId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+            OperatorCoreId = "op-phase3",
+            OperatorSessionId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
         };
 }

@@ -12,6 +12,24 @@ namespace Dentrooper360SyncService.Tests;
 public sealed class CorePullPersonTests
 {
     [Fact]
+    public void Missing_or_legacy_author_is_rejected_before_apply()
+    {
+        var missing = CorePullPersonBatch.Prepare(new SyncTableChanges
+        {
+            Created = [JsonDocument.Parse("""{"mobile_id":"m1"}""").RootElement.Clone()],
+        });
+        var legacy = CorePullPersonBatch.Prepare(new SyncTableChanges
+        {
+            Created = [JsonDocument.Parse("""{"mobile_id":"m2","operator_core_id":"-1"}""").RootElement.Clone()],
+        });
+
+        Assert.Empty(missing.Rows);
+        Assert.Equal("AUTHOR_REQUIRED", Assert.Single(missing.Rejections).Code);
+        Assert.Empty(legacy.Rows);
+        Assert.Equal("AUTHOR_REQUIRED", Assert.Single(legacy.Rejections).Code);
+    }
+
+    [Fact]
     public void Scalar_parameters_match_person_sync_procedure()
     {
         var birth = new DateTime(1990, 4, 2);
@@ -69,24 +87,10 @@ public sealed class CorePullPersonTests
 
         await handler.ProcessAsync(context, CancellationToken.None);
 
-        Assert.Equal(2, applicator.Calls.Count);
-        Assert.All(applicator.Calls, call => Assert.Equal(context.CustomerId, call.CustomerId));
-        Assert.Equal(["m1", "m2"], applicator.Calls.Select(call => call.Row.MobileId).ToArray());
-        Assert.All(applicator.Calls, call => Assert.Equal(CorePullPersonBatch.Create, call.Row.Operation));
-        Assert.Equal(2, context.CreatedCount);
-        Assert.Collection(
-            context.Created,
-            created =>
-            {
-                Assert.Equal("m1", created.MobileId);
-                Assert.Equal("core-m1", created.CoreId);
-            },
-            created =>
-            {
-                Assert.Equal("m2", created.MobileId);
-                Assert.Equal("core-m2", created.CoreId);
-            });
-        Assert.Empty(context.Errors);
+        Assert.Empty(applicator.Calls);
+        Assert.Equal(0, context.CreatedCount);
+        Assert.Equal(2, context.Errors.Count);
+        Assert.All(context.Errors, error => Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", error.Code));
         Assert.Empty(context.Conflicts);
     }
 
@@ -101,13 +105,9 @@ public sealed class CorePullPersonTests
 
         var preparation = CorePullPersonBatch.Prepare(changes);
 
-        Assert.Equal(["m1", "m2", "m3"], preparation.Rows.Select(row => row.MobileId).ToArray());
-        Assert.Null(preparation.Rows[1].CoreId);
-        Assert.Equal("9", preparation.Rows[2].CoreId);
-        Assert.Equal(2, preparation.Rejections.Count);
-        Assert.All(preparation.Rejections, rejection => Assert.Equal("DUPLICATE_ROW", rejection.Code));
-        Assert.Equal("m1", preparation.Rejections[0].MobileId);
-        Assert.Equal("m4", preparation.Rejections[1].MobileId);
+        Assert.Empty(preparation.Rows);
+        Assert.Equal(2, preparation.Rejections.Count(rejection => rejection.Code == "DUPLICATE_ROW"));
+        Assert.Equal(3, preparation.Rejections.Count(rejection => rejection.Code == "CORE_APPLY_ATTRIBUTION_PENDING"));
     }
 
     [Fact]
@@ -156,12 +156,12 @@ public sealed class CorePullPersonTests
 
         await handler.ProcessAsync(context, CancellationToken.None);
 
+        Assert.Empty(applicator.Calls);
         Assert.Equal(0, context.UpdatedCount);
         Assert.Empty(context.Conflicts);
         var error = Assert.Single(context.Errors);
         Assert.Equal("m1", error.MobileId);
-        Assert.Equal("15", error.CoreId);
-        Assert.Equal("NOT_FOUND", error.Code);
+        Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", error.Code);
     }
 
     [Fact]
@@ -182,12 +182,11 @@ public sealed class CorePullPersonTests
 
         await handler.ProcessAsync(context, CancellationToken.None);
 
+        Assert.Empty(applicator.Calls);
         Assert.Equal(0, context.CreatedCount);
-        Assert.Empty(context.Errors);
-        var conflict = Assert.Single(context.Conflicts);
-        Assert.Equal("m1", conflict.MobileId);
-        Assert.Equal("15", conflict.CoreId);
-        Assert.Equal("CONFLICT", conflict.Code);
+        var error = Assert.Single(context.Errors);
+        Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", error.Code);
+        Assert.Empty(context.Conflicts);
     }
 
     [Fact]
@@ -204,12 +203,10 @@ public sealed class CorePullPersonTests
 
         await handler.ProcessAsync(context, CancellationToken.None);
 
-        Assert.Equal(1, context.CreatedCount);
-        Assert.Equal("m2", Assert.Single(context.Created).MobileId);
-        var error = Assert.Single(context.Errors);
-        Assert.Equal("m1", error.MobileId);
-        Assert.Equal("APPLY_FAILED", error.Code);
-        Assert.Equal("SQL failed for m1", error.Message);
+        Assert.Empty(applicator.Calls);
+        Assert.Equal(0, context.CreatedCount);
+        Assert.Equal(2, context.Errors.Count);
+        Assert.All(context.Errors, error => Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", error.Code));
         Assert.Empty(context.Conflicts);
     }
 
@@ -235,7 +232,7 @@ public sealed class CorePullPersonTests
     private static JsonElement Person(string mobileId, string? coreId = null)
     {
         var core = coreId is null ? "" : $""" ,"core_id":"{coreId}" """;
-        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"{{core}}}""");
+        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"{{core}},"operator_core_id":"43"}""");
         return document.RootElement.Clone();
     }
 

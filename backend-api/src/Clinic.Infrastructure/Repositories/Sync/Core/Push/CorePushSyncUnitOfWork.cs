@@ -44,7 +44,10 @@ public sealed class CorePushSyncUnitOfWork(ClinicDbContext db) : ICorePushSyncUn
         }
         catch (Exception exception) when (exception is not OperationCanceledException
             and not SyncBatchRejectedException
-            and not MobilePushConflictException)
+            and not MobilePushConflictException
+            and not MobilePushAuthorConflictException
+            and not MobilePushOperatorIneligibleException
+            and not MobilePushMissingAttributionException)
         {
             // Retries already ran against the original provider exception. Hide its message from callers.
             throw new InvalidOperationException(SyncClientError.Message, exception);

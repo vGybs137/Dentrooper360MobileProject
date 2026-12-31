@@ -27,4 +27,16 @@ public sealed class CorePullPatientPayload
 
     [JsonPropertyName("balance")]
     public int? Balance { get; init; }
+
+    [JsonPropertyName("operator_id")]
+    public string? OperatorId { get; init; }
+
+    [JsonPropertyName("operator_core_id")]
+    public string? OperatorCoreId { get; init; }
+
+    [JsonPropertyName("operator_session_id")]
+    public string? OperatorSessionId { get; init; }
+
+    [JsonPropertyName("branch_id")]
+    public string? BranchId { get; init; }
 }

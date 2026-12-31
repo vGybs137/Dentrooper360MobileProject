@@ -16,6 +16,7 @@ public static class CorePullAckSeed
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        (Guid operatorId, string operatorCoreId, Guid sessionId) = OutboxAttributionSeed.Ensure(services, customerId);
         List<Guid> ids = new(count);
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
@@ -42,7 +43,10 @@ public static class CorePullAckSeed
                 EntityId = personId.ToString(),
                 Operation = SyncEntityOperation.Created,
                 Status = SyncOperationStatus.Pending,
-                CreatedAt = now.AddMilliseconds(index)
+                CreatedAt = now.AddMilliseconds(index),
+                OperatorId = operatorId,
+                OperatorCoreId = operatorCoreId,
+                OperatorSessionId = sessionId
             });
         }
 

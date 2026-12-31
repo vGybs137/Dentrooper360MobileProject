@@ -6,6 +6,8 @@ namespace Clinic.Infrastructure.Persistence.Configurations;
 
 public sealed class MobileSyncOutboxTableConfiguration : IEntityTypeConfiguration<MobileSyncOutbox>
 {
+    public const int OperatorCoreIdMaxLength = 150;
+
     public void Configure(EntityTypeBuilder<MobileSyncOutbox> builder)
     {
         builder.ToTable("mobile_sync_outbox");
@@ -48,8 +50,26 @@ public sealed class MobileSyncOutboxTableConfiguration : IEntityTypeConfiguratio
             .HasMaxLength(2000)
             .HasColumnName("error_message");
 
+        builder.Property(e => e.OperatorId).HasColumnName("operator_id");
+
+        builder.Property(e => e.OperatorCoreId)
+            .HasMaxLength(OperatorCoreIdMaxLength)
+            .HasColumnName("operator_core_id");
+
+        builder.Property(e => e.BranchId).HasColumnName("branch_id");
+
+        builder.Property(e => e.OperatorSessionId).HasColumnName("operator_session_id");
+
         builder.HasIndex(e => new { e.CustomerId, e.Status, e.EntityType }, "IX_mobile_sync_outbox_customer_status_entity_type");
 
         builder.HasIndex(e => e.BatchId, "IX_mobile_sync_outbox_batch_id");
+
+        builder.HasOne(e => e.Operator)
+            .WithMany()
+            .HasForeignKey(e => new { e.CustomerId, e.OperatorId })
+            .HasPrincipalKey(op => new { op.CustomerId, op.Id })
+            .OnDelete(DeleteBehavior.Restrict)
+            .IsRequired(false)
+            .HasConstraintName("FK_mobile_sync_outbox_operator_tenant");
     }
 }

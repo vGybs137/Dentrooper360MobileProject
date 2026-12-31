@@ -118,7 +118,7 @@ public sealed class AuthPhase2LifecycleContractTests : IDisposable
 
         _factory.Clock.Advance(TimeSpan.FromSeconds(5));
 
-        var (updateResponse, _) = await CorePushHttp.PostJsonAsync(
+        var (blockedUpdate, blockedBody) = await CorePushHttp.PostJsonAsync(
             _client,
             "/api/sync/mobile/push",
             $$"""
@@ -146,6 +146,37 @@ public sealed class AuthPhase2LifecycleContractTests : IDisposable
             """,
             bearerToken: deviceJwt,
             providerSessionToken: providerBToken);
+        Assert.Equal(HttpStatusCode.Conflict, blockedUpdate.StatusCode);
+        Assert.Contains("MOBILE_SYNC_PENDING_AUTHOR_CONFLICT", CorePushHttp.ErrorCodes(blockedBody));
+
+        var (updateResponse, _) = await CorePushHttp.PostJsonAsync(
+            _client,
+            "/api/sync/mobile/push",
+            $$"""
+            {
+              "customer_id": "{{customerId}}",
+              "last_pulled_at": {{watermark}},
+              "changes": {
+                "appointments": {
+                  "created": [],
+                  "updated": [
+                    {
+                      "id": "{{appointmentId}}",
+                      "provider_id": "{{providerA.ProviderId}}",
+                      "patient_id": "{{patientId}}",
+                      "subject": "Updated Exam",
+                      "status": "Confirmed",
+                      "start_time": "2026-12-24T10:00:00Z",
+                      "end_time": "2026-12-24T10:45:00Z"
+                    }
+                  ],
+                  "deleted": []
+                }
+              }
+            }
+            """,
+            bearerToken: deviceJwt,
+            providerSessionToken: providerAToken);
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
 
         using (IServiceScope checkUpdateScope = _factory.Services.CreateScope())
@@ -153,11 +184,15 @@ public sealed class AuthPhase2LifecycleContractTests : IDisposable
             ClinicDbContext db = checkUpdateScope.ServiceProvider.GetRequiredService<ClinicDbContext>();
             Patient patient = await db.Patients.Include(p => p.Person).SingleAsync(p => p.Id == patientId);
             Appointment appointment = await db.Appointments.SingleAsync(a => a.Id == appointmentId);
+            MobileSyncOutbox appointmentOutbox = await db.MobileSyncOutbox.SingleAsync(item =>
+                item.EntityType == SyncEntityType.Appointment &&
+                item.EntityId == appointmentId.ToString());
 
             Assert.Equal(providerA.ProviderId, patient.CreatedByProviderId);
             Assert.Equal(providerA.ProviderId, patient.Person.CreatedByProviderId);
             Assert.Equal(providerA.ProviderId, appointment.CreatedByProviderId);
-            Assert.Equal(providerB.ProviderId, appointment.UpdatedByProviderId);
+            Assert.Equal(providerA.ProviderId, appointment.UpdatedByProviderId);
+            Assert.Equal(providerA.OperatorId, appointmentOutbox.OperatorId);
         }
 
         var (pullAfterUpdate, pullBody2) = await CorePushHttp.PostJsonAsync(
@@ -188,14 +223,18 @@ public sealed class AuthPhase2LifecycleContractTests : IDisposable
             }
             """,
             bearerToken: deviceJwt,
-            providerSessionToken: providerBToken);
+            providerSessionToken: providerAToken);
         Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
 
         using IServiceScope finalScope = _factory.Services.CreateScope();
         ClinicDbContext finalDb = finalScope.ServiceProvider.GetRequiredService<ClinicDbContext>();
         Appointment deletedAppointment = await finalDb.Appointments.SingleAsync(a => a.Id == appointmentId);
+        MobileSyncOutbox deletedOutbox = await finalDb.MobileSyncOutbox.SingleAsync(item =>
+            item.EntityType == SyncEntityType.Appointment &&
+            item.EntityId == appointmentId.ToString());
         Assert.Equal(providerA.ProviderId, deletedAppointment.CreatedByProviderId);
-        Assert.Equal(providerB.ProviderId, deletedAppointment.DeletedByProviderId);
+        Assert.Equal(providerA.ProviderId, deletedAppointment.DeletedByProviderId);
+        Assert.Equal(providerA.OperatorId, deletedOutbox.OperatorId);
         Assert.NotNull(deletedAppointment.DeletedAt);
     }
 

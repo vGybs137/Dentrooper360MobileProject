@@ -5,6 +5,7 @@ using Clinic.Infrastructure.Persistence.Models;
 using Clinic.Sync.Common.Helpers;
 using Clinic.Sync.Core.Pull.Abstraction;
 using Clinic.Sync.Core.Pull.Context;
+using Clinic.Sync.Core.Pull.Records;
 using Clinic.Sync.Core.Push.Tables.Persons;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,17 +40,18 @@ public sealed class CorePullSyncPersonRepository(ClinicDbContext db)
 
         foreach (var item in context.OutboxItems.Where(item => item.EntityType == EntityType))
         {
-            if (!Guid.TryParse(item.EntityId, out Guid entityId) ||
+            if (!HasTrustedAttribution(item) ||
+                !Guid.TryParse(item.EntityId, out Guid entityId) ||
                 !people.TryGetValue(entityId, out Person? person))
                 continue;
 
-            rows.Add((item.Operation, Map(person)));
+            rows.Add((item.Operation, Map(person, item)));
         }
 
         return rows;
     }
 
-    private static CorePushPersonPayload Map(Person person)
+    private static CorePushPersonPayload Map(Person person, CorePullOutboxItem item)
     {
         return new CorePushPersonPayload
         {
@@ -72,9 +74,19 @@ public sealed class CorePullSyncPersonRepository(ClinicDbContext db)
             IsActive = person.IsActive,
             ProfilePhoto = person.ProfilePhoto is { Length: > 0 }
                 ? Convert.ToBase64String(person.ProfilePhoto)
-                : null
+                : null,
+            OperatorId = item.OperatorId?.ToString("D"),
+            OperatorCoreId = item.OperatorCoreId,
+            OperatorSessionId = item.OperatorSessionId?.ToString("D"),
+            BranchId = item.BranchId?.ToString("D")
         };
     }
+
+    private static bool HasTrustedAttribution(CorePullOutboxItem item) =>
+        item.OperatorId is not null &&
+        item.OperatorSessionId is not null &&
+        !string.IsNullOrWhiteSpace(item.OperatorCoreId) &&
+        item.OperatorCoreId != "-1";
 
     private static string? OptionalCoreId(string? id)
     {

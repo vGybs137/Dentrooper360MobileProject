@@ -285,6 +285,8 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        (Guid operatorId, string operatorCoreId, Guid sessionId) =
+            OutboxAttributionSeed.Ensure(_factory.Services, customerId);
         db.MobileSyncOutbox.Add(new MobileSyncOutbox
         {
             Id = Guid.NewGuid(),
@@ -293,7 +295,10 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
             EntityId = entityId.ToString(),
             Operation = operation,
             Status = SyncOperationStatus.Pending,
-            CreatedAt = DateTimeOffset.UtcNow
+            CreatedAt = DateTimeOffset.UtcNow,
+            OperatorId = operatorId,
+            OperatorCoreId = operatorCoreId,
+            OperatorSessionId = sessionId
         });
         db.SaveChanges();
     }

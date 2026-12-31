@@ -72,7 +72,7 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
    - Returns `204 No Content` and deletes the `DevicePairing`; the FK cascade removes every operator session, `DeviceSession`, `SessionRefreshToken`, and `RegistrationRecoveryCredential` of that `(device_id, customer_id)` registration in the same statement, so unpair is atomic. `refresh_token` is accepted for compatibility but is not required.
 
 10. **Clinical Mobile Sync — `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, `POST /api/sync/mobile/patient-photos`** (`OperatorSession` policy + `MobileSyncAuthorize`)
-    - Require **both** `Authorization: Bearer <device_access_token>` and `X-Provider-Session: <provider_session_token>` bound to `customer_id`. The authenticated principal is the operator. Mobile push still stamps `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` from the linked `OperatorAuthContext.ProviderId` until P1-04.
+    - Require **both** `Authorization: Bearer <device_access_token>` and `X-Provider-Session: <provider_session_token>` bound to `customer_id`. The authenticated principal is the operator. Mobile push stamps `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` from the linked `OperatorAuthContext.ProviderId`, and records trusted outbox operator attribution from the session. A later operator cannot submit another operator's pending mutation (`MOBILE_SYNC_PENDING_AUTHOR_CONFLICT`).
 
 ---
 

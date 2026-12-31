@@ -49,7 +49,7 @@ public sealed class MultiTenantIsolationTests
             Registration("on-premise", directory.Path, "https://clinic.example/"));
         var runtime = new TenantRuntimeAccessor();
         var capturing = new CapturingPatientApplicator(runtime);
-        var api = new FakeClinicApi
+        var api = new FakeClinicApi(runtime)
         {
             PullResult = Pull(LicensedCustomerId, BatchId, created: [Patient("mobile-1")]),
         };
@@ -59,9 +59,10 @@ public sealed class MultiTenantIsolationTests
             TenantSyncContext.ForTenant(LicensedCustomerId.ToString("D"), "dentrooper360").BeginRun(),
             CancellationToken.None);
 
-        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
         Assert.Equal(1, api.PullCount);
-        Assert.Equal("on-premise", Assert.Single(capturing.RegistrationCustomerIds));
+        Assert.Equal("on-premise", Assert.Single(api.RegistrationCustomerIds));
+        Assert.Empty(capturing.RegistrationCustomerIds);
     }
 
     [Fact]
@@ -107,7 +108,7 @@ public sealed class MultiTenantIsolationTests
         using var directory = new TempConfigDirectory();
         var runtime = new TenantRuntimeAccessor();
         var capturing = new CapturingPatientApplicator(runtime);
-        var api = new FakeClinicApi
+        var api = new FakeClinicApi(runtime)
         {
             PullResult = Pull(LicensedCustomerId, BatchId, created: [Patient("mobile-1")]),
         };
@@ -123,8 +124,10 @@ public sealed class MultiTenantIsolationTests
             TenantSyncContext.ForTenant(LicensedCustomerId.ToString("D"), "prod").BeginRun(),
             CancellationToken.None);
 
-        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
-        Assert.NotEmpty(capturing.RegistrationCustomerIds);
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.NotEmpty(api.RegistrationCustomerIds);
+        Assert.All(api.RegistrationCustomerIds, id => Assert.Equal(LicensedCustomerId.ToString("D"), id));
+        Assert.Empty(capturing.RegistrationCustomerIds);
         Assert.Null(runtime.Current);
     }
 
@@ -438,7 +441,7 @@ public sealed class MultiTenantIsolationTests
 
     private static JsonElement Patient(string mobileId)
     {
-        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"}""");
+        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}","operator_core_id":"43"}""");
         return document.RootElement.Clone();
     }
 
@@ -558,12 +561,14 @@ public sealed class MultiTenantIsolationTests
             Task.FromResult(new CorePullAppointmentApplyResult(row.MobileId, "core", row.Operation, true, null, null));
     }
 
-    private sealed class FakeClinicApi : IClinicApiClient
+    private sealed class FakeClinicApi(ITenantRuntimeAccessor? runtime = null) : IClinicApiClient
     {
         public ClinicHttpResult<CorePullResponse> PullResult { get; init; } =
             new(true, 200, new CorePullResponse(), null);
 
         public int PullCount { get; private set; }
+
+        public List<string> RegistrationCustomerIds { get; } = [];
 
         public Task<ClinicHttpResult<CorePushResponse>> PushAsync(CorePushRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(new ClinicHttpResult<CorePushResponse>(true, 200, new CorePushResponse(), null));
@@ -571,6 +576,7 @@ public sealed class MultiTenantIsolationTests
         public Task<ClinicHttpResult<CorePullResponse>> PullAsync(CorePullRequest request, CancellationToken cancellationToken)
         {
             PullCount++;
+            RegistrationCustomerIds.Add(runtime?.Current?.Registration.CustomerId ?? "<none>");
             return Task.FromResult(PullResult);
         }
 

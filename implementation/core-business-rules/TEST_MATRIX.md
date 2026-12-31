@@ -17,8 +17,8 @@ Do not mark a row passed without recorded evidence.
 | A-06 | Provider with no login still syncs | P2-03 | Pipeline |
 | A-07 | Operator logout revokes clinical session and keeps pairing | P1-03, P1-05 | Passed: `OperatorLogout_RevokesOnlyThatClinicalSessionAndKeepsPairing`. Mobile pending-logout remains P1-05. |
 | A-08 | Operator without linked provider cannot log in | P1-02 | Passed: `Login_UnlinkedOperator_IsRejected`. |
-| A-09 | Operator B cannot see or submit operator A's pending work | P1-04, P1-05 | API + mobile |
-| T-02 | Forged customer/operator ids in the body cannot change attribution or routing | P1-04, P3-02 | API |
+| A-09 | Operator B cannot see or submit operator A's pending work | P1-04, P1-05 | Passed backend: `DifferentOperators_CannotModifyTheSamePendingEntity`, `AuthPhase2LifecycleContractTests.MobilePush_AttributesCreateUpdateAndDeleteToAuthenticatedProvider`. Mobile leftover-queue isolation remains P1-05. |
+| T-02 | Forged customer/operator ids in the body cannot change attribution or routing | P1-04, P3-02 | Passed attribution: `ForgedClientAuthorAndCustomerIds_DoNotChangeAttribution`. Branch routing remains P3-02. |
 
 ## Authorization
 
@@ -133,6 +133,7 @@ P1-02 filtered Release suite: 401 passed, 1 failed, 11 skipped, 413 total. See [
 P1-02 remediation filtered Release suite: 414 passed, 1 failed, 11 skipped, 426 total. See [reports/P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md).
 P1-03 filtered Release suite: 440 passed, 1 failed, 16 skipped, 457 total. See [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md).
 P1-03 remediation filtered Release suite: 459 passed, 1 failed, 20 skipped, 480 total. See [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md).
+P1-04 filtered Release suite: 475 passed, 1 failed, 21 skipped, 497 total. See [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md).
 
 ## P1-03 operator sessions
 
@@ -159,6 +160,30 @@ P1-03 remediation filtered Release suite: 459 passed, 1 failed, 20 skipped, 480 
 | P1-03-R304 | Issuance cannot survive a concurrent operator, provider or registration revocation | Passed: ordered disable/issue, issue/revoke, provider deactivation/issue, issue/provider-revoke, registration revoke/issue, issue/registration-revoke, and `ConcurrentIssuanceAndOperatorRevocation_DoesNotLeaveAnActiveSessionForARevokedOperator` |
 | P1-03-R305 | Final validation rejects a session that expires, is revoked or loses required identity during the request | Passed: `FinalValidation_RejectsASessionThatExpiresDuringTheRequest` |
 | P1-03-SQL3 | Isolated SQL Server tenant FKs, cross-tenant insert refusal and credential-hash seek preparation | Skipped pending authorization: `P103RemediationSqlServerTests` |
+
+## P1-04 trusted outbox attribution
+
+| ID | Scenario | Evidence |
+| --- | --- | --- |
+| P1-04-A1 | Patient create, update and delete stamp trusted operator attribution, including related person rows | Passed: `PatientCreateUpdateDelete_StampTrustedOperatorAttribution` |
+| P1-04-A2 | Two operators sharing one provider keep independent outbox authors | Passed: `TwoOperatorsSharingAProvider_KeepIndependentOutboxAuthors` |
+| P1-04-A3 | Forged client author and customer identifiers do not change attribution | Passed: `ForgedClientAuthorAndCustomerIds_DoNotChangeAttribution` |
+| P1-04-A4 | Cross-tenant operator references cannot be persisted | Passed on SQLite: `CrossTenantOperatorReference_CannotBePersisted` |
+| P1-04-A5 | Different operators cannot modify the same pending entity | Passed: `DifferentOperators_CannotModifyTheSamePendingEntity` |
+| P1-04-A6 | Same-operator create-then-update merge preserves author | Passed: `SameOperator_MergesCreateThenUpdateWithoutChangingAuthor` |
+| P1-04-A7 | Attribution survives retry and acknowledgement | Passed: `Attribution_SurvivesRetryAndAcknowledgement` |
+| P1-04-A8 | Disabled or locked operators cannot submit new mutations | Passed: `DisabledOperator_CannotSubmitNewMutations`, `LockedOperator_CannotSubmitNewMutations` |
+| P1-04-A9 | Legacy unattributed operations are not claimed or reassigned | Passed: `LegacyUnattributedOperations_AreNotClaimedOrReassigned` |
+| P1-04-A10 | Session logout, expiry or deletion after acceptance does not delete pending operations | Passed: `SessionLogoutAfterAcceptance_DoesNotDeletePendingOperations`, `SessionExpirationAndDeletionAfterAcceptance_DoesNotDeletePendingOperations` |
+| P1-04-A11 | Failed cross-operator push rolls back the clinical mutation and outbox | Passed: `FailedPush_RollsBackClinicalMutationAndOutbox` |
+| P1-04-A12 | Concurrent mutations preserve a single trusted author | Passed: `ConcurrentMutations_PreserveASingleTrustedAuthor` |
+| P1-04-A13 | Appointment authorship is stored separately from the clinical provider | Passed: `AppointmentMutation_RecordsOperatorSeparatelyFromClinicalProvider` |
+| P1-04-A14 | Core pull payloads carry attribution and do not emit `-1` for new operations | Passed: `Attribution_SurvivesRetryAndAcknowledgement`, `AppointmentMutation_RecordsOperatorSeparatelyFromClinicalProvider` |
+| P1-04-A15 | Worker contracts reject missing or `-1` authors and do not apply attributed operations as `-1` | Passed: Worker `Missing_or_legacy_author_is_rejected_before_apply` and fail-closed Core pull handler tests |
+| P1-04-SQL1 | Isolated SQL Server apply/rollback of the outbox attribution migration | Skipped pending authorization: `P104SqlServerMigrationTests` |
+| P1-04-D1 | Mobile leftover local queue cannot be submitted by the next operator | Deferred to P1-05 |
+| P1-04-D2 | Original branch is stored and later revalidated | Deferred to P3-02 and P3-07. Column exists and remains null. |
+| P1-04-D3 | Core apply revalidates eligibility and stamps `CodeOperateur` | Deferred to P4 and P5 |
 
 ## Tests that cannot run in Phase 0
 

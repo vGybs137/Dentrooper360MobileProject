@@ -107,6 +107,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new MobileSyncOutboxTableConfiguration());
 
         ConfigurePairingPrincipalCustomerCheck(modelBuilder);
+        ConfigureOutboxAttributionCheck(modelBuilder);
 
         if (string.Equals(Database.ProviderName, "Microsoft.EntityFrameworkCore.Sqlite", StringComparison.Ordinal))
         {
@@ -157,6 +158,24 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
                     sqlite
                         ? "principal_customer_id = IFNULL(customer_id, '00000000-0000-0000-0000-000000000000')"
                         : "[principal_customer_id] = ISNULL([customer_id], '00000000-0000-0000-0000-000000000000')");
+            });
+    }
+
+    private void ConfigureOutboxAttributionCheck(ModelBuilder modelBuilder)
+    {
+        bool sqlite = string.Equals(
+            Database.ProviderName,
+            "Microsoft.EntityFrameworkCore.Sqlite",
+            StringComparison.Ordinal);
+        modelBuilder.Entity<MobileSyncOutbox>().ToTable(
+            "mobile_sync_outbox",
+            table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_mobile_sync_outbox_operator_attribution",
+                    sqlite
+                        ? "(operator_id IS NULL AND operator_core_id IS NULL AND operator_session_id IS NULL) OR (operator_id IS NOT NULL AND operator_core_id IS NOT NULL AND operator_core_id <> '' AND operator_session_id IS NOT NULL)"
+                        : "([operator_id] IS NULL AND [operator_core_id] IS NULL AND [operator_session_id] IS NULL) OR ([operator_id] IS NOT NULL AND [operator_core_id] IS NOT NULL AND [operator_core_id] <> N'' AND [operator_session_id] IS NOT NULL)");
             });
     }
 

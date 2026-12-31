@@ -9,7 +9,7 @@ No task is classified as verified. Existence of related code or tests is not ver
 | P1-01 | Separate operators, providers and tenant-scoped roles | Backend | Implemented — Unverified | [P1-01.md](phases/phase-01/P1-01.md) |
 | P1-02 | Authenticate the Core operator | Backend | Implemented — Unverified | [P1-02.md](phases/phase-01/P1-02.md); remediation [P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md) |
 | P1-03 | Require operator session for clinical sync | Backend | Implemented — Unverified | [P1-03.md](phases/phase-01/P1-03.md); [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md); [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md) |
-| P1-04 | Record authenticated operator on pending changes | Backend | Partially Implemented | [P1-04.md](phases/phase-01/P1-04.md) |
+| P1-04 | Record authenticated operator on pending changes | Backend | Implemented — Unverified | [P1-04.md](phases/phase-01/P1-04.md); [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md) |
 | P1-05 | Isolate local data and pending work per operator | Mobile | Partially Implemented | [P1-05.md](phases/phase-01/P1-05.md) |
 | P1-06 | Local database encryption and key management | Mobile | Partially Implemented | [P1-06.md](phases/phase-01/P1-06.md) |
 | P2-01 | Sync Core roles and object permissions | Sync | Not Implemented | [P2-01.md](phases/phase-02/P2-01.md) |

@@ -53,17 +53,16 @@ public sealed class ClinicSyncEngineTests
 
         var result = await engine.RunAsync(tenant, CancellationToken.None);
 
-        Assert.Equal(SyncRunStatus.Succeeded, result.Status);
-        Assert.Equal(1, result.CreatedCount);
-        Assert.Equal(0, result.FailedCount);
-        var apply = Assert.Single(patients.Calls);
-        Assert.Equal(CorePullPatientBatch.Create, apply.Operation);
-        Assert.Equal("mobile-1", apply.MobileId);
+        Assert.Equal(SyncRunStatus.Failed, result.Status);
+        Assert.Equal(0, result.CreatedCount);
+        Assert.Equal(1, result.FailedCount);
+        Assert.Empty(patients.Calls);
         Assert.NotNull(api.LastAck);
-        var ackCreated = Assert.Single(api.LastAck!.Created!);
-        Assert.Equal("patients", ackCreated.Table);
-        Assert.Equal("mobile-1", ackCreated.MobileId);
-        Assert.Equal("core-mobile-1", ackCreated.CoreId);
+        Assert.Empty(api.LastAck!.Created ?? []);
+        var ackError = Assert.Single(api.LastAck.Errors!);
+        Assert.Equal("patients", ackError.Table);
+        Assert.Equal("mobile-1", ackError.MobileId);
+        Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", ackError.Code);
     }
 
     [Fact]
@@ -163,7 +162,8 @@ public sealed class ClinicSyncEngineTests
             CancellationToken.None);
 
         Assert.Equal(SyncRunStatus.Failed, result.Status);
-        Assert.Equal("row rejected", result.ErrorMessage);
+        Assert.Contains("trusted CodeOperateur", result.ErrorMessage, StringComparison.Ordinal);
+        Assert.Empty(patients.Calls);
         Assert.Equal(1, push.HandleCount);
     }
 
@@ -217,16 +217,14 @@ public sealed class ClinicSyncEngineTests
             CancellationToken.None);
 
         Assert.Equal(SyncRunStatus.Failed, result.Status);
-        Assert.Equal("row rejected", result.ErrorMessage);
-        Assert.Equal(1, result.CreatedCount);
-        Assert.Equal(1, result.FailedCount);
-        Assert.Equal(2, patients.Calls.Count);
+        Assert.Contains("trusted CodeOperateur", result.ErrorMessage, StringComparison.Ordinal);
+        Assert.Equal(0, result.CreatedCount);
+        Assert.Equal(2, result.FailedCount);
+        Assert.Empty(patients.Calls);
         Assert.Equal(1, api.AckCount);
-        var ackError = Assert.Single(api.LastAck!.Errors!);
-        Assert.Equal("mobile-1", ackError.MobileId);
-        Assert.Equal("CORE_REJECT", ackError.Code);
-        var ackCreated = Assert.Single(api.LastAck.Created!);
-        Assert.Equal("core-mobile-2", ackCreated.CoreId);
+        Assert.Equal(2, api.LastAck!.Errors!.Count);
+        Assert.All(api.LastAck.Errors, error => Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", error.Code));
+        Assert.Empty(api.LastAck.Created ?? []);
         Assert.Empty(api.LastAck.Conflicts ?? []);
     }
 
@@ -249,15 +247,14 @@ public sealed class ClinicSyncEngineTests
             CancellationToken.None);
 
         Assert.Equal(SyncRunStatus.Failed, result.Status);
-        Assert.Equal("mobile id already bound", result.ErrorMessage);
+        Assert.Contains("trusted CodeOperateur", result.ErrorMessage, StringComparison.Ordinal);
         Assert.Equal(0, result.CreatedCount);
         Assert.Equal(1, result.FailedCount);
+        Assert.Empty(patients.Calls);
         Assert.Empty(api.LastAck!.Created ?? []);
-        Assert.Empty(api.LastAck.Errors ?? []);
-        var conflict = Assert.Single(api.LastAck.Conflicts!);
-        Assert.Equal("mobile-1", conflict.MobileId);
-        Assert.Equal("15", conflict.CoreId);
-        Assert.Equal("CONFLICT", conflict.Code);
+        var ackError = Assert.Single(api.LastAck.Errors!);
+        Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", ackError.Code);
+        Assert.Empty(api.LastAck.Conflicts ?? []);
     }
 
     [Fact]
@@ -591,7 +588,7 @@ public sealed class ClinicSyncEngineTests
 
     private static JsonElement Patient(string mobileId)
     {
-        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"}""");
+        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}","operator_core_id":"43"}""");
         return document.RootElement.Clone();
     }
 

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Clinic.Application.Security;
+using Clinic.Application.Security.Authentication;
 using Clinic.Application.Security.Sessions;
 using Clinic.Contracts.Common;
 using Clinic.Contracts.Sync.Mobile.Pull;
@@ -24,12 +25,16 @@ public sealed class MobileSyncService(
     IMobilePushSyncOrchestrator mobilePushOrchestrator,
     ICorePushSyncUnitOfWork unitOfWork,
     IAuthContextAccessor authContext,
+    IAuthOperatorRepository operators,
+    TimeProvider timeProvider,
     ILogger<MobileSyncService> logger) : IMobileSyncService
 {
     private readonly IMobilePullSyncOrchestrator _mobilePullOrchestrator = mobilePullOrchestrator;
     private readonly IMobilePushSyncOrchestrator _mobilePushOrchestrator = mobilePushOrchestrator;
     private readonly ICorePushSyncUnitOfWork _unitOfWork = unitOfWork;
     private readonly IAuthContextAccessor _authContext = authContext;
+    private readonly IAuthOperatorRepository _operators = operators;
+    private readonly TimeProvider _timeProvider = timeProvider;
     private readonly ILogger<MobileSyncService> _logger = logger;
 
     public async Task<ServiceResponse<MobilePullResponsePayload>> PullAsync(
@@ -102,13 +107,21 @@ public sealed class MobileSyncService(
         {
             Guid customerId = Guid.Parse(request.CustomerId!);
             (_, _, string? providerId) = ResolveScope(customerId, principal);
+            OperatorAuthContext operatorContext = RequireOperatorContext(customerId);
+            AuthOperatorRecord operatorAccount = await RequireEligibleOperatorAsync(
+                operatorContext,
+                cancellationToken);
 
             var context = new MobilePushSyncContext
             {
                 CustomerId = customerId,
                 LastPulledSince = TimeHelper.FromLastPulledAt(request.LastPulledAt),
                 Changes = request.Changes ?? [],
-                ProviderId = providerId
+                ProviderId = providerId,
+                OperatorId = operatorContext.OperatorId,
+                OperatorCoreId = operatorAccount.CoreId,
+                OperatorSessionId = operatorContext.SessionId,
+                BranchId = null
             };
 
             await _unitOfWork.ExecuteInTransactionAsync(
@@ -131,6 +144,36 @@ public sealed class MobileSyncService(
                     Message = conflict.Message
                 }],
                 409);
+        }
+        catch (MobilePushAuthorConflictException conflict)
+        {
+            return ServiceResponse.Fail<object?>(
+                [new ResponseError
+                {
+                    Code = "MOBILE_SYNC_PENDING_AUTHOR_CONFLICT",
+                    Message = conflict.Message
+                }],
+                409);
+        }
+        catch (MobilePushOperatorIneligibleException ineligible)
+        {
+            return ServiceResponse.Fail<object?>(
+                [new ResponseError
+                {
+                    Code = "MOBILE_SYNC_OPERATOR_INELIGIBLE",
+                    Message = ineligible.Message
+                }],
+                401);
+        }
+        catch (MobilePushMissingAttributionException missing)
+        {
+            return ServiceResponse.Fail<object?>(
+                [new ResponseError
+                {
+                    Code = "MOBILE_SYNC_ATTRIBUTION_REQUIRED",
+                    Message = missing.Message
+                }],
+                401);
         }
         catch (OperationCanceledException)
         {
@@ -158,5 +201,44 @@ public sealed class MobileSyncService(
             : null;
 
         return (MobileSyncScope.FullClinic, 1, providerId);
+    }
+
+    private OperatorAuthContext RequireOperatorContext(Guid customerId)
+    {
+        if (_authContext.Operator is not { } operatorContext ||
+            operatorContext.CustomerId != customerId ||
+            operatorContext.OperatorId == Guid.Empty ||
+            operatorContext.SessionId == Guid.Empty)
+        {
+            throw new MobilePushMissingAttributionException();
+        }
+
+        return operatorContext;
+    }
+
+    private async Task<AuthOperatorRecord> RequireEligibleOperatorAsync(
+        OperatorAuthContext operatorContext,
+        CancellationToken cancellationToken)
+    {
+        AuthOperatorRecord? operatorAccount = await _operators.GetEligibilityByIdAsync(
+            operatorContext.CustomerId,
+            operatorContext.OperatorId,
+            cancellationToken);
+
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        if (operatorAccount is null ||
+            operatorAccount.IsProviderUnlinkedOrIneligible ||
+            !string.Equals(operatorAccount.ProviderId, operatorContext.ProviderId, StringComparison.Ordinal) ||
+            !operatorAccount.IsActive ||
+            !operatorAccount.IsAccountEnabled ||
+            operatorAccount.IsLocked ||
+            (operatorAccount.LockedUntil is { } lockedUntil && lockedUntil > now) ||
+            (operatorAccount.HasExpiry && (operatorAccount.ExpiresAt is null || operatorAccount.ExpiresAt <= now)) ||
+            string.IsNullOrWhiteSpace(operatorAccount.CoreId))
+        {
+            throw new MobilePushOperatorIneligibleException();
+        }
+
+        return operatorAccount;
     }
 }

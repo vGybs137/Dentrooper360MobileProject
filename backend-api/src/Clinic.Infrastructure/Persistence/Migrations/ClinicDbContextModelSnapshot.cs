@@ -1017,6 +1017,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("batch_id");
 
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("branch_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
@@ -1049,6 +1053,19 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("int")
                         .HasColumnName("operation");
 
+                    b.Property<string>("OperatorCoreId")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("operator_core_id");
+
+                    b.Property<Guid?>("OperatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("operator_id");
+
+                    b.Property<Guid?>("OperatorSessionId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("operator_session_id");
+
                     b.Property<DateTimeOffset?>("ProcessedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("processed_at");
@@ -1059,11 +1076,16 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CustomerId", "OperatorId");
+
                     b.HasIndex(new[] { "BatchId" }, "IX_mobile_sync_outbox_batch_id");
 
                     b.HasIndex(new[] { "CustomerId", "Status", "EntityType" }, "IX_mobile_sync_outbox_customer_status_entity_type");
 
-                    b.ToTable("mobile_sync_outbox", (string)null);
+                    b.ToTable("mobile_sync_outbox", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_mobile_sync_outbox_operator_attribution", "([operator_id] IS NULL AND [operator_core_id] IS NULL AND [operator_session_id] IS NULL) OR ([operator_id] IS NOT NULL AND [operator_core_id] IS NOT NULL AND [operator_core_id] <> N'' AND [operator_session_id] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Operator", b =>
@@ -1245,11 +1267,11 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DevicePairingId", "CustomerId", "DeviceId");
+
                     b.HasIndex(new[] { "CustomerId", "OperatorId", "RevokedAt" }, "IX_operator_sessions_customer_operator_revoked_at");
 
                     b.HasIndex(new[] { "CustomerId", "ProviderId", "RevokedAt" }, "IX_operator_sessions_customer_provider_revoked_at");
-
-                    b.HasIndex(new[] { "DevicePairingId", "CustomerId", "DeviceId" }, "IX_operator_sessions_device_pairing_id_customer_id_device_id");
 
                     b.HasIndex(new[] { "DevicePairingId", "RevokedAt" }, "IX_operator_sessions_device_pairing_id_revoked_at");
 
@@ -3062,6 +3084,18 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("UpdatedByProvider");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.MobileSyncOutbox", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Operator", "Operator")
+                        .WithMany()
+                        .HasForeignKey("CustomerId", "OperatorId")
+                        .HasPrincipalKey("CustomerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_mobile_sync_outbox_operator_tenant");
+
+                    b.Navigation("Operator");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Operator", b =>
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
@@ -3086,13 +3120,13 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.OperatorSession", b =>
                 {
-                    b.HasOne("Clinic.Infrastructure.Persistence.Models.DevicePairing", "DevicePairing")
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Operator", "Operator")
                         .WithMany("OperatorSessions")
-                        .HasForeignKey("DevicePairingId", "CustomerId", "DeviceId")
-                        .HasPrincipalKey("Id", "PrincipalCustomerId", "DeviceId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("CustomerId", "OperatorId")
+                        .HasPrincipalKey("CustomerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("FK_operator_sessions_pairing_tenant_device");
+                        .HasConstraintName("FK_operator_sessions_operator_tenant");
 
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
                         .WithMany("OperatorSessions")
@@ -3102,13 +3136,13 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_operator_sessions_provider_tenant");
 
-                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Operator", "Operator")
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.DevicePairing", "DevicePairing")
                         .WithMany("OperatorSessions")
-                        .HasForeignKey("CustomerId", "OperatorId")
-                        .HasPrincipalKey("CustomerId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasForeignKey("DevicePairingId", "CustomerId", "DeviceId")
+                        .HasPrincipalKey("Id", "PrincipalCustomerId", "DeviceId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
-                        .HasConstraintName("FK_operator_sessions_operator_tenant");
+                        .HasConstraintName("FK_operator_sessions_pairing_tenant_device");
 
                     b.Navigation("DevicePairing");
 
