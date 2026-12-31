@@ -1,18 +1,21 @@
 import type { Database } from "@nozbe/watermelondb";
 
 import type { ActiveOperatorScope } from "./readActiveOperatorScope";
+import type { OperatorClinicLifecycleLease } from "./withOperatorClinicLifecycleLock";
 
 type ClinicDatabaseOpener = (
   dbName: string,
   scope: ActiveOperatorScope,
+  lease?: OperatorClinicLifecycleLease,
 ) => Promise<Database>;
 
 async function openProductionClinicDatabase(
   dbName: string,
   scope: ActiveOperatorScope,
+  lease?: OperatorClinicLifecycleLease,
 ): Promise<Database> {
   const { openClinicDatabase } = await import("./openClinicDatabase");
-  return openClinicDatabase(dbName, scope);
+  return openClinicDatabase(dbName, scope, lease);
 }
 
 let opener: ClinicDatabaseOpener = openProductionClinicDatabase;
@@ -21,8 +24,9 @@ let opener: ClinicDatabaseOpener = openProductionClinicDatabase;
 export async function openBoundClinicDatabase(
   dbName: string,
   scope: ActiveOperatorScope,
+  lease?: OperatorClinicLifecycleLease,
 ): Promise<Database> {
-  return opener(dbName, scope);
+  return opener(dbName, scope, lease);
 }
 
 /**

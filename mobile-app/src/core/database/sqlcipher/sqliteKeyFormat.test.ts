@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 
 import {
+  CLINIC_SQLITE_ENCRYPTION_BINDING_PREFIX,
   CLINIC_SQLITE_KEY_STORAGE_KEY,
   CLINIC_SQLITE_OPERATOR_KEY_PREFIX,
 } from "./clinicSqliteKeyStorage.constants";
+import { clinicSqliteEncryptionBindingName } from "./clinicSqliteEncryptionBindingName";
 import { clinicSqliteOperatorKeyName } from "./clinicSqliteOperatorKeyName";
 import { clinicSqliteKeyStorageOptions } from "./clinicSqliteKeyStorageOptions";
 import { escapeSqlString } from "./escapeSqlString";
@@ -22,6 +24,17 @@ assert.equal(isClinicSqliteKeyHex(`${hex}00`), false);
 assert.equal(isClinicSqliteKeyHex(hex.slice(0, 63)), false);
 assert.equal(CLINIC_SQLITE_KEY_STORAGE_KEY, "clinic.sqliteKey.v1");
 assert.equal(CLINIC_SQLITE_OPERATOR_KEY_PREFIX, "clinic.sqliteKey.v2");
+assert.equal(
+  CLINIC_SQLITE_ENCRYPTION_BINDING_PREFIX,
+  "clinic.sqliteEncryption.v1",
+);
+assert.equal(
+  clinicSqliteEncryptionBindingName(
+    "11111111-1111-4111-8111-111111111111",
+    "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+  ),
+  "clinic.sqliteEncryption.v1.11111111-1111-4111-8111-111111111111.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+);
 assert.equal(
   clinicSqliteOperatorKeyName(
     "11111111-1111-4111-8111-111111111111",

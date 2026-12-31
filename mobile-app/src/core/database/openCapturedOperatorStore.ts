@@ -8,6 +8,10 @@ import type { ActiveOperatorScope } from "./readActiveOperatorScope";
 import { readActiveOperatorScope } from "./readActiveOperatorScope";
 import { getOrCreateClinicRegistryEntry } from "./registry/getOrCreateClinicRegistryEntry";
 import { sameOperatorScope } from "./sameOperatorScope";
+import {
+  withOperatorClinicLifecycleLock,
+  type OperatorClinicLifecycleLease,
+} from "./withOperatorClinicLifecycleLock";
 
 type OpenCapturedStoreContext = {
   isExclusiveWipe: () => boolean;
@@ -15,13 +19,10 @@ type OpenCapturedStoreContext = {
   notify: () => void;
 };
 
-/**
- * Opens one captured operator store and publishes the handle only if the same
- * session is still live after the asynchronous open.
- */
-export async function openCapturedOperatorStore(
+async function openCapturedOperatorStoreUnlocked(
   context: OpenCapturedStoreContext,
   captured: ActiveOperatorScope,
+  lease: OperatorClinicLifecycleLease,
 ): Promise<Database> {
   if (
     context.isExclusiveWipe() ||
@@ -52,7 +53,7 @@ export async function openCapturedOperatorStore(
     entry.dbName,
   );
 
-  const database = await openBoundClinicDatabase(dbName, captured);
+  const database = await openBoundClinicDatabase(dbName, captured, lease);
   if (
     context.isExclusiveWipe() ||
     !sameOperatorScope(captured, readActiveOperatorScope())
@@ -70,4 +71,20 @@ export async function openCapturedOperatorStore(
   context.openDatabases.set(captured.storeKey, { database, scope: captured });
   context.notify();
   return database;
+}
+
+/**
+ * Opens one captured operator store and publishes the handle only if the same
+ * session is still live after the asynchronous open.
+ */
+export async function openCapturedOperatorStore(
+  context: OpenCapturedStoreContext,
+  captured: ActiveOperatorScope,
+  lease?: OperatorClinicLifecycleLease,
+): Promise<Database> {
+  return withOperatorClinicLifecycleLock(
+    captured.storeKey,
+    (held) => openCapturedOperatorStoreUnlocked(context, captured, held),
+    lease,
+  );
 }

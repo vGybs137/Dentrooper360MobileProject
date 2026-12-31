@@ -167,6 +167,25 @@ async function resetRuntime(): Promise<void> {
   bindClinicDatabaseOpener(async (dbName) => fakeDatabase(dbName));
   bindClinicSqliteFileProbe({
     readHeader: (dbName) => files.get(dbName) ?? null,
+    inspectArtifacts: (dbName) => {
+      const header = files.get(dbName) ?? null;
+      if (!header) {
+        return {
+          main: "absent",
+          header: null,
+          leftoverPresent: false,
+          inaccessible: false,
+          allConfirmedAbsent: true,
+        };
+      }
+      return {
+        main: "present",
+        header,
+        leftoverPresent: false,
+        inaccessible: false,
+        allConfirmedAbsent: false,
+      };
+    },
   });
   useProviderSessionStore.setState({
     session: null,
@@ -300,7 +319,7 @@ async function main(): Promise<void> {
         clinicDbNameForOperator(CLINIC_A, OPERATOR_A),
         missingKeyScope,
       ),
-    /key is missing/,
+    /encryption provenance is unknown|key is missing/,
   );
   assert.equal(
     vault.has(clinicSqliteOperatorKeyName(CLINIC_A, OPERATOR_A)),
@@ -384,6 +403,7 @@ async function main(): Promise<void> {
     customerId: CLINIC_A,
     operatorId: OPERATOR_A,
     dbName: interruptDb,
+    incarnation: "unbound",
   });
   await flushPendingClinicSqliteKeyDeletes();
   assert.equal(

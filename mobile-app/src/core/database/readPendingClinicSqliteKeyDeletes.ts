@@ -9,6 +9,7 @@ export type PendingClinicSqliteKeyDelete = {
   customerId: string;
   operatorId: string;
   dbName: string;
+  incarnation: string;
 };
 
 export async function readPendingClinicSqliteKeyDeletes(): Promise<
@@ -25,24 +26,45 @@ export async function readPendingClinicSqliteKeyDeletes(): Promise<
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
-      return [];
+      throw new Error("malformed");
     }
-    return parsed.filter(isPendingDelete);
+    const entries = parsed.map((value) => {
+      const entry = normalizePendingDelete(value);
+      if (!entry) {
+        throw new Error("malformed");
+      }
+      return entry;
+    });
+    return entries;
   } catch {
-    return [];
+    throw new Error(
+      "Stored pending clinic key deletions are malformed. Key material was left in place.",
+    );
   }
 }
 
-function isPendingDelete(
+function normalizePendingDelete(
   value: unknown,
-): value is PendingClinicSqliteKeyDelete {
+): PendingClinicSqliteKeyDelete | null {
   if (!value || typeof value !== "object") {
-    return false;
+    return null;
   }
   const entry = value as PendingClinicSqliteKeyDelete;
-  return (
-    typeof entry.customerId === "string" &&
-    typeof entry.operatorId === "string" &&
-    typeof entry.dbName === "string"
-  );
+  if (
+    typeof entry.customerId !== "string" ||
+    typeof entry.operatorId !== "string" ||
+    typeof entry.dbName !== "string"
+  ) {
+    return null;
+  }
+  const incarnation =
+    typeof entry.incarnation === "string" && entry.incarnation.trim()
+      ? entry.incarnation.trim()
+      : "unbound";
+  return {
+    customerId: entry.customerId,
+    operatorId: entry.operatorId,
+    dbName: entry.dbName,
+    incarnation,
+  };
 }

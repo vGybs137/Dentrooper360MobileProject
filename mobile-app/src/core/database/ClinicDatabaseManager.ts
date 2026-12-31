@@ -5,7 +5,7 @@ import { canonicalCustomerId } from "@/shared";
 
 import { captureClinicalDatabaseScope } from "./captureClinicalDatabaseScope";
 import { waitForClinicSyncIdle } from "./clinicSyncLock";
-import { closeClinicDatabase } from "./closeClinicDatabase";
+import { closeManagedOperatorClinicHandle } from "./closeManagedOperatorClinicHandle";
 import { deleteClinicOperatorData } from "./deleteClinicOperatorData";
 import { deleteClinicSqliteFiles } from "./deleteClinicSqliteFiles";
 import {
@@ -14,15 +14,14 @@ import {
 } from "./demoteOperatorClinicDatabase";
 import { destroyClinicSqliteOperatorKeyAfterFilesGone } from "./destroyClinicSqliteOperatorKeyAfterFilesGone";
 import { enforceOperatorWarmBudget } from "./enforceOperatorWarmBudget";
+import { getOrOpenManagedClinicDatabase } from "./getOrOpenManagedClinicDatabase";
 import { inspectOperatorClinicUnsyncedChanges } from "./inspectOperatorClinicUnsyncedChanges";
-import { openCapturedOperatorStore } from "./openCapturedOperatorStore";
 import { openOperatorClinicForInspection } from "./openOperatorClinicForInspection";
 import type { OpenClinicHandle } from "./openClinicHandle.types";
 import {
   customerIdFromOperatorStoreKey,
   operatorIdFromOperatorStoreKey,
 } from "./operatorStoreKey";
-import { queuePendingClinicSqliteDeletes } from "./queuePendingClinicSqliteDeletes";
 import {
   readActiveOperatorScope,
   type ActiveOperatorScope,
@@ -33,12 +32,9 @@ import { lookupClinicRegistryEntry } from "./registry/lookupClinicRegistryEntry"
 import { markClinicOpened } from "./registry/markClinicOpened";
 import { resetAllClinicOperatorData } from "./resetAllClinicOperatorData";
 import { sameOperatorScope } from "./sameOperatorScope";
+import type { OperatorClinicLifecycleLease } from "./withOperatorClinicLifecycleLock";
 
 export type { DemoteClinicResult };
-
-function inFlightOpenKey(scope: ActiveOperatorScope): string {
-  return `${scope.storeKey}|${scope.sessionEpoch}|${scope.generation}`;
-}
 
 /**
  * Owns per customer/operator WatermelonDB instances.
@@ -239,43 +235,22 @@ class ClinicDatabaseManager {
     return database;
   }
 
-  async getOrOpen(customerId: string): Promise<Database> {
-    if (this.exclusiveWipe) {
-      throw new Error(
-        "Clinic database opens are suspended while local data is being cleared.",
-      );
-    }
-
-    const captured = captureClinicalDatabaseScope(customerId);
-    const existing = this.openDatabases.get(captured.storeKey);
-    if (existing && sameOperatorScope(existing.scope, captured)) {
-      return existing.database;
-    }
-    if (existing) {
-      await this.closeOpenHandle(captured.storeKey, existing.scope.generation);
-    }
-
-    const flightKey = inFlightOpenKey(captured);
-    const inFlight = this.inFlightOpens.get(flightKey);
-    if (inFlight) {
-      return inFlight;
-    }
-
-    const openPromise = openCapturedOperatorStore(
+  async getOrOpen(
+    customerId: string,
+    lease?: OperatorClinicLifecycleLease,
+  ): Promise<Database> {
+    return getOrOpenManagedClinicDatabase(
       {
-        isExclusiveWipe: () => this.exclusiveWipe,
+        exclusiveWipe: () => this.exclusiveWipe,
         openDatabases: this.openDatabases,
+        inFlightOpens: this.inFlightOpens,
+        closeOpenHandle: (storeKey, generation, held) =>
+          this.closeOpenHandle(storeKey, generation, held),
         notify: () => this.notify(),
       },
-      captured,
-    ).finally(() => {
-      if (this.inFlightOpens.get(flightKey) === openPromise) {
-        this.inFlightOpens.delete(flightKey);
-      }
-    });
-
-    this.inFlightOpens.set(flightKey, openPromise);
-    return openPromise;
+      customerId,
+      lease,
+    );
   }
 
   async hasUnsyncedChanges(customerId?: string): Promise<boolean> {
@@ -313,8 +288,8 @@ class ClinicDatabaseManager {
         activeStoreKey: this.activeStoreKey,
         openDatabases: this.openDatabases,
         drainBeforeDemote: this.drainBeforeDemote,
-        closeOpenHandle: (storeKey, generation) =>
-          this.closeOpenHandle(storeKey, generation),
+        closeOpenHandle: (storeKey, generation, lease) =>
+          this.closeOpenHandle(storeKey, generation, lease),
         readActiveStoreKey: () => this.activeStoreKey,
       },
       customerId,
@@ -350,44 +325,27 @@ class ClinicDatabaseManager {
   private async closeOpenHandle(
     storeKey: string,
     expectedGeneration?: number,
+    lease?: OperatorClinicLifecycleLease,
   ): Promise<void> {
-    const handle = this.openDatabases.get(storeKey);
-    if (!handle) {
-      return;
-    }
-    if (
-      expectedGeneration != null &&
-      handle.scope.generation !== expectedGeneration
-    ) {
-      return;
-    }
-
-    this.openDatabases.delete(storeKey);
-    if (
-      this.activeStoreKey === storeKey &&
-      this.activeScope &&
-      sameOperatorScope(this.activeScope, handle.scope)
-    ) {
-      this.activeStoreKey = null;
-      this.activeScope = null;
-    }
-    this.notify();
-    try {
-      await closeClinicDatabase(handle.database);
-    } catch (error) {
-      console.warn(
-        `[ClinicDatabase] unsafeClose failed for ${storeKey}`,
-        error,
-      );
-    }
+    await closeManagedOperatorClinicHandle(
+      {
+        openDatabases: this.openDatabases,
+        activeStoreKey: () => this.activeStoreKey,
+        activeScope: () => this.activeScope,
+        clearActive: () => {
+          this.activeStoreKey = null;
+          this.activeScope = null;
+        },
+        notify: () => this.notify(),
+      },
+      storeKey,
+      expectedGeneration,
+      lease,
+    );
   }
 
   private async unlinkClinicFiles(dbName: string): Promise<boolean> {
-    const deleted = await deleteClinicSqliteFiles(dbName);
-    if (!deleted) {
-      await queuePendingClinicSqliteDeletes([dbName]);
-    }
-    return deleted;
+    return deleteClinicSqliteFiles(dbName);
   }
 
   async deleteClinicData(customerId: string): Promise<void> {
@@ -395,15 +353,15 @@ class ClinicDatabaseManager {
       {
         openScopes: this.openDatabases,
         activeStoreKey: this.activeStoreKey,
-        closeOpenHandle: (storeKey, generation) =>
-          this.closeOpenHandle(storeKey, generation),
+        closeOpenHandle: (storeKey, generation, lease) =>
+          this.closeOpenHandle(storeKey, generation, lease),
         unlinkClinicFiles: (dbName) => this.unlinkClinicFiles(dbName),
-        inspectUnsyncedChanges: (storeKey) =>
+        inspectUnsyncedChanges: (storeKey, lease) =>
           inspectOperatorClinicUnsyncedChanges(
             this.openDatabases.get(storeKey),
             () =>
               openOperatorClinicForInspection(storeKey, (customerId) =>
-                this.getOrOpen(customerId),
+                this.getOrOpen(customerId, lease),
               ),
           ),
         destroyOperatorKey: (customerId, operatorId, dbName) =>

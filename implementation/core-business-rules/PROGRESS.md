@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current phase | 1 — P1-06 implemented, awaiting Phase 1 completion review |
-| Branch / SHA | `feature/core-business-rules-integration` / `b38f3d70` plus uncommitted P1-06 |
+| Current phase | 1 — P1-06 implemented and remediated, awaiting Phase 1 completion review |
+| Branch / SHA | `feature/core-business-rules-integration` / `117a131d` plus uncommitted P1-06 remediation |
 | Original tasks reconciled | 39 / 39 |
 | Supplementary tasks mapped | 8 / 8 |
 | Finalized tasks | 47 |
@@ -44,11 +44,12 @@
 - [x] P1-05 operator database lifecycle and isolation remediation (REV-501–REV-508)
 - [ ] Maintainer review of P1-05
 - [x] P1-06 operator-scoped database encryption and key management implemented
+- [x] P1-06 encryption key and database lifecycle remediation (REV-601–REV-609)
 - [ ] Phase 1 completion review
 
 ## Next action
 
-Phase 1 completion review of P1-01 through P1-06, including [reports/P1-06_RESULTS.md](reports/P1-06_RESULTS.md) and `ClinicDatabaseManager.ts` hash-lock reassessment. Do not start Phase 2. P1-01, P1-02, P1-03 and P1-04 SQL Server migration verification remains pending. Native operator-database and SQLCipher smoke remains outstanding.
+Phase 1 completion review of P1-01 through P1-06, including [reports/P1-06_RESULTS.md](reports/P1-06_RESULTS.md), [reports/P1-06_REMEDIATION.md](reports/P1-06_REMEDIATION.md) and `ClinicDatabaseManager.ts` hash-lock reassessment. Do not start Phase 2. P1-01, P1-02, P1-03 and P1-04 SQL Server migration verification remains pending. Native operator-database and SQLCipher smoke remains outstanding.
 
 ## Implementation log
 
@@ -67,3 +68,4 @@ Phase 1 completion review of P1-01 through P1-06, including [reports/P1-06_RESUL
 | 2026-12-31 | P1-05 | Operator identity consumption, per customer/operator databases, session and sync isolation, legacy clinic-wide files left inaccessible. P1-06 not started. |
 | 2026-12-31 | P1-05 remediation | Live database scope, generation-bound open/sync, immediate logout sealing, mandatory operator binding, explicit registry identity, safe demotion and deletion. P1-06 not started. |
 | 2026-12-31 | P1-06 | Operator-scoped SQLCipher keys, fail-closed missing/wrong-key handling, legacy v1 compatibility, REV-509–REV-513 lifecycle corrections. Phase 2 not started. |
+| 2026-12-31 | P1-06 remediation | Encryption-version metadata, exclusive lifecycle locking, confirmed artifact absence, incarnation-bound deferred deletion, crash-consistent key index, fail-closed invalid-key handling. Phase 2 not started. |

@@ -1,23 +1,23 @@
 import { assertOperatorClinicDbName } from "../assertOperatorClinicDbName";
-import { clinicSqliteFileUri } from "../clinicSqliteFileUri";
+import { operatorStoreKey } from "../operatorStoreKey";
 import type { ActiveOperatorScope } from "../readActiveOperatorScope";
+import {
+  withOperatorClinicLifecycleLock,
+  type OperatorClinicLifecycleLease,
+} from "../withOperatorClinicLifecycleLock";
 
 import { assertClinicSqliteKeyScope } from "./assertClinicSqliteKeyScope";
-import { readClinicSqliteFileHeader } from "./clinicSqliteFileProbe";
-import { getOrCreateClinicSqliteOperatorKey } from "./getOrCreateClinicSqliteOperatorKey";
-import { readClinicSqliteKey } from "./readClinicSqliteKey";
-import { readClinicSqliteOperatorKey } from "./readClinicSqliteOperatorKey";
-import { recoverClinicSqliteMigration } from "./recoverClinicSqliteMigration";
-import { isPlaintextSqliteHeader } from "./sqliteHeader";
+import { resolveClinicSqliteEncryptionKey } from "./resolveClinicSqliteEncryptionKey";
 
 /**
  * Returns the SQLCipher key for one verified operator database.
  * Existing encrypted files never receive a replacement key. Plaintext files
- * are not opened. Legacy v1 keys open only existing P1-05 operator files.
+ * are not opened. Legacy v1 keys open only operator files classified as v1.
  */
 export async function prepareClinicSqliteKey(
   dbName: string,
   scope: ActiveOperatorScope,
+  lease?: OperatorClinicLifecycleLease,
 ): Promise<string> {
   assertClinicSqliteKeyScope(scope);
   const verifiedName = assertOperatorClinicDbName(
@@ -25,41 +25,21 @@ export async function prepareClinicSqliteKey(
     scope.operatorId,
     dbName,
   );
-
-  recoverClinicSqliteMigration(clinicSqliteFileUri(verifiedName));
-  const header = readClinicSqliteFileHeader(verifiedName);
-
-  if (!header) {
-    const created = await getOrCreateClinicSqliteOperatorKey(
-      scope.customerId,
-      scope.operatorId,
-    );
-    assertClinicSqliteKeyScope(scope);
-    return created;
-  }
-
-  if (isPlaintextSqliteHeader(header)) {
+  const storeKey = operatorStoreKey(scope.customerId, scope.operatorId);
+  if (!storeKey) {
     throw new Error(
-      "Refusing to open a plaintext clinic database. Encryption is required.",
+      "customerId and operatorId are required to open a clinic database.",
     );
   }
 
-  const operatorKey = await readClinicSqliteOperatorKey(
-    scope.customerId,
-    scope.operatorId,
-  );
-  assertClinicSqliteKeyScope(scope);
-  if (operatorKey) {
-    return operatorKey;
-  }
-
-  const legacyKey = await readClinicSqliteKey();
-  assertClinicSqliteKeyScope(scope);
-  if (legacyKey) {
-    return legacyKey;
-  }
-
-  throw new Error(
-    "Encrypted clinic database key is missing. The file was left in place.",
+  return withOperatorClinicLifecycleLock(
+    storeKey,
+    async () => {
+      assertClinicSqliteKeyScope(scope);
+      const key = await resolveClinicSqliteEncryptionKey(verifiedName, scope);
+      assertClinicSqliteKeyScope(scope);
+      return key;
+    },
+    lease,
   );
 }

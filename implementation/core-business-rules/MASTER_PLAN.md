@@ -1,6 +1,6 @@
 # Master implementation plan
 
-Status: Phase 0 complete. P1-01, P1-02, P1-03, P1-04, P1-05 and P1-06 are implemented and awaiting review. P1-06 results are recorded in [reports/P1-06_RESULTS.md](reports/P1-06_RESULTS.md). Phase 1 requires a dedicated completion review before Phase 2.
+Status: Phase 0 complete. P1-01, P1-02, P1-03, P1-04, P1-05 and P1-06 are implemented and awaiting review. P1-06 results are recorded in [reports/P1-06_RESULTS.md](reports/P1-06_RESULTS.md) and [reports/P1-06_REMEDIATION.md](reports/P1-06_REMEDIATION.md). Phase 1 requires a dedicated completion review before Phase 2.
 
 Implement **one task at a time**. Verify that task before starting the next. Shared rules: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md).
 
@@ -112,4 +112,4 @@ SQL package and desktop compatibility verified on a non-production Core copy by 
 
 ## First task
 
-**P1-06** — Operator-scoped database encryption and key management. Specification: [phases/phase-01/P1-06.md](phases/phase-01/P1-06.md). Implemented — Unverified. Results: [reports/P1-06_RESULTS.md](reports/P1-06_RESULTS.md). Phase 1 requires a dedicated completion review. Do not start Phase 2.
+**P1-06** — Operator-scoped database encryption and key management. Specification: [phases/phase-01/P1-06.md](phases/phase-01/P1-06.md). Implemented — Unverified. Results: [reports/P1-06_RESULTS.md](reports/P1-06_RESULTS.md). Remediation: [reports/P1-06_REMEDIATION.md](reports/P1-06_REMEDIATION.md). Phase 1 requires a dedicated completion review. Do not start Phase 2.

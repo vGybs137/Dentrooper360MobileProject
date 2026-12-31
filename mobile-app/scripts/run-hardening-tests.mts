@@ -54,6 +54,7 @@ const tests = [
   "src/core/session/operatorSessionIsolation.test.ts",
   "src/core/database/operatorDatabaseLifecycle.test.ts",
   "src/core/database/operatorSqliteKeyLifecycle.test.ts",
+  "src/core/database/operatorSqliteLifecycleRemediation.test.ts",
   "src/shared/utils/canonicalOperatorId.test.ts",
 ];
 

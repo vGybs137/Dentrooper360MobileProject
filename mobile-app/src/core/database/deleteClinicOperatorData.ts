@@ -1,10 +1,9 @@
 import { canonicalCustomerId } from "@/shared";
 
-import { assertOperatorClinicDbName } from "./assertOperatorClinicDbName";
 import { waitForClinicSyncIdle } from "./clinicSyncLock";
+import { deleteOneOperatorClinicStore } from "./deleteOneOperatorClinicStore";
 import type { OpenClinicHandle } from "./openClinicHandle.types";
 import { customerIdFromOperatorStoreKey } from "./operatorStoreKey";
-import { queuePendingClinicSqliteKeyDelete } from "./queuePendingClinicSqliteKeyDelete";
 import {
   readActiveOperatorScope,
   type ActiveOperatorScope,
@@ -13,13 +12,24 @@ import { loadClinicRegistry } from "./registry/loadClinicRegistry";
 import { removeClinicRegistryEntry } from "./registry/removeClinicRegistryEntry";
 import { registryEntriesForCustomer } from "./registry/registryEntriesForCustomer";
 import { sameOperatorScope } from "./sameOperatorScope";
+import {
+  withOperatorClinicLifecycleLock,
+  type OperatorClinicLifecycleLease,
+} from "./withOperatorClinicLifecycleLock";
 
 type DeleteContext = {
   openScopes: Map<string, OpenClinicHandle>;
   activeStoreKey: string | null;
-  closeOpenHandle: (storeKey: string, generation?: number) => Promise<void>;
+  closeOpenHandle: (
+    storeKey: string,
+    generation?: number,
+    lease?: OperatorClinicLifecycleLease,
+  ) => Promise<void>;
   unlinkClinicFiles: (dbName: string) => Promise<boolean>;
-  inspectUnsyncedChanges: (storeKey: string) => Promise<boolean>;
+  inspectUnsyncedChanges: (
+    storeKey: string,
+    lease: OperatorClinicLifecycleLease,
+  ) => Promise<boolean>;
   destroyOperatorKey: (
     customerId: string,
     operatorId: string,
@@ -44,6 +54,40 @@ function assertLiveDeleteScope(
   }
 }
 
+async function deleteClinicOperatorDataUnlocked(
+  context: DeleteContext,
+  captured: ActiveOperatorScope,
+  customerId: string,
+  lease: OperatorClinicLifecycleLease,
+): Promise<void> {
+  await waitForClinicSyncIdle(customerId);
+  assertLiveDeleteScope(captured, customerId);
+
+  const registry = await loadClinicRegistry();
+  assertLiveDeleteScope(captured, customerId);
+
+  for (const [key, entry] of registryEntriesForCustomer(registry, customerId)) {
+    if (!entry.operatorId || entry.operatorId !== captured.operatorId) {
+      continue;
+    }
+    await deleteOneOperatorClinicStore(
+      context,
+      captured,
+      key,
+      entry,
+      lease,
+      readActiveOperatorScope,
+    );
+    assertLiveDeleteScope(captured, customerId);
+  }
+
+  if (customerIdFromOperatorStoreKey(context.activeStoreKey) === customerId) {
+    context.clearActiveIfCustomer(customerId);
+  }
+  context.notify();
+  await removeClinicRegistryEntry(customerId, captured.operatorId);
+}
+
 /**
  * Closes and deletes the current operator's store for one clinic.
  * Other operators' sealed files stay on disk so unsynced work is preserved.
@@ -64,67 +108,7 @@ export async function deleteClinicOperatorData(
     );
   }
 
-  await waitForClinicSyncIdle(id);
-  assertLiveDeleteScope(captured, id);
-
-  const registry = await loadClinicRegistry();
-  assertLiveDeleteScope(captured, id);
-
-  for (const [key, entry] of registryEntriesForCustomer(registry, id)) {
-    if (!entry.operatorId || entry.operatorId !== captured.operatorId) {
-      continue;
-    }
-
-    const dbName = assertOperatorClinicDbName(
-      captured.customerId,
-      captured.operatorId,
-      entry.dbName,
-    );
-    const handle = context.openScopes.get(key);
-    if (handle && !sameOperatorScope(handle.scope, captured)) {
-      throw new Error(
-        "Cannot remove clinic data while another session holds this database.",
-      );
-    }
-
-    let unsynced: boolean;
-    try {
-      unsynced = await context.inspectUnsyncedChanges(key);
-    } catch {
-      throw new Error(
-        "Cannot remove clinic data because pending-work status could not be established.",
-      );
-    }
-    assertLiveDeleteScope(captured, id);
-    if (unsynced) {
-      throw new Error(
-        "Cannot remove clinic data while there are unsynced local changes. Sync first.",
-      );
-    }
-
-    await context.closeOpenHandle(key, captured.generation);
-    assertLiveDeleteScope(captured, id);
-
-    const deleted = await context.unlinkClinicFiles(dbName);
-    if (!deleted) {
-      await queuePendingClinicSqliteKeyDelete({
-        customerId: captured.customerId,
-        operatorId: captured.operatorId,
-        dbName,
-      });
-      continue;
-    }
-
-    await context.destroyOperatorKey(
-      captured.customerId,
-      captured.operatorId,
-      dbName,
-    );
-  }
-
-  if (customerIdFromOperatorStoreKey(context.activeStoreKey) === id) {
-    context.clearActiveIfCustomer(id);
-  }
-  context.notify();
-  await removeClinicRegistryEntry(id, captured.operatorId);
+  await withOperatorClinicLifecycleLock(captured.storeKey, (lease) =>
+    deleteClinicOperatorDataUnlocked(context, captured, id, lease),
+  );
 }

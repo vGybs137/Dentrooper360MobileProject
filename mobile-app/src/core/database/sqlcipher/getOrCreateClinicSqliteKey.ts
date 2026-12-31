@@ -11,7 +11,7 @@ import { withClinicSqliteKeyLock } from "./withClinicSqliteKeyLock";
 
 /**
  * Legacy device-wide key. New operator databases must not create this key.
- * Existing P1-05 files may still open with it when no v2 key is stored.
+ * Existing P1-05 files may still open with it when encryption metadata records v1.
  */
 export async function getOrCreateClinicSqliteKey(): Promise<string> {
   return withClinicSqliteKeyLock(async () => {

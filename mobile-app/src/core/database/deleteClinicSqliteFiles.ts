@@ -1,10 +1,8 @@
 import { deleteAsync } from "expo-file-system/legacy";
 
 import { clinicSqliteFileUri } from "./clinicSqliteFileUri";
-
-function sidecarUris(dbUri: string): string[] {
-  return [`${dbUri}-wal`, `${dbUri}-shm`, `${dbUri}-journal`];
-}
+import { clinicSqliteArtifactUris } from "./sqlcipher/clinicSqliteArtifactUris";
+import { confirmClinicSqliteArtifactsAbsent } from "./sqlcipher/confirmClinicSqliteArtifactsAbsent";
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -19,10 +17,12 @@ async function tryDeleteUri(uri: string): Promise<boolean> {
   }
 }
 
-/** Deletes the clinic SQLite file and WAL/SHM sidecars. Returns false if any target stayed locked. */
+/**
+ * Deletes the clinic SQLite file, WAL/SHM/journal sidecars and migration leftovers.
+ * Returns false unless every applicable artifact is confirmed absent afterwards.
+ */
 export async function deleteClinicSqliteFiles(dbName: string): Promise<boolean> {
-  const dbUri = clinicSqliteFileUri(dbName);
-  const targets = [dbUri, ...sidecarUris(dbUri)];
+  const targets = clinicSqliteArtifactUris(clinicSqliteFileUri(dbName));
   let allDeleted = true;
 
   for (const uri of targets) {
@@ -44,5 +44,5 @@ export async function deleteClinicSqliteFiles(dbName: string): Promise<boolean> 
     }
   }
 
-  return allDeleted;
+  return allDeleted && confirmClinicSqliteArtifactsAbsent(dbName);
 }

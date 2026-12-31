@@ -1,7 +1,8 @@
 import { assertOperatorClinicDbName } from "./assertOperatorClinicDbName";
-import { readClinicSqliteFileHeader } from "./sqlcipher/clinicSqliteFileProbe";
+import { confirmClinicSqliteArtifactsAbsent } from "./sqlcipher/confirmClinicSqliteArtifactsAbsent";
 import { deleteClinicSqliteOperatorKey } from "./sqlcipher/deleteClinicSqliteOperatorKey";
 import { queuePendingClinicSqliteKeyDelete } from "./queuePendingClinicSqliteKeyDelete";
+import { readClinicSqliteDeletionIncarnation } from "./readClinicSqliteDeletionIncarnation";
 
 /**
  * Destroys the operator v2 key only after its encrypted files are gone.
@@ -17,11 +18,15 @@ export async function destroyClinicSqliteOperatorKeyAfterFilesGone(
     operatorId,
     dbName,
   );
-  if (readClinicSqliteFileHeader(verifiedName)) {
+  if (!confirmClinicSqliteArtifactsAbsent(verifiedName)) {
     await queuePendingClinicSqliteKeyDelete({
       customerId,
       operatorId,
       dbName: verifiedName,
+      incarnation: await readClinicSqliteDeletionIncarnation(
+        customerId,
+        operatorId,
+      ),
     });
     return;
   }

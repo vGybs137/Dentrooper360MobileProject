@@ -1,3 +1,4 @@
+import { assertPendingClinicSqliteKeyDelete } from "./assertPendingClinicSqliteKeyDelete";
 import { readPendingClinicSqliteKeyDeletes } from "./readPendingClinicSqliteKeyDeletes";
 import { writePendingClinicSqliteKeyDeletes } from "./writePendingClinicSqliteKeyDeletes";
 import type { PendingClinicSqliteKeyDelete } from "./readPendingClinicSqliteKeyDeletes";
@@ -6,15 +7,17 @@ import type { PendingClinicSqliteKeyDelete } from "./readPendingClinicSqliteKeyD
 export async function queuePendingClinicSqliteKeyDelete(
   entry: PendingClinicSqliteKeyDelete,
 ): Promise<void> {
+  const verified = assertPendingClinicSqliteKeyDelete(entry);
   const existing = await readPendingClinicSqliteKeyDeletes();
   const alreadyQueued = existing.some(
     (item) =>
-      item.customerId === entry.customerId &&
-      item.operatorId === entry.operatorId &&
-      item.dbName === entry.dbName,
+      item.customerId === verified.customerId &&
+      item.operatorId === verified.operatorId &&
+      item.dbName === verified.dbName &&
+      item.incarnation === verified.incarnation,
   );
   if (alreadyQueued) {
     return;
   }
-  await writePendingClinicSqliteKeyDeletes([...existing, entry]);
+  await writePendingClinicSqliteKeyDeletes([...existing, verified]);
 }

@@ -6,7 +6,10 @@ import { clinicSqliteKeyStorageOptions } from "./clinicSqliteKeyStorageOptions";
 import { clinicSqliteOperatorKeyName } from "./clinicSqliteOperatorKeyName";
 import { isClinicSqliteKeyHex } from "./isClinicSqliteKeyHex";
 
-/** Reads one operator-scoped SQLCipher key. Returns null when missing or malformed. */
+/**
+ * Reads one operator-scoped SQLCipher key.
+ * Missing keys return null. Malformed keys and storage failures throw.
+ */
 export async function readClinicSqliteOperatorKey(
   customerId: string,
   operatorId: string,
@@ -15,8 +18,13 @@ export async function readClinicSqliteOperatorKey(
     clinicSqliteOperatorKeyName(customerId, operatorId),
     clinicSqliteKeyStorageOptions(SecureStore),
   );
-  if (!stored || !isClinicSqliteKeyHex(stored)) {
+  if (!stored) {
     return null;
+  }
+  if (!isClinicSqliteKeyHex(stored)) {
+    throw new Error(
+      "Stored clinic database key is malformed. The file was left in place.",
+    );
   }
 
   return stored;

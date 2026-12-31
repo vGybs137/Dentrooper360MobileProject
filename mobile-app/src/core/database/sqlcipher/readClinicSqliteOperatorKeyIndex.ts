@@ -17,13 +17,19 @@ export async function readClinicSqliteOperatorKeyIndex(): Promise<string[]> {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) {
-      return [];
+      throw new Error("malformed");
     }
-    return parsed.filter(
+    const names = parsed.filter(
       (value): value is string =>
         typeof value === "string" && value.trim().length > 0,
     );
+    if (names.length !== parsed.length) {
+      throw new Error("malformed");
+    }
+    return names;
   } catch {
-    return [];
+    throw new Error(
+      "Stored clinic database key index is malformed. Key material was left in place.",
+    );
   }
 }

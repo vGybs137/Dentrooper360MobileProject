@@ -18,6 +18,7 @@ import { ensurePerformanceIndexes } from "./performanceIndexes";
 import schema from "./schema";
 import type { ActiveOperatorScope } from "./readActiveOperatorScope";
 import { prepareClinicSqliteKey } from "./sqlcipher/prepareClinicSqliteKey";
+import type { OperatorClinicLifecycleLease } from "./withOperatorClinicLifecycleLock";
 import { protectClinicSqliteFiles } from "./sqlcipher/protectClinicSqliteFiles";
 import { SqlcipherAdapter } from "./sqlcipher/SqlcipherAdapter";
 import { SqliteCipherDispatcher } from "./sqlcipher/SqliteCipherDispatcher";
@@ -62,6 +63,7 @@ function createClinicDatabase(dbName: string): Database {
 export async function openClinicDatabase(
   dbName: string,
   scope: ActiveOperatorScope,
+  lease?: OperatorClinicLifecycleLease,
 ): Promise<Database> {
   if (Platform.OS === "web") {
     const database = createClinicDatabase(dbName);
@@ -69,7 +71,7 @@ export async function openClinicDatabase(
     return database;
   }
 
-  const keyHex = await prepareClinicSqliteKey(dbName, scope);
+  const keyHex = await prepareClinicSqliteKey(dbName, scope, lease);
   const { directory, databaseName } = sqliteOpenLocation(
     clinicSqliteFileUri(dbName),
   );

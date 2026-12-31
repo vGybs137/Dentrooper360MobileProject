@@ -7,31 +7,29 @@ import { bytesToClinicSqliteKeyHex } from "./bytesToClinicSqliteKeyHex";
 import { clinicSqliteKeyStorageOptions } from "./clinicSqliteKeyStorageOptions";
 import { clinicSqliteOperatorKeyName } from "./clinicSqliteOperatorKeyName";
 import { readClinicSqliteOperatorKey } from "./readClinicSqliteOperatorKey";
-import { readClinicSqliteOperatorKeyIndex } from "./readClinicSqliteOperatorKeyIndex";
+import { repairClinicSqliteOperatorKeyIndex } from "./repairClinicSqliteOperatorKeyIndex";
 import { withClinicSqliteKeyLock } from "./withClinicSqliteKeyLock";
-import { writeClinicSqliteOperatorKeyIndex } from "./writeClinicSqliteOperatorKeyIndex";
 
 /**
  * Creates a v2 operator key only when none exists.
  * Callers must not use this for an existing encrypted database.
+ * The index is registered before the key so a crash cannot hide key material.
  */
 export async function getOrCreateClinicSqliteOperatorKey(
   customerId: string,
   operatorId: string,
 ): Promise<string> {
   return withClinicSqliteKeyLock(async () => {
+    const name = clinicSqliteOperatorKeyName(customerId, operatorId);
     const existing = await readClinicSqliteOperatorKey(customerId, operatorId);
     if (existing) {
+      await repairClinicSqliteOperatorKeyIndex(name);
       return existing;
     }
 
+    await repairClinicSqliteOperatorKeyIndex(name);
     const hex = bytesToClinicSqliteKeyHex(await Crypto.getRandomBytesAsync(32));
-    const name = clinicSqliteOperatorKeyName(customerId, operatorId);
     await setItem(name, hex, clinicSqliteKeyStorageOptions(SecureStore));
-    const index = await readClinicSqliteOperatorKeyIndex();
-    if (!index.includes(name)) {
-      await writeClinicSqliteOperatorKeyIndex([...index, name]);
-    }
     return hex;
   });
 }

@@ -8,12 +8,19 @@ import { Platform } from "react-native";
 import { useAuthStore } from "@/core/security";
 
 import { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames.constants";
-import { loadClinicRegistry } from "./registry/loadClinicRegistry";
+import { assertOperatorClinicDbName } from "./assertOperatorClinicDbName";
 import { deleteClinicSqliteFiles } from "./deleteClinicSqliteFiles";
+import { operatorStoreKey } from "./operatorStoreKey";
+import { readOwnedClinicSqliteDbNames } from "./readOwnedClinicSqliteDbNames";
 import { readPendingClinicSqliteDeletes } from "./readPendingClinicSqliteDeletes";
-import { writePendingClinicSqliteDeletes } from "./writePendingClinicSqliteDeletes";
+import type { PendingClinicSqliteFileDelete } from "./readPendingClinicSqliteDeletes";
+import { reconcilePendingClinicSqliteFileDeletes } from "./reconcilePendingClinicSqliteFileDeletes";
+import { samePendingClinicSqliteFileDelete } from "./samePendingClinicSqliteFileDelete";
 import { flushPendingClinicSqliteKeyDeletes } from "./flushPendingClinicSqliteKeyDeletes";
+import { confirmClinicSqliteArtifactsAbsent } from "./sqlcipher/confirmClinicSqliteArtifactsAbsent";
+import { readClinicSqliteEncryptionBinding } from "./sqlcipher/readClinicSqliteEncryptionBinding";
 import { protectKnownClinicSqliteFiles } from "./sqlcipher/protectKnownClinicSqliteFiles";
+import { withOperatorClinicLifecycleLock } from "./withOperatorClinicLifecycleLock";
 
 function clinicSqliteAppRoot(): string {
   if (Platform.OS === "android") {
@@ -40,8 +47,8 @@ async function deleteOrphanedClinicSqliteFiles(): Promise<void> {
     return;
   }
 
-  const registry = await loadClinicRegistry();
-  if (Object.keys(registry.clinics).length > 0) {
+  const ownedDbNames = await readOwnedClinicSqliteDbNames();
+  if (ownedDbNames.size > 0) {
     return;
   }
 
@@ -67,30 +74,76 @@ async function deleteOrphanedClinicSqliteFiles(): Promise<void> {
   }
 }
 
+async function flushOnePendingFileDelete(
+  entry: PendingClinicSqliteFileDelete,
+): Promise<PendingClinicSqliteFileDelete | null> {
+  const storeKey =
+    entry.customerId && entry.operatorId
+      ? operatorStoreKey(entry.customerId, entry.operatorId)
+      : entry.dbName;
+  if (!storeKey) {
+    return entry;
+  }
+
+  return withOperatorClinicLifecycleLock(storeKey, async () => {
+    const current = await readPendingClinicSqliteDeletes();
+    if (
+      !current.some((item) => samePendingClinicSqliteFileDelete(item, entry))
+    ) {
+      return null;
+    }
+
+    if (entry.customerId && entry.operatorId) {
+      try {
+        assertOperatorClinicDbName(
+          entry.customerId,
+          entry.operatorId,
+          entry.dbName,
+        );
+      } catch {
+        return entry;
+      }
+      const binding = await readClinicSqliteEncryptionBinding(
+        entry.customerId,
+        entry.operatorId,
+      );
+      if (
+        binding &&
+        entry.incarnation &&
+        entry.incarnation !== "unbound" &&
+        binding.incarnation !== entry.incarnation
+      ) {
+        return null;
+      }
+    }
+
+    const ownedDbNames = await readOwnedClinicSqliteDbNames();
+    if (ownedDbNames.has(entry.dbName)) {
+      return entry;
+    }
+
+    const deleted = await deleteClinicSqliteFiles(entry.dbName);
+    if (!deleted || !confirmClinicSqliteArtifactsAbsent(entry.dbName)) {
+      return entry;
+    }
+    return null;
+  });
+}
+
 /**
  * Best-effort unlink of SQLite files queued from a previous wipe/remove.
  * Call on cold start before any clinic database is opened.
  */
 export async function flushPendingClinicSqliteDeletes(): Promise<void> {
   const pending = await readPendingClinicSqliteDeletes();
-  const registry = await loadClinicRegistry();
-  const ownedDbNames = new Set(
-    Object.values(registry.clinics)
-      .map((entry) => entry.dbName)
-      .filter((dbName) => Boolean(dbName)),
-  );
-  const stillPending: string[] = [];
-  for (const dbName of pending) {
-    if (ownedDbNames.has(dbName)) {
-      stillPending.push(dbName);
-      continue;
-    }
-    const deleted = await deleteClinicSqliteFiles(dbName);
-    if (!deleted) {
-      stillPending.push(dbName);
+  const stillPending: PendingClinicSqliteFileDelete[] = [];
+  for (const entry of pending) {
+    const remaining = await flushOnePendingFileDelete(entry);
+    if (remaining) {
+      stillPending.push(remaining);
     }
   }
-  await writePendingClinicSqliteDeletes(stillPending);
+  await reconcilePendingClinicSqliteFileDeletes(pending, stillPending);
   await flushPendingClinicSqliteKeyDeletes();
   await deleteOrphanedClinicSqliteFiles();
   await protectKnownClinicSqliteFiles();

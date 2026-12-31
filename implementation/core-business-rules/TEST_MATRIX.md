@@ -236,23 +236,29 @@ P1-04 remediation filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 
 | --- | --- | --- |
 | P1-06-A1 | Two operators in one customer receive independent SQLCipher keys | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
 | P1-06-A2 | The same operator identifier in two customers receives independent keys | JS: `operatorSqliteKeyLifecycle`. |
-| P1-06-A3 | Concurrent first-time key creation stores one stable key | JS: `operatorSqliteKeyLifecycle`. |
+| P1-06-A3 | Concurrent first-time key creation stores one stable key | JS: `operatorSqliteKeyLifecycle`, `operatorSqliteLifecycleRemediation`. |
 | P1-06-A4 | Logout and re-login retrieve the original operator key | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
-| P1-06-A5 | An existing encrypted database with a missing key fails closed and is left in place | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
+| P1-06-A5 | An existing encrypted database with a missing key fails closed and is left in place | JS: `operatorSqliteKeyLifecycle`, `operatorSqliteLifecycleRemediation`. Native outstanding. |
 | P1-06-A6 | A plaintext clinic database is refused | JS: `operatorSqliteKeyLifecycle`, `sqliteHeader`. Native outstanding. |
 | P1-06-A7 | Filename or key-scope mismatch is refused | JS: `operatorSqliteKeyLifecycle`, `sqliteKeyFormat`. |
 | P1-06-A8 | A stale session cannot retrieve another session's key | JS: `operatorSqliteKeyLifecycle`. |
 | P1-06-A9 | Pending work keeps the operator key | JS: `operatorSqliteKeyLifecycle`. |
 | P1-06-A10 | Clean clinic removal destroys the operator v2 key after files are gone | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
 | P1-06-A11 | Interrupted deletion keeps the key until files are gone, then recovers | JS: `operatorSqliteKeyLifecycle`. |
-| P1-06-A12 | Existing P1-05 files open with the legacy v1 key and do not create a replacement v2 key | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
+| P1-06-A12 | Known legacy v1 files open with the retained v1 key and do not create a replacement v2 key | JS: `operatorSqliteKeyLifecycle`, `operatorSqliteLifecycleRemediation`. Native outstanding. |
 | P1-06-R509 | Stale activation cannot seal a newer session's database | JS: `operatorDatabaseLifecycle`. |
 | P1-06-R510 | A missing database handle is not treated as a clean store | JS: `operatorDatabaseLifecycle`. |
 | P1-06-R511 | Demotion after a session change does not close or delete the store | JS: `operatorDatabaseLifecycle`. |
 | P1-06-R512 | Logout seals clinical access before storage or network waits | JS: `operatorDatabaseLifecycle`, `finalAcceptanceHardening`. |
 | P1-06-R513 | A mismatched registry filename is refused | JS: `operatorDatabaseLifecycle`. |
 | P1-06-R14 | Existing authentication, pairing, logout and synchronization isolation remain intact | JS: `providerLogout`, `operatorSessionIsolation`, `phase5SessionIsolation`, `finalAcceptanceHardening`. |
-| P1-06-N1 | Native SQLCipher operator-key isolation, wrong-key rejection, logout seal and restart | Not completed. No Android device was attached; wireless reconnect to `192.168.1.5:37463` timed out. iOS tools unavailable. JavaScript tests are not native encryption evidence. |
+| P1-06-R601 | New databases persist v2 encryption metadata; unknown provenance fails closed; v2 files with a missing key do not use v1 | JS: `operatorSqliteLifecycleRemediation`, `sqliteKeyFormat`. |
+| P1-06-R602 | Open, delete, demotion and key retrieval serialize on the per-store lifecycle lock | JS: `operatorSqliteLifecycleRemediation`, `operatorDatabaseLifecycle`. |
+| P1-06-R603 | Unreadable headers and leftover sidecars are not treated as confirmed absence | JS: `operatorSqliteLifecycleRemediation`. |
+| P1-06-R604 | Recreate versus deferred deletion keeps the newer incarnation; malformed pending records fail closed | JS: `operatorSqliteLifecycleRemediation`. |
+| P1-06-R608 | Concurrent key creation and missing index registration remain recoverable | JS: `operatorSqliteLifecycleRemediation`. |
+| P1-06-R609 | Malformed keys and SecureStore failures do not create replacement keys | JS: `operatorSqliteLifecycleRemediation`. |
+| P1-06-N1 | Native SQLCipher operator-key isolation, wrong-key rejection, logout seal, restart, deletion and legacy compatibility | Not completed. Android `SM-S918B` was attached; the installed client was not rebuilt with this remediation; no `clinic_<customer>_<operator>` files were present; live device data was not reset. iOS tools unavailable. JavaScript tests are not native encryption evidence. |
 
 ## Tests that cannot run in Phase 0
 

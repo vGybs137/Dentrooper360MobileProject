@@ -11,7 +11,7 @@ No task is classified as verified. Existence of related code or tests is not ver
 | P1-03 | Require operator session for clinical sync | Backend | Implemented — Unverified | [P1-03.md](phases/phase-01/P1-03.md); [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md); [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md) |
 | P1-04 | Record authenticated operator on pending changes | Backend | Implemented — Unverified | [P1-04.md](phases/phase-01/P1-04.md); [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md); [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md) |
 | P1-05 | Isolate local data and pending work per operator | Mobile | Implemented — Unverified | [P1-05.md](phases/phase-01/P1-05.md); [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md); [reports/P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
-| P1-06 | Local database encryption and key management | Mobile | Implemented — Unverified | [P1-06.md](phases/phase-01/P1-06.md); [reports/P1-06_RESULTS.md](reports/P1-06_RESULTS.md) |
+| P1-06 | Local database encryption and key management | Mobile | Implemented — Unverified | [P1-06.md](phases/phase-01/P1-06.md); [reports/P1-06_RESULTS.md](reports/P1-06_RESULTS.md); [reports/P1-06_REMEDIATION.md](reports/P1-06_REMEDIATION.md) |
 | P2-01 | Sync Core roles and object permissions | Sync | Not Implemented | [P2-01.md](phases/phase-02/P2-01.md) |
 | P2-02 | Sync Core operator accounts | Sync | Not Implemented | [P2-02.md](phases/phase-02/P2-02.md) |
 | P2-03 | Sync providers without a login | Sync | Not Implemented | [P2-03.md](phases/phase-02/P2-03.md) |
@@ -58,7 +58,7 @@ No task is classified as verified. Existence of related code or tests is not ver
 
 | Requirement | Mapped task | Notes |
 | --- | --- | --- |
-| Per customer/operator encrypted DBs and key lifecycle | P1-05 + P1-06 | Isolation vs encryption split. P1-06 source implemented; native SQLCipher verification outstanding. |
+| Per customer/operator encrypted DBs and key lifecycle | P1-05 + P1-06 | Isolation vs encryption split. P1-06 source and REV-601–REV-609 remediation implemented; native SQLCipher verification outstanding. |
 | 5–10 s security propagation | P2-07 | Not a polling interval |
 | Appointment patient selection without Patient_List | P3-06 | Also D-02.7 |
 | Service context authorization | P3-06 | D-02.8 |
