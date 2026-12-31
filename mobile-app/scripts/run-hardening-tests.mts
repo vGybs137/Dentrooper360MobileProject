@@ -51,6 +51,8 @@ const tests = [
   "src/core/security/session/providerSessionRestore.test.ts",
   "src/core/session/phase5SessionIsolation.test.ts",
   "src/core/session/finalAcceptanceHardening.test.ts",
+  "src/core/session/operatorSessionIsolation.test.ts",
+  "src/shared/utils/canonicalOperatorId.test.ts",
 ];
 
 const tsconfig = path.join(root, "tsconfig.json");

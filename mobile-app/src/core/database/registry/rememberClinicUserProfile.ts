@@ -1,11 +1,13 @@
 import { canonicalCustomerId } from "@/shared";
 
+import { operatorStoreKey } from "../operatorStoreKey";
+import { readActiveOperatorScope } from "../readActiveOperatorScope";
 import { getOrCreateClinicRegistryEntry } from "./getOrCreateClinicRegistryEntry";
 import { loadClinicRegistry } from "./loadClinicRegistry";
 import { saveClinicRegistry } from "./saveClinicRegistry";
 
 /**
- * Remembers the signed-in provider profile for a clinic so Settings can show
+ * Remembers the signed-in operator profile for a clinic so Settings can show
  * user identity instead of a raw customer id.
  */
 export async function rememberClinicUserProfile(
@@ -23,14 +25,17 @@ export async function rememberClinicUserProfile(
     return;
   }
 
-  await getOrCreateClinicRegistryEntry(id);
+  const scope = readActiveOperatorScope();
+  const operatorId = scope?.customerId === id ? scope.operatorId : null;
+  await getOrCreateClinicRegistryEntry(id, operatorId);
   const state = await loadClinicRegistry();
-  const entry = state.clinics[id];
+  const key = operatorStoreKey(id, operatorId) ?? id;
+  const entry = state.clinics[key];
   if (!entry) {
     return;
   }
 
-  state.clinics[id] = {
+  state.clinics[key] = {
     ...entry,
     lastUserFullName: fullName ?? entry.lastUserFullName,
     lastUserEmail: email ?? entry.lastUserEmail,

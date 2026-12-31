@@ -162,6 +162,7 @@ async function main(): Promise<void> {
   useProviderSessionStore.getState().setSession({
     token: "provider-session-a",
     providerId: "prov-a",
+    operatorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     customerId: CLINIC_A,
     expiresAt: null,
     absoluteExpiresAt: null,
@@ -200,6 +201,10 @@ async function main(): Promise<void> {
   // 2. Stale refresh preserves registered clinic vault & rejects removed clinic
   await getOrCreateClinicRegistryEntry(CLINIC_A);
   await getOrCreateClinicRegistryEntry(CLINIC_B);
+  const { loadClinicRegistry } = await import("@/core/database");
+  const pairingRegistry = await loadClinicRegistry();
+  assert.equal(pairingRegistry.clinics[CLINIC_A]?.dbName, "");
+  assert.equal(pairingRegistry.clinics[CLINIC_B]?.dbName, "");
   await markClinicPendingRemoval(CLINIC_B);
 
   await assert.rejects(

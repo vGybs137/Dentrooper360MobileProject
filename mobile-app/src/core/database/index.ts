@@ -1,7 +1,10 @@
 export { readAccessTokenCustomerId } from "./readAccessTokenCustomerId";
 export { clinicDatabaseManager } from "./ClinicDatabaseManager";
 export type { DemoteClinicResult } from "./ClinicDatabaseManager";
-export { clinicDbNameForCustomer } from "./clinicDbNames";
+export { clinicDbNameForCustomer, clinicDbNameForOperator } from "./clinicDbNames";
+export { isLegacyClinicDbName } from "./isLegacyClinicDbName";
+export { operatorStoreKey } from "./operatorStoreKey";
+export { readActiveOperatorScope } from "./readActiveOperatorScope";
 export { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames.constants";
 export { sortClinicsByLru } from "./clinicLru";
 export { flushPendingClinicSqliteDeletes } from "./flushPendingClinicSqliteDeletes";

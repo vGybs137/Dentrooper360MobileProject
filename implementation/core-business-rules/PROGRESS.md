@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Current phase | 1 — P1-04 implemented and remediated, awaiting review |
-| Branch / SHA | `feature/core-business-rules-integration` / `81f9b958` plus uncommitted P1-04 remediation |
+| Current phase | 1 — P1-05 implemented, awaiting review |
+| Branch / SHA | `feature/core-business-rules-integration` / `c7f98656` plus uncommitted P1-05 |
 | Original tasks reconciled | 39 / 39 |
 | Supplementary tasks mapped | 8 / 8 |
 | Finalized tasks | 47 |
-| Functional implementation started | Yes (`P1-01`, `P1-02`, `P1-03` and `P1-04`) |
+| Functional implementation started | Yes (`P1-01`, `P1-02`, `P1-03`, `P1-04` and `P1-05`) |
 
 ## Phase 0 checklist
 
@@ -40,10 +40,12 @@
 - [x] P1-04 trusted clinical operation attribution implemented
 - [x] P1-04 outbox integrity and attribution remediation (REV-401–REV-407)
 - [ ] Maintainer review of P1-04
+- [x] P1-05 operator-scoped local database and session isolation implemented
+- [ ] Maintainer review of P1-05
 
 ## Next action
 
-Maintainer review of [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md) and [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md). Do not start `P1-05` until that review is accepted. P1-01, P1-02, P1-03 and P1-04 SQL Server migration verification remains pending.
+Maintainer review of [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md), including `ClinicDatabaseManager.ts` hash-lock reassessment. Do not start `P1-06` until that review is accepted. P1-01, P1-02, P1-03 and P1-04 SQL Server migration verification remains pending. Native operator-database smoke remains outstanding.
 
 ## Implementation log
 
@@ -59,3 +61,4 @@ Maintainer review of [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md) and [r
 | 2026-12-31 | P1-03 remediation | Tenant-aware session foreign keys, monotonic activity updates, validation query consolidation, issuance/revocation locking, final expiry checks. P1-04 not started. |
 | 2026-12-31 | P1-04 | Trusted outbox operator attribution, author-preserving merge rules, Core pull contract fields, Worker fail-closed apply. P1-05 not started. |
 | 2026-12-31 | P1-04 remediation | Frozen claimed payloads, complete merge context, backend dispatch gate, stable `operation_id`, concurrent ownership indexes, temporary attribution-pending handling. P1-05 not started. |
+| 2026-12-31 | P1-05 | Operator identity consumption, per customer/operator databases, session and sync isolation, legacy clinic-wide files left inaccessible. P1-06 not started. |

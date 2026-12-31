@@ -50,12 +50,16 @@ type ClinicSessionProviderProps = {
   children: ReactNode;
 };
 
-function resolveManagerDatabase(customerId: string | null): Database | null {
-  if (!customerId) {
+function resolveManagerDatabase(
+  customerId: string | null,
+  operatorId: string | null,
+): Database | null {
+  if (!customerId || !operatorId) {
     return null;
   }
   if (
-    !sameCustomerId(clinicDatabaseManager.getActiveCustomerId(), customerId)
+    !sameCustomerId(clinicDatabaseManager.getActiveCustomerId(), customerId) ||
+    clinicDatabaseManager.getActiveOperatorId() !== operatorId
   ) {
     return null;
   }
@@ -66,7 +70,7 @@ function sessionCanOpenDatabase(): boolean {
   const latest = useAuthStore.getState();
   return Boolean(
     latest.customerId &&
-      latest.user &&
+      latest.user?.operatorId &&
       (latest.accessToken || latest.offlineAccessGranted),
   );
 }
@@ -83,8 +87,11 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
   const user = useAuthUser();
   const accessToken = useAccessToken();
   const offlineAccessGranted = useOfflineAccessGranted();
+  const operatorId = user?.operatorId ?? null;
   const sessionMayOpenDatabase = Boolean(
-    customerId && user && (accessToken || offlineAccessGranted),
+    customerId &&
+      user?.operatorId &&
+      (accessToken || offlineAccessGranted),
   );
   const [database, setDatabase] = useState<Database | null>(null);
   const [readyCustomerId, setReadyCustomerId] = useState<string | null>(null);
@@ -95,15 +102,21 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
   const managerCustomerId = hasHydrated
     ? clinicDatabaseManager.getActiveCustomerId()
     : null;
+  const managerOperatorId = hasHydrated
+    ? clinicDatabaseManager.getActiveOperatorId()
+    : null;
   const managerDatabase = hasHydrated
     ? clinicDatabaseManager.tryGetActive()
     : null;
   const resolvedDatabase = selectClinicSessionDatabase({
     customerId,
+    operatorId,
     hasHydrated,
     readyCustomerId,
+    readyOperatorId: operatorId,
     stateDatabase: database,
     managerCustomerId,
+    managerOperatorId,
     managerDatabase,
   });
   const isDatabaseReady = Boolean(customerId && resolvedDatabase);
@@ -155,7 +168,7 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
         setDatabase(null);
         setReadyCustomerId(null);
         setOpenFailed(false);
-        if (!customerId || !useAuthStore.getState().user) {
+        if (!customerId || !useAuthStore.getState().user?.operatorId) {
           clearScheduleAppointmentsPrefetch();
           void hydrateActiveClinicSyncStatus(null);
         }
@@ -170,7 +183,7 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
         return;
       }
 
-      const existing = resolveManagerDatabase(customerId);
+      const existing = resolveManagerDatabase(customerId, operatorId);
       if (existing) {
         if (!cancelled) {
           setDatabase(existing);
@@ -205,7 +218,7 @@ export function ClinicSessionProvider({ children }: ClinicSessionProviderProps) 
     return () => {
       cancelled = true;
     };
-  }, [customerId, hasHydrated, openAttempt, sessionMayOpenDatabase, user]);
+  }, [customerId, hasHydrated, openAttempt, operatorId, sessionMayOpenDatabase, user]);
 
   const retryOpen = useMemo(
     () => () => {

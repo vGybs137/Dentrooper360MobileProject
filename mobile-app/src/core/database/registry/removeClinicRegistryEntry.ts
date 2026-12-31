@@ -1,6 +1,7 @@
 import { canonicalCustomerId } from "@/shared";
 
 import { loadClinicRegistry } from "./loadClinicRegistry";
+import { registryEntriesForCustomer } from "./registryEntriesForCustomer";
 import { saveClinicRegistry } from "./saveClinicRegistry";
 
 export async function removeClinicRegistryEntry(
@@ -12,9 +13,12 @@ export async function removeClinicRegistryEntry(
   }
 
   const state = await loadClinicRegistry();
-  delete state.clinics[id];
+  for (const [key] of registryEntriesForCustomer(state, id)) {
+    delete state.clinics[key];
+  }
   if (state.activeCustomerId === id) {
     state.activeCustomerId = null;
+    state.activeOperatorId = null;
   }
   await saveClinicRegistry(state);
 }

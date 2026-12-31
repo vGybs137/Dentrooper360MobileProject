@@ -1,5 +1,7 @@
 export type WireAuthUser = {
   id: string;
+  /** Internal operator UUID. Required for a clinical login or `/me` user. */
+  operator_id?: string | null;
   customer_id?: string | null;
   full_name: string;
   email: string | null;

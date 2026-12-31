@@ -12,6 +12,7 @@ function isStillCurrent(
   capturedGeneration: number,
   customerId: string,
   providerId: string,
+  operatorId: string,
 ): boolean {
   const current = useProviderSessionStore.getState();
   const auth = useAuthStore.getState();
@@ -19,7 +20,8 @@ function isStillCurrent(
     !current.logoutInProgress &&
     current.generation === capturedGeneration &&
     sameCustomerId(auth.customerId, customerId) &&
-    auth.user?.id === providerId
+    auth.user?.id === providerId &&
+    auth.user?.operatorId === operatorId
   );
 }
 
@@ -33,19 +35,30 @@ export async function restoreProviderSession(nowMs = Date.now()): Promise<boolea
   await hydrateAuthStore();
   const { customerId, user } = useAuthStore.getState();
   const provider = useProviderSessionStore.getState();
-  if (provider.logoutInProgress || !customerId || !user) {
+  if (provider.logoutInProgress || !customerId || !user?.operatorId) {
     return false;
   }
-  if (isProviderSessionBound(provider.session, { customerId, providerId: user.id })) {
+  if (
+    isProviderSessionBound(provider.session, {
+      customerId,
+      providerId: user.id,
+      operatorId: user.operatorId,
+    })
+  ) {
     return true;
   }
 
   const capturedGeneration = provider.generation;
-  const stored = await readProviderSession(customerId);
-  if (!isStillCurrent(capturedGeneration, customerId, user.id)) {
+  const stored = await readProviderSession(customerId, user.operatorId);
+  if (!isStillCurrent(capturedGeneration, customerId, user.id, user.operatorId)) {
     return false;
   }
-  if (!stored || stored.providerId !== user.id || isProviderSessionExpired(stored, nowMs)) {
+  if (
+    !stored ||
+    stored.providerId !== user.id ||
+    stored.operatorId !== user.operatorId ||
+    isProviderSessionExpired(stored, nowMs)
+  ) {
     await forgetProviderSession(customerId);
     return false;
   }

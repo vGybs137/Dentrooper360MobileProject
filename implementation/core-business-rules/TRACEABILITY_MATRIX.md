@@ -10,7 +10,7 @@ No task is classified as verified. Existence of related code or tests is not ver
 | P1-02 | Authenticate the Core operator | Backend | Implemented — Unverified | [P1-02.md](phases/phase-01/P1-02.md); remediation [P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md) |
 | P1-03 | Require operator session for clinical sync | Backend | Implemented — Unverified | [P1-03.md](phases/phase-01/P1-03.md); [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md); [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md) |
 | P1-04 | Record authenticated operator on pending changes | Backend | Implemented — Unverified | [P1-04.md](phases/phase-01/P1-04.md); [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md); [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md) |
-| P1-05 | Isolate local data and pending work per operator | Mobile | Partially Implemented | [P1-05.md](phases/phase-01/P1-05.md) |
+| P1-05 | Isolate local data and pending work per operator | Mobile | Implemented — Unverified | [P1-05.md](phases/phase-01/P1-05.md); [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md) |
 | P1-06 | Local database encryption and key management | Mobile | Partially Implemented | [P1-06.md](phases/phase-01/P1-06.md) |
 | P2-01 | Sync Core roles and object permissions | Sync | Not Implemented | [P2-01.md](phases/phase-02/P2-01.md) |
 | P2-02 | Sync Core operator accounts | Sync | Not Implemented | [P2-02.md](phases/phase-02/P2-02.md) |
@@ -74,3 +74,20 @@ No task is classified as verified. Existence of related code or tests is not ver
 ## Original scenario IDs
 
 Technical reference scenarios `T-01`, `A-01`–`A-09`, `P-01`–`P-14`, `S-01`–`S-17`, `Y-01`–`Y-09`, `R-01`–`R-03`, `Z-01`–`Z-06` are mapped in [TEST_MATRIX.md](TEST_MATRIX.md).
+
+## Outstanding review identifiers
+
+P1-05 restores these original identifiers. P1-04 remediation had temporarily mapped REV-306 through REV-309 to outstanding P1-03 SQL Server items. Those SQL Server items remain outstanding independently.
+
+| ID | Meaning | Status |
+| --- | --- | --- |
+| REV-306 | Unpaired registration claim concurrency | Outstanding |
+| REV-307 | `principal_customer_id` consistency invariant | Outstanding |
+| REV-308 | Device-session-to-pairing database isolation | Outstanding |
+| REV-309 | Outstanding SQL Server verification | Outstanding |
+| REV-408 | Implicit completion of unmentioned acknowledged operations | Outstanding Core dispatch blocker; not implemented in P1-05 |
+| REV-409 | Reconstruction of missing frozen Processing payloads | Outstanding Core dispatch blocker; not implemented in P1-05 |
+| REV-410 | Pending/Processing ordering and SQL Server claim concurrency | Outstanding Core dispatch blocker; not implemented in P1-05 |
+| REV-411 | Worker compatibility enforcement before enabling clinical dispatch | Outstanding Core dispatch blocker; not implemented in P1-05 |
+
+Clinical Core apply remains disabled until the required activation safeguards are implemented and verified.

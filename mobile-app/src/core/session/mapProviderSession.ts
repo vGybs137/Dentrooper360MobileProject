@@ -1,5 +1,5 @@
 import type { ProviderSession } from "@/core/security";
-import { canonicalCustomerId } from "@/shared";
+import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
 import type { WireAuthUser } from "./authWire.types";
 
@@ -11,13 +11,15 @@ export function mapProviderSession(
   const token = user.provider_session_token?.trim();
   const customerId =
     canonicalCustomerId(user.customer_id) ?? canonicalCustomerId(fallbackCustomerId);
-  if (!token || !customerId || !user.id) {
+  const operatorId = canonicalOperatorId(user.operator_id);
+  if (!token || !customerId || !user.id || !operatorId) {
     return null;
   }
 
   return {
     token,
     providerId: user.id,
+    operatorId,
     customerId,
     expiresAt: user.provider_session_expires_at ?? null,
     absoluteExpiresAt: user.provider_session_absolute_expires_at ?? null,

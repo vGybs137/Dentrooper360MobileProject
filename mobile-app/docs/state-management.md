@@ -5,7 +5,7 @@ Status: active permanent policy.
 - **React Hook Form**: form field state, dirty/touched tracking, and validation.
 - **Zustand**: shared client state and persisted user/device preferences.
 - **TanStack Query (React Query)**: remote request lifecycle, deduplication, and server cache.
-- **WatermelonDB**: durable encrypted per-clinic clinical records and reactive local queries.
+- **WatermelonDB**: durable encrypted per customer/operator clinical records and reactive local queries.
 
 Do not mirror authoritative clinical records into Zustand or React Query without a documented derived-cache lifecycle (such as bounded schedule month/week window caches invalidated on database changes and clinic switch). Use React Context for dependency injection or scoped component subtree coordination, not default global state. Select minimal Zustand slices; never create or import global store barrels.
 

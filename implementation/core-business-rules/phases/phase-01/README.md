@@ -10,7 +10,7 @@ Operator schema, operator login, operator clinical session, outbox attribution, 
 - [P1-02](P1-02.md) — Implemented — Unverified; see [../../reports/P1-02_RESULTS.md](../../reports/P1-02_RESULTS.md) and [../../reports/P1-02_REMEDIATION.md](../../reports/P1-02_REMEDIATION.md)
 - [P1-03](P1-03.md) — Implemented — Unverified; see [../../reports/P1-03_RESULTS.md](../../reports/P1-03_RESULTS.md) and [../../reports/P1-03_REMEDIATION.md](../../reports/P1-03_REMEDIATION.md)
 - [P1-04](P1-04.md) — Implemented — Unverified; see [../../reports/P1-04_RESULTS.md](../../reports/P1-04_RESULTS.md) and [../../reports/P1-04_REMEDIATION.md](../../reports/P1-04_REMEDIATION.md)
-- [P1-05](P1-05.md)
+- [P1-05](P1-05.md) — Implemented — Unverified; see [../../reports/P1-05_RESULTS.md](../../reports/P1-05_RESULTS.md)
 - [P1-06](P1-06.md)
 
 Implement in the order given in [MASTER_PLAN.md](../../MASTER_PLAN.md). One task at a time.

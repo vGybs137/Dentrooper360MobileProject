@@ -54,10 +54,25 @@ const CLINIC_A = "clinic-a";
 const CLINIC_B = "clinic-b";
 const NOW = Date.parse("2026-06-01T00:00:00.000Z");
 
+const OPERATOR_1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const OPERATOR_2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const OPERATOR_9 = "99999999-9999-4999-8999-999999999999";
+
+function operatorFor(providerId: string): string {
+  if (providerId === "provider-2") {
+    return OPERATOR_2;
+  }
+  if (providerId === "provider-9") {
+    return OPERATOR_9;
+  }
+  return OPERATOR_1;
+}
+
 function session(providerId: string, token: string, customerId = CLINIC_A): ProviderSession {
   return {
     token,
     providerId,
+    operatorId: operatorFor(providerId),
     customerId,
     expiresAt: "2026-06-01T01:00:00.000Z",
     absoluteExpiresAt: "2026-06-02T00:00:00.000Z",
@@ -65,7 +80,7 @@ function session(providerId: string, token: string, customerId = CLINIC_A): Prov
 }
 
 function user(id: string, customerId = CLINIC_A): AuthUser {
-  return { id, customerId } as AuthUser;
+  return { id, operatorId: operatorFor(id), customerId } as AuthUser;
 }
 
 async function reset(savedUser: AuthUser | null): Promise<void> {

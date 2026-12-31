@@ -35,6 +35,8 @@ export async function readPendingProviderRevocations(): Promise<
       }
 
       const record = item as PendingProviderRevocation;
+      const operatorId =
+        typeof record.operatorId === "string" ? record.operatorId.trim() : "";
       if (!record.customerId.trim() || !record.providerId.trim() || !record.token.trim()) {
         return [];
       }
@@ -43,6 +45,7 @@ export async function readPendingProviderRevocations(): Promise<
         {
           customerId: record.customerId.trim(),
           providerId: record.providerId.trim(),
+          operatorId,
           token: record.token.trim(),
         },
       ];

@@ -1,10 +1,12 @@
 import { ApiError } from "@/core/api";
 import {
   getOrCreateClinicRegistryEntry,
+  isLegacyClinicDbName,
   readAccessTokenCustomerId,
+  readActiveOperatorScope,
 } from "@/core/database";
 import { readRequestCredentials, useAuthStore } from "@/core/security";
-import { canonicalCustomerId, sameCustomerId } from "@/shared";
+import { canonicalCustomerId, canonicalOperatorId, sameCustomerId } from "@/shared";
 
 export type SynchronizeOptions = {
   /**
@@ -16,8 +18,8 @@ export type SynchronizeOptions = {
 };
 
 /**
- * Ensures sync target, auth session, JWT claim, and registry row all agree.
- * Throws before any network I/O on mismatch.
+ * Ensures sync target, auth session, JWT claim, operator identity, and registry
+ * row all agree. Throws before any network I/O on mismatch.
  */
 export async function assertClinicSyncBinding(
   customerId: string,
@@ -32,6 +34,11 @@ export async function assertClinicSyncBinding(
   const sessionCustomerId = canonicalCustomerId(store.customerId);
   if (!sessionCustomerId) {
     throw new ApiError("No active clinic session.", 401);
+  }
+
+  const operatorId = canonicalOperatorId(store.user?.operatorId);
+  if (!operatorId) {
+    throw new ApiError("A signed-in operator is required before sync.", 401);
   }
 
   if (!options.allowBackgroundClinic && normalized !== sessionCustomerId) {
@@ -69,8 +76,17 @@ export async function assertClinicSyncBinding(
     );
   }
 
-  const entry = await getOrCreateClinicRegistryEntry(normalized);
-  if (entry.customerId !== normalized) {
+  const scope = readActiveOperatorScope();
+  if (!scope || scope.customerId !== normalized || scope.operatorId !== operatorId) {
+    throw new ApiError("Operator session identity mismatch.", 403);
+  }
+
+  const entry = await getOrCreateClinicRegistryEntry(normalized, operatorId);
+  if (
+    entry.customerId !== normalized ||
+    entry.operatorId !== operatorId ||
+    isLegacyClinicDbName(entry.dbName)
+  ) {
     throw new ApiError("Clinic registry identity mismatch.", 500);
   }
 }

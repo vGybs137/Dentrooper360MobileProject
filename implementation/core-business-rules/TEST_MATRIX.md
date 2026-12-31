@@ -15,9 +15,9 @@ Do not mark a row passed without recorded evidence.
 | A-04 | Password change in Core invalidates later mobile login after sync | P2-02, P2-06 | Pipeline |
 | A-05 | Disabling an operator does not remove the provider or history | P2-02, P2-03 | Pipeline |
 | A-06 | Provider with no login still syncs | P2-03 | Pipeline |
-| A-07 | Operator logout revokes clinical session and keeps pairing | P1-03, P1-05 | Passed: `OperatorLogout_RevokesOnlyThatClinicalSessionAndKeepsPairing`. Mobile pending-logout remains P1-05. |
+| A-07 | Operator logout revokes clinical session and keeps pairing | P1-03, P1-05 | Passed: `OperatorLogout_RevokesOnlyThatClinicalSessionAndKeepsPairing`. Mobile: `providerLogout` and `operatorSessionIsolation` hardening tests. Native smoke outstanding. |
 | A-08 | Operator without linked provider cannot log in | P1-02 | Passed: `Login_UnlinkedOperator_IsRejected`. |
-| A-09 | Operator B cannot see or submit operator A's pending work | P1-04, P1-05 | Passed backend: `DifferentOperators_CannotModifyTheSamePendingEntity`, `AuthPhase2LifecycleContractTests.MobilePush_AttributesCreateUpdateAndDeleteToAuthenticatedProvider`. Mobile leftover-queue isolation remains P1-05. |
+| A-09 | Operator B cannot see or submit operator A's pending work | P1-04, P1-05 | Passed backend: `DifferentOperators_CannotModifyTheSamePendingEntity`, `AuthPhase2LifecycleContractTests.MobilePush_AttributesCreateUpdateAndDeleteToAuthenticatedProvider`. Mobile JS: `operatorSessionIsolation` independent filenames, checkpoints and session vaults. Native leftover-queue verification outstanding. |
 | T-02 | Forged customer/operator ids in the body cannot change attribution or routing | P1-04, P3-02 | Passed attribution: `ForgedClientAuthorAndCustomerIds_DoNotChangeAttribution`. Branch routing remains P3-02. |
 
 ## Authorization
@@ -76,7 +76,7 @@ Do not mark a row passed without recorded evidence.
 | Z-03 | Retry of a committed create does not duplicate | P7-04 |
 | DRF-01 | Rejected create/edit remains a private draft and is not auto-resubmitted | P7-08, P7-05 |
 | SEC-01 | Online security change reaches the phone within 5–10 seconds under healthy conditions | P2-07 |
-| ISO-01 | Stale responses cannot cross operator, customer or session boundaries | P1-05, P8-04 |
+| ISO-01 | Stale responses cannot cross operator, customer or session boundaries | P1-05, P8-04 | JS: `operatorSessionIsolation`, `clinicSessionDatabase`, `scopedRequestRetry`. Native outstanding. |
 
 ## Phase 8
 
@@ -182,7 +182,7 @@ P1-04 remediation filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 
 | P1-04-A14 | Core pull payloads carry attribution and do not emit `-1` for new operations | Passed: `Attribution_SurvivesRetryAndAcknowledgement`, `AppointmentMutation_RecordsOperatorSeparatelyFromClinicalProvider` |
 | P1-04-A15 | Worker contracts reject missing or `-1` authors and do not apply attributed operations as `-1` | Passed: Worker `Missing_or_legacy_author_is_rejected_before_apply` and fail-closed Core pull handler tests |
 | P1-04-SQL1 | Isolated SQL Server apply/rollback of the outbox attribution migration | Skipped pending authorization: `P104SqlServerMigrationTests` |
-| P1-04-D1 | Mobile leftover local queue cannot be submitted by the next operator | Deferred to P1-05 |
+| P1-04-D1 | Mobile leftover local queue cannot be submitted by the next operator | Implemented in P1-05 as separate operator SQLite files. Native verification outstanding. |
 | P1-04-D2 | Original branch is stored and later revalidated | Deferred to P3-02 and P3-07. Column exists and remains null. |
 | P1-04-D3 | Core apply revalidates eligibility and stamps `CodeOperateur` | Deferred to P4 and P5 |
 
@@ -199,6 +199,24 @@ P1-04 remediation filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 
 | P1-04-R408 | Session expiration after acceptance preserves accepted work | Passed: `SessionExpirationAfterAcceptance_LeavesPendingWorkWhenGateIsClosed`, `SessionExpirationAfterAcceptance_LeavesPendingWorkClaimableWhenGateIsOpen` |
 | P1-04-R409 | Successful create ack stores the live Core identifier and clears the frozen payload | Passed: `SuccessfulCreateAck_StoresLiveCoreIdAndClearsFrozenPayload` |
 | P1-04-SQL2 | Isolated SQL Server apply/rollback of the claimed-payload and uniqueness migration | Skipped pending authorization: `P104RemediationSqlServerMigrationTests` |
+
+## P1-05 operator-scoped local isolation
+
+| ID | Scenario | Evidence |
+| --- | --- | --- |
+| P1-05-A1 | Two operators in one customer keep independent databases, checkpoints and sessions | JS: `operatorSessionIsolation`. Native outstanding. |
+| P1-05-A2 | Identical operator identifiers in two customers stay independent | JS: `operatorSessionIsolation`. |
+| P1-05-A3 | Two operators sharing one clinical provider keep independent local stores | JS: `operatorSessionIsolation` uses one shared provider id. |
+| P1-05-A4 | Operator session vault keys do not leak across operators | JS: `operatorSessionIsolation`, `providerLogout`. |
+| P1-05-A5 | Missing or malformed operator identity fails closed | JS: `canonicalOperatorId`, `operatorSessionIsolation`, `authGate`. |
+| P1-05-A6 | Legacy `watermelon` and `clinic_<customer>` names are refused | JS: `operatorSessionIsolation`. Native outstanding. |
+| P1-05-A7 | Pairing registry rows do not claim a clinical file | JS: `operatorSessionIsolation`, `phase5SessionIsolation`. |
+| P1-05-A8 | Stale HTTP responses cannot retry under a new operator | JS: `scopedRequestRetry`. |
+| P1-05-A9 | Logout preserves pairing and does not expose the next operator's credentials | JS: `providerLogout`, `finalAcceptanceHardening`. Native outstanding. |
+| P1-05-A10 | Offline logout records operator-scoped deferred revocation | JS: `finalAcceptanceHardening`, `operatorSessionIsolation`. |
+| P1-05-A11 | Returning operator recovers that operator's stored session and checkpoint | JS: `operatorSessionIsolation`. Native pending-work recovery outstanding. |
+| P1-05-A12 | UI database selection requires matching operator | JS: `clinicSessionDatabase`. |
+| P1-05-N1 | Native SQLCipher open of operator-scoped files, logout, switch and restart | Not run. Android development client was not visible; iOS tools unavailable. |
 
 ## Tests that cannot run in Phase 0
 

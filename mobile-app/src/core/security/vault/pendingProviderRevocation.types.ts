@@ -2,5 +2,6 @@
 export type PendingProviderRevocation = {
   customerId: string;
   providerId: string;
+  operatorId: string;
   token: string;
 };

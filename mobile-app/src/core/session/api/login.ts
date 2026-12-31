@@ -25,10 +25,15 @@ export async function login(request: LoginRequest): Promise<AuthUser> {
     toLoginPayload(request),
   );
 
-  const user = mapAuthUser({
-    ...response.data,
-    customer_id: response.data.customer_id ?? request.customerId,
-  });
+  let user;
+  try {
+    user = mapAuthUser({
+      ...response.data,
+      customer_id: response.data.customer_id ?? request.customerId,
+    });
+  } catch {
+    throw new ApiError("The server did not return a valid operator identity.", 502);
+  }
   const providerSession = mapProviderSession(response.data, request.customerId);
   if (!providerSession) {
     throw new ApiError("The server did not issue a provider session.", 502);

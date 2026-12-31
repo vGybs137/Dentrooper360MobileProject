@@ -7,22 +7,28 @@ import { sameCustomerId } from "@/shared";
  */
 export function selectClinicSessionDatabase<T>(input: {
   customerId: string | null;
+  operatorId?: string | null;
   hasHydrated: boolean;
   readyCustomerId: string | null;
+  readyOperatorId?: string | null;
   stateDatabase: T | null;
   managerCustomerId: string | null;
+  managerOperatorId?: string | null;
   managerDatabase: T | null;
 }): T | null {
   const {
     customerId,
+    operatorId,
     hasHydrated,
     readyCustomerId,
+    readyOperatorId,
     stateDatabase,
     managerCustomerId,
+    managerOperatorId,
     managerDatabase,
   } = input;
 
-  if (!customerId) {
+  if (!customerId || !operatorId) {
     return null;
   }
 
@@ -34,9 +40,17 @@ export function selectClinicSessionDatabase<T>(input: {
   }
 
   if (
+    managerOperatorId != null &&
+    managerOperatorId !== operatorId
+  ) {
+    return null;
+  }
+
+  if (
     stateDatabase &&
     readyCustomerId != null &&
-    sameCustomerId(readyCustomerId, customerId)
+    sameCustomerId(readyCustomerId, customerId) &&
+    readyOperatorId === operatorId
   ) {
     return stateDatabase;
   }
@@ -45,7 +59,8 @@ export function selectClinicSessionDatabase<T>(input: {
     hasHydrated &&
     managerDatabase &&
     managerCustomerId != null &&
-    sameCustomerId(managerCustomerId, customerId)
+    sameCustomerId(managerCustomerId, customerId) &&
+    managerOperatorId === operatorId
   ) {
     return managerDatabase;
   }

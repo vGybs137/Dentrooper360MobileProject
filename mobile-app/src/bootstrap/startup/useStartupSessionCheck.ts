@@ -36,9 +36,9 @@ async function validateSession(): Promise<AuthUser> {
     await refreshSession();
     const user = await getCurrentUser();
     const saved = useAuthStore.getState().user;
-    if (!saved || saved.id !== user.id) {
+    if (!saved || saved.id !== user.id || saved.operatorId !== user.operatorId) {
       await forgetProviderSession(useAuthStore.getState().customerId);
-      throw new ApiError("The provider session belongs to another provider.", 401);
+      throw new ApiError("The provider session belongs to another operator.", 401);
     }
 
     useAuthStore.getState().setUser(user);

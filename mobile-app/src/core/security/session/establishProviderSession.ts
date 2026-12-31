@@ -21,6 +21,8 @@ export async function establishProviderSession(
   const activeCustomerId = useAuthStore.getState().customerId;
   const matches =
     session.providerId === user.id &&
+    session.operatorId === user.operatorId &&
+    Boolean(user.operatorId) &&
     sameCustomerId(session.customerId, activeCustomerId) &&
     sameCustomerId(user.customerId, session.customerId);
 

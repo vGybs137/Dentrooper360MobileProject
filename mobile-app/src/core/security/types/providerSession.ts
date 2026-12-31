@@ -2,6 +2,8 @@
 export type ProviderSession = {
   token: string;
   providerId: string;
+  /** Internal operator UUID that owns this clinical session. */
+  operatorId: string;
   customerId: string;
   /** Inactivity expiry reported by the server (ISO). The server extends it on use. */
   expiresAt: string | null;

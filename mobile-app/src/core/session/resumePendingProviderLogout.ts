@@ -51,6 +51,7 @@ export async function resumePendingProviderLogout(): Promise<boolean> {
         await clearPendingProviderRevocation({
           customerId: stored.customerId,
           providerId: stored.providerId,
+          operatorId: stored.operatorId,
         });
       }
       await forgetProviderSession(customerId);

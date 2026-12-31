@@ -11,6 +11,10 @@ export function useHasActiveProviderSession(): boolean {
   return (
     Boolean(user) &&
     !logoutInProgress &&
-    isProviderSessionBound(session, { customerId, providerId: user?.id ?? null })
+    isProviderSessionBound(session, {
+      customerId,
+      providerId: user?.id ?? null,
+      operatorId: user?.operatorId ?? null,
+    })
   );
 }

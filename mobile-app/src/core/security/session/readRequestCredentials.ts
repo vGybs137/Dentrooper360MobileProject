@@ -7,8 +7,8 @@ import { isProviderSessionBound } from "./isProviderSessionBound";
 
 /**
  * Credentials for the next request and the scope they belong to: the active
- * registration, the provider session generation and the device session epoch.
- * The provider token is withheld during provider logout and for another clinic or provider.
+ * registration, operator identity, provider session generation and session epoch.
+ * The provider token is withheld during logout and for another clinic or operator.
  */
 export function readRequestCredentials(): ApiRequestCredentials {
   const auth = useAuthStore.getState();
@@ -18,11 +18,12 @@ export function readRequestCredentials(): ApiRequestCredentials {
     isProviderSessionBound(provider.session, {
       customerId: auth.customerId,
       providerId: auth.user?.id ?? null,
+      operatorId: auth.user?.operatorId ?? null,
     });
 
   return {
     accessToken: auth.accessToken,
     providerSessionToken: bound ? (provider.session?.token ?? null) : null,
-    scopeKey: `${auth.customerId ?? "-"}|${provider.generation}|${auth.sessionEpoch}`,
+    scopeKey: `${auth.customerId ?? "-"}|${auth.user?.operatorId ?? "-"}|${provider.generation}|${auth.sessionEpoch}`,
   };
 }

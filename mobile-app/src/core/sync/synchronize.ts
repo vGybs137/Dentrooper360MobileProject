@@ -9,6 +9,7 @@ import {
   clinicDatabaseManager,
   getClinicSyncInFlight,
   markClinicSynced,
+  readActiveOperatorScope,
   setClinicSyncInFlight,
 } from "@/core/database";
 import {
@@ -18,6 +19,7 @@ import {
 
 import { pullChanges } from "./api/pullChanges";
 import { pushChanges } from "./api/pushChanges";
+import { assertCapturedOperatorScope } from "./assertCapturedOperatorScope";
 import {
   assertClinicSyncBinding,
   type SynchronizeOptions,
@@ -70,6 +72,10 @@ async function runSynchronizeOnce(
   options: SynchronizeOptions,
 ): Promise<void> {
   await assertClinicSyncBinding(customerId, options);
+  const captured = readActiveOperatorScope();
+  if (!captured || captured.customerId !== customerId) {
+    throw new ApiError("A signed-in operator is required before sync.", 401);
+  }
   const database = await clinicDatabaseManager.getOrOpen(customerId);
 
   let appliedSyncScope: string | null = null;
@@ -79,6 +85,7 @@ async function runSynchronizeOnce(
     database,
     pullChanges: async ({ lastPulledAt, schemaVersion, migration }) => {
       await assertClinicSyncBinding(customerId, options);
+      assertCapturedOperatorScope(captured);
       const response = await pullClinicalChanges(
         {
           customerId,
@@ -89,6 +96,7 @@ async function runSynchronizeOnce(
         pullChanges,
       );
 
+      assertCapturedOperatorScope(captured);
       appliedSyncScope = response.appliedSyncScope ?? null;
       scopeVersion =
         typeof response.scopeVersion === "number" ? response.scopeVersion : null;
@@ -100,15 +108,18 @@ async function runSynchronizeOnce(
     },
     pushChanges: async ({ changes, lastPulledAt }) => {
       await assertClinicSyncBinding(customerId, options);
+      assertCapturedOperatorScope(captured);
       await pushChanges({
         customerId,
         lastPulledAt,
         changes: changes as MobilePushRequest["changes"],
       });
+      assertCapturedOperatorScope(captured);
     },
     migrationsEnabledAtVersion: MIGRATIONS_ENABLED_AT_VERSION,
   });
 
+  assertCapturedOperatorScope(captured);
   const syncedAt = Date.now();
   const persistPanel = isSyncScopeProviderPanelEnabled();
   await markClinicSynced(
@@ -116,13 +127,17 @@ async function runSynchronizeOnce(
     new Date(syncedAt),
     persistPanel ? appliedSyncScope : "full_clinic",
     persistPanel ? scopeVersion : 1,
+    captured.operatorId,
   );
   await hydrateSyncStatusStore();
-  // UI store mirrors the active clinic only; registry remains per-clinic source of truth.
-  if (clinicDatabaseManager.getActiveCustomerId() === customerId) {
+  if (
+    clinicDatabaseManager.getActiveCustomerId() === customerId &&
+    clinicDatabaseManager.getActiveOperatorId() === captured.operatorId
+  ) {
     markSyncSucceeded(syncedAt);
   }
 
+  assertCapturedOperatorScope(captured);
   await backfillPhotosWithoutFailingSync(() =>
     syncPatientPhotos(database, customerId),
   );

@@ -5,7 +5,7 @@ import {
   type PersistStorage,
 } from "zustand/middleware";
 
-import { canonicalCustomerId } from "@/shared";
+import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
 import { AUTH_STORE_KEY } from "../constants/authStorage.constants";
 import type { AuthSession, AuthUser } from "../types";
@@ -77,8 +77,12 @@ function sanitizePersistedAuthBlob(raw: string | null): string | null {
       typeof state.refreshToken === "string";
     const wasBiometricBound = Boolean(state.refreshBoundToBiometrics);
 
+    const persistedUser = (state.user as AuthUser | null) ?? null;
     const nextState: PersistedAuthState = {
-      user: (state.user as AuthUser | null) ?? null,
+      user:
+        persistedUser && canonicalOperatorId(persistedUser.operatorId)
+          ? persistedUser
+          : null,
       customerId: (state.customerId as string | null) ?? null,
       expiresAt: (state.expiresAt as string | null) ?? null,
       hasRefreshCredential:

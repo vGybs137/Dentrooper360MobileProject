@@ -1,5 +1,7 @@
 export type ClinicRegistryEntry = {
   customerId: string;
+  /** Present on operator-scoped clinical stores. Missing on legacy clinic-wide rows. */
+  operatorId?: string | null;
   dbName: string;
   isWarm: boolean;
   lastOpenedAt: string | null;
@@ -31,6 +33,7 @@ export function mergeClinicRegistryEntry(
   return {
     ...current,
     customerId: incoming.customerId,
+    operatorId: incoming.operatorId ?? current.operatorId ?? null,
     isWarm: current.isWarm || incoming.isWarm,
     lastOpenedAt: incoming.lastOpenedAt ?? current.lastOpenedAt,
     lastSuccessfulSyncAt: incomingIsNewer

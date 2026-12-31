@@ -34,6 +34,10 @@ function set(state: State): void {
       ? {
           token: "provider-token",
           providerId: state.providerSessionFor,
+          operatorId:
+            state.providerSessionFor === "p2"
+              ? "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+              : "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
           customerId: "clinic-a",
           expiresAt: null,
           absoluteExpiresAt: null,
@@ -42,7 +46,11 @@ function set(state: State): void {
   });
 }
 
-const provider = { id: "p1", customerId: "clinic-a" } as AuthUser;
+const provider = {
+  id: "p1",
+  operatorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  customerId: "clinic-a",
+} as AuthUser;
 
 set({ customerId: null, accessToken: null, user: null, hasRefreshCredential: false });
 assert.equal(isDevicePaired(), false);
@@ -77,6 +85,16 @@ set({
   user: provider,
   hasRefreshCredential: true,
   providerSessionFor: "p2",
+});
+assert.equal(isSessionAuthenticated(), false);
+
+// Missing operator identity never authenticates a clinical session.
+set({
+  customerId: "clinic-a",
+  accessToken: "device",
+  user: { ...provider, operatorId: "" },
+  hasRefreshCredential: true,
+  providerSessionFor: "p1",
 });
 assert.equal(isSessionAuthenticated(), false);
 

@@ -33,19 +33,25 @@ export async function finishClinicHandoff(
   skipSync: boolean,
   capturedEpoch: number,
 ): Promise<{ shouldSync: boolean }> {
-  const wasCold = await clinicDatabaseManager.wasColdBeforeOpen(targetId);
+  sessionUiBinding.require().tearDownClinicUi(queryClient);
+  await waitForInFlightRefresh();
+  await persistSession(session, targetId, { capturedEpoch });
+  await clinicDatabaseManager.releaseOpenDatabases();
+  const providerRestored = await restoreClinicProviderSession(targetId);
+  const wasCold = providerRestored
+    ? await clinicDatabaseManager.wasColdBeforeOpen(targetId)
+    : false;
   if (wasCold && skipSync) {
     throw new ClinicSwitchError(
       sessionMessagesBinding.get().clinicColdNeedsOnline(),
     );
   }
-
-  sessionUiBinding.require().tearDownClinicUi(queryClient);
-  await waitForInFlightRefresh();
-  await persistSession(session, targetId, { capturedEpoch });
-  await clinicDatabaseManager.setActive(targetId);
-  await hydrateActiveClinicSyncStatus(targetId);
-  const providerRestored = await restoreClinicProviderSession(targetId);
+  if (providerRestored) {
+    await clinicDatabaseManager.setActive(targetId);
+    await hydrateActiveClinicSyncStatus(targetId);
+  } else {
+    await hydrateActiveClinicSyncStatus(null);
+  }
 
   return { shouldSync: providerRestored && (wasCold || !skipSync) };
 }

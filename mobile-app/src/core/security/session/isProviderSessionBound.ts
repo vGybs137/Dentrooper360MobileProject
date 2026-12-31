@@ -1,14 +1,18 @@
-import { sameCustomerId } from "@/shared";
+import { canonicalOperatorId, sameCustomerId } from "@/shared";
 
 import type { ProviderSession } from "../types";
 
 /**
- * True when the provider session belongs to this clinic registration and, when
- * a provider is named, to that provider. Never true across clinics or providers.
+ * True when the clinical session belongs to this clinic registration and, when
+ * named, to that provider and operator. Never true across clinics or operators.
  */
 export function isProviderSessionBound(
   session: ProviderSession | null,
-  binding: { customerId: string | null; providerId: string | null },
+  binding: {
+    customerId: string | null;
+    providerId: string | null;
+    operatorId?: string | null;
+  },
 ): session is ProviderSession {
   if (!session || !binding.customerId) {
     return false;
@@ -18,5 +22,17 @@ export function isProviderSessionBound(
     return false;
   }
 
-  return binding.providerId === null || session.providerId === binding.providerId;
+  if (binding.providerId !== null && session.providerId !== binding.providerId) {
+    return false;
+  }
+
+  const sessionOperatorId = canonicalOperatorId(session.operatorId);
+  if (!sessionOperatorId) {
+    return false;
+  }
+  if (binding.operatorId === undefined) {
+    return true;
+  }
+
+  return canonicalOperatorId(binding.operatorId) === sessionOperatorId;
 }

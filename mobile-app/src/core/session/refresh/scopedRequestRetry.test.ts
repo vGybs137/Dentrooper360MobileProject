@@ -115,7 +115,11 @@ apiAuthBinding.bind({
 function signIn(): void {
   useAuthStore.setState({
     customerId: "clinic-a",
-    user: { id: "provider-1", customerId: "clinic-a" } as never,
+    user: {
+      id: "provider-1",
+      operatorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      customerId: "clinic-a",
+    } as never,
     accessToken: "access-1",
     refreshToken: "refresh-1",
     hasRefreshCredential: true,
@@ -125,6 +129,7 @@ function signIn(): void {
   useProviderSessionStore.getState().setSession({
     token: "provider-token-1",
     providerId: "provider-1",
+    operatorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     customerId: "clinic-a",
     expiresAt: null,
     absoluteExpiresAt: null,
@@ -266,6 +271,7 @@ async function testStaleScopeAfterClinicSwitchIsNotRetried(): Promise<void> {
     useProviderSessionStore.getState().setSession({
       token: "provider-token-2",
       providerId: "provider-1",
+      operatorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       customerId: "clinic-a",
       expiresAt: null,
       absoluteExpiresAt: null,
@@ -275,6 +281,30 @@ async function testStaleScopeAfterClinicSwitchIsNotRetried(): Promise<void> {
   await expectApiError(httpClient.get("/me", { withProviderSession: true }), 401);
   assert.deepEqual(rejections, []);
   assert.equal(useProviderSessionStore.getState().session?.token, "provider-token-2");
+
+  // An operator switch on the same clinic must not retry the previous operator request.
+  signIn();
+  respond = async (config) => {
+    useAuthStore.setState({
+      user: {
+        id: "provider-1",
+        operatorId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        customerId: "clinic-a",
+      } as never,
+    });
+    useProviderSessionStore.getState().setSession({
+      token: "provider-token-b",
+      providerId: "provider-1",
+      operatorId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      customerId: "clinic-a",
+      expiresAt: null,
+      absoluteExpiresAt: null,
+    });
+    fail(config, 401, AUTH_ERROR_CODES.accessTokenExpired);
+  };
+  await expectApiError(httpClient.get("/clinical", { withProviderSession: true }), 401);
+  assert.equal(recycleCount, 0);
+  assert.equal(useProviderSessionStore.getState().session?.token, "provider-token-b");
 }
 
 async function testProviderHeaderIsOptInAndClinicBound(): Promise<void> {

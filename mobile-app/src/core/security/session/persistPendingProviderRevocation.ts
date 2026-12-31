@@ -1,4 +1,4 @@
-import { canonicalCustomerId } from "@/shared";
+import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
 import type { ProviderSession } from "../types";
 import { readPendingProviderRevocations } from "../vault/readPendingProviderRevocations";
@@ -9,12 +9,13 @@ import { writePendingProviderRevocations } from "../vault/writePendingProviderRe
  * The stored token cannot be used as a live session.
  */
 export async function persistPendingProviderRevocation(
-  session: Pick<ProviderSession, "token" | "providerId" | "customerId">,
+  session: Pick<ProviderSession, "token" | "providerId" | "customerId" | "operatorId">,
 ): Promise<void> {
   const customerId = canonicalCustomerId(session.customerId);
   const providerId = session.providerId.trim();
+  const operatorId = canonicalOperatorId(session.operatorId);
   const token = session.token.trim();
-  if (!customerId || !providerId || !token) {
+  if (!customerId || !providerId || !operatorId || !token) {
     return;
   }
 
@@ -23,9 +24,9 @@ export async function persistPendingProviderRevocation(
     (item) =>
       !(
         canonicalCustomerId(item.customerId) === customerId &&
-        item.providerId === providerId
+        canonicalOperatorId(item.operatorId) === operatorId
       ),
   );
-  next.push({ customerId, providerId, token });
+  next.push({ customerId, providerId, operatorId, token });
   await writePendingProviderRevocations(next);
 }

@@ -167,11 +167,16 @@ async function main(): Promise<void> {
     hasRefreshCredential: true,
     logoutInProgress: false,
     sessionEpoch: epoch,
-    user: { id: "provider-b", customerId: CLINIC_B } as never,
+    user: {
+      id: "provider-b",
+      operatorId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      customerId: CLINIC_B,
+    } as never,
   });
   useProviderSessionStore.getState().setSession({
     token: "provider-b",
     providerId: "provider-b",
+    operatorId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     customerId: CLINIC_B,
     expiresAt: null,
     absoluteExpiresAt: null,
@@ -183,7 +188,11 @@ async function main(): Promise<void> {
         accessToken: "rotated-access-a",
         refreshToken: "rotated-refresh-a",
         expiresAt: new Date(Date.now() + 600_000),
-        user: { id: "provider-a", customerId: CLINIC_A } as never,
+        user: {
+          id: "provider-a",
+          operatorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          customerId: CLINIC_A,
+        } as never,
       },
       CLINIC_A,
       { capturedCustomerId: CLINIC_A, capturedEpoch: epoch },
@@ -219,11 +228,16 @@ async function main(): Promise<void> {
   useAuthStore.setState({
     customerId: CLINIC_B,
     sessionEpoch: epoch + 1,
-    user: { id: "provider-b", customerId: CLINIC_B } as never,
+    user: {
+      id: "provider-b",
+      operatorId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      customerId: CLINIC_B,
+    } as never,
   });
   useProviderSessionStore.getState().setSession({
     token: "provider-logout-token",
     providerId: "provider-b",
+    operatorId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     customerId: CLINIC_B,
     expiresAt: null,
     absoluteExpiresAt: null,
@@ -231,6 +245,7 @@ async function main(): Promise<void> {
   await persistPendingProviderRevocation({
     token: "should-not-send",
     providerId: "other",
+    operatorId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
     customerId: CLINIC_A,
   });
 

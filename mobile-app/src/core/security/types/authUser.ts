@@ -1,5 +1,8 @@
 export type AuthUser = {
+  /** Linked clinical provider id. Clinical ownership stays on this identifier. */
   id: string;
+  /** Internal operator UUID. Authentication and local-storage identity. */
+  operatorId: string;
   customerId: string | null;
   fullName: string;
   email: string | null;

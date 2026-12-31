@@ -1,4 +1,4 @@
-import { waitForClinicSyncIdle } from "@/core/database";
+import { clinicDatabaseManager, waitForClinicSyncIdle } from "@/core/database";
 import {
   clearLogoutPending,
   clearPendingProviderRevocation,
@@ -58,15 +58,21 @@ export async function completeProviderLogout(): Promise<void> {
         await persistPendingProviderRevocation(session);
       }
       const revoked = await revokeProviderSessionBestEffort(session?.token);
-      if (revoked && session?.customerId && session.providerId) {
+      if (revoked && session?.customerId && session.operatorId) {
         await clearPendingProviderRevocation({
           customerId: session.customerId,
           providerId: session.providerId,
+          operatorId: session.operatorId,
         });
       }
     },
     clearLocal: async () => {
       await forgetProviderSession(customerId);
+      try {
+        await clinicDatabaseManager.releaseOpenDatabases();
+      } catch {
+        // The operator store files stay on disk for that operator's later login.
+      }
       try {
         clearUserRuntimeState();
       } catch {

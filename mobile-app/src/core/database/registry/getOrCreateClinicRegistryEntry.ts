@@ -1,34 +1,74 @@
-import { canonicalCustomerId } from "@/shared";
+import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
-import { clinicDbNameForCustomer } from "../clinicDbNames";
-import { LEGACY_CLINIC_DB_NAME } from "../clinicDbNames.constants";
+import { clinicDbNameForOperator } from "../clinicDbNames";
+import { operatorStoreKey } from "../operatorStoreKey";
+import { readActiveOperatorScope } from "../readActiveOperatorScope";
 import type { ClinicRegistryEntry } from "./clinicRegistry.types";
 import { loadClinicRegistry } from "./loadClinicRegistry";
 import { saveClinicRegistry } from "./saveClinicRegistry";
 
+function resolveOperatorId(operatorId?: string | null): string | null {
+  return (
+    canonicalOperatorId(operatorId) ??
+    canonicalOperatorId(readActiveOperatorScope()?.operatorId)
+  );
+}
+
 /**
- * Returns the registry row for a clinic, creating one if needed.
- * The first clinic on a device claims the legacy `watermelon` DB name so
- * upgrades keep local data without a file copy. Later clinics get `clinic_*`.
+ * Returns the registry row for a clinic.
+ * With an operator id, this is the operator-scoped clinical store.
+ * Without an operator, this is pairing metadata only and never claims a
+ * clinic-wide or legacy WatermelonDB file.
  */
 export async function getOrCreateClinicRegistryEntry(
   customerId: string,
+  operatorId?: string | null,
 ): Promise<ClinicRegistryEntry> {
   const id = canonicalCustomerId(customerId);
   if (!id) {
     throw new Error("customerId is required to register a clinic database.");
   }
 
+  const resolvedOperatorId = resolveOperatorId(operatorId);
   const state = await loadClinicRegistry();
-  const existing = state.clinics[id];
+
+  if (!resolvedOperatorId) {
+    const existing = state.clinics[id];
+    if (existing) {
+      return existing;
+    }
+
+    const pairingEntry: ClinicRegistryEntry = {
+      customerId: id,
+      operatorId: null,
+      dbName: "",
+      isWarm: false,
+      lastOpenedAt: null,
+      lastSuccessfulSyncAt: null,
+      syncScope: null,
+      scopeVersion: null,
+      lastUserFullName: null,
+      lastUserEmail: null,
+    };
+    state.clinics[id] = pairingEntry;
+    await saveClinicRegistry(state);
+    return pairingEntry;
+  }
+
+  const storeKey = operatorStoreKey(id, resolvedOperatorId);
+  if (!storeKey) {
+    throw new Error("operatorId is required to register a clinical database.");
+  }
+
+  const existing = state.clinics[storeKey];
   if (existing) {
     return existing;
   }
 
-  const claimLegacy = !state.legacyClaimed;
   const entry: ClinicRegistryEntry = {
     customerId: id,
-    dbName: claimLegacy ? LEGACY_CLINIC_DB_NAME : clinicDbNameForCustomer(id),
+    operatorId: resolvedOperatorId,
+    dbName: clinicDbNameForOperator(id, resolvedOperatorId),
     isWarm: true,
     lastOpenedAt: null,
     lastSuccessfulSyncAt: null,
@@ -38,11 +78,7 @@ export async function getOrCreateClinicRegistryEntry(
     lastUserEmail: null,
   };
 
-  state.clinics[id] = entry;
-  if (claimLegacy) {
-    state.legacyClaimed = true;
-  }
-
+  state.clinics[storeKey] = entry;
   await saveClinicRegistry(state);
   return entry;
 }

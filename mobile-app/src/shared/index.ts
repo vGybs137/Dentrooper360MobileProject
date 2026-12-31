@@ -9,6 +9,7 @@ export {
   type SearchTextPart,
 } from "./utils/searchHighlight";
 export { canonicalCustomerId } from "./utils/canonicalCustomerId";
+export { canonicalOperatorId } from "./utils/canonicalOperatorId";
 export { sameCustomerId } from "./utils/sameCustomerId";
 export { initialsFromPatientName } from "./utils/initialsFromPatientName";
 export { colorFromPatientInitials } from "./utils/colorFromPatientInitials";

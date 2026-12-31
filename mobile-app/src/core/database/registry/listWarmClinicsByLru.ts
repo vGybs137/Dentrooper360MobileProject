@@ -6,6 +6,8 @@ import { loadClinicRegistry } from "./loadClinicRegistry";
 export async function listWarmClinicsByLru(): Promise<ClinicRegistryEntry[]> {
   const state = await loadClinicRegistry();
   return sortClinicsByLru(
-    Object.values(state.clinics).filter((entry) => entry.isWarm),
+    Object.values(state.clinics).filter(
+      (entry) => entry.isWarm && Boolean(entry.operatorId),
+    ),
   );
 }

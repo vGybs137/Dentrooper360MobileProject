@@ -1,6 +1,6 @@
 # Master implementation plan
 
-Status: Phase 0 complete. P1-01, P1-02, P1-03 and P1-04 are implemented and awaiting review. P1-04 results are recorded in [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md) and [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md). P1-05 must not start until P1-04 review is accepted.
+Status: Phase 0 complete. P1-01, P1-02, P1-03, P1-04 and P1-05 are implemented and awaiting review. P1-05 results are recorded in [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md). P1-06 must not start until P1-05 review is accepted.
 
 Implement **one task at a time**. Verify that task before starting the next. Shared rules: [REQUIREMENTS.md](REQUIREMENTS.md), [DECISIONS.md](DECISIONS.md).
 
@@ -112,4 +112,4 @@ SQL package and desktop compatibility verified on a non-production Core copy by 
 
 ## First task
 
-**P1-04** — Record the authenticated operator on every pending clinical change. Specification: [phases/phase-01/P1-04.md](phases/phase-01/P1-04.md). Implemented — Unverified. Results: [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md). Remediation: [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md). Do not start P1-05 until review is accepted.
+**P1-05** — Isolate local data and pending work per operator. Specification: [phases/phase-01/P1-05.md](phases/phase-01/P1-05.md). Implemented — Unverified. Results: [reports/P1-05_RESULTS.md](reports/P1-05_RESULTS.md). Do not start P1-06 until review is accepted.

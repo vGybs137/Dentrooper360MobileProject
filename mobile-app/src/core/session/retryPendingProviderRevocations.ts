@@ -16,6 +16,7 @@ export async function retryPendingProviderRevocations(): Promise<void> {
       await clearPendingProviderRevocation({
         customerId: record.customerId,
         providerId: record.providerId,
+        operatorId: record.operatorId,
       });
     }
   }

@@ -1,18 +1,11 @@
-import { canonicalCustomerId } from "@/shared";
+import { lookupClinicRegistryEntry } from "./lookupClinicRegistryEntry";
 
-import { loadClinicRegistry } from "./loadClinicRegistry";
-
-/** Milliseconds since epoch, or null if this clinic has never synced successfully. */
+/** Milliseconds since epoch, or null if this operator store has never synced successfully. */
 export async function getClinicLastSuccessfulSyncAt(
   customerId: string,
 ): Promise<number | null> {
-  const id = canonicalCustomerId(customerId);
-  if (!id) {
-    return null;
-  }
-
-  const state = await loadClinicRegistry();
-  const raw = state.clinics[id]?.lastSuccessfulSyncAt;
+  const entry = await lookupClinicRegistryEntry(customerId);
+  const raw = entry?.operatorId ? entry.lastSuccessfulSyncAt : null;
   if (!raw) {
     return null;
   }

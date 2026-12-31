@@ -1,4 +1,3 @@
-import { clinicDatabaseManager } from "@/core/database";
 import {
   getOrCreateDeviceId,
   hydrateAuthStore,
@@ -70,9 +69,6 @@ export async function ensureClinicDeviceSession(
     );
   }
 
-  try {
-    await clinicDatabaseManager.setActive(targetId);
-  } catch {
-    // Best-effort DB activation prior to login; login screen will retry on entry.
-  }
+  // Clinical databases open only after operator login. Pairing keeps device
+  // credentials and does not attach another operator's local store.
 }

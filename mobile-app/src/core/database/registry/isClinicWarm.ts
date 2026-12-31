@@ -1,13 +1,6 @@
-import { canonicalCustomerId } from "@/shared";
-
-import { loadClinicRegistry } from "./loadClinicRegistry";
+import { lookupClinicRegistryEntry } from "./lookupClinicRegistryEntry";
 
 export async function isClinicWarm(customerId: string): Promise<boolean> {
-  const id = canonicalCustomerId(customerId);
-  if (!id) {
-    return false;
-  }
-
-  const state = await loadClinicRegistry();
-  return state.clinics[id]?.isWarm === true;
+  const entry = await lookupClinicRegistryEntry(customerId);
+  return entry?.isWarm === true && Boolean(entry.operatorId);
 }

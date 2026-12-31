@@ -60,12 +60,17 @@ const DEVICE_KEYS = {
   recovery: `auth.registrationRecovery.v1.${CLINIC}`,
 };
 
+const OPERATOR_1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const OPERATOR_2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
 function provider(id: string, token: string): { user: AuthUser; session: ProviderSession } {
+  const operatorId = id === "provider-2" ? OPERATOR_2 : OPERATOR_1;
   return {
-    user: { id, customerId: CLINIC } as AuthUser,
+    user: { id, operatorId, customerId: CLINIC } as AuthUser,
     session: {
       token,
       providerId: id,
+      operatorId,
       customerId: CLINIC,
       expiresAt: null,
       absoluteExpiresAt: null,
@@ -164,6 +169,7 @@ async function testLogoutPreservesDeviceCredentials(): Promise<void> {
   // Only the provider session is revoked; no refresh token is sent.
   assert.deepEqual(logoutCalls, [{ body: {}, provider: "provider-token-1", bearer: null }]);
   assert.equal(await readProviderSession(CLINIC), null);
+  assert.equal(await readProviderSession(CLINIC, OPERATOR_1), null);
   assert.equal(useProviderSessionStore.getState().session, null);
   assert.equal(useAuthStore.getState().user, null);
   assert.equal(isSessionAuthenticated(), false);
@@ -190,6 +196,8 @@ async function testLoginAfterLogoutWithoutPairing(): Promise<void> {
   assert.equal(isSessionAuthenticated(), true);
   assert.equal(useAuthStore.getState().user?.id, "provider-2");
   assert.equal((await readProviderSession(CLINIC))?.token, "provider-token-2");
+  assert.equal(await readProviderSession(CLINIC, OPERATOR_1), null);
+  assert.equal((await readProviderSession(CLINIC, OPERATOR_2))?.token, "provider-token-2");
   assert.equal(vault.get(DEVICE_KEYS.clinic), "device-refresh");
 }
 

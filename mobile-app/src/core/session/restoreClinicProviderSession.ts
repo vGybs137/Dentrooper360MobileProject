@@ -43,7 +43,11 @@ export async function restoreClinicProviderSession(customerId: string): Promise<
     useProviderSessionStore.getState().setSession(stored);
     const generation = useProviderSessionStore.getState().generation;
     const user = await getCurrentUser();
-    if (user.id !== stored.providerId || !isCurrent(customerId, generation)) {
+    if (
+      user.id !== stored.providerId ||
+      user.operatorId !== stored.operatorId ||
+      !isCurrent(customerId, generation)
+    ) {
       dropCandidate(candidateToken);
       return false;
     }

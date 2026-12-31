@@ -6,41 +6,39 @@ import { canonicalCustomerId, isWarmLruDemoteEnabled } from "@/shared";
 
 import { closeClinicDatabase } from "./closeClinicDatabase";
 import { deleteClinicSqliteFiles } from "./deleteClinicSqliteFiles";
+import { deleteClinicOperatorData } from "./deleteClinicOperatorData";
+import {
+  demoteOperatorClinicDatabase,
+  type DemoteClinicResult,
+} from "./demoteOperatorClinicDatabase";
 import { getFreeDiskBytes } from "./getFreeDiskBytes";
-import { clearClinicRegistry } from "./registry/clearClinicRegistry";
+import { isLegacyClinicDbName } from "./isLegacyClinicDbName";
+import { resetAllClinicOperatorData } from "./resetAllClinicOperatorData";
+import {
+  customerIdFromOperatorStoreKey,
+  operatorIdFromOperatorStoreKey,
+  operatorStoreKey,
+} from "./operatorStoreKey";
+import { readActiveOperatorScope } from "./readActiveOperatorScope";
 import type { ClinicRegistryEntry } from "./registry/clinicRegistry.types";
 import { getOrCreateClinicRegistryEntry } from "./registry/getOrCreateClinicRegistryEntry";
-import { isClinicWarm } from "./registry/isClinicWarm";
-import { listWarmClinicIds } from "./registry/listWarmClinicIds";
 import { listWarmClinicsByLru } from "./registry/listWarmClinicsByLru";
-import { loadClinicRegistry } from "./registry/loadClinicRegistry";
-import { markClinicCold } from "./registry/markClinicCold";
+import { lookupClinicRegistryEntry } from "./registry/lookupClinicRegistryEntry";
 import { markClinicOpened } from "./registry/markClinicOpened";
-import { removeClinicRegistryEntry } from "./registry/removeClinicRegistryEntry";
-import { LEGACY_CLINIC_DB_NAME } from "./clinicDbNames.constants";
 import { waitForClinicSyncIdle } from "./clinicSyncLock";
 import { openClinicDatabase } from "./openClinicDatabase";
 import { queuePendingClinicSqliteDeletes } from "./queuePendingClinicSqliteDeletes";
-import {
-  recordDemoteBlockedUnsynced,
-  recordDemoteSkippedActive,
-  recordDemoteSucceeded,
-  recordWarmCount,
-} from "./warmClinicMetrics";
+import { recordWarmCount } from "./warmClinicMetrics";
 import { resolveWarmClinicPolicy } from "./warmClinicPolicy";
 
-export type DemoteClinicResult =
-  | "demoted"
-  | "blocked_unsynced"
-  | "skipped_active"
-  | "not_warm";
+export type { DemoteClinicResult };
 
 /**
- * Owns per-customerId WatermelonDB instances.
+ * Owns per customer/operator WatermelonDB instances.
  * setActive waits for in-flight sync, then enforces the warm-clinic LRU budget.
  */
 class ClinicDatabaseManager {
-  private activeCustomerId: string | null = null;
+  private activeStoreKey: string | null = null;
   private readonly openDatabases = new Map<string, Database>();
   private readonly inFlightOpens = new Map<string, Promise<Database>>();
   private enforceBudgetChain: Promise<void> = Promise.resolve();
@@ -54,7 +52,11 @@ class ClinicDatabaseManager {
   drainBeforeDemote: ((customerId: string) => Promise<void>) | null = null;
 
   getActiveCustomerId(): string | null {
-    return this.activeCustomerId;
+    return customerIdFromOperatorStoreKey(this.activeStoreKey);
+  }
+
+  getActiveOperatorId(): string | null {
+    return operatorIdFromOperatorStoreKey(this.activeStoreKey);
   }
 
   beginExclusiveWipe(): void {
@@ -69,7 +71,6 @@ class ClinicDatabaseManager {
     return this.exclusiveWipe;
   }
 
-  /** Re-render clinic UI when the active connection appears or goes away. */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => {
@@ -83,12 +84,6 @@ class ClinicDatabaseManager {
     }
   }
 
-  /**
-   * Closes open connections and leaves the encrypted files on disk.
-   * Used when the device signs out and the next session must open them again.
-   * `shouldAbort` lets a stale session-close skip the close after a newer
-   * session has started opening during the wait.
-   */
   async releaseOpenDatabases(shouldAbort?: () => boolean): Promise<void> {
     if (shouldAbort?.()) {
       return;
@@ -100,7 +95,7 @@ class ClinicDatabaseManager {
       return;
     }
 
-    this.activeCustomerId = null;
+    this.activeStoreKey = null;
     const ids = [...this.openDatabases.keys()];
     for (const id of ids) {
       if (shouldAbort?.()) {
@@ -112,58 +107,32 @@ class ClinicDatabaseManager {
     this.notify();
   }
 
-  /** Map handles opened under a differently cased id onto the canonical key. */
-  private adoptId(customerId: string): string {
+  private adoptStoreKey(customerId: string): string {
+    const scope = readActiveOperatorScope();
     const id = canonicalCustomerId(customerId);
     if (!id) {
       throw new Error("customerId is required to open a clinic database.");
     }
-
-    if (
-      this.activeCustomerId &&
-      canonicalCustomerId(this.activeCustomerId) === id
-    ) {
-      this.activeCustomerId = id;
+    if (!scope || scope.customerId !== id) {
+      throw new Error(
+        "A signed-in operator is required to open a clinical database.",
+      );
     }
 
-    for (const key of [...this.openDatabases.keys()]) {
-      if (canonicalCustomerId(key) !== id || key === id) {
-        continue;
-      }
-
-      const database = this.openDatabases.get(key);
-      this.openDatabases.delete(key);
-      if (database && !this.openDatabases.has(id)) {
-        this.openDatabases.set(id, database);
-      }
-    }
-
-    for (const key of [...this.inFlightOpens.keys()]) {
-      if (canonicalCustomerId(key) !== id || key === id) {
-        continue;
-      }
-
-      const opening = this.inFlightOpens.get(key);
-      this.inFlightOpens.delete(key);
-      if (opening && !this.inFlightOpens.has(id)) {
-        this.inFlightOpens.set(id, opening);
-      }
-    }
-
-    return id;
+    return scope.storeKey;
   }
 
   requireActive(): Database {
-    if (!this.activeCustomerId) {
+    if (!this.activeStoreKey) {
       throw new Error(
         "Clinic database is not ready. Call clinicDatabaseManager.ensureActive(customerId) first.",
       );
     }
 
-    const database = this.openDatabases.get(this.activeCustomerId);
+    const database = this.openDatabases.get(this.activeStoreKey);
     if (!database) {
       throw new Error(
-        `Clinic database for ${this.activeCustomerId} is not open. Call ensureActive first.`,
+        `Clinic database for ${this.activeStoreKey} is not open. Call ensureActive first.`,
       );
     }
 
@@ -171,40 +140,39 @@ class ClinicDatabaseManager {
   }
 
   tryGetActive(): Database | null {
-    if (!this.activeCustomerId) {
+    if (!this.activeStoreKey) {
       return null;
     }
 
-    return this.openDatabases.get(this.activeCustomerId) ?? null;
+    return this.openDatabases.get(this.activeStoreKey) ?? null;
   }
 
   async ensureActive(customerId: string): Promise<Database> {
-    const normalized = this.adoptId(customerId);
+    const storeKey = this.adoptStoreKey(customerId);
 
-    if (this.activeCustomerId === normalized && this.openDatabases.has(normalized)) {
-      return this.openDatabases.get(normalized)!;
+    if (this.activeStoreKey === storeKey && this.openDatabases.has(storeKey)) {
+      return this.openDatabases.get(storeKey)!;
     }
 
-    return this.setActive(normalized);
+    return this.setActive(customerId);
   }
 
-  /**
-   * Opens the clinic DB (recreating the file after demotion), marks it warm/active,
-   * then demotes LRU victims until under budget.
-   */
   async setActive(customerId: string): Promise<Database> {
-    const id = this.adoptId(customerId);
-    const previous = this.activeCustomerId;
-    if (previous && previous !== id) {
-      await waitForClinicSyncIdle(previous);
+    const storeKey = this.adoptStoreKey(customerId);
+    const previous = this.activeStoreKey;
+    if (previous && previous !== storeKey) {
+      await waitForClinicSyncIdle(
+        customerIdFromOperatorStoreKey(previous) ?? customerId,
+      );
     }
-    await waitForClinicSyncIdle(id);
+    await waitForClinicSyncIdle(customerId);
 
-    const database = await this.getOrOpen(id);
-    this.activeCustomerId = id;
+    const database = await this.getOrOpen(customerId);
+    const currentStoreKey = this.adoptStoreKey(customerId);
+    this.activeStoreKey = currentStoreKey;
     this.notify();
-    await markClinicOpened(id);
-    await this.enforceWarmBudget(id);
+    await markClinicOpened(customerId);
+    await this.enforceWarmBudget(currentStoreKey);
     return database;
   }
 
@@ -215,8 +183,8 @@ class ClinicDatabaseManager {
       );
     }
 
-    const id = this.adoptId(customerId);
-    const existing = this.openDatabases.get(id);
+    const storeKey = this.adoptStoreKey(customerId);
+    const existing = this.openDatabases.get(storeKey);
     if (existing) {
       return existing;
     }
@@ -227,7 +195,7 @@ class ClinicDatabaseManager {
       );
     }
 
-    const inFlight = this.inFlightOpens.get(id);
+    const inFlight = this.inFlightOpens.get(storeKey);
     if (inFlight) {
       return inFlight;
     }
@@ -238,7 +206,21 @@ class ClinicDatabaseManager {
           "Clinic database opens are suspended while signing out.",
         );
       }
-      const entry = await getOrCreateClinicRegistryEntry(id);
+      const scope = readActiveOperatorScope();
+      const entry = await getOrCreateClinicRegistryEntry(
+        customerId,
+        scope?.operatorId,
+      );
+      if (
+        !entry.operatorId ||
+        entry.operatorId !== scope?.operatorId ||
+        isLegacyClinicDbName(entry.dbName) ||
+        !entry.dbName
+      ) {
+        throw new Error(
+          "Refusing to open a clinical database that is not bound to the signed-in operator.",
+        );
+      }
       const database = await openClinicDatabase(entry.dbName);
       if (useAuthStore.getState().logoutInProgress || this.exclusiveWipe) {
         try {
@@ -250,22 +232,34 @@ class ClinicDatabaseManager {
           "Clinic database opens are suspended while signing out.",
         );
       }
-      this.openDatabases.set(id, database);
+      const stillCurrent = readActiveOperatorScope();
+      if (!stillCurrent || stillCurrent.storeKey !== storeKey) {
+        try {
+          await closeClinicDatabase(database);
+        } catch {
+          // A stale open must not attach to the newly active operator.
+        }
+        throw new Error(
+          "Clinic database open was discarded after the operator session changed.",
+        );
+      }
+      this.openDatabases.set(storeKey, database);
       this.notify();
       return database;
     })().finally(() => {
-      if (this.inFlightOpens.get(id) === openPromise) {
-        this.inFlightOpens.delete(id);
+      if (this.inFlightOpens.get(storeKey) === openPromise) {
+        this.inFlightOpens.delete(storeKey);
       }
     });
 
-    this.inFlightOpens.set(id, openPromise);
+    this.inFlightOpens.set(storeKey, openPromise);
     return openPromise;
   }
 
   async hasUnsyncedChanges(customerId?: string): Promise<boolean> {
-    const id = customerId ?? this.activeCustomerId;
-    if (!id) {
+    const scope = readActiveOperatorScope();
+    const id = canonicalCustomerId(customerId) ?? scope?.customerId ?? null;
+    if (!id || !scope || scope.customerId !== id) {
       return false;
     }
 
@@ -273,85 +267,33 @@ class ClinicDatabaseManager {
     return watermelonHasUnsyncedChanges({ database });
   }
 
-  /**
-   * True when the clinic was previously demoted (registry row exists, isWarm false).
-   * Call before setActive — opening marks the clinic warm again.
-   */
   async wasColdBeforeOpen(customerId: string): Promise<boolean> {
-    const id = canonicalCustomerId(customerId);
-    if (!id) {
-      return false;
-    }
-
-    const state = await loadClinicRegistry();
-    const entry = state.clinics[id];
-    if (!entry) {
+    const entry = await lookupClinicRegistryEntry(customerId);
+    if (!entry?.operatorId) {
       return false;
     }
     return !entry.isWarm;
   }
 
-  /**
-   * Demotes a non-active warm clinic: refuse if unsynced, otherwise close + delete
-   * SQLite files and mark cold in the registry.
-   */
-  async demoteClinic(customerId: string): Promise<DemoteClinicResult> {
-    const normalized = canonicalCustomerId(customerId);
-    if (!normalized) {
-      return "not_warm";
-    }
-
-    this.adoptId(normalized);
-    if (this.activeCustomerId === normalized) {
-      recordDemoteSkippedActive();
-      return "skipped_active";
-    }
-
-    if (!(await isClinicWarm(normalized))) {
-      return "not_warm";
-    }
-
-    await waitForClinicSyncIdle(normalized);
-
-    const entry = await getOrCreateClinicRegistryEntry(normalized);
-    const database = await this.getOrOpen(normalized);
-    const unsynced = await watermelonHasUnsyncedChanges({ database });
-
-    if (unsynced) {
-      // Cannot sync another clinic's outbox under the active JWT (Phase 3 binding).
-      // Only attempt drain when the session still matches this clinic.
-      const sessionCustomerId = canonicalCustomerId(
-        useAuthStore.getState().customerId,
-      );
-      if (sessionCustomerId === normalized && this.drainBeforeDemote) {
-        try {
-          await this.drainBeforeDemote(normalized);
-        } catch {
-          // fall through to re-check
-        }
-      }
-
-      const stillUnsynced = await watermelonHasUnsyncedChanges({ database });
-      if (stillUnsynced) {
-        recordDemoteBlockedUnsynced();
-        return "blocked_unsynced";
-      }
-    }
-
-    await this.closeOpenHandle(normalized);
-    await deleteClinicSqliteFiles(entry.dbName);
-    await markClinicCold(normalized);
-    recordDemoteSucceeded();
-    return "demoted";
+  async demoteClinic(
+    customerId: string,
+    operatorId?: string | null,
+  ): Promise<DemoteClinicResult> {
+    return demoteOperatorClinicDatabase(
+      {
+        activeStoreKey: this.activeStoreKey,
+        openDatabases: this.openDatabases,
+        drainBeforeDemote: this.drainBeforeDemote,
+        closeOpenHandle: (storeKey) => this.closeOpenHandle(storeKey),
+      },
+      customerId,
+      operatorId,
+    );
   }
 
-  /**
-   * While warm count exceeds maxWarmClinics or free disk is below the floor,
-   * demote the LRU non-active warm clinic. Stops when no eligible victim remains.
-   */
-  async enforceWarmBudget(activeCustomerId?: string | null): Promise<void> {
+  async enforceWarmBudget(activeStoreKey?: string | null): Promise<void> {
     const run = this.enforceBudgetChain.then(() =>
-      this.runEnforceWarmBudget(activeCustomerId ?? this.activeCustomerId),
+      this.runEnforceWarmBudget(activeStoreKey ?? this.activeStoreKey),
     );
     this.enforceBudgetChain = run.then(
       () => undefined,
@@ -361,7 +303,7 @@ class ClinicDatabaseManager {
   }
 
   private async runEnforceWarmBudget(
-    activeCustomerId: string | null,
+    activeStoreKey: string | null,
   ): Promise<void> {
     if (!isWarmLruDemoteEnabled()) {
       const warm = await listWarmClinicsByLru();
@@ -385,34 +327,37 @@ class ClinicDatabaseManager {
         return;
       }
 
-      const victim = warm.find(
-        (entry) => entry.customerId !== activeCustomerId,
-      );
+      const victim = warm.find((entry) => {
+        const key = operatorStoreKey(entry.customerId, entry.operatorId);
+        return key !== activeStoreKey;
+      });
       if (!victim) {
         return;
       }
 
-      const result = await this.demoteClinic(victim.customerId);
+      const result = await this.demoteClinic(
+        victim.customerId,
+        victim.operatorId,
+      );
       if (result !== "demoted") {
-        // Avoid spinning on the same blocked victim.
         return;
       }
     }
   }
 
-  private async closeOpenHandle(customerId: string): Promise<void> {
-    const database = this.openDatabases.get(customerId);
+  private async closeOpenHandle(storeKey: string): Promise<void> {
+    const database = this.openDatabases.get(storeKey);
     if (!database) {
       return;
     }
 
-    this.openDatabases.delete(customerId);
+    this.openDatabases.delete(storeKey);
     this.notify();
     try {
       await closeClinicDatabase(database);
     } catch (error) {
       console.warn(
-        `[ClinicDatabase] unsafeClose failed for ${customerId}`,
+        `[ClinicDatabase] unsafeClose failed for ${storeKey}`,
         error,
       );
     }
@@ -426,87 +371,40 @@ class ClinicDatabaseManager {
   }
 
   async deleteClinicData(customerId: string): Promise<void> {
-    const id = this.adoptId(customerId);
-    await waitForClinicSyncIdle(id);
-
-    const openDb = this.openDatabases.get(id);
-    if (openDb) {
-      const unsynced = await watermelonHasUnsyncedChanges({ database: openDb });
-      if (unsynced) {
-        throw new Error(
-          "Cannot remove clinic data while there are unsynced local changes. Sync first.",
-        );
-      }
-    }
-
-    // Close + delete SQLite files only. Never synchronize here: wiping rows via
-    // Watermelon then pushing would tombstone server PHI.
-    const registry = await loadClinicRegistry();
-    const entry = registry.clinics[id];
-    await this.closeOpenHandle(id);
-    if (entry?.dbName) {
-      await this.unlinkClinicFiles(entry.dbName);
-    }
-
-    if (this.activeCustomerId === id) {
-      this.activeCustomerId = null;
-    }
-    this.notify();
-
-    await removeClinicRegistryEntry(id);
+    await deleteClinicOperatorData(
+      {
+        openDatabases: this.openDatabases,
+        activeStoreKey: this.activeStoreKey,
+        closeOpenHandle: (storeKey) => this.closeOpenHandle(storeKey),
+        unlinkClinicFiles: (dbName) => this.unlinkClinicFiles(dbName),
+        clearActiveIfCustomer: () => {
+          this.activeStoreKey = null;
+        },
+        notify: () => this.notify(),
+      },
+      customerId,
+    );
   }
 
-  /**
-   * Support / settings wipe: wait for sync idle, close + delete every known clinic
-   * file, then clear registry. Unsynced rows are intentionally discarded.
-   * Caller should hold {@link beginExclusiveWipe} and clear auth customerId first
-   * so ClinicSessionProvider does not reopen a connection mid-wipe.
-   */
   async resetAll(): Promise<void> {
-    const warmIds = await listWarmClinicIds();
-    const registry = await loadClinicRegistry();
-    const customerIds = new Set<string>([
-      ...warmIds,
-      ...Object.keys(registry.clinics),
-      ...this.openDatabases.keys(),
-      ...(this.activeCustomerId ? [this.activeCustomerId] : []),
-    ]);
-
-    const dbNames = new Set<string>([LEGACY_CLINIC_DB_NAME]);
-    for (const customerId of customerIds) {
-      await waitForClinicSyncIdle(customerId);
-      const entry = registry.clinics[customerId];
-      if (entry?.dbName) {
-        dbNames.add(entry.dbName);
-      }
-      await this.closeOpenHandle(customerId);
-    }
-
-    // Drop any handles that arrived under alternate keys.
-    for (const customerId of [...this.openDatabases.keys()]) {
-      await this.closeOpenHandle(customerId);
-    }
-
-    this.openDatabases.clear();
-    this.activeCustomerId = null;
-    this.notify();
-
-    // Brief pause so native SQLite can finish releasing file locks after close.
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    for (const dbName of dbNames) {
-      await this.unlinkClinicFiles(dbName);
-    }
-
-    const { deleteClinicSqliteKey } = await import(
-      "./sqlcipher/deleteClinicSqliteKey"
-    );
-    await deleteClinicSqliteKey();
-    await clearClinicRegistry();
+    await resetAllClinicOperatorData({
+      openDatabases: this.openDatabases,
+      activeStoreKey: this.activeStoreKey,
+      closeOpenHandle: (storeKey) => this.closeOpenHandle(storeKey),
+      unlinkClinicFiles: (dbName) => this.unlinkClinicFiles(dbName),
+      clearAllHandles: () => {
+        this.openDatabases.clear();
+        this.activeStoreKey = null;
+        this.notify();
+      },
+    });
   }
 
   async getRegistryEntry(customerId: string): Promise<ClinicRegistryEntry> {
-    return getOrCreateClinicRegistryEntry(customerId);
+    return getOrCreateClinicRegistryEntry(
+      customerId,
+      readActiveOperatorScope()?.operatorId,
+    );
   }
 }
 

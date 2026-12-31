@@ -26,7 +26,7 @@ function isClinicSqliteFileName(name: string): boolean {
   return (
     name === `${LEGACY_CLINIC_DB_NAME}.db` ||
     name.startsWith(`${LEGACY_CLINIC_DB_NAME}.db-`) ||
-    /^clinic_[a-z0-9]+\.db(?:-wal|-shm|-journal)?$/i.test(name)
+    /^clinic_[a-z0-9]+(?:_[a-z0-9]+)?\.db(?:-wal|-shm|-journal)?$/i.test(name)
   );
 }
 

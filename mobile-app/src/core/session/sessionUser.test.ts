@@ -5,6 +5,7 @@ import { userForDeviceSession } from "./sessionUser";
 
 const provider = {
   id: "provider-1",
+  operatorId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   customerId: "clinic-a",
   fullName: "Ada",
   email: null,

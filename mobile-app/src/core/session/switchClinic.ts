@@ -172,7 +172,9 @@ export async function switchClinic({
   }
 
   if (sameCustomerId(activeCustomerId, targetId)) {
-    await clinicDatabaseManager.ensureActive(targetId);
+    if (useAuthStore.getState().user?.operatorId) {
+      await clinicDatabaseManager.ensureActive(targetId);
+    }
     return;
   }
 

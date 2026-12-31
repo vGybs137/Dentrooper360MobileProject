@@ -1,7 +1,6 @@
 import { httpClient } from "@/core/api";
 import {
   clearClinicPendingRemoval,
-  clinicDatabaseManager,
   getOrCreateClinicRegistryEntry,
 } from "@/core/database";
 import {
@@ -44,7 +43,6 @@ export async function pairDevice(
     await persistSession(deviceSession, pairResponse.customerId, {
       capturedEpoch,
     });
-    await clinicDatabaseManager.ensureActive(pairResponse.customerId);
   } else {
     // Add-clinic: keep the active device session and vault this clinic's refresh token.
     await getOrCreateClinicRegistryEntry(pairResponse.customerId);
