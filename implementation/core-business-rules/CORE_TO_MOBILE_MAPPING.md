@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Persistence foundation, operator authentication, operator clinical sessions, and outbox operator attribution |
-| Scope | P1-01 identity tables, P1-02 operator authentication state, P1-03 operator sessions, and P1-04 outbox attribution |
+| Status | Persistence foundation, operator authentication, operator clinical sessions, outbox operator attribution, and outbox integrity remediation |
+| Scope | P1-01 identity tables, P1-02 operator authentication state, P1-03 operator sessions, P1-04 outbox attribution, and P1-04 outbox integrity remediation |
 | Authority | Maintainer naming and mapping requirements, 2026-12-30; P1-01 remediation confirmed `ROL_NAME` and `ROL_DESCRIPTION` |
 | Synchronization | Not implemented. P2-01 and P2-02 will ingest Core rows. |
 | Permission evaluation | Not implemented. P3-01 will evaluate `is_allowed`. |
@@ -96,6 +96,7 @@ Existing mapping is unchanged. Providers remain unique by `(customer_id, core_id
 - Clinical sessions are stored in `operator_sessions`. `operator_id` is required. The linked `provider_id` remains a separate clinical relationship. Transport header `X-Provider-Session` is unchanged.
 - Operator sessions keep tenant-aware foreign keys to operators, providers and device pairings. Pairing `customer_id` remains nullable for unpaired registrations; `principal_customer_id` is the non-null pairing principal used by the session foreign key.
 - Mobile outbox rows store trusted `operator_id`, `operator_core_id` and `operator_session_id` from the authenticated operator session and tenant-scoped operator persistence. `operator_core_id` is the captured Core `CodeOperateur`. `branch_id` remains null until P3-02 and P3-07. Legacy unattributed outbox rows stay unassigned.
+- Claimed Core pull operations freeze clinical JSON on `claimed_payload`, including additive `operation_id` derived from the outbox identifier. The frozen payload is cleared when the operation is Completed. Pending merge requires the same customer, operator, original Core operator identifier and original branch. Clinical Core pull remains fail-closed while `CoreSync:ClinicalApplyEnabled` is false.
 - Core `Loginname` collation is unverified. Approved operator login matching remains case-insensitive until that evidence is supplied.
 - `has_expiry` / `expires_at` follow Core expiry rules; comparison details remain unverified.
 - Missing or null `is_allowed` must fail closed in later authorization work. Core desktop currently treats a missing permission row as visible.

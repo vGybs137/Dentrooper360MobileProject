@@ -16,11 +16,11 @@ public sealed class CorePullPersonTests
     {
         var missing = CorePullPersonBatch.Prepare(new SyncTableChanges
         {
-            Created = [JsonDocument.Parse("""{"mobile_id":"m1"}""").RootElement.Clone()],
+            Created = [JsonDocument.Parse("""{"mobile_id":"m1","operation_id":"11111111-1111-1111-1111-111111111111"}""").RootElement.Clone()],
         });
         var legacy = CorePullPersonBatch.Prepare(new SyncTableChanges
         {
-            Created = [JsonDocument.Parse("""{"mobile_id":"m2","operator_core_id":"-1"}""").RootElement.Clone()],
+            Created = [JsonDocument.Parse("""{"mobile_id":"m2","operator_core_id":"-1","operation_id":"11111111-1111-1111-1111-111111111111"}""").RootElement.Clone()],
         });
 
         Assert.Empty(missing.Rows);
@@ -36,6 +36,7 @@ public sealed class CorePullPersonTests
         var customerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
         var row = new CorePullPersonRow(
             0,
+            "op-1",
             "m1",
             null,
             "g",
@@ -232,7 +233,7 @@ public sealed class CorePullPersonTests
     private static JsonElement Person(string mobileId, string? coreId = null)
     {
         var core = coreId is null ? "" : $""" ,"core_id":"{coreId}" """;
-        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"{{core}},"operator_core_id":"43"}""");
+        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"{{core}},"operator_core_id":"43","operation_id":"11111111-1111-1111-1111-111111111111"}""");
         return document.RootElement.Clone();
     }
 

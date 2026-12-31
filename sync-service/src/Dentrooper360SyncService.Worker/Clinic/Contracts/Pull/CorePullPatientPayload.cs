@@ -4,6 +4,9 @@ namespace Dentrooper360SyncService.Worker.Clinic.Contracts.Pull;
 
 public sealed class CorePullPatientPayload
 {
+    [JsonPropertyName("operation_id")]
+    public string? OperationId { get; init; }
+
     [JsonPropertyName("mobile_id")]
     public string? MobileId { get; init; }
 

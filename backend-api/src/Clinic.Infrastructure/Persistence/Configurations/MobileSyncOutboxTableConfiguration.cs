@@ -60,9 +60,19 @@ public sealed class MobileSyncOutboxTableConfiguration : IEntityTypeConfiguratio
 
         builder.Property(e => e.OperatorSessionId).HasColumnName("operator_session_id");
 
+        builder.Property(e => e.ClaimedPayload).HasColumnName("claimed_payload");
+
         builder.HasIndex(e => new { e.CustomerId, e.Status, e.EntityType }, "IX_mobile_sync_outbox_customer_status_entity_type");
 
         builder.HasIndex(e => e.BatchId, "IX_mobile_sync_outbox_batch_id");
+
+        builder.HasIndex(e => new { e.CustomerId, e.EntityType, e.EntityId }, "UX_mobile_sync_outbox_pending_entity")
+            .IsUnique()
+            .HasFilter("[status] = 0");
+
+        builder.HasIndex(e => new { e.CustomerId, e.EntityType, e.EntityId }, "UX_mobile_sync_outbox_processing_entity")
+            .IsUnique()
+            .HasFilter("[status] = 1");
 
         builder.HasOne(e => e.Operator)
             .WithMany()

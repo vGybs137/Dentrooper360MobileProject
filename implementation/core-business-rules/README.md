@@ -2,7 +2,7 @@
 
 Phase 0 documentation for integrating approved Core business rules into the Dentrooper 360 mobile ecosystem.
 
-Phase 0 documentation is complete. P1-01 schema work, P1-02 operator authentication, P1-03 operator sessions and P1-04 outbox attribution are implemented and awaiting review. P1-04 results are recorded in [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md). Existing project documentation under `docs/`, `backend-api/docs/`, `mobile-app/docs/` and `sync-service/docs/` was left unchanged except the backend security module notes.
+Phase 0 documentation is complete. P1-01 schema work, P1-02 operator authentication, P1-03 operator sessions and P1-04 outbox attribution are implemented and awaiting review. P1-04 results are recorded in [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md) and [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md). Existing project documentation under `docs/`, `backend-api/docs/`, `mobile-app/docs/` and `sync-service/docs/` was left unchanged except the backend security module notes.
 
 ## Baseline
 
@@ -16,7 +16,7 @@ Phase 0 documentation is complete. P1-01 schema work, P1-02 operator authenticat
 | Supplementary tasks | 8 (`P1-06`, `P2-07`, `P3-06`, `P3-07`, `P5-06`, `P7-06`, `P7-08`, `P8-04`) |
 | Finalized task count | 47 |
 | First implementation task | `P1-01` (Implemented — Unverified; awaiting review) |
-| Current implementation task | `P1-04` (Implemented — Unverified; awaiting review) |
+| Current implementation task | `P1-04` (Implemented — Unverified; remediation recorded; awaiting review) |
 
 ## How to use this workspace
 
@@ -46,6 +46,7 @@ Phase 0 documentation is complete. P1-01 schema work, P1-02 operator authenticat
 | [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md) | P1-03 implementation results |
 | [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md) | P1-03 operator session security and performance remediation |
 | [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md) | P1-04 trusted clinical operation attribution results |
+| [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md) | P1-04 outbox integrity and attribution remediation |
 | [CORE_TO_MOBILE_MAPPING.md](CORE_TO_MOBILE_MAPPING.md) | Core-to-mobile persistence mapping specification |
 | `references/` | Copied source documents and extracted text |
 | `phases/` | Phase gates and per-task specifications |

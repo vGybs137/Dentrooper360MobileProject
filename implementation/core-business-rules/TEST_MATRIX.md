@@ -134,6 +134,7 @@ P1-02 remediation filtered Release suite: 414 passed, 1 failed, 11 skipped, 426 
 P1-03 filtered Release suite: 440 passed, 1 failed, 16 skipped, 457 total. See [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md).
 P1-03 remediation filtered Release suite: 459 passed, 1 failed, 20 skipped, 480 total. See [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md).
 P1-04 filtered Release suite: 475 passed, 1 failed, 21 skipped, 497 total. See [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md).
+P1-04 remediation filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 total. See [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md).
 
 ## P1-03 operator sessions
 
@@ -184,6 +185,20 @@ P1-04 filtered Release suite: 475 passed, 1 failed, 21 skipped, 497 total. See [
 | P1-04-D1 | Mobile leftover local queue cannot be submitted by the next operator | Deferred to P1-05 |
 | P1-04-D2 | Original branch is stored and later revalidated | Deferred to P3-02 and P3-07. Column exists and remains null. |
 | P1-04-D3 | Core apply revalidates eligibility and stamps `CodeOperateur` | Deferred to P4 and P5 |
+
+## P1-04 outbox integrity remediation
+
+| ID | Scenario | Evidence |
+| --- | --- | --- |
+| P1-04-R401 | Claimed payloads stay identical across retries and same-operator post-claim changes | Passed: `ClaimedPayload_IsIdenticalAcrossRetries`, `SameOperatorChangeAfterClaim_DoesNotMutateFrozenPayload`, `ClaimVersusSameOperatorUpdate_DoesNotRewriteAClaimedPayload` |
+| P1-04-R402 | Merge requires the same customer, operator, original Core operator identifier and original branch; session id does not block same-operator merge | Passed: `DifferentBranchContexts_AreNotMerged`, `DifferentOperatorCoreId_IsNotMerged`, `SameOperator_CanMergeAcrossLoginSessions` |
+| P1-04-R403 | Closed backend dispatch gate does not claim clinical operations and does not block Core-to-mobile push | Passed: `ClosedDispatchGate_DoesNotClaimClinicalOperations`, `ClosedDispatchGate_DoesNotBlockCoreToMobilePush` |
+| P1-04-R404 | Acknowledgements bind by stable `operation_id`, tenant and batch | Passed: `Acknowledgement_RequiresBoundOperationId`, `AmbiguousAcknowledgement_IsRejectedWithoutCompletingTheBatch`, `TenantIsolation_RejectsForeignBatchAcknowledgement` |
+| P1-04-R406 | Concurrent ownership and claiming keep a single open owner | Passed: `ConcurrentOperators_CannotEstablishDuplicatePendingOwnership`, `ConcurrentClaims_KeepASingleProcessingOwner`, `ConcurrentSameOperatorUpdates_KeepASinglePendingOwner`, `UniquePendingIndex_RejectsASecondOpenPendingRow` |
+| P1-04-R407 | Temporary attribution-pending unavailability preserves Processing work | Passed: `TemporaryAttributionPendingAck_LeavesProcessingAndDoesNotComplete` |
+| P1-04-R408 | Session expiration after acceptance preserves accepted work | Passed: `SessionExpirationAfterAcceptance_LeavesPendingWorkWhenGateIsClosed`, `SessionExpirationAfterAcceptance_LeavesPendingWorkClaimableWhenGateIsOpen` |
+| P1-04-R409 | Successful create ack stores the live Core identifier and clears the frozen payload | Passed: `SuccessfulCreateAck_StoresLiveCoreIdAndClearsFrozenPayload` |
+| P1-04-SQL2 | Isolated SQL Server apply/rollback of the claimed-payload and uniqueness migration | Skipped pending authorization: `P104RemediationSqlServerMigrationTests` |
 
 ## Tests that cannot run in Phase 0
 

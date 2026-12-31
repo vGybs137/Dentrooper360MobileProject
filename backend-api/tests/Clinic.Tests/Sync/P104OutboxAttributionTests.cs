@@ -254,13 +254,16 @@ public sealed class P104OutboxAttributionTests : IDisposable
             personId = (await db.Patients.SingleAsync(item => item.Id == patientId)).PersonId;
         }
 
+        string personOperationId = CorePushHttp.PullOperationId(firstPull.Body, "persons", personId.ToString());
+        string patientOperationId = CorePushHttp.PullOperationId(firstPull.Body, "patients", patientId.ToString());
+
         var ack = await CorePushHttp.PostAckAsync(_client, $$"""
             {
               "customer_id": "{{user.CustomerId}}",
               "batch_id": "{{batchId}}",
               "created": [
-                { "table": "persons", "mobile_id": "{{personId}}", "core_id": "core-person-ack" },
-                { "table": "patients", "mobile_id": "{{patientId}}", "core_id": "core-patient-ack" }
+                { "operation_id": "{{personOperationId}}", "table": "persons", "mobile_id": "{{personId}}", "core_id": "core-person-ack" },
+                { "operation_id": "{{patientOperationId}}", "table": "patients", "mobile_id": "{{patientId}}", "core_id": "core-patient-ack" }
               ]
             }
             """);

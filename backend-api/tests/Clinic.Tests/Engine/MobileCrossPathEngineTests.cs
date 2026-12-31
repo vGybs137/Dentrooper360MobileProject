@@ -299,6 +299,8 @@ public sealed class MobileCrossPathEngineTests : IClassFixture<CorePushWebApplic
         JsonElement persons = CorePushHttp.Data(pullBody).GetProperty("changes").GetProperty("persons");
         JsonElement patients = CorePushHttp.Data(pullBody).GetProperty("changes").GetProperty("patients");
         string personMobileId = persons.GetProperty("created")[0].GetProperty("mobile_id").GetString()!;
+        string personOperationId = CorePushHttp.PullOperationId(pullBody, "persons", personMobileId);
+        string patientOperationId = CorePushHttp.PullOperationId(pullBody, "patients", patientId.ToString());
 
         var (ackResponse, ackBody) = await CorePushHttp.PostAckAsync(
             _client,
@@ -307,8 +309,8 @@ public sealed class MobileCrossPathEngineTests : IClassFixture<CorePushWebApplic
               "customer_id": "{{customerId}}",
               "batch_id": "{{batchId}}",
               "created": [
-                { "table": "persons", "mobile_id": "{{personMobileId}}", "core_id": "core-person-rt" },
-                { "table": "patients", "mobile_id": "{{patientId}}", "core_id": "core-patient-rt" }
+                { "operation_id": "{{personOperationId}}", "table": "persons", "mobile_id": "{{personMobileId}}", "core_id": "core-person-rt" },
+                { "operation_id": "{{patientOperationId}}", "table": "patients", "mobile_id": "{{patientId}}", "core_id": "core-patient-rt" }
               ]
             }
             """);

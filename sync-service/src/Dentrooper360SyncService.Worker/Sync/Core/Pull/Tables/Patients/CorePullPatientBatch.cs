@@ -45,6 +45,7 @@ internal static class CorePullPatientBatch
         {
             var mapped = MapOperation(operation);
             var patient = Deserialize(payload);
+            var operationId = NullIfBlank(patient.OperationId);
             var mobileId = NullIfBlank(patient.MobileId);
             var coreId = NullIfBlank(patient.CoreId);
 
@@ -54,7 +55,19 @@ internal static class CorePullPatientBatch
                     mobileId,
                     coreId,
                     "INVALID_OPERATION",
-                    "Patient operation is not created, updated, or deleted."));
+                    "Patient operation is not created, updated, or deleted.",
+                    operationId));
+
+                continue;
+            }
+
+            if (operationId is null)
+            {
+                rejections.Add(new CorePullPatientRejection(
+                    mobileId,
+                    coreId,
+                    "OPERATION_ID_REQUIRED",
+                    "Patient row is missing operation_id."));
 
                 continue;
             }
@@ -65,7 +78,8 @@ internal static class CorePullPatientBatch
                     null,
                     coreId,
                     "MISSING_MOBILE_ID",
-                    "Patient row is missing mobile_id."));
+                    "Patient row is missing mobile_id.",
+                    operationId));
 
                 continue;
             }
@@ -91,12 +105,14 @@ internal static class CorePullPatientBatch
                     mobileId,
                     coreId,
                     attributionRejection.Code,
-                    attributionRejection.Message));
+                    attributionRejection.Message,
+                    operationId));
                 continue;
             }
 
             accepted.Add(new CorePullPatientRow(
                 mapped.Value,
+                operationId,
                 mobileId,
                 coreId,
                 NullIfBlank(patient.PersonId),
@@ -120,8 +136,8 @@ internal static class CorePullPatientBatch
         return payload.Deserialize<CorePullPatientPayload>() ?? new CorePullPatientPayload();
     }
 
-    private static CorePullPatientRejection Duplicate(string mobileId, string? coreId) =>
-        new(mobileId, coreId, "DUPLICATE_ROW", "Duplicate patient row was removed before apply.");
+    private static CorePullPatientRejection Duplicate(string mobileId, string? coreId, string? operationId = null) =>
+        new(mobileId, coreId, "DUPLICATE_ROW", "Duplicate patient row was removed before apply.", operationId);
 
     private static byte? MapOperation(string operation) => operation switch
     {
@@ -139,7 +155,8 @@ internal sealed record CorePullPatientRejection(
     string? MobileId,
     string? CoreId,
     string Code,
-    string Message);
+    string Message,
+    string? OperationId = null);
 
 internal sealed record CorePullPatientPreparation(
     IReadOnlyList<CorePullPatientRow> Rows,

@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Current phase | 1 — P1-04 implemented, awaiting review |
-| Branch / SHA | `feature/core-business-rules-integration` / `6ee417d4` plus uncommitted P1-04 |
+| Current phase | 1 — P1-04 implemented and remediated, awaiting review |
+| Branch / SHA | `feature/core-business-rules-integration` / `81f9b958` plus uncommitted P1-04 remediation |
 | Original tasks reconciled | 39 / 39 |
 | Supplementary tasks mapped | 8 / 8 |
 | Finalized tasks | 47 |
@@ -38,11 +38,12 @@
 - [x] P1-03 operator session security and performance remediation (REV-301–REV-305)
 - [ ] Maintainer review of P1-03
 - [x] P1-04 trusted clinical operation attribution implemented
+- [x] P1-04 outbox integrity and attribution remediation (REV-401–REV-407)
 - [ ] Maintainer review of P1-04
 
 ## Next action
 
-Maintainer review of [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md). Do not start `P1-05` until that review is accepted. P1-01, P1-02, P1-03 and P1-04 SQL Server migration verification remains pending.
+Maintainer review of [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md) and [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md). Do not start `P1-05` until that review is accepted. P1-01, P1-02, P1-03 and P1-04 SQL Server migration verification remains pending.
 
 ## Implementation log
 
@@ -57,3 +58,4 @@ Maintainer review of [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md). Do no
 | 2026-12-31 | P1-03 | Operator clinical sessions, required operator identity, independent operator revocation, REV-206–REV-210, operator audit attribution. P1-04 not started. |
 | 2026-12-31 | P1-03 remediation | Tenant-aware session foreign keys, monotonic activity updates, validation query consolidation, issuance/revocation locking, final expiry checks. P1-04 not started. |
 | 2026-12-31 | P1-04 | Trusted outbox operator attribution, author-preserving merge rules, Core pull contract fields, Worker fail-closed apply. P1-05 not started. |
+| 2026-12-31 | P1-04 remediation | Frozen claimed payloads, complete merge context, backend dispatch gate, stable `operation_id`, concurrent ownership indexes, temporary attribution-pending handling. P1-05 not started. |

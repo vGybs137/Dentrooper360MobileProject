@@ -104,12 +104,13 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
 
         var pull = await CorePushHttp.PostPullAsync(_client, $$"""{ "customer_id": "{{customerId}}", "tables": ["persons"] }""");
         Guid batchId = CorePushHttp.Data(pull.Body).GetProperty("batchId").GetGuid();
+        string operationId = CorePushHttp.PullOperationId(pull.Body, "persons", personId.ToString());
 
         var ack = await CorePushHttp.PostAckAsync(_client, $$"""
             {
               "customer_id": "{{customerId}}",
               "batch_id": "{{batchId}}",
-              "created": [{ "table": "persons", "mobile_id": "{{personId}}", "core_id": "core-person-1" }]
+              "created": [{ "operation_id": "{{operationId}}", "table": "persons", "mobile_id": "{{personId}}", "core_id": "core-person-1" }]
             }
             """);
 
@@ -140,12 +141,18 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
 
         var pull = await CorePushHttp.PostPullAsync(_client, $$"""{ "customer_id": "{{customerId}}", "tables": ["persons"] }""");
         Guid batchId = CorePushHttp.Data(pull.Body).GetProperty("batchId").GetGuid();
+        Guid operationId;
+        using (var lookup = _factory.Services.CreateScope())
+        {
+            var lookupDb = lookup.ServiceProvider.GetRequiredService<ClinicDbContext>();
+            operationId = lookupDb.MobileSyncOutbox.Single(item => item.EntityId == personId.ToString()).Id;
+        }
 
         var ack = await CorePushHttp.PostAckAsync(_client, $$"""
             {
               "customer_id": "{{customerId}}",
               "batch_id": "{{batchId}}",
-              "created": [{ "table": "persons", "mobile_id": "{{personId}}", "core_id": "core-missing" }]
+              "created": [{ "operation_id": "{{operationId}}", "table": "persons", "mobile_id": "{{personId}}", "core_id": "core-missing" }]
             }
             """);
 
@@ -169,12 +176,13 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
 
         var pull = await CorePushHttp.PostPullAsync(_client, $$"""{ "customer_id": "{{customerId}}", "tables": ["persons"] }""");
         Guid batchId = CorePushHttp.Data(pull.Body).GetProperty("batchId").GetGuid();
+        string operationId = CorePushHttp.PullOperationId(pull.Body, "persons", personId.ToString());
 
         await CorePushHttp.PostAckAsync(_client, $$"""
             {
               "customer_id": "{{customerId}}",
               "batch_id": "{{batchId}}",
-              "errors": [{ "table": "persons", "mobile_id": "{{personId}}", "code": "CORE_REJECTED", "message": "invalid" }]
+              "errors": [{ "operation_id": "{{operationId}}", "table": "persons", "mobile_id": "{{personId}}", "code": "CORE_REJECTED", "message": "invalid" }]
             }
             """);
 
@@ -196,12 +204,13 @@ public sealed class CorePullAckEngineTests : IClassFixture<CorePushWebApplicatio
 
         var pull = await CorePushHttp.PostPullAsync(_client, $$"""{ "customer_id": "{{customerId}}", "tables": ["persons"] }""");
         Guid batchId = CorePushHttp.Data(pull.Body).GetProperty("batchId").GetGuid();
+        string operationId = CorePushHttp.PullOperationId(pull.Body, "persons", personId.ToString());
 
         await CorePushHttp.PostAckAsync(_client, $$"""
             {
               "customer_id": "{{customerId}}",
               "batch_id": "{{batchId}}",
-              "conflicts": [{ "table": "persons", "mobile_id": "{{personId}}", "code": "CONFLICT", "message": "core wins" }]
+              "conflicts": [{ "operation_id": "{{operationId}}", "table": "persons", "mobile_id": "{{personId}}", "code": "CONFLICT", "message": "core wins" }]
             }
             """);
 

@@ -175,6 +175,61 @@ public static class CorePushHttp
             bearerToken: bearerToken);
     }
 
+    public static Dictionary<string, string> PullOperationIds(JsonDocument pullBody, string table)
+    {
+        Dictionary<string, string> ids = new(StringComparer.OrdinalIgnoreCase);
+        JsonElement changes = Data(pullBody).GetProperty("changes").GetProperty(table);
+        foreach (string bucket in new[] { "created", "updated", "deleted" })
+        {
+            if (!changes.TryGetProperty(bucket, out JsonElement rows) || rows.ValueKind != JsonValueKind.Array)
+                continue;
+
+            foreach (JsonElement row in rows.EnumerateArray())
+            {
+                string mobileId = row.GetProperty("mobile_id").GetString()!;
+                string operationId = row.GetProperty("operation_id").GetString()!;
+                ids[mobileId] = operationId;
+            }
+        }
+
+        return ids;
+    }
+
+    public static string PullOperationId(JsonDocument pullBody, string table, string mobileId)
+    {
+        JsonElement changes = Data(pullBody).GetProperty("changes").GetProperty(table);
+        foreach (string bucket in new[] { "created", "updated", "deleted" })
+        {
+            if (!changes.TryGetProperty(bucket, out JsonElement rows) || rows.ValueKind != JsonValueKind.Array)
+                continue;
+
+            foreach (JsonElement row in rows.EnumerateArray())
+            {
+                if (string.Equals(row.GetProperty("mobile_id").GetString(), mobileId, StringComparison.OrdinalIgnoreCase))
+                    return row.GetProperty("operation_id").GetString()
+                        ?? throw new InvalidOperationException($"Pull row {table} {mobileId} is missing operation_id.");
+            }
+        }
+
+        throw new InvalidOperationException($"Pull response did not contain {table} {mobileId}.");
+    }
+
+    public static string CreatedAckItems(JsonDocument pullBody, string table, Func<string, int, string> coreIdFor)
+    {
+        JsonElement created = Data(pullBody).GetProperty("changes").GetProperty(table).GetProperty("created");
+        var items = new List<string>();
+        int index = 0;
+        foreach (JsonElement row in created.EnumerateArray())
+        {
+            string mobileId = row.GetProperty("mobile_id").GetString()!;
+            string operationId = row.GetProperty("operation_id").GetString()!;
+            items.Add($$"""{"operation_id":"{{operationId}}","table":"{{table}}","mobile_id":"{{mobileId}}","core_id":"{{coreIdFor(mobileId, index)}}"}""");
+            index++;
+        }
+
+        return string.Join(',', items);
+    }
+
     public static async Task<(HttpResponseMessage Response, JsonDocument Body)> PostAckAsync(
         HttpClient client,
         string json,

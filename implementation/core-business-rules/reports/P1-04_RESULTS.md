@@ -174,7 +174,11 @@ These remain outstanding and must not be marked complete from SQLite, in-memory 
 - Authoritative Core apply of attributed operations
 - Isolated SQL Server apply/rollback and tenant foreign-key refusal
 
-## REV-306 through REV-309
+## Traceability correction
+
+The following REV-306 through REV-309 texts were assigned by this P1-04 results report. They are not the P1-03 review findings. [P1-04_REMEDIATION.md](P1-04_REMEDIATION.md) restores REV-306 through REV-309 to the outstanding P1-03 SQL Server items, records that the original P1-03 review text was not found, and reassigns the outbox concerns to REV-401 through REV-407.
+
+## REV-306 through REV-309 as originally recorded in this report
 
 ### REV-306
 

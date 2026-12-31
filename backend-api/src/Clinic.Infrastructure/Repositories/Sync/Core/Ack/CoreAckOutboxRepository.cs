@@ -1,6 +1,7 @@
 using Clinic.Domain.Enums;
 using Clinic.Infrastructure.Persistence;
 using Clinic.Infrastructure.Persistence.Models;
+using Clinic.Infrastructure.Repositories.Sync.Core.Pull;
 using Clinic.Sync.Core.Ack.Abstraction;
 using Clinic.Sync.Core.Pull.Records;
 using Microsoft.EntityFrameworkCore;
@@ -28,18 +29,7 @@ public sealed class CoreAckOutboxRepository(ClinicDbContext db) : ICoreAckOutbox
         foreach (MobileSyncOutbox row in rows)
             _batchRows[row.Id] = row;
 
-        return [.. rows.Select(row => new CorePullOutboxItem
-        {
-            Id = row.Id,
-            EntityType = row.EntityType,
-            EntityId = row.EntityId,
-            Operation = row.Operation,
-            BatchId = row.BatchId,
-            OperatorId = row.OperatorId,
-            OperatorCoreId = row.OperatorCoreId,
-            BranchId = row.BranchId,
-            OperatorSessionId = row.OperatorSessionId
-        })];
+        return [.. rows.Select(CorePullClaimedPayloadFreezer.ToItem)];
     }
 
     public void Mark(
@@ -56,6 +46,9 @@ public sealed class CoreAckOutboxRepository(ClinicDbContext db) : ICoreAckOutbox
         row.ProcessedAt = timestamp;
         row.ErrorCode = errorCode;
         row.ErrorMessage = errorMessage;
+
+        if (status == SyncOperationStatus.Completed)
+            row.ClaimedPayload = null;
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)

@@ -14,9 +14,20 @@ namespace Clinic.Tests.Infrastructure;
 
 public sealed class SqliteAuthWebApplicationFactory : WebApplicationFactory<Program>
 {
+    private readonly bool _clinicalApplyEnabled;
     private readonly string _dbFilePath = Path.Combine(
         Path.GetTempPath(),
         $"dentrooper360-auth-phase1-{Guid.NewGuid():N}.db");
+
+    public SqliteAuthWebApplicationFactory()
+        : this(clinicalApplyEnabled: true)
+    {
+    }
+
+    public SqliteAuthWebApplicationFactory(bool clinicalApplyEnabled)
+    {
+        _clinicalApplyEnabled = clinicalApplyEnabled;
+    }
 
     public ManualTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
@@ -53,7 +64,8 @@ public sealed class SqliteAuthWebApplicationFactory : WebApplicationFactory<Prog
             ["RateLimiting:SyncPermitLimit"] = "10000",
             ["RateLimiting:SyncAnonymousPermitLimit"] = "10000",
             ["Crm:BaseUrl"] = "https://crm.dentrooper.com/",
-            ["Crm:ApiKey"] = FakeCrmCustomerValidationClient.ApiKey
+            ["Crm:ApiKey"] = FakeCrmCustomerValidationClient.ApiKey,
+            ["CoreSync:ClinicalApplyEnabled"] = _clinicalApplyEnabled ? "true" : "false"
         };
 
         foreach ((string key, string? value) in settings)

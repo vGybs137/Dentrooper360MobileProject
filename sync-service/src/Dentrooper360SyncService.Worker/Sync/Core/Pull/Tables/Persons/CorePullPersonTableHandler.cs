@@ -24,6 +24,7 @@ public sealed class CorePullPersonTableHandler(
         {
             context.Errors.Add(new CoreAckIssue
             {
+                OperationId = rejection.OperationId,
                 Table = TableName,
                 MobileId = rejection.MobileId,
                 CoreId = rejection.CoreId,
@@ -53,6 +54,7 @@ public sealed class CorePullPersonTableHandler(
                     row.MobileId);
 
                 context.Errors.Add(Issue(
+                    row.OperationId,
                     row.MobileId,
                     row.CoreId,
                     "APPLY_FAILED",
@@ -73,6 +75,7 @@ public sealed class CorePullPersonTableHandler(
         if (!result.Succeeded)
         {
             var issue = Issue(
+                row.OperationId,
                 result.MobileId,
                 result.CoreId ?? row.CoreId,
                 result.ErrorCode ?? "APPLY_FAILED",
@@ -96,6 +99,7 @@ public sealed class CorePullPersonTableHandler(
                 context.CreatedCount++;
                 context.Created.Add(new CoreAckCreatedIdentity
                 {
+                    OperationId = row.OperationId,
                     Table = SyncTableNames.Persons,
                     MobileId = result.MobileId,
                     CoreId = result.CoreId ?? row.CoreId ?? result.MobileId,
@@ -110,9 +114,15 @@ public sealed class CorePullPersonTableHandler(
         }
     }
 
-    private static CoreAckIssue Issue(string? mobileId, string? coreId, string code, string message) =>
+    private static CoreAckIssue Issue(
+        string? operationId,
+        string? mobileId,
+        string? coreId,
+        string code,
+        string message) =>
         new()
         {
+            OperationId = operationId,
             Table = SyncTableNames.Persons,
             MobileId = mobileId,
             CoreId = coreId,

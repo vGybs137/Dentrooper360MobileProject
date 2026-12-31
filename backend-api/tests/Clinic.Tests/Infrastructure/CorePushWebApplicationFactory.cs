@@ -36,7 +36,8 @@ public class CorePushWebApplicationFactory : WebApplicationFactory<Program>
             ["Jwt:ProviderSessionAbsoluteLifetimeDays"] = "30",
             ["Jwt:RegistrationRecoveryInactivityDays"] = "365",
             ["Crm:BaseUrl"] = "https://crm.dentrooper.com/",
-            ["Crm:ApiKey"] = FakeCrmCustomerValidationClient.ApiKey
+            ["Crm:ApiKey"] = FakeCrmCustomerValidationClient.ApiKey,
+            ["CoreSync:ClinicalApplyEnabled"] = "true"
         };
 
         foreach ((string key, string? value) in settings)

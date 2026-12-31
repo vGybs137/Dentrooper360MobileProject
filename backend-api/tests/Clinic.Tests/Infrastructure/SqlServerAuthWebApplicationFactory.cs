@@ -149,7 +149,8 @@ public sealed class SqlServerAuthWebApplicationFactory : WebApplicationFactory<P
             [$"{CrmOptions.SectionName}:ApiKey"] = TestCrmApiKey,
             ["RateLimiting:AuthPermitLimit"] = "10000",
             ["RateLimiting:SyncPermitLimit"] = "10000",
-            ["RateLimiting:SyncAnonymousPermitLimit"] = "10000"
+            ["RateLimiting:SyncAnonymousPermitLimit"] = "10000",
+            ["CoreSync:ClinicalApplyEnabled"] = "true"
         };
 
         foreach ((string key, string? value) in settings)

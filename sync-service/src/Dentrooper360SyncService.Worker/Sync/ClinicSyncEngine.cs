@@ -7,6 +7,7 @@ using Dentrooper360SyncService.Worker.Sync.Core.Ack.Orchestration;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Abstraction;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Context;
 using Dentrooper360SyncService.Worker.Sync.Core.FirstSync.Orchestration;
+using Dentrooper360SyncService.Worker.Sync.Core.Pull;
 using Dentrooper360SyncService.Worker.Sync.Core.Pull.Orchestration;
 using Dentrooper360SyncService.Worker.Sync.Core.PersonPhotos;
 using Dentrooper360SyncService.Worker.Sync.Core.Push.Context;
@@ -225,6 +226,21 @@ public sealed class ClinicSyncEngine(
 
         var pullContext = pull.Context;
         var failedCount = pullContext.Errors.Count + pullContext.Conflicts.Count;
+        if (pullContext.Errors.Exists(error =>
+                string.Equals(error.Code, CorePullOperatorAttribution.StampingPendingCode, StringComparison.Ordinal)))
+        {
+            logger.LogWarning(
+                "Clinic pull for sync run {SyncRunId} left attributed operations unacked because Core apply is temporarily unavailable.",
+                context.SyncRunId);
+            return PullPhaseResult.Continue(
+                SyncRunStatus.Failed,
+                pullContext.Errors[0].Message,
+                pullContext.CreatedCount,
+                pullContext.UpdatedCount,
+                pullContext.DeletedCount,
+                failedCount);
+        }
+
         var ack = await ackOrchestrator.HandleAsync(
             new CoreAckSyncContext
             {

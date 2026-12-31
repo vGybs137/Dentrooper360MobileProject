@@ -28,6 +28,14 @@ public sealed class CoreAckRequestPayloadValidator : AbstractValidator<CoreAckRe
         RuleForEach(payload => payload.Created)
             .ChildRules(created =>
             {
+                created.RuleFor(item => item.OperationId)
+                    .NotEmpty()
+                    .WithErrorCode("ACK_OPERATION_ID_REQUIRED")
+                    .WithMessage("created.operation_id is required.")
+                    .Must(GuidValidator.BeValidNonEmptyGuid)
+                    .WithErrorCode("ACK_OPERATION_ID_INVALID")
+                    .WithMessage("created.operation_id must be a valid non-empty GUID.");
+
                 created.RuleFor(item => item.Table)
                     .NotEmpty()
                     .WithErrorCode("ACK_CREATED_TABLE_REQUIRED")
@@ -59,6 +67,14 @@ public sealed class CoreAckRequestPayloadValidator : AbstractValidator<CoreAckRe
 
     private static void AddIssueRules(InlineValidator<CoreAckIssue> issue, string collectionName)
     {
+        issue.RuleFor(item => item.OperationId)
+            .NotEmpty()
+            .WithErrorCode("ACK_OPERATION_ID_REQUIRED")
+            .WithMessage($"{collectionName}.operation_id is required.")
+            .Must(GuidValidator.BeValidNonEmptyGuid)
+            .WithErrorCode("ACK_OPERATION_ID_INVALID")
+            .WithMessage($"{collectionName}.operation_id must be a valid non-empty GUID.");
+
         issue.RuleFor(item => item.Table)
             .NotEmpty()
             .WithErrorCode("ACK_ISSUE_TABLE_REQUIRED")

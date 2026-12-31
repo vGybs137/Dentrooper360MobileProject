@@ -10,6 +10,7 @@ namespace Clinic.Infrastructure.Repositories.Sync.Core.Pull;
 public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutboxRepository
 {
     private readonly ClinicDbContext _db = db;
+    private readonly CorePullClaimedPayloadFreezer _freezer = new(db);
 
     public async Task<IReadOnlyList<CorePullOutboxItem>> LoadOpenBatchAsync(
         Guid customerId,
@@ -19,7 +20,6 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
     {
         int pageSize = limit > 0 ? limit : Clinic.Sync.Core.Pull.Validation.CorePullRequestPayloadValidator.MaxLimit;
         IQueryable<MobileSyncOutbox> openRows = _db.MobileSyncOutbox
-            .AsNoTracking()
             .Where(item =>
                 item.CustomerId == customerId &&
                 item.Status == SyncOperationStatus.Processing &&
@@ -32,6 +32,7 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
                 item.OperatorSessionId != null);
 
         Guid? batchId = await openRows
+            .AsNoTracking()
             .OrderBy(item => item.CreatedAt)
             .ThenBy(item => item.EntityType)
             .ThenBy(item => item.Id)
@@ -49,7 +50,11 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        return [.. rows.Select(Map)];
+        await _freezer.FreezeAsync(customerId, rows, cancellationToken);
+        if (rows.Any(row => _db.Entry(row).Property(item => item.ClaimedPayload).IsModified))
+            await _db.SaveChangesAsync(cancellationToken);
+
+        return [.. rows.Select(CorePullClaimedPayloadFreezer.ToItem)];
     }
 
     public async Task<IReadOnlyList<CorePullOutboxItem>> ClaimPendingAsync(
@@ -60,7 +65,8 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
         DateTimeOffset timestamp,
         CancellationToken cancellationToken)
     {
-        List<MobileSyncOutbox> rows = await _db.MobileSyncOutbox
+        List<Guid> candidateIds = await _db.MobileSyncOutbox
+            .AsNoTracking()
             .Where(item =>
                 item.CustomerId == customerId &&
                 item.Status == SyncOperationStatus.Pending &&
@@ -73,34 +79,59 @@ public sealed class CorePullOutboxRepository(ClinicDbContext db) : ICorePullOutb
             .OrderBy(item => item.EntityType)
             .ThenBy(item => item.CreatedAt)
             .Take(limit)
+            .Select(item => item.Id)
             .ToListAsync(cancellationToken);
 
-        foreach (MobileSyncOutbox row in rows)
+        if (candidateIds.Count == 0)
+            return [];
+
+        if (_db.Database.IsRelational())
         {
-            row.Status = SyncOperationStatus.Processing;
-            row.BatchId = batchId;
-            row.ProcessedAt = timestamp;
+            await _db.MobileSyncOutbox
+                .Where(item =>
+                    candidateIds.Contains(item.Id) &&
+                    item.CustomerId == customerId &&
+                    item.Status == SyncOperationStatus.Pending)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(item => item.Status, SyncOperationStatus.Processing)
+                        .SetProperty(item => item.BatchId, batchId)
+                        .SetProperty(item => item.ProcessedAt, timestamp),
+                    cancellationToken);
+        }
+        else
+        {
+            List<MobileSyncOutbox> pending = await _db.MobileSyncOutbox
+                .Where(item =>
+                    candidateIds.Contains(item.Id) &&
+                    item.Status == SyncOperationStatus.Pending)
+                .ToListAsync(cancellationToken);
+
+            foreach (MobileSyncOutbox row in pending)
+            {
+                row.Status = SyncOperationStatus.Processing;
+                row.BatchId = batchId;
+                row.ProcessedAt = timestamp;
+            }
+
+            // InMemory queries read the store, not unsaved tracked changes.
+            await _db.SaveChangesAsync(cancellationToken);
         }
 
-        if (rows.Count > 0)
+        List<MobileSyncOutbox> claimed = await _db.MobileSyncOutbox
+            .Where(item =>
+                item.CustomerId == customerId &&
+                item.BatchId == batchId &&
+                item.Status == SyncOperationStatus.Processing &&
+                candidateIds.Contains(item.Id))
+            .OrderBy(item => item.EntityType)
+            .ThenBy(item => item.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        await _freezer.FreezeAsync(customerId, claimed, cancellationToken);
+        if (claimed.Count > 0)
             await _db.SaveChangesAsync(cancellationToken);
 
-        return [.. rows.Select(Map)];
-    }
-
-    private static CorePullOutboxItem Map(MobileSyncOutbox row)
-    {
-        return new CorePullOutboxItem
-        {
-            Id = row.Id,
-            EntityType = row.EntityType,
-            EntityId = row.EntityId,
-            Operation = row.Operation,
-            BatchId = row.BatchId,
-            OperatorId = row.OperatorId,
-            OperatorCoreId = row.OperatorCoreId,
-            BranchId = row.BranchId,
-            OperatorSessionId = row.OperatorSessionId
-        };
+        return [.. claimed.Select(CorePullClaimedPayloadFreezer.ToItem)];
     }
 }

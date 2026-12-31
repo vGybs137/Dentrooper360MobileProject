@@ -209,6 +209,7 @@ public sealed class CorePullAckPerformanceTests : IClassFixture<CorePushWebAppli
             }
             """);
         Guid batchId = CorePushHttp.Data(pull.Body).GetProperty("batchId").GetGuid();
+        Dictionary<string, string> operationIds = CorePushHttp.PullOperationIds(pull.Body, "persons");
 
         var createdJson = new StringBuilder();
         createdJson.Append('[');
@@ -216,7 +217,7 @@ public sealed class CorePullAckPerformanceTests : IClassFixture<CorePushWebAppli
         {
             if (index > 0)
                 createdJson.Append(',');
-            createdJson.Append($$"""{"table":"persons","mobile_id":"{{ids[index]}}","core_id":"core-{{index}}"}""");
+            createdJson.Append($$"""{"operation_id":"{{operationIds[ids[index].ToString()]}}","table":"persons","mobile_id":"{{ids[index]}}","core_id":"core-{{index}}"}""");
         }
         createdJson.Append(']');
 
@@ -255,9 +256,10 @@ public sealed class CorePullAckPerformanceTests : IClassFixture<CorePushWebAppli
             { "customer_id": "{{customerId}}", "tables": ["persons"] }
             """);
         Guid batchId = CorePushHttp.Data(pull.Body).GetProperty("batchId").GetGuid();
+        Dictionary<string, string> operationIds = CorePushHttp.PullOperationIds(pull.Body, "persons");
 
         string created = string.Join(',', ids.Select((id, index) =>
-            $$"""{"table":"persons","mobile_id":"{{id}}","core_id":"core-{{index}}"}"""));
+            $$"""{"operation_id":"{{operationIds[id.ToString()]}}","table":"persons","mobile_id":"{{id}}","core_id":"core-{{index}}"}"""));
 
         var first = await CorePushHttp.PostAckAsync(_client, $$"""
             { "customer_id": "{{customerId}}", "batch_id": "{{batchId}}", "created": [{{created}}] }
@@ -282,13 +284,14 @@ public sealed class CorePullAckPerformanceTests : IClassFixture<CorePushWebAppli
             { "customer_id": "{{customerId}}", "tables": ["persons"], "limit": 90 }
             """);
         Guid batchId = CorePushHttp.Data(pull.Body).GetProperty("batchId").GetGuid();
+        Dictionary<string, string> operationIds = CorePushHttp.PullOperationIds(pull.Body, "persons");
 
         var created = ids.Take(60).Select((id, index) =>
-            $$"""{"table":"persons","mobile_id":"{{id}}","core_id":"core-{{index}}"}""");
+            $$"""{"operation_id":"{{operationIds[id.ToString()]}}","table":"persons","mobile_id":"{{id}}","core_id":"core-{{index}}"}""");
         var errors = ids.Skip(60).Take(15).Select(id =>
-            $$"""{"table":"persons","mobile_id":"{{id}}","code":"CORE_REJECTED","message":"bad"}""");
+            $$"""{"operation_id":"{{operationIds[id.ToString()]}}","table":"persons","mobile_id":"{{id}}","code":"CORE_REJECTED","message":"bad"}""");
         var conflicts = ids.Skip(75).Select(id =>
-            $$"""{"table":"persons","mobile_id":"{{id}}","code":"CONFLICT","message":"core wins"}""");
+            $$"""{"operation_id":"{{operationIds[id.ToString()]}}","table":"persons","mobile_id":"{{id}}","code":"CONFLICT","message":"core wins"}""");
 
         var (response, body) = await CorePushHttp.PostAckAsync(_client, $$"""
             {

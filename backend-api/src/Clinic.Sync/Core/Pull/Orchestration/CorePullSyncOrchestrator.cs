@@ -8,14 +8,23 @@ namespace Clinic.Sync.Core.Pull.Orchestration;
 
 public sealed class CorePullSyncOrchestrator(
     ICorePullOutboxRepository outboxRepository,
-    IEnumerable<ICorePullSyncTableHandler> handlers) : ICorePullSyncOrchestrator
+    IEnumerable<ICorePullSyncTableHandler> handlers,
+    CoreClinicalApplyOptions clinicalApply) : ICorePullSyncOrchestrator
 {
     private readonly ICorePullOutboxRepository _outboxRepository = outboxRepository;
+    private readonly CoreClinicalApplyOptions _clinicalApply = clinicalApply;
     private readonly Dictionary<string, ICorePullSyncTableHandler> _handlersByTableName =
         handlers.ToDictionary(handler => handler.TableName, StringComparer.OrdinalIgnoreCase);
 
     public async Task HandleAsync(CorePullSyncContext context, CancellationToken cancellationToken)
     {
+        if (!_clinicalApply.Enabled)
+        {
+            context.BatchId = Guid.Empty;
+            context.OutboxItems = [];
+            return;
+        }
+
         IReadOnlyList<CorePullOutboxItem> openBatch = await _outboxRepository.LoadOpenBatchAsync(
             context.CustomerId,
             context.RequestedEntityTypes,

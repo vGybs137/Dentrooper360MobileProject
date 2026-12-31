@@ -47,6 +47,7 @@ internal static class CorePullPersonBatch
         {
             var mapped = MapOperation(operation);
             var person = Deserialize(payload);
+            var operationId = NullIfBlank(person.OperationId);
             var mobileId = NullIfBlank(person.MobileId);
             var coreId = NullIfBlank(person.CoreId);
 
@@ -56,7 +57,19 @@ internal static class CorePullPersonBatch
                     mobileId,
                     coreId,
                     "INVALID_OPERATION",
-                    "Person operation is not created, updated, or deleted."));
+                    "Person operation is not created, updated, or deleted.",
+                    operationId));
+
+                continue;
+            }
+
+            if (operationId is null)
+            {
+                rejections.Add(new CorePullPersonRejection(
+                    mobileId,
+                    coreId,
+                    "OPERATION_ID_REQUIRED",
+                    "Person row is missing operation_id."));
 
                 continue;
             }
@@ -67,7 +80,8 @@ internal static class CorePullPersonBatch
                     null,
                     coreId,
                     "MISSING_MOBILE_ID",
-                    "Person row is missing mobile_id."));
+                    "Person row is missing mobile_id.",
+                    operationId));
 
                 continue;
             }
@@ -93,12 +107,14 @@ internal static class CorePullPersonBatch
                     mobileId,
                     coreId,
                     attributionRejection.Code,
-                    attributionRejection.Message));
+                    attributionRejection.Message,
+                    operationId));
                 continue;
             }
 
             accepted.Add(new CorePullPersonRow(
                 mapped.Value,
+                operationId,
                 mobileId,
                 coreId,
                 NullIfBlank(person.GenderId),
@@ -129,8 +145,8 @@ internal static class CorePullPersonBatch
         return payload.Deserialize<CorePullPersonPayload>() ?? new CorePullPersonPayload();
     }
 
-    private static CorePullPersonRejection Duplicate(string mobileId, string? coreId) =>
-        new(mobileId, coreId, "DUPLICATE_ROW", "Duplicate person row was removed before apply.");
+    private static CorePullPersonRejection Duplicate(string mobileId, string? coreId, string? operationId = null) =>
+        new(mobileId, coreId, "DUPLICATE_ROW", "Duplicate person row was removed before apply.", operationId);
 
     private static byte? MapOperation(string operation) => operation switch
     {
@@ -148,7 +164,8 @@ internal sealed record CorePullPersonRejection(
     string? MobileId,
     string? CoreId,
     string Code,
-    string Message);
+    string Message,
+    string? OperationId = null);
 
 internal sealed record CorePullPersonPreparation(
     IReadOnlyList<CorePullPersonRow> Rows,

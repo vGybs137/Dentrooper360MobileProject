@@ -1,6 +1,7 @@
 using Clinic.Contracts.Sync.Core.Ack;
 using Clinic.Contracts.Common;
 using Clinic.Domain.Enums;
+using Clinic.Sync.Common;
 using Clinic.Sync.Common.Tables;
 using Clinic.Sync.Core.Ack.Abstraction;
 using Clinic.Sync.Core.Ack.Context;
@@ -12,6 +13,8 @@ public sealed class CoreAckSyncOrchestrator(
     ICoreAckOutboxRepository outboxRepository,
     ICoreAckLiveEntityRepository liveEntityRepository) : ICoreAckSyncOrchestrator
 {
+    public const string TemporaryUnavailabilityCode = "CORE_APPLY_ATTRIBUTION_PENDING";
+
     private readonly ICoreAckOutboxRepository _outboxRepository = outboxRepository;
     private readonly ICoreAckLiveEntityRepository _liveEntityRepository = liveEntityRepository;
 
@@ -32,48 +35,44 @@ public sealed class CoreAckSyncOrchestrator(
             return;
         }
 
+        Dictionary<Guid, CorePullOutboxItem> itemsByOperationId = context.OutboxItems
+            .ToDictionary(item => item.Id);
+
+        if (!TryBindAcknowledgements(context, itemsByOperationId))
+        {
+            throw new SyncBatchRejectedException();
+        }
+
         await _liveEntityRepository.PrefetchAsync(context.CustomerId, context.OutboxItems, cancellationToken);
 
-        Dictionary<(SyncEntityType Type, string Id), CorePullOutboxItem> itemsByKey = context.OutboxItems
-            .GroupBy(item => (item.EntityType, item.EntityId))
-            .ToDictionary(group => group.Key, group => group.First());
-
-        HashSet<(SyncEntityType Type, string Id)> failed = [];
-        HashSet<(SyncEntityType Type, string Id)> createdKeys = [];
+        HashSet<Guid> failed = [];
+        HashSet<Guid> createdIds = [];
+        HashSet<Guid> heldOpen = [];
 
         foreach (var issue in context.Errors)
-            ApplyIssue(context, issue, SyncOperationStatus.Error, itemsByKey, failed);
+            ApplyIssue(context, issue, SyncOperationStatus.Error, itemsByOperationId, failed, heldOpen);
 
         foreach (var issue in context.Conflicts)
-            ApplyIssue(context, issue, SyncOperationStatus.Conflict, itemsByKey, failed);
+            ApplyIssue(context, issue, SyncOperationStatus.Conflict, itemsByOperationId, failed, heldOpen);
 
         foreach (var created in context.Created)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!CorePullTableMap.TryGetEntityType(created.Table, out SyncEntityType entityType) ||
-                string.IsNullOrWhiteSpace(created.MobileId) ||
-                !Guid.TryParse(created.MobileId, out Guid mobileId))
+            if (!TryParseOperationId(created.OperationId, out Guid operationId) ||
+                !itemsByOperationId.TryGetValue(operationId, out CorePullOutboxItem? item))
             {
                 continue;
             }
 
-            var key = (entityType, created.MobileId);
-            if (failed.Contains(key))
+            if (failed.Contains(item.Id) || heldOpen.Contains(item.Id))
                 continue;
 
-            if (!itemsByKey.TryGetValue(key, out CorePullOutboxItem? item))
-            {
-                context.Results.AddWarning(new ResponseError
-                {
-                    Code = "ACK_CREATED_OUTBOX_NOT_FOUND",
-                    Message = $"No outbox item in this batch for {created.Table} {created.MobileId}."
-                });
+            if (!Guid.TryParse(created.MobileId, out Guid mobileId))
                 continue;
-            }
 
             bool updated = _liveEntityRepository.SetCoreId(
-                entityType,
+                item.EntityType,
                 mobileId,
                 created.CoreId!,
                 context.SyncTimestamp);
@@ -93,7 +92,7 @@ public sealed class CoreAckSyncOrchestrator(
                     "ACK_LIVE_ROW_MISSING",
                     $"No live {created.Table} row found for mobile_id {created.MobileId}.");
 
-                failed.Add(key);
+                failed.Add(item.Id);
                 context.ErrorCount++;
                 continue;
             }
@@ -105,7 +104,7 @@ public sealed class CoreAckSyncOrchestrator(
                 null,
                 null);
 
-            createdKeys.Add(key);
+            createdIds.Add(item.Id);
             context.CreatedCount++;
             context.AckedCount++;
         }
@@ -114,8 +113,7 @@ public sealed class CoreAckSyncOrchestrator(
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var key = (item.EntityType, item.EntityId);
-            if (failed.Contains(key) || createdKeys.Contains(key))
+            if (failed.Contains(item.Id) || createdIds.Contains(item.Id) || heldOpen.Contains(item.Id))
                 continue;
 
             if (Guid.TryParse(item.EntityId, out Guid mobileId))
@@ -139,31 +137,117 @@ public sealed class CoreAckSyncOrchestrator(
         await _outboxRepository.SaveChangesAsync(cancellationToken);
     }
 
+    private static bool TryBindAcknowledgements(
+        CoreAckSyncContext context,
+        Dictionary<Guid, CorePullOutboxItem> itemsByOperationId)
+    {
+        HashSet<Guid> seen = [];
+        bool valid = true;
+
+        foreach (CoreAckCreatedIdentity created in context.Created)
+        {
+            valid &= Bind(
+                context,
+                itemsByOperationId,
+                seen,
+                created.OperationId,
+                created.Table,
+                created.MobileId);
+        }
+
+        foreach (CoreAckIssue issue in context.Errors.Concat(context.Conflicts))
+        {
+            valid &= Bind(
+                context,
+                itemsByOperationId,
+                seen,
+                issue.OperationId,
+                issue.Table,
+                issue.MobileId);
+        }
+
+        return valid;
+    }
+
+    private static bool Bind(
+        CoreAckSyncContext context,
+        Dictionary<Guid, CorePullOutboxItem> itemsByOperationId,
+        HashSet<Guid> seen,
+        string? operationIdValue,
+        string? table,
+        string? mobileId)
+    {
+        if (!TryParseOperationId(operationIdValue, out Guid operationId))
+        {
+            context.Results.AddError(new ResponseError
+            {
+                Code = "ACK_OPERATION_ID_REQUIRED",
+                Message = "operation_id is required to acknowledge a clinical operation."
+            });
+            return false;
+        }
+
+        if (!seen.Add(operationId))
+        {
+            context.Results.AddError(new ResponseError
+            {
+                Code = "ACK_OPERATION_AMBIGUOUS",
+                Message = $"operation_id {operationIdValue} was acknowledged more than once."
+            });
+            return false;
+        }
+
+        if (!itemsByOperationId.TryGetValue(operationId, out CorePullOutboxItem? item))
+        {
+            context.Results.AddError(new ResponseError
+            {
+                Code = "ACK_OPERATION_FORGED",
+                Message = $"operation_id {operationIdValue} does not belong to this tenant batch."
+            });
+            return false;
+        }
+
+        if (!CorePullTableMap.TryGetEntityType(table, out SyncEntityType entityType) ||
+            entityType != item.EntityType ||
+            !string.Equals(item.EntityId, mobileId, StringComparison.OrdinalIgnoreCase))
+        {
+            context.Results.AddError(new ResponseError
+            {
+                Code = "ACK_OPERATION_MISMATCH",
+                Message = $"operation_id {operationIdValue} does not match {table} {mobileId}."
+            });
+            return false;
+        }
+
+        return true;
+    }
+
     private void ApplyIssue(
         CoreAckSyncContext context,
         CoreAckIssue issue,
         SyncOperationStatus status,
-        Dictionary<(SyncEntityType Type, string Id), CorePullOutboxItem> itemsByKey,
-        HashSet<(SyncEntityType Type, string Id)> failed)
+        Dictionary<Guid, CorePullOutboxItem> itemsByOperationId,
+        HashSet<Guid> failed,
+        HashSet<Guid> heldOpen)
     {
-        if (!CorePullTableMap.TryGetEntityType(issue.Table, out SyncEntityType entityType) ||
-            string.IsNullOrWhiteSpace(issue.MobileId))
+        if (!TryParseOperationId(issue.OperationId, out Guid operationId) ||
+            !itemsByOperationId.TryGetValue(operationId, out CorePullOutboxItem? item))
         {
             return;
         }
 
-        var key = (entityType, issue.MobileId);
-        failed.Add(key);
-
-        if (!itemsByKey.TryGetValue(key, out CorePullOutboxItem? item))
+        if (string.Equals(issue.Code, TemporaryUnavailabilityCode, StringComparison.Ordinal))
         {
+            heldOpen.Add(item.Id);
             context.Results.AddWarning(new ResponseError
             {
-                Code = "ACK_ISSUE_OUTBOX_NOT_FOUND",
-                Message = $"No outbox item in this batch for {issue.Table} {issue.MobileId}."
+                Code = TemporaryUnavailabilityCode,
+                Message = "Core apply is temporarily unavailable. The operation remains Processing."
             });
             return;
         }
+
+        failed.Add(item.Id);
 
         _outboxRepository.Mark(
             item.Id,
@@ -177,4 +261,7 @@ public sealed class CoreAckSyncOrchestrator(
         else
             context.ConflictCount++;
     }
+
+    private static bool TryParseOperationId(string? value, out Guid operationId) =>
+        Guid.TryParse(value, out operationId) && operationId != Guid.Empty;
 }

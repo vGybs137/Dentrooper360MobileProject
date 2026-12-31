@@ -22,6 +22,7 @@ using Clinic.Infrastructure.Repositories.Sync.Mobile.Pull;
 using Clinic.Infrastructure.Repositories.Sync.Mobile.Push;
 using Clinic.Infrastructure.Security.Audit;
 using Clinic.Sync.Core.Ack.Abstraction;
+using Clinic.Sync.Core.Pull;
 using Clinic.Sync.Core.Pull.Abstraction;
 using Clinic.Sync.Core.Push.Abstraction;
 using Clinic.Sync.Core.Push.Tables.Appointments;
@@ -76,6 +77,11 @@ public static class DependencyInjection
         services.AddScoped<IDevicePairingRepository, DevicePairingRepository>();
         services.AddScoped<EfAuthAuditService>();
         services.AddScoped<IAuthAuditService>(sp => sp.GetRequiredService<EfAuthAuditService>());
+        services.AddSingleton(sp => new CoreClinicalApplyOptions
+        {
+            Enabled = sp.GetRequiredService<IConfiguration>()
+                .GetValue(CoreClinicalApplyOptions.ConfigurationKey, false)
+        });
         services.AddScoped<ICorePushSyncUnitOfWork, CorePushSyncUnitOfWork>();
         services.AddScoped<PersonPhotoBatchRepository>();
         services.AddScoped<MobilePatientPhotoRepository>();

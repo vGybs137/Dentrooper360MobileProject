@@ -240,9 +240,11 @@ public sealed class CoreSyncService(
         IEnumerable<ValidationFailure> validationWarnings,
         CancellationToken cancellationToken = default)
     {
+        CoreAckSyncContext? context = null;
+
         try
         {
-            var context = new CoreAckSyncContext
+            context = new CoreAckSyncContext
             {
                 CustomerId = Guid.Parse(request.CustomerId!),
                 BatchId = Guid.Parse(request.BatchId!),
@@ -258,14 +260,19 @@ public sealed class CoreSyncService(
                 ct => _coreAckOrchestrator.HandleAsync(context, ct),
                 cancellationToken);
 
-            if (context.Results.Errors.Any(error => error.Code == "ACK_BATCH_NOT_FOUND"))
+            if (context.Results.Errors.Any(error =>
+                    error.Code is "ACK_BATCH_NOT_FOUND"
+                        or "ACK_OPERATION_ID_REQUIRED"
+                        or "ACK_OPERATION_FORGED"
+                        or "ACK_OPERATION_MISMATCH"
+                        or "ACK_OPERATION_AMBIGUOUS"))
             {
                 return ServiceResponse.Fail<CoreAckResponsePayload>(context.Results.Errors, 422);
             }
 
             var response = new CoreAckResponsePayload
             {
-                CustomerId = context.CustomerId,
+                CustomerId = context!.CustomerId,
                 BatchId = context.BatchId,
                 SyncTimestamp = context.SyncTimestamp,
                 AckedCount = context.AckedCount,
@@ -281,6 +288,15 @@ public sealed class CoreSyncService(
         catch (OperationCanceledException)
         {
             throw;
+        }
+        catch (SyncBatchRejectedException)
+        {
+            IReadOnlyList<ResponseError> errors = context?.Results.Errors ?? [];
+            return ServiceResponse.Fail<CoreAckResponsePayload>(
+                errors.Count > 0
+                    ? errors
+                    : [new ResponseError { Code = "CORE_SYNC_ACK_REJECTED", Message = SyncClientError.Message }],
+                422);
         }
         catch (Exception exception)
         {

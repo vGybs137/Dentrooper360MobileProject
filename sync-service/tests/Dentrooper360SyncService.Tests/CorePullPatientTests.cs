@@ -16,11 +16,11 @@ public sealed class CorePullPatientTests
     {
         var missing = CorePullPatientBatch.Prepare(new SyncTableChanges
         {
-            Created = [JsonDocument.Parse("""{"mobile_id":"m1"}""").RootElement.Clone()],
+            Created = [JsonDocument.Parse("""{"mobile_id":"m1","operation_id":"11111111-1111-1111-1111-111111111111"}""").RootElement.Clone()],
         });
         var legacy = CorePullPatientBatch.Prepare(new SyncTableChanges
         {
-            Created = [JsonDocument.Parse("""{"mobile_id":"m2","operator_core_id":"-1"}""").RootElement.Clone()],
+            Created = [JsonDocument.Parse("""{"mobile_id":"m2","operator_core_id":"-1","operation_id":"11111111-1111-1111-1111-111111111111"}""").RootElement.Clone()],
         });
 
         Assert.Empty(missing.Rows);
@@ -34,7 +34,7 @@ public sealed class CorePullPatientTests
     {
         var fileDate = new DateTimeOffset(2026, 3, 1, 0, 0, 0, TimeSpan.Zero);
         var customerId = Guid.Parse("3f1c8e2a-7b64-4d91-9c50-2a8e6f4b1d73");
-        var row = new CorePullPatientRow(0, "m1", null, "p1", "USD", true, fileDate, "walk-in", 25);
+        var row = new CorePullPatientRow(0, "op-1", "m1", null, "p1", "USD", true, fileDate, "walk-in", 25);
 
         using var command = new Microsoft.Data.SqlClient.SqlCommand();
         SqlCorePullPatientApplicator.AddParameters(command, customerId, row);
@@ -204,7 +204,7 @@ public sealed class CorePullPatientTests
             extras += $""" ,"core_id":"{coreId}" """;
         }
 
-        extras += """ ,"operator_core_id":"43" """;
+        extras += """ ,"operator_core_id":"43","operation_id":"11111111-1111-1111-1111-111111111111" """;
         using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}"{{extras}}}""");
         return document.RootElement.Clone();
     }

@@ -45,7 +45,7 @@ The request-authorization consistency boundary is that completed final validatio
 
 ## Clinical Audit Attribution & Deferred Scope
 
-- `Clinic.Sync` still resolves the linked provider from `IAuthContextAccessor.Operator.ProviderId` for `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` on mobile-pushed clinical entities. Mobile push also records trusted outbox `operator_id`, `operator_core_id` and `operator_session_id` from the validated operator session and tenant-scoped operator persistence. Client-supplied author identifiers are not authority.
+- `Clinic.Sync` still resolves the linked provider from `IAuthContextAccessor.Operator.ProviderId` for `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` on mobile-pushed clinical entities. Mobile push also records trusted outbox `operator_id`, `operator_core_id` and `operator_session_id` from the validated operator session and tenant-scoped operator persistence. Client-supplied author identifiers are not authority. Claimed Core pull operations freeze `claimed_payload` and dispatch only when `CoreSync:ClinicalApplyEnabled` is true.
 - `MobileSyncDenied` audits store both `operator_id` and the linked `provider_id` when an operator session is present.
 - Provider-specific pull record filtering (`ProviderPanel` row filtering), offline grants, account-switching UI, and local mobile database isolation remain intentionally deferred (`MobileSyncService` resolves `MobileSyncScope.FullClinic`).
 

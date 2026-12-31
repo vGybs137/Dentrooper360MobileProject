@@ -21,4 +21,6 @@ public sealed class CorePullOutboxItem
     public Guid? BranchId { get; init; }
 
     public Guid? OperatorSessionId { get; init; }
+
+    public string? ClaimedPayload { get; init; }
 }

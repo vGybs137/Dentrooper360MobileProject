@@ -46,6 +46,7 @@ internal static class CorePullAppointmentBatch
         {
             var mapped = MapOperation(operation);
             var appointment = Deserialize(payload);
+            var operationId = NullIfBlank(appointment.OperationId);
             var mobileId = NullIfBlank(appointment.MobileId);
             var coreId = NullIfBlank(appointment.CoreId);
 
@@ -55,7 +56,19 @@ internal static class CorePullAppointmentBatch
                     mobileId,
                     coreId,
                     "INVALID_OPERATION",
-                    "Appointment operation is not created, updated, or deleted."));
+                    "Appointment operation is not created, updated, or deleted.",
+                    operationId));
+
+                continue;
+            }
+
+            if (operationId is null)
+            {
+                rejections.Add(new CorePullAppointmentRejection(
+                    mobileId,
+                    coreId,
+                    "OPERATION_ID_REQUIRED",
+                    "Appointment row is missing operation_id."));
 
                 continue;
             }
@@ -66,7 +79,8 @@ internal static class CorePullAppointmentBatch
                     null,
                     coreId,
                     "MISSING_MOBILE_ID",
-                    "Appointment row is missing mobile_id."));
+                    "Appointment row is missing mobile_id.",
+                    operationId));
 
                 continue;
             }
@@ -92,12 +106,14 @@ internal static class CorePullAppointmentBatch
                     mobileId,
                     coreId,
                     attributionRejection.Code,
-                    attributionRejection.Message));
+                    attributionRejection.Message,
+                    operationId));
                 continue;
             }
 
             accepted.Add(new CorePullAppointmentRow(
                 mapped.Value,
+                operationId,
                 mobileId,
                 coreId,
                 NullIfBlank(appointment.ProviderId),
@@ -124,8 +140,8 @@ internal static class CorePullAppointmentBatch
         return payload.Deserialize<CorePullAppointmentPayload>() ?? new CorePullAppointmentPayload();
     }
 
-    private static CorePullAppointmentRejection Duplicate(string mobileId, string? coreId) =>
-        new(mobileId, coreId, "DUPLICATE_ROW", "Duplicate appointment row was removed before apply.");
+    private static CorePullAppointmentRejection Duplicate(string mobileId, string? coreId, string? operationId = null) =>
+        new(mobileId, coreId, "DUPLICATE_ROW", "Duplicate appointment row was removed before apply.", operationId);
 
     private static byte? MapOperation(string operation) => operation switch
     {
@@ -143,7 +159,8 @@ internal sealed record CorePullAppointmentRejection(
     string? MobileId,
     string? CoreId,
     string Code,
-    string Message);
+    string Message,
+    string? OperationId = null);
 
 internal sealed record CorePullAppointmentPreparation(
     IReadOnlyList<CorePullAppointmentRow> Rows,

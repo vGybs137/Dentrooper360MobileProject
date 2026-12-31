@@ -4,6 +4,9 @@ namespace Dentrooper360SyncService.Worker.Clinic.Contracts.Ack;
 
 public sealed class CoreAckCreatedIdentity
 {
+    [JsonPropertyName("operation_id")]
+    public string? OperationId { get; init; }
+
     [JsonPropertyName("table")]
     public string? Table { get; init; }
 

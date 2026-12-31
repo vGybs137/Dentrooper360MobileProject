@@ -57,12 +57,8 @@ public sealed class ClinicSyncEngineTests
         Assert.Equal(0, result.CreatedCount);
         Assert.Equal(1, result.FailedCount);
         Assert.Empty(patients.Calls);
-        Assert.NotNull(api.LastAck);
-        Assert.Empty(api.LastAck!.Created ?? []);
-        var ackError = Assert.Single(api.LastAck.Errors!);
-        Assert.Equal("patients", ackError.Table);
-        Assert.Equal("mobile-1", ackError.MobileId);
-        Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", ackError.Code);
+        Assert.Equal(0, api.AckCount);
+        Assert.Null(api.LastAck);
     }
 
     [Fact]
@@ -221,11 +217,8 @@ public sealed class ClinicSyncEngineTests
         Assert.Equal(0, result.CreatedCount);
         Assert.Equal(2, result.FailedCount);
         Assert.Empty(patients.Calls);
-        Assert.Equal(1, api.AckCount);
-        Assert.Equal(2, api.LastAck!.Errors!.Count);
-        Assert.All(api.LastAck.Errors, error => Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", error.Code));
-        Assert.Empty(api.LastAck.Created ?? []);
-        Assert.Empty(api.LastAck.Conflicts ?? []);
+        Assert.Equal(0, api.AckCount);
+        Assert.Null(api.LastAck);
     }
 
     [Fact]
@@ -251,10 +244,8 @@ public sealed class ClinicSyncEngineTests
         Assert.Equal(0, result.CreatedCount);
         Assert.Equal(1, result.FailedCount);
         Assert.Empty(patients.Calls);
-        Assert.Empty(api.LastAck!.Created ?? []);
-        var ackError = Assert.Single(api.LastAck.Errors!);
-        Assert.Equal("CORE_APPLY_ATTRIBUTION_PENDING", ackError.Code);
-        Assert.Empty(api.LastAck.Conflicts ?? []);
+        Assert.Equal(0, api.AckCount);
+        Assert.Null(api.LastAck);
     }
 
     [Fact]
@@ -588,7 +579,7 @@ public sealed class ClinicSyncEngineTests
 
     private static JsonElement Patient(string mobileId)
     {
-        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}","operator_core_id":"43"}""");
+        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}","operator_core_id":"43","operation_id":"11111111-1111-1111-1111-111111111111"}""");
         return document.RootElement.Clone();
     }
 

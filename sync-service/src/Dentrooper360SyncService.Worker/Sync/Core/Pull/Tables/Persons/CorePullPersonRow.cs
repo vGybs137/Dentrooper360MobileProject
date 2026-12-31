@@ -2,6 +2,7 @@ namespace Dentrooper360SyncService.Worker.Sync.Core.Pull.Tables.Persons;
 
 public sealed record CorePullPersonRow(
     byte Operation,
+    string OperationId,
     string MobileId,
     string? CoreId,
     string? GenderId,

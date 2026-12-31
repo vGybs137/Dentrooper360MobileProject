@@ -441,7 +441,7 @@ public sealed class MultiTenantIsolationTests
 
     private static JsonElement Patient(string mobileId)
     {
-        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}","operator_core_id":"43"}""");
+        using var document = JsonDocument.Parse($$"""{"mobile_id":"{{mobileId}}","operator_core_id":"43","operation_id":"11111111-1111-1111-1111-111111111111"}""");
         return document.RootElement.Clone();
     }
 

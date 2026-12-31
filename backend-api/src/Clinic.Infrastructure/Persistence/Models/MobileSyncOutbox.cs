@@ -48,5 +48,12 @@ public sealed class MobileSyncOutbox
     /// </summary>
     public Guid? OperatorSessionId { get; set; }
 
+    /// <summary>
+    /// Frozen clinical payload captured at claim time. Retries reuse this JSON so a
+    /// Processing operation cannot change its payload across retries. Cleared when the
+    /// operation is Completed to limit clinical-data retention.
+    /// </summary>
+    public string? ClaimedPayload { get; set; }
+
     public Operator? Operator { get; set; }
 }

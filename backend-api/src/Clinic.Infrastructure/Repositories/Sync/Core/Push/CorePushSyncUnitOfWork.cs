@@ -42,6 +42,10 @@ public sealed class CorePushSyncUnitOfWork(ClinicDbContext db) : ICorePushSyncUn
                 }
             });
         }
+        catch (DbUpdateException exception) when (IsOpenOutboxUniquenessConflict(exception))
+        {
+            throw new MobilePushAuthorConflictException("outbox", "concurrent");
+        }
         catch (Exception exception) when (exception is not OperationCanceledException
             and not SyncBatchRejectedException
             and not MobilePushConflictException
@@ -52,5 +56,15 @@ public sealed class CorePushSyncUnitOfWork(ClinicDbContext db) : ICorePushSyncUn
             // Retries already ran against the original provider exception. Hide its message from callers.
             throw new InvalidOperationException(SyncClientError.Message, exception);
         }
+    }
+
+    private static bool IsOpenOutboxUniquenessConflict(DbUpdateException exception)
+    {
+        string message = exception.InnerException?.Message ?? exception.Message;
+        return message.Contains("UX_mobile_sync_outbox_pending_entity", StringComparison.OrdinalIgnoreCase)
+            || message.Contains("UX_mobile_sync_outbox_processing_entity", StringComparison.OrdinalIgnoreCase)
+            || (message.Contains("mobile_sync_outbox", StringComparison.OrdinalIgnoreCase)
+                && (message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase)
+                    || message.Contains("duplicate", StringComparison.OrdinalIgnoreCase)));
     }
 }

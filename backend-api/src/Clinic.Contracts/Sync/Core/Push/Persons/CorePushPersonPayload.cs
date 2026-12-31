@@ -5,6 +5,9 @@ namespace Clinic.Contracts.Sync.Core.Push.Persons;
 
 public sealed class CorePushPersonPayload : ICorePushSyncTablePayload
 {
+    [JsonPropertyName("operation_id")]
+    public string? OperationId { get; init; }
+
     [JsonPropertyName("mobile_id")]
     public string? MobileId { get; init; }
 

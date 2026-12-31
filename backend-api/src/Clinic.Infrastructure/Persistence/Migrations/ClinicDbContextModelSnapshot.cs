@@ -1021,6 +1021,10 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("branch_id");
 
+                    b.Property<string>("ClaimedPayload")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("claimed_payload");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
@@ -1081,6 +1085,14 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.HasIndex(new[] { "BatchId" }, "IX_mobile_sync_outbox_batch_id");
 
                     b.HasIndex(new[] { "CustomerId", "Status", "EntityType" }, "IX_mobile_sync_outbox_customer_status_entity_type");
+
+                    b.HasIndex(new[] { "CustomerId", "EntityType", "EntityId" }, "UX_mobile_sync_outbox_pending_entity")
+                        .IsUnique()
+                        .HasFilter("[status] = 0");
+
+                    b.HasIndex(new[] { "CustomerId", "EntityType", "EntityId" }, "UX_mobile_sync_outbox_processing_entity")
+                        .IsUnique()
+                        .HasFilter("[status] = 1");
 
                     b.ToTable("mobile_sync_outbox", null, t =>
                         {

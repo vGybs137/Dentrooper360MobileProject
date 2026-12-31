@@ -42,7 +42,7 @@ public sealed class MobilePushSyncOutboxRepository(ClinicDbContext db) : IMobile
 
             foreach (MobileSyncOutbox existing in matching)
             {
-                if (!IsSameTrustedAuthor(existing, context))
+                if (!IsSameAuthorizationContext(existing, context))
                 {
                     throw new MobilePushAuthorConflictException(
                         entry.Key.EntityType.ToString(),
@@ -88,9 +88,12 @@ public sealed class MobilePushSyncOutboxRepository(ClinicDbContext db) : IMobile
         }
     }
 
-    private static bool IsSameTrustedAuthor(MobileSyncOutbox existing, MobilePushSyncContext context) =>
+    private static bool IsSameAuthorizationContext(MobileSyncOutbox existing, MobilePushSyncContext context) =>
+        existing.CustomerId == context.CustomerId &&
         existing.OperatorId == context.OperatorId &&
         !string.IsNullOrWhiteSpace(existing.OperatorCoreId) &&
+        string.Equals(existing.OperatorCoreId, context.OperatorCoreId, StringComparison.Ordinal) &&
+        existing.BranchId == context.BranchId &&
         existing.OperatorSessionId is not null &&
         existing.OperatorSessionId != Guid.Empty;
 
