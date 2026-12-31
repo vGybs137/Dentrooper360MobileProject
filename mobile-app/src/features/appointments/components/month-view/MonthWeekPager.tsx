@@ -21,9 +21,11 @@ import {
 
 import { MONTH_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
 import { useRecordCalendarPagerMount } from "../../hooks/useRecordCalendarPagerMount";
+import { isCalendarPerformanceBaselineEnabled } from "../../utils/isCalendarPerformanceBaselineEnabled";
 import type { DayPressCallback, MonthWeekPagerHandle } from "../../types";
 import type { DayCellEventIndicators } from "./DayCell";
 
+import { CalendarPerformanceMountedPage } from "../CalendarPerformanceMountedPage";
 import { MonthWeekStrip } from "./MonthWeekStrip";
 
 export type { MonthWeekPagerHandle };
@@ -54,6 +56,63 @@ type PagerViewRef = ComponentRef<typeof PagerView>;
  * Only nearby pages mount a real MonthWeekStrip for scroll performance.
  * Each strip receives focus-month (+ neighbor) day maps only.
  */
+type MonthWeekPagerPageProps = {
+  weekStartKey: DayKey;
+  pageIndex: number;
+  index: number;
+  measurePages: boolean;
+  appointmentsCache: MonthAppointmentsCache;
+  eventIndicators: DayCellEventIndicators;
+  onDayPress?: DayPressCallback;
+};
+
+function MonthWeekPagerPage({
+  weekStartKey,
+  pageIndex,
+  index,
+  measurePages,
+  appointmentsCache,
+  eventIndicators,
+  onDayPress,
+}: MonthWeekPagerPageProps) {
+  const shouldRender =
+    Math.abs(index - pageIndex) <= MONTH_VIEW_PAGER_RENDER_RADIUS;
+  const focusMonth = focusMonthForWeek(weekStartKey);
+  const monthKey = toMonthKey(focusMonth);
+  const content = (
+    <MonthWeekStrip
+      weekStartKey={weekStartKey}
+      eventsByDay={monthEventsSlice(appointmentsCache, monthKey)}
+      prevMonthEventsByDay={monthEventsSlice(
+        appointmentsCache,
+        toMonthKey(addMonths(focusMonth, -1)),
+      )}
+      nextMonthEventsByDay={monthEventsSlice(
+        appointmentsCache,
+        toMonthKey(addMonths(focusMonth, 1)),
+      )}
+      eventIndicators={eventIndicators}
+      onDayPress={onDayPress}
+    />
+  );
+
+  return (
+    <View collapsable={false} className="flex-1">
+      {shouldRender ? (
+        measurePages ? (
+          <CalendarPerformanceMountedPage pagerId="month-week">
+            {content}
+          </CalendarPerformanceMountedPage>
+        ) : (
+          content
+        )
+      ) : (
+        <View className="flex-1" />
+      )}
+    </View>
+  );
+}
+
 const MonthWeekPagerInner = forwardRef<MonthWeekPagerHandle, MonthWeekPagerProps>(
   function MonthWeekPagerInner(
     {
@@ -89,41 +148,30 @@ const MonthWeekPagerInner = forwardRef<MonthWeekPagerHandle, MonthWeekPagerProps
       }),
       [],
     );
-    useRecordCalendarPagerMount("month-week", weeks.length, pageIndex, MONTH_VIEW_PAGER_RENDER_RADIUS); const pages = useMemo(
+    useRecordCalendarPagerMount("month-week", weeks.length, pageIndex, MONTH_VIEW_PAGER_RENDER_RADIUS);
+    const measurePages = isCalendarPerformanceBaselineEnabled();
+    const pages = useMemo(
       () =>
-        weeks.map((weekStartKey, index) => {
-          const shouldRender =
-            Math.abs(index - pageIndex) <= MONTH_VIEW_PAGER_RENDER_RADIUS;
-          const focusMonth = focusMonthForWeek(weekStartKey);
-          const monthKey = toMonthKey(focusMonth);
-          return (
-            <View
-              key={weekStartKey}
-              collapsable={false}
-              className="flex-1"
-            >
-              {shouldRender ? (
-                <MonthWeekStrip
-                  weekStartKey={weekStartKey}
-                  eventsByDay={monthEventsSlice(appointmentsCache, monthKey)}
-                  prevMonthEventsByDay={monthEventsSlice(
-                    appointmentsCache,
-                    toMonthKey(addMonths(focusMonth, -1)),
-                  )}
-                  nextMonthEventsByDay={monthEventsSlice(
-                    appointmentsCache,
-                    toMonthKey(addMonths(focusMonth, 1)),
-                  )}
-                  eventIndicators={eventIndicators}
-                  onDayPress={onDayPress}
-                />
-              ) : (
-                <View className="flex-1" />
-              )}
-            </View>
-          );
-        }),
-      [appointmentsCache, eventIndicators, onDayPress, pageIndex, weeks],
+        weeks.map((weekStartKey, index) => (
+          <MonthWeekPagerPage
+            key={weekStartKey}
+            weekStartKey={weekStartKey}
+            pageIndex={pageIndex}
+            index={index}
+            measurePages={measurePages}
+            appointmentsCache={appointmentsCache}
+            eventIndicators={eventIndicators}
+            onDayPress={onDayPress}
+          />
+        )),
+      [
+        appointmentsCache,
+        eventIndicators,
+        measurePages,
+        onDayPress,
+        pageIndex,
+        weeks,
+      ],
     );
 
     return (

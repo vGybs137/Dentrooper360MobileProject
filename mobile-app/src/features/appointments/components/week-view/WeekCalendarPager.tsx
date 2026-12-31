@@ -8,9 +8,11 @@ import type { WeekEventsByDay } from "../../hooks/useWeekAppointmentsCache";
 import { useWeekViewAxisLock } from "../../hooks/useWeekViewAxisLock";
 import { useRecordCalendarPagerMount } from "../../hooks/useRecordCalendarPagerMount";
 import { useAddAppointmentStore } from "../../state/addAppointmentStore";
+import { isCalendarPerformanceBaselineEnabled } from "../../utils/isCalendarPerformanceBaselineEnabled";
 import type { DayPressCallback } from "../../types";
 import type { DayKey, WeekdayIndex } from "../../utils/calendar";
 
+import { CalendarPerformanceMountedPage } from "../CalendarPerformanceMountedPage";
 import { WeekDayHeaderRow } from "./WeekDayHeaderRow";
 import { WeekTimeGrid } from "./WeekTimeGrid";
 
@@ -93,6 +95,33 @@ const WeekPage = memo(function WeekPage({
   );
 });
 
+type WeekCalendarPagerPageProps = WeekPageProps & {
+  shouldRender: boolean;
+  measurePages: boolean;
+};
+
+function WeekCalendarPagerPage({
+  shouldRender,
+  measurePages,
+  ...pageProps
+}: WeekCalendarPagerPageProps) {
+  return (
+    <View collapsable={false} style={{ flex: 1 }}>
+      {shouldRender ? (
+        measurePages ? (
+          <CalendarPerformanceMountedPage pagerId="week">
+            <WeekPage {...pageProps} />
+          </CalendarPerformanceMountedPage>
+        ) : (
+          <WeekPage {...pageProps} />
+        )
+      ) : (
+        <View style={{ flex: 1 }} />
+      )}
+    </View>
+  );
+}
+
 function WeekCalendarPagerComponent({
   weeks,
   initialIndex,
@@ -132,38 +161,36 @@ function WeekCalendarPagerComponent({
     [clearOrCloseAddAppointment, onPageSelected],
   );
 
-  useRecordCalendarPagerMount("week", weeks.length, pageIndex, WEEK_VIEW_PAGER_RENDER_RADIUS); const pages = useMemo(
+  useRecordCalendarPagerMount("week", weeks.length, pageIndex, WEEK_VIEW_PAGER_RENDER_RADIUS);
+  const measurePages = isCalendarPerformanceBaselineEnabled();
+  const pages = useMemo(
     () =>
-      weeks.map((weekStartKey, index) => {
-        const shouldRender =
-          Math.abs(index - pageIndex) <= WEEK_VIEW_PAGER_RENDER_RADIUS;
-        return (
-          <View key={weekStartKey} collapsable={false} style={{ flex: 1 }}>
-            {shouldRender ? (
-              <WeekPage
-                weekStartKey={weekStartKey}
-                weekStartsOn={weekStartsOn}
-                gutterWidth={gutterWidth}
-                eventsByDay={getEventsForWeek(weekStartKey)}
-                sheetOpen={sheetOpen}
-                measureHeader={index === pageIndex}
-                onDayPress={onDayPress}
-                onDayHeaderLayout={onDayHeaderLayout}
-                gridTouchHandlers={gridTouchHandlers}
-                lockPagerForVerticalScroll={lockPagerForVerticalScroll}
-                resetAxisLock={resetAxisLock}
-              />
-            ) : (
-              <View style={{ flex: 1 }} />
-            )}
-          </View>
-        );
-      }),
+      weeks.map((weekStartKey, index) => (
+        <WeekCalendarPagerPage
+          key={weekStartKey}
+          shouldRender={
+            Math.abs(index - pageIndex) <= WEEK_VIEW_PAGER_RENDER_RADIUS
+          }
+          measurePages={measurePages}
+          weekStartKey={weekStartKey}
+          weekStartsOn={weekStartsOn}
+          gutterWidth={gutterWidth}
+          eventsByDay={getEventsForWeek(weekStartKey)}
+          sheetOpen={sheetOpen}
+          measureHeader={index === pageIndex}
+          onDayPress={onDayPress}
+          onDayHeaderLayout={onDayHeaderLayout}
+          gridTouchHandlers={gridTouchHandlers}
+          lockPagerForVerticalScroll={lockPagerForVerticalScroll}
+          resetAxisLock={resetAxisLock}
+        />
+      )),
     [
       getEventsForWeek,
       gridTouchHandlers,
       gutterWidth,
       lockPagerForVerticalScroll,
+      measurePages,
       onDayHeaderLayout,
       onDayPress,
       pageIndex,

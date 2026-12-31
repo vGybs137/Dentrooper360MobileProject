@@ -7,6 +7,7 @@ import { MonthCalendar } from "../components/month-view";
 import { ScheduleScreenLayout } from "../components/ScheduleScreenLayout";
 import { WeekCalendar } from "../components/week-view";
 import { useRecordCalendarKeepAlive } from "../hooks/useRecordCalendarKeepAlive";
+import { isCalendarPerformanceBaselineEnabled } from "../utils/isCalendarPerformanceBaselineEnabled";
 import {
   useSchedulePreferencesHasHydrated,
   useSchedulePreferencesStore,
@@ -100,7 +101,9 @@ function ScheduleCalendarViewsComponent() {
             <DayCalendar weekStartsOn={weekStartsOn} />
           </CalendarLayer>
         ) : null}
-        {__DEV__ ? <CalendarPerformanceOverlay viewMode={viewMode} /> : null}
+        {isCalendarPerformanceBaselineEnabled() ? (
+          <CalendarPerformanceOverlay viewMode={viewMode} />
+        ) : null}
       </View>
     </ScheduleScreenLayout>
   );

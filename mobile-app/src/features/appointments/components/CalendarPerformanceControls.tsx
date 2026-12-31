@@ -2,27 +2,54 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useCalendarPerformanceFixtureActions } from "../hooks/useCalendarPerformanceFixtureActions";
 import { useCalendarPerformanceProbeStore } from "../state/calendarPerformanceProbeStore";
+import { calendarPerformanceFrameAggregator } from "../utils/calendarPerformanceFrameAggregator";
 import type { CalendarPerformanceDataset } from "../utils/calendarPerformance.types";
 
 type CalendarPerformanceControlsProps = {
   onStatus: (status: string) => void;
+  onHide: () => void;
 };
 
-const DATASETS: CalendarPerformanceDataset[] = ["sparse", "typical", "dense"];
+const DATASETS: CalendarPerformanceDataset[] = [
+  "sparse",
+  "typical",
+  "dense",
+  "overnight",
+  "multiDay",
+  "outOfHours",
+  "dst",
+  "largeHistory",
+  "campaign",
+];
 
-/** Development-only fixture seed, clear, and probe reset controls. */
+/** Fixture seed, clear, isolate confirm, and overlay hide controls. */
 export function CalendarPerformanceControls({
   onStatus,
+  onHide,
 }: CalendarPerformanceControlsProps) {
   const { seedDataset, clearFixtures } = useCalendarPerformanceFixtureActions({
     onStatus,
   });
+  const isolatedClinicConfirmed = useCalendarPerformanceProbeStore(
+    (state) => state.isolatedClinicConfirmed,
+  );
+  const setIsolatedClinicConfirmed = useCalendarPerformanceProbeStore(
+    (state) => state.setIsolatedClinicConfirmed,
+  );
   const resetJsFrameStats = useCalendarPerformanceProbeStore(
     (state) => state.resetJsFrameStats,
   );
 
   return (
     <View style={styles.row}>
+      <Pressable
+        onPress={() => setIsolatedClinicConfirmed(!isolatedClinicConfirmed)}
+        style={styles.button}
+      >
+        <Text style={styles.buttonLabel}>
+          {isolatedClinicConfirmed ? "isolated yes" : "confirm isolated"}
+        </Text>
+      </Pressable>
       {DATASETS.map((dataset) => (
         <Pressable
           key={dataset}
@@ -42,8 +69,17 @@ export function CalendarPerformanceControls({
       >
         <Text style={styles.buttonLabel}>clear</Text>
       </Pressable>
-      <Pressable onPress={resetJsFrameStats} style={styles.button}>
+      <Pressable
+        onPress={() => {
+          calendarPerformanceFrameAggregator.reset();
+          resetJsFrameStats();
+        }}
+        style={styles.button}
+      >
         <Text style={styles.buttonLabel}>reset</Text>
+      </Pressable>
+      <Pressable onPress={onHide} style={styles.button}>
+        <Text style={styles.buttonLabel}>hide</Text>
       </Pressable>
     </View>
   );

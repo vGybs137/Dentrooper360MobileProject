@@ -1,33 +1,29 @@
 import type { Database } from "@nozbe/watermelondb";
-import { Q } from "@nozbe/watermelondb";
 
-import type { Appointment } from "@/core/database";
+import { isCalendarPerformanceBaselineEnabled } from "../utils/isCalendarPerformanceBaselineEnabled";
 
-import { CALENDAR_PERFORMANCE_SUBJECT_PREFIX } from "../constants/calendarPerformance.constants";
+import { destroyTrackedCalendarPerformanceFixtures } from "./destroyTrackedCalendarPerformanceFixtures";
+import { readCalendarPerformanceFixtureRegistry } from "./readCalendarPerformanceFixtureRegistry";
+import { writeCalendarPerformanceFixtureRegistry } from "./writeCalendarPerformanceFixtureRegistry";
 
-/** Development-only removal of CAL-T-003 fixture rows. Does not request sync. */
+/** Remove only tracked CAL-T-003 fixture identities. Does not match by subject. */
 export async function clearCalendarPerformanceFixture(
   database: Database,
+  clinicId: string,
 ): Promise<number> {
-  if (!__DEV__) {
-    throw new Error("Calendar performance fixtures are development-only.");
+  if (!isCalendarPerformanceBaselineEnabled()) {
+    throw new Error("Calendar performance fixtures are measurement-only.");
   }
 
-  const existing = await database
-    .get<Appointment>("appointments")
-    .query(
-      Q.where(
-        "subject",
-        Q.like(`${Q.sanitizeLikeString(CALENDAR_PERFORMANCE_SUBJECT_PREFIX)}%`),
-      ),
-    )
-    .fetch();
-
-  await database.write(async () => {
-    for (const appointment of existing) {
-      await appointment.markAsDeleted();
-    }
+  const registry = await readCalendarPerformanceFixtureRegistry(clinicId);
+  const removed = await destroyTrackedCalendarPerformanceFixtures(
+    database,
+    registry.ids,
+  );
+  await writeCalendarPerformanceFixtureRegistry({
+    clinicId,
+    dataset: null,
+    ids: [],
   });
-
-  return existing.length;
+  return removed;
 }

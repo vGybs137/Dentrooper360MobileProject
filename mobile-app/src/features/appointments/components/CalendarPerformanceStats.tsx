@@ -9,7 +9,7 @@ type CalendarPerformanceStatsProps = {
   status: string;
 };
 
-/** Development-only readout of calendar probe counters. */
+/** Readout of calendar probe counters. */
 export function CalendarPerformanceStats({
   viewMode,
   status,
@@ -26,6 +26,9 @@ export function CalendarPerformanceStats({
   const loadedCacheKeys = useCalendarPerformanceProbeStore(
     (state) => state.loadedCacheKeys,
   );
+  const activeAppointmentSubscriptions = useCalendarPerformanceProbeStore(
+    (state) => state.activeAppointmentSubscriptions,
+  );
   const jsFrameMaxGapMs = useCalendarPerformanceProbeStore(
     (state) => state.jsFrameMaxGapMs,
   );
@@ -39,17 +42,20 @@ export function CalendarPerformanceStats({
       <Text style={styles.line}>day {selectedDayKey}</Text>
       <Text style={styles.line}>alive {keepAliveViews.join(",") || "-"}</Text>
       <Text style={styles.line}>
-        pages m{pagerMounts.month?.mountedContentPages ?? "-"}/
-        {pagerMounts.month?.pageCount ?? "-"} w
-        {pagerMounts.week?.mountedContentPages ?? "-"}/
-        {pagerMounts.week?.pageCount ?? "-"} d
-        {pagerMounts.day?.mountedContentPages ?? "-"}/
-        {pagerMounts.day?.pageCount ?? "-"}
+        calc m{pagerMounts.month?.calculatedMountedPages ?? "-"} w
+        {pagerMounts.week?.calculatedMountedPages ?? "-"} d
+        {pagerMounts.day?.calculatedMountedPages ?? "-"}
+      </Text>
+      <Text style={styles.line}>
+        mount m{pagerMounts.month?.actualMountedPages ?? "-"} w
+        {pagerMounts.week?.actualMountedPages ?? "-"} d
+        {pagerMounts.day?.actualMountedPages ?? "-"}
       </Text>
       <Text style={styles.line}>
         cache m{loadedCacheKeys.month ?? "-"} w{loadedCacheKeys.week ?? "-"} d
         {loadedCacheKeys.day ?? "-"}
       </Text>
+      <Text style={styles.line}>subs {activeAppointmentSubscriptions}</Text>
       <Text style={styles.line}>
         js gap {jsFrameMaxGapMs.toFixed(1)} drop {jsDroppedFrames}
       </Text>

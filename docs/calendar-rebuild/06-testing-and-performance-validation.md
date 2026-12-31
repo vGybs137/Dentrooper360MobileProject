@@ -279,7 +279,7 @@ Legacy characterization must stay green until those replacements are authorized 
 
 ## 12. CAL-T-003 performance baseline procedure
 
-Date prepared: 2026-12-31. Branch: `feature/calendar-improvements`. This section is a measurement procedure. It is not a completed device campaign. No JS/UI FPS, memory, blank-page, hitch, or latency numbers are recorded here.
+Date prepared: 2026-12-31. Instrumentation corrected: 2026-12-31. Branch: `feature/calendar-improvements`. This section is a measurement procedure. It is not a completed device campaign. No JS/UI FPS, memory, blank-page, hitch, or latency numbers are recorded here.
 
 ### 12.1 Status of device findings
 
@@ -310,7 +310,7 @@ No new dependency was added. Use only tools already available to this Expo 57 / 
 | --- | --- | --- |
 | Expo / React Native development menu: Toggle performance monitor | Development build | RAM, JS heap, view counts, JS FPS, UI FPS |
 | React Native DevTools Profiler, Memory, Components | Development build | JS profile, heap snapshot, mounted tree |
-| Development-only CAL-T-003 overlay | Development build | Keep-alive views, mounted pager content pages, loaded cache keys, JS frame-gap probe, selected-day timestamps, fixture seed/clear |
+| Explicitly enabled CAL-T-003 overlay | Development build, or a release-like build compiled with `EXPO_PUBLIC_CALENDAR_PERFORMANCE_BASELINE=1` | Keep-alive views, calculated pager radius, actual page-content mounts, loaded cache keys, live appointment subscriptions, JS frame-gap probe, selected-day timestamps, fixture seed/clear |
 | Screen recording | Development or release-like | Blank frames, date jumps, destination content latency, diagonal arbitration, view-switch desync |
 | Android Studio Profiler / Perfetto, `adb shell dumpsys gfxinfo`, `adb shell dumpsys meminfo` | Release-like preferred | UI frames, dropped frames, native memory |
 | Xcode Instruments: Time Profiler, Core Animation, Allocations | Release-like preferred | UI/JS CPU, frame pacing, memory |
@@ -318,21 +318,29 @@ No new dependency was added. Use only tools already available to this Expo 57 / 
 
 Document 06 requires release-like builds for acceptance measurements. Development tools are for counters and diagnosis. React Native profiling guidance also requires Development Mode off for frame measurements.
 
-The locked cache hooks `useMonthAppointmentsCache.ts` and `useWeekAppointmentsCache.ts` were not edited. Live observer count is therefore inferred from source: after idle, month and week caches keep observers for the visible period ±1. The overlay reports loaded cache keys, which include the soft-cache window and are not the live observer count.
+The locked cache hooks `useMonthAppointmentsCache.ts` and `useWeekAppointmentsCache.ts` were not edited. Loaded cache keys include the soft-cache window and are not the live observer count. Live appointment subscriptions are counted by a measurement-only Query observer wrapper.
+
+Frame gaps are aggregated outside React state and published to the overlay once per second.
 
 ### 12.3 Synthetic datasets
 
-Use an isolated clinic, synthetic names, and no production patient data. The development overlay writes local Watermelon rows whose subject starts with `CAL-T-003`. The seed does not request sync. If the device later syncs, those rows can leave the device; use a disposable clinic.
+Use an isolated clinic that contains no untracked appointments. Confirm isolation in the overlay before seeding. Fixtures are local-only Watermelon rows inserted as `_status: synced`, so they never enter the push change set. Identities are stored in a per-clinic registry and cleared only by those IDs. Subject text is display-only. Keep the measurement device offline after seeding: a later pull can replace synced local-only rows that are absent from the server. The same generator and seed path are used for development and for release-like measurement builds.
 
 | Dataset | Window | Per-day contents |
 | --- | --- | --- |
 | Sparse | 14 days from the selected day | 0–3 appointments; day offset `n` gets `n % 4` rows |
 | Typical | 14 days from the selected day | 12–20 appointments, mixed 30/45/60 minute durations, two overlaps at 10:00 and 10:15 |
 | Dense | 14 days from the selected day | 40 appointments, including 8 identical 09:00–10:00 starts and nested 09:15 overlaps |
+| Overnight | 14 days | One 22:00–01:00 appointment |
+| Multi-day | 14 days | One appointment spanning more than two local days |
+| Out-of-hours | 14 days | 05:00 and 22:30 appointments |
+| DST | 14 days | 00:30 and 23:30 appointments |
+| Large history | 730 days | Sparse `n % 4` density |
+| Campaign | 14 days | Typical density plus overnight, multi-day, out-of-hours, and DST rows |
 
-Generator: `buildCalendarPerformanceFixture.ts`. Seed and clear: development overlay buttons `sparse`, `typical`, `dense`, `clear`.
+Generator: `buildCalendarPerformanceFixture.ts`, with optional `dayCount`. Seed and clear: overlay buttons after `confirm isolated`. Multi-provider, hierarchical location, and permission datasets remain blocked by missing contracts.
 
-Overnight, DST, out-of-hours, and large-history datasets remain specified in section 3. They are optional extras for this baseline, not substitutes for sparse/typical/dense.
+The builder is deterministic, so development and release-like campaigns can load equivalent rows from the same dataset name and anchor day.
 
 ### 12.4 Build and installation
 
@@ -356,7 +364,7 @@ eas build --platform android --profile development
 eas build --platform ios --profile development
 ```
 
-Release-like internal build:
+Release-like internal build for FPS, memory, and hitch traces. To seed the same fixtures on that build, compile with `EXPO_PUBLIC_CALENDAR_PERFORMANCE_BASELINE=1`. Store production builds must omit that flag.
 
 ```bash
 eas build --platform android --profile preview
@@ -381,24 +389,26 @@ Run every scenario three times on each physical device in section 5. Repeat the 
 6. Month/week/day switching: visit each view, switch among them, and record whether the selected day is preserved. Finding IDs: CAL-F-010, CAL-F-021, CAL-V-008.
 7. JS and UI frames: development performance monitor plus release-like native traces. Record min JS FPS, min UI FPS, and dropped frames.
 8. Memory: record RAM/JS heap from the performance monitor in development, and native memory from Instruments or `dumpsys meminfo` after 50 navigations on a release-like build.
-9. Mounted calendar pages: from the development overlay, record `pages` and empty children (`pageCount - mountedContentPages`). Release-like builds use React DevTools only if a development build is acceptable for this counter; otherwise record the source bound of radius 1.
-10. Active appointment subscriptions: record loaded cache keys from the overlay and the source live-observer bound of visible ±1. Do not treat cache-key count as observer count.
+9. Mounted calendar pages: from the overlay, record calculated radius pages (`calc`) and actual content mounts (`mount`). Empty children remain `pageCount - calculatedMountedPages`.
+10. Active appointment subscriptions: record overlay `subs`. Record loaded cache keys separately. Do not treat cache-key count as observer count.
 11. Destination content loading latency: from screen recording, measure milliseconds from first destination frame to first visible appointment content. Also note CAL-F-006 if the grid stays empty until drag idle + 200 ms.
 
 Store each trace with device, OS, refresh rate, SHA, dataset, build type, and scenario number.
 
 ### 12.6 Manual testing checklist
 
-- [ ] Isolated clinic, synthetic provider, at least one location
+- [ ] Isolated clinic with no untracked appointments, synthetic provider, at least one location
+- [ ] Overlay isolation confirmed; device kept offline after seeding
 - [ ] SHA, device, OS, refresh rate, and build type recorded
 - [ ] Development build installed for overlay counters
-- [ ] Release-like build installed for FPS, memory, and hitch traces
-- [ ] Sparse, typical, and dense fixtures seeded and later cleared
+- [ ] Release-like measurement build compiled with the baseline flag if fixture seeding is required
+- [ ] Overlay enabled only for setup and readout, then hidden before gesture recording
+- [ ] Required datasets seeded and later cleared by tracked identities
 - [ ] Month, week, and day warmed
 - [ ] Rapid fling, blank pages, and date jumps recorded
 - [ ] Vertical hitch and diagonal pan recorded
 - [ ] Month/week/day switch recorded
-- [ ] JS/UI FPS, memory after 50 navigations, mounted pages, cache keys, and destination latency recorded
+- [ ] JS/UI FPS, memory after 50 navigations, calculated pages, actual mounts, cache keys, live subscriptions, and destination latency recorded
 - [ ] CAL-F-001–006, CAL-F-010, CAL-F-021, CAL-F-022 marked confirmed, not reproduced, or blocked
 - [ ] No measurement invented for an unrun device
 
@@ -415,15 +425,16 @@ Device:
 OS:
 Refresh rate:
 Build type: development | release-like
-Dataset: sparse | typical | dense
+Dataset: sparse | typical | dense | overnight | multiDay | outOfHours | dst | largeHistory | campaign
 Clinic: isolated synthetic
+Network: offline after seed
 
-Scenario | Finding IDs | Runs | Blank frames | Date jumps | Min JS FPS | Min UI FPS | Dropped frames | Destination latency ms | Mounted content pages | Empty pager children | Loaded cache keys | Memory | Notes
-Rapid fling | CAL-F-001 CAL-F-002 CAL-F-003 CAL-V-002 CAL-V-003 | 3 |  |  |  |  |  |  |  |  |  |  |
-Vertical scroll | CAL-F-004 CAL-F-005 CAL-V-001 | 3 | n/a | n/a |  |  |  | n/a |  |  |  |  |
-Diagonal pan | CAL-F-004 | 3 | n/a | n/a |  |  |  | n/a |  |  |  |  |
-View switch | CAL-F-010 CAL-F-021 CAL-V-008 | 3 |  |  |  |  |  |  |  |  |  |  |
-50 navigations memory | CAL-F-010 | 1 | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |  |
+Scenario | Finding IDs | Runs | Blank frames | Date jumps | Min JS FPS | Min UI FPS | Dropped frames | Destination latency ms | Calculated pages | Actual mounts | Loaded cache keys | Live subscriptions | Memory | Notes
+Rapid fling | CAL-F-001 CAL-F-002 CAL-F-003 CAL-V-002 CAL-V-003 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+Vertical scroll | CAL-F-004 CAL-F-005 CAL-V-001 | 3 | n/a | n/a |  |  |  | n/a |  |  |  |  |  |  |
+Diagonal pan | CAL-F-004 | 3 | n/a | n/a |  |  |  | n/a |  |  |  |  |  |  |
+View switch | CAL-F-010 CAL-F-021 CAL-V-008 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |
+50 navigations memory | CAL-F-010 | 1 | n/a | n/a | n/a | n/a | n/a | n/a |  |  |  |  |  |  |
 
 Finding verdicts
 CAL-F-001: confirmed | not reproduced | blocked
@@ -448,8 +459,9 @@ Unrun items:
 | Physical iOS device in this environment | Not available. Host is Windows; `xcrun` was not installed. |
 | Device measurements | None taken. |
 | Development-only instrumentation | Overlay, pager/cache counters, JS frame probe, fixture seed/clear. Production trees do not mount the overlay. |
+| PERF-001–PERF-007 corrections | Local-only synced fixtures, tracked IDs, isolated-clinic gate, aggregated frame stats, actual mounts, live subscription counter, explicit overlay enable/hide, expanded datasets. |
 | Locked cache hooks | Unchanged. |
-| `npm run check` in `mobile-app` | Exit 0 on Node `24.22.1`. `typecheck`, `lint:ci` (0 errors, 0 warnings, 4 suppressed), `check:architecture`, `check:naming`, `check:responsibilities` (176 accepted ceilings, 0 new, 0 metric regressions), `check:baseline-integrity`, `test:validation` (69 passed), `test:hardening` (`buildCalendarPerformanceFixture.test.ts` passed; `hardening: all mobile unit tests passed`), and `i18n:check` all exited 0. |
+| `npm run check` in `mobile-app` | Exit 0 on Node `24.22.1`. `typecheck`, `lint:ci` (0 errors, 0 warnings, 4 suppressed), `check:architecture`, `check:naming`, `check:responsibilities` (176 accepted ceilings, 0 new, 0 metric regressions), `check:baseline-integrity`, `test:validation` (69 passed), `test:hardening` (`buildCalendarPerformanceFixture.test.ts`, `calendarPerformanceIsolation.test.ts`, and `calendarPerformanceProbeTrackers.test.ts` passed; `hardening: all mobile unit tests passed`), and `i18n:check` all exited 0. |
 | `npm run check:ci` / `npm run audit:ci` | Not run. No dependency or lockfile change. |
 
 CAL-T-004 remains unauthorized until physical-device results are recorded and the maintainer approves.

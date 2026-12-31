@@ -22,9 +22,11 @@ import {
 
 import { MONTH_VIEW_PAGER_RENDER_RADIUS } from "../../constants/schedule.constants";
 import { useRecordCalendarPagerMount } from "../../hooks/useRecordCalendarPagerMount";
+import { isCalendarPerformanceBaselineEnabled } from "../../utils/isCalendarPerformanceBaselineEnabled";
 import type { DayPressCallback, MonthPagerHandle } from "../../types";
 import type { DayCellEventIndicators } from "./DayCell";
 
+import { CalendarPerformanceMountedPage } from "../CalendarPerformanceMountedPage";
 import { MonthGrid } from "./MonthGrid";
 
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
@@ -80,24 +82,34 @@ function MonthPagerPage({
   const shouldRender = shouldRenderPage(index, renderCenter);
   const monthKey = toMonthKey(yearMonth);
 
+  const content = (
+    <MonthGrid
+      yearMonth={yearMonth}
+      weekStartsOn={weekStartsOn}
+      eventsByDay={monthEventsSlice(appointmentsCache, monthKey)}
+      prevMonthEventsByDay={monthEventsSlice(
+        appointmentsCache,
+        toMonthKey(addMonths(yearMonth, -1)),
+      )}
+      nextMonthEventsByDay={monthEventsSlice(
+        appointmentsCache,
+        toMonthKey(addMonths(yearMonth, 1)),
+      )}
+      eventIndicators={eventIndicators}
+      onDayPress={onDayPress}
+    />
+  );
+
   return (
     <View collapsable={false} className="flex-1">
       {shouldRender ? (
-        <MonthGrid
-          yearMonth={yearMonth}
-          weekStartsOn={weekStartsOn}
-          eventsByDay={monthEventsSlice(appointmentsCache, monthKey)}
-          prevMonthEventsByDay={monthEventsSlice(
-            appointmentsCache,
-            toMonthKey(addMonths(yearMonth, -1)),
-          )}
-          nextMonthEventsByDay={monthEventsSlice(
-            appointmentsCache,
-            toMonthKey(addMonths(yearMonth, 1)),
-          )}
-          eventIndicators={eventIndicators}
-          onDayPress={onDayPress}
-        />
+        isCalendarPerformanceBaselineEnabled() ? (
+          <CalendarPerformanceMountedPage pagerId="month">
+            {content}
+          </CalendarPerformanceMountedPage>
+        ) : (
+          content
+        )
       ) : (
         <View className="flex-1" />
       )}
@@ -150,7 +162,8 @@ const MonthPagerInner = forwardRef<MonthPagerHandle, MonthPagerProps>(
   ) {
     const pagerRef = useRef<PagerViewRef>(null);
     const pageMargin = semantic.space.stack.compact;
-    useRecordCalendarPagerMount("month", months.length, pageIndex, MONTH_VIEW_PAGER_RENDER_RADIUS); useImperativeHandle(
+    useRecordCalendarPagerMount("month", months.length, pageIndex, MONTH_VIEW_PAGER_RENDER_RADIUS);
+    useImperativeHandle(
       ref,
       () => ({
         setPage: (index: number) => {

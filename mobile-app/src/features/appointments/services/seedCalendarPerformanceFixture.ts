@@ -1,51 +1,58 @@
 import type { Database } from "@nozbe/watermelondb";
-import { Q } from "@nozbe/watermelondb";
 
 import type { Appointment, Location } from "@/core/database";
+import { generateGuid } from "@/shared";
 
-import { CALENDAR_PERFORMANCE_SUBJECT_PREFIX } from "../constants/calendarPerformance.constants";
 import { resolveDefaultLocationId } from "../state/schedulePreferencesStore";
 import { buildCalendarPerformanceFixture } from "../utils/buildCalendarPerformanceFixture";
-import type { CalendarPerformanceDataset } from "../utils/calendarPerformance.types";
+import { buildLocalOnlyCalendarPerformanceRaw } from "../utils/buildLocalOnlyCalendarPerformanceRaw";
+import { isCalendarPerformanceBaselineEnabled } from "../utils/isCalendarPerformanceBaselineEnabled";
+import type {
+  CalendarPerformanceDataset,
+  CalendarPerformanceFixtureOptions,
+} from "../utils/calendarPerformance.types";
 import type { DayKey } from "../utils/calendar";
 
-import { createAppointmentRecord } from "./createAppointmentRecord";
+import { assertCalendarPerformanceClinicIsolation } from "./assertCalendarPerformanceClinicIsolation";
+import { destroyTrackedCalendarPerformanceFixtures } from "./destroyTrackedCalendarPerformanceFixtures";
+import { writeCalendarPerformanceFixtureRegistry } from "./writeCalendarPerformanceFixtureRegistry";
 
 export type SeedCalendarPerformanceFixtureInput = {
   database: Database;
+  clinicId: string;
   providerId: string;
   dataset: CalendarPerformanceDataset;
   anchorDayKey: DayKey;
+  isolatedClinicConfirmed: boolean;
+  options?: CalendarPerformanceFixtureOptions;
 };
 
-async function deleteExistingFixtureRows(database: Database): Promise<void> {
-  const existing = await database
-    .get<Appointment>("appointments")
-    .query(
-      Q.where(
-        "subject",
-        Q.like(`${Q.sanitizeLikeString(CALENDAR_PERFORMANCE_SUBJECT_PREFIX)}%`),
-      ),
-    )
-    .fetch();
-
-  for (const appointment of existing) {
-    await appointment.markAsDeleted();
-  }
-}
-
 /**
- * Development-only local seed. Does not request sync.
- * Callers must keep this behind `__DEV__` and an isolated clinic.
+ * Measurement-only local seed.
+ * Rows are inserted as `_status: synced` so they never enter synchronization.
  */
 export async function seedCalendarPerformanceFixture({
   database,
+  clinicId,
   providerId,
   dataset,
   anchorDayKey,
+  isolatedClinicConfirmed,
+  options,
 }: SeedCalendarPerformanceFixtureInput): Promise<number> {
-  if (!__DEV__) {
-    throw new Error("Calendar performance fixtures are development-only.");
+  if (!isCalendarPerformanceBaselineEnabled()) {
+    throw new Error("Calendar performance fixtures are measurement-only.");
+  }
+  if (!isolatedClinicConfirmed) {
+    throw new Error("Confirm an isolated clinic before seeding fixtures.");
+  }
+
+  const trackedIds = await assertCalendarPerformanceClinicIsolation(
+    database,
+    clinicId,
+  );
+  if (trackedIds.length > 0) {
+    await destroyTrackedCalendarPerformanceFixtures(database, trackedIds);
   }
 
   const locations = await database.get<Location>("locations").query().fetch();
@@ -54,22 +61,34 @@ export async function seedCalendarPerformanceFixture({
     throw new Error("Calendar performance seed requires a local location.");
   }
 
-  const fixtures = buildCalendarPerformanceFixture(dataset, anchorDayKey);
+  const fixtures = buildCalendarPerformanceFixture(
+    dataset,
+    anchorDayKey,
+    options,
+  );
+  const collection = database.get<Appointment>("appointments");
+  const ids: string[] = [];
 
   await database.write(async () => {
-    await deleteExistingFixtureRows(database);
-    for (const fixture of fixtures) {
-      await createAppointmentRecord(database, {
-        providerId,
-        patientId: null,
-        typeId: null,
-        locationId,
-        subject: fixture.subject,
-        description: "Synthetic CAL-T-003 fixture. Do not use in production.",
-        startTime: fixture.startTime,
-        endTime: fixture.endTime,
-      });
-    }
+    const prepared = fixtures.map((fixture) => {
+      const id = generateGuid();
+      ids.push(id);
+      return collection.prepareCreateFromDirtyRaw(
+        buildLocalOnlyCalendarPerformanceRaw({
+          id,
+          providerId,
+          locationId,
+          fixture,
+        }),
+      );
+    });
+    await database.batch(...prepared);
+  });
+
+  await writeCalendarPerformanceFixtureRegistry({
+    clinicId,
+    dataset,
+    ids,
   });
 
   return fixtures.length;

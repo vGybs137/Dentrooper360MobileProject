@@ -1,30 +1,44 @@
 import { useEffect } from "react";
 
 import { useCalendarPerformanceProbeStore } from "../state/calendarPerformanceProbeStore";
+import { calendarPerformancePagerMountTracker } from "../utils/calendarPerformancePagerMountTracker";
+import { isCalendarPerformanceBaselineEnabled } from "../utils/isCalendarPerformanceBaselineEnabled";
 import type { CalendarPerformancePagerId } from "../utils/calendarPerformance.types";
 
-/** Development-only pager mount counter. */
+/** Record calculated pager radius separately from actual content mounts. */
 export function useRecordCalendarPagerMount(
   pagerId: CalendarPerformancePagerId,
   pageCount: number,
   pageIndex: number,
   radius: number,
 ): void {
+  const measurementActive = useCalendarPerformanceProbeStore((state) =>
+    isCalendarPerformanceBaselineEnabled() ? state.measurementActive : false,
+  );
+
   useEffect(() => {
-    if (!__DEV__) {
+    if (!isCalendarPerformanceBaselineEnabled() || !measurementActive) {
       return;
     }
-    let mountedContentPages = 0;
+
+    let calculatedMountedPages = 0;
     for (let index = 0; index < pageCount; index += 1) {
       if (Math.abs(index - pageIndex) <= radius) {
-        mountedContentPages += 1;
+        calculatedMountedPages += 1;
       }
     }
+
     useCalendarPerformanceProbeStore.getState().setPagerMount(pagerId, {
       pageCount,
-      mountedContentPages,
-      emptyPages: pageCount - mountedContentPages,
+      calculatedMountedPages,
+      actualMountedPages:
+        calendarPerformancePagerMountTracker.read()[pagerId] ?? 0,
+      emptyPages: pageCount - calculatedMountedPages,
       pageIndex,
     });
-  }, [pageCount, pageIndex, pagerId, radius]);
+
+    return () => {
+      useCalendarPerformanceProbeStore.getState().clearPagerMount(pagerId);
+    };
+  }, [measurementActive, pageCount, pageIndex, pagerId, radius]);
 }

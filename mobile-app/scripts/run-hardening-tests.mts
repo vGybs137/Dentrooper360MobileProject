@@ -54,6 +54,8 @@ const tests = [
   "src/features/appointments/utils/appointmentSyncContracts.test.ts",
   "src/features/appointments/utils/legacyCalendarSourceDefects.test.ts",
   "src/features/appointments/utils/buildCalendarPerformanceFixture.test.ts",
+  "src/features/appointments/utils/calendarPerformanceIsolation.test.ts",
+  "src/features/appointments/utils/calendarPerformanceProbeTrackers.test.ts",
   "src/features/patients/utils/addPatientFormGates.test.ts",
   "src/core/database/appointmentSchemaContract.test.ts",
   "src/features/patients/services/addPatientAppointmentBinding.test.ts",

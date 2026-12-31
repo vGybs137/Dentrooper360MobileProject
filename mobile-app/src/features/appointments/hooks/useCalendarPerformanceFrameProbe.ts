@@ -2,15 +2,17 @@ import { useEffect } from "react";
 
 import { CALENDAR_PERFORMANCE_JS_FRAME_BUDGET_MS } from "../constants/calendarPerformance.constants";
 import { useCalendarPerformanceProbeStore } from "../state/calendarPerformanceProbeStore";
+import { calendarPerformanceFrameAggregator } from "../utils/calendarPerformanceFrameAggregator";
+import { isCalendarPerformanceBaselineEnabled } from "../utils/isCalendarPerformanceBaselineEnabled";
 
-/** Development-only JS frame-gap probe. No-ops when `__DEV__` is false. */
+/** JS frame-gap probe. Aggregates outside React; does not publish per frame. */
 export function useCalendarPerformanceFrameProbe(): void {
-  const recordJsFrameGap = useCalendarPerformanceProbeStore(
-    (state) => state.recordJsFrameGap,
+  const measurementActive = useCalendarPerformanceProbeStore(
+    (state) => state.measurementActive,
   );
 
   useEffect(() => {
-    if (!__DEV__) {
+    if (!isCalendarPerformanceBaselineEnabled() || !measurementActive) {
       return;
     }
 
@@ -24,7 +26,7 @@ export function useCalendarPerformanceFrameProbe(): void {
       }
       const gapMs = nowMs - lastMs;
       lastMs = nowMs;
-      recordJsFrameGap(
+      calendarPerformanceFrameAggregator.record(
         gapMs,
         gapMs > CALENDAR_PERFORMANCE_JS_FRAME_BUDGET_MS * 1.5,
       );
@@ -36,5 +38,5 @@ export function useCalendarPerformanceFrameProbe(): void {
       active = false;
       cancelAnimationFrame(frameId);
     };
-  }, [recordJsFrameGap]);
+  }, [measurementActive]);
 }
