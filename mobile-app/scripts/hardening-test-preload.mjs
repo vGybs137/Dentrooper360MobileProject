@@ -68,6 +68,7 @@ const nativeStubs = {
   "expo-crypto": {
     randomUUID: () => crypto.randomUUID(),
     getRandomBytes: (size) => crypto.randomBytes(size),
+    getRandomBytesAsync: async (size) => crypto.randomBytes(size),
     getRandomValues: (array) => crypto.webcrypto.getRandomValues(array),
   },
   "expo-secure-store": {
@@ -89,6 +90,19 @@ const nativeStubs = {
   },
   "expo-application": {
     nativeApplicationVersion: "1.0.0",
+  },
+  "expo-file-system": {
+    File: class FakeFile {
+      exists = false;
+      open() {
+        return {
+          readBytes: () => new Uint8Array(0),
+          close: () => undefined,
+        };
+      }
+      delete() {}
+      moveSync() {}
+    },
   },
   "expo-file-system/legacy": {
     documentDirectory: "file:///tmp/",

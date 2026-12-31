@@ -16,6 +16,7 @@ import {
 } from "./models";
 import { ensurePerformanceIndexes } from "./performanceIndexes";
 import schema from "./schema";
+import type { ActiveOperatorScope } from "./readActiveOperatorScope";
 import { prepareClinicSqliteKey } from "./sqlcipher/prepareClinicSqliteKey";
 import { protectClinicSqliteFiles } from "./sqlcipher/protectClinicSqliteFiles";
 import { SqlcipherAdapter } from "./sqlcipher/SqlcipherAdapter";
@@ -55,17 +56,20 @@ function createClinicDatabase(dbName: string): Database {
 
 /**
  * Opens one clinic database.
- * iOS and Android encrypt the existing Watermelon file with the device key.
+ * iOS and Android encrypt the operator file with that operator's SQLCipher key.
  * Web keeps the unencrypted adapter; production secrets are native-only.
  */
-export async function openClinicDatabase(dbName: string): Promise<Database> {
+export async function openClinicDatabase(
+  dbName: string,
+  scope: ActiveOperatorScope,
+): Promise<Database> {
   if (Platform.OS === "web") {
     const database = createClinicDatabase(dbName);
     await ensurePerformanceIndexes(database);
     return database;
   }
 
-  const keyHex = await prepareClinicSqliteKey(dbName);
+  const keyHex = await prepareClinicSqliteKey(dbName, scope);
   const { directory, databaseName } = sqliteOpenLocation(
     clinicSqliteFileUri(dbName),
   );

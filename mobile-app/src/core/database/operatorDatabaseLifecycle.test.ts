@@ -159,6 +159,12 @@ async function resetRuntime(): Promise<void> {
     }
     return fakeDatabase(dbName);
   });
+  const { bindClinicSqliteFileProbe } = await import(
+    "./sqlcipher/clinicSqliteFileProbe"
+  );
+  bindClinicSqliteFileProbe({
+    readHeader: () => null,
+  });
   useProviderSessionStore.setState({
     session: null,
     logoutInProgress: false,
@@ -385,6 +391,7 @@ async function main(): Promise<void> {
       closeOpenHandle: async () => {
         throw new Error("must not close another operator's store");
       },
+      readActiveStoreKey: () => operatorStoreKey(CLINIC_A, OPERATOR_A),
     },
     CLINIC_A,
     OPERATOR_B,
@@ -404,8 +411,81 @@ async function main(): Promise<void> {
     null,
   );
 
+  // REV-509: a stale captured scope must not seal a newer session's handle.
+  await resetRuntime();
+  await signIn(OPERATOR_A, "token-a");
+  await clinicDatabaseManager.ensureActive(CLINIC_A);
+  const staleScope = readActiveOperatorScope();
+  assert.ok(staleScope);
+  await signIn(OPERATOR_B, "token-b");
+  const liveBHandle = await clinicDatabaseManager.ensureActive(CLINIC_A);
+  clinicDatabaseManager.sealCapturedActiveAccess(staleScope);
+  assert.equal(clinicDatabaseManager.tryGetActive(), liveBHandle);
+
+  // REV-510: a missing handle is not treated as a clean store.
+  await resetRuntime();
+  await signIn(OPERATOR_A, "token-a");
+  await clinicDatabaseManager.ensureActive(CLINIC_A);
+  await signIn(OPERATOR_B, "token-b");
+  await signIn(OPERATOR_A, "token-a-again");
+  await clinicDatabaseManager.releaseOpenDatabases();
+  unsynced = true;
+  await assert.rejects(
+    () => clinicDatabaseManager.deleteClinicData(CLINIC_A),
+    /unsynced local changes|pending-work status/,
+  );
+
+  // REV-511: demotion after a session change does not close or delete.
+  await resetRuntime();
+  await signIn(OPERATOR_A, "token-a");
+  await clinicDatabaseManager.ensureActive(CLINIC_A);
+  const capturedDemote = readActiveOperatorScope();
+  assert.ok(capturedDemote);
+  await signIn(OPERATOR_B, "token-b");
+  const demoteAfterSwitch = await clinicDatabaseManager.demoteClinic(
+    CLINIC_A,
+    OPERATOR_A,
+  );
+  assert.equal(demoteAfterSwitch, "not_warm");
+
+  // REV-512: the logout barrier seals access before any storage wait.
+  await resetRuntime();
+  await signIn(OPERATOR_A, "token-a");
+  const beforeBarrier = await clinicDatabaseManager.ensureActive(CLINIC_A);
+  assert.equal(clinicDatabaseManager.tryGetActive(), beforeBarrier);
+  const { beginClinicalLogoutBarrier } = await import(
+    "../session/beginClinicalLogoutBarrier"
+  );
+  beginClinicalLogoutBarrier();
+  assert.equal(clinicDatabaseManager.tryGetActive(), null);
+  useProviderSessionStore.getState().endLogout();
+
+  // REV-513: a registry filename that does not match the operator identity is refused.
+  await resetRuntime();
+  await signIn(OPERATOR_A, "token-a");
+  await getOrCreateClinicRegistryEntry(CLINIC_A, OPERATOR_A);
+  const { mutateClinicRegistry } = await import("./registry/mutateClinicRegistry");
+  await mutateClinicRegistry((state) => {
+    const key = operatorStoreKey(CLINIC_A, OPERATOR_A);
+    if (key && state.clinics[key]) {
+      state.clinics[key] = {
+        ...state.clinics[key],
+        dbName: "clinic_mismatched",
+      };
+    }
+    return state.clinics[key!];
+  });
+  await assert.rejects(
+    () => clinicDatabaseManager.ensureActive(CLINIC_A),
+    /not bound to the signed-in operator/,
+  );
+
   const { bindClinicDatabaseOpener } = await import("./clinicDatabaseOpener");
   bindClinicDatabaseOpener(null);
+  const { bindClinicSqliteFileProbe } = await import(
+    "./sqlcipher/clinicSqliteFileProbe"
+  );
+  bindClinicSqliteFileProbe(null);
   console.log("operatorDatabaseLifecycle: all assertions passed");
 }
 

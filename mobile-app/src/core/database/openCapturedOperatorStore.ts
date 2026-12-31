@@ -1,8 +1,8 @@
 import type { Database } from "@nozbe/watermelondb";
 
+import { assertOperatorClinicDbName } from "./assertOperatorClinicDbName";
 import { closeClinicDatabase } from "./closeClinicDatabase";
 import { openBoundClinicDatabase } from "./clinicDatabaseOpener";
-import { isLegacyClinicDbName } from "./isLegacyClinicDbName";
 import type { OpenClinicHandle } from "./openClinicHandle.types";
 import type { ActiveOperatorScope } from "./readActiveOperatorScope";
 import { readActiveOperatorScope } from "./readActiveOperatorScope";
@@ -41,18 +41,18 @@ export async function openCapturedOperatorStore(
       "Clinic database open was discarded after the operator session changed.",
     );
   }
-  if (
-    !entry.operatorId ||
-    entry.operatorId !== captured.operatorId ||
-    isLegacyClinicDbName(entry.dbName) ||
-    !entry.dbName
-  ) {
+  if (!entry.operatorId || entry.operatorId !== captured.operatorId) {
     throw new Error(
       "Refusing to open a clinical database that is not bound to the signed-in operator.",
     );
   }
+  const dbName = assertOperatorClinicDbName(
+    captured.customerId,
+    captured.operatorId,
+    entry.dbName,
+  );
 
-  const database = await openBoundClinicDatabase(entry.dbName);
+  const database = await openBoundClinicDatabase(dbName, captured);
   if (
     context.isExclusiveWipe() ||
     !sameOperatorScope(captured, readActiveOperatorScope())

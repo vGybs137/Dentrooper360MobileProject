@@ -18,6 +18,7 @@ import {
   stopPeriodicSync,
 } from "@/core/sync";
 
+import { beginClinicalLogoutBarrier } from "./beginClinicalLogoutBarrier";
 import { clearUserRuntimeState } from "./clearUserRuntimeState";
 import { stopTokenRefreshService } from "./refresh/tokenRefresh";
 
@@ -27,6 +28,17 @@ import { stopTokenRefreshService } from "./refresh/tokenRefresh";
  * Device refresh, recovery and pairing state stay, so the next login needs no pairing.
  */
 export async function completeProviderLogout(): Promise<void> {
+  beginClinicalLogoutBarrier();
+  cancelRequestSync();
+  stopPeriodicSync();
+  stopConnectivitySync();
+  stopTokenRefreshService();
+  try {
+    await markLogoutPending();
+  } catch {
+    // A missing marker weakens crash recovery. The logout still runs.
+  }
+
   await hydrateAuthStore();
   const customerId = useAuthStore.getState().customerId;
   const session =
@@ -47,8 +59,7 @@ export async function completeProviderLogout(): Promise<void> {
       stopTokenRefreshService();
     },
     begin: () => {
-      useProviderSessionStore.getState().beginLogout();
-      clinicDatabaseManager.sealActiveAccess();
+      beginClinicalLogoutBarrier();
     },
     waitForSyncIdle: async () => {
       if (customerId) {

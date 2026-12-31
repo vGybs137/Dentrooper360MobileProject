@@ -12,6 +12,7 @@ import { loadClinicRegistry } from "./registry/loadClinicRegistry";
 import { deleteClinicSqliteFiles } from "./deleteClinicSqliteFiles";
 import { readPendingClinicSqliteDeletes } from "./readPendingClinicSqliteDeletes";
 import { writePendingClinicSqliteDeletes } from "./writePendingClinicSqliteDeletes";
+import { flushPendingClinicSqliteKeyDeletes } from "./flushPendingClinicSqliteKeyDeletes";
 import { protectKnownClinicSqliteFiles } from "./sqlcipher/protectKnownClinicSqliteFiles";
 
 function clinicSqliteAppRoot(): string {
@@ -90,6 +91,7 @@ export async function flushPendingClinicSqliteDeletes(): Promise<void> {
     }
   }
   await writePendingClinicSqliteDeletes(stillPending);
+  await flushPendingClinicSqliteKeyDeletes();
   await deleteOrphanedClinicSqliteFiles();
   await protectKnownClinicSqliteFiles();
 }

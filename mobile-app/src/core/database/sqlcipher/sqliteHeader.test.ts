@@ -21,4 +21,8 @@ assert.equal(isPlaintextSqliteHeader(encrypted), false);
 assert.equal(isPlaintextSqliteHeader(plaintext.slice(0, 15)), false);
 assert.equal(isPlaintextSqliteHeader(new Uint8Array(0)), false);
 
+const sqlcipherLike = Uint8Array.from({ length: 16 }, (_, index) => 0xa0 + index);
+assert.equal(isPlaintextSqliteHeader(sqlcipherLike), false);
+assert.equal(sqlcipherLike.length, 16);
+
 console.log("sqliteHeader: all assertions passed");

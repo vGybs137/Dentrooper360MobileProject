@@ -2,14 +2,18 @@ import { hasUnsyncedChanges as watermelonHasUnsyncedChanges } from "@nozbe/water
 
 import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
+import { assertOperatorClinicDbName } from "./assertOperatorClinicDbName";
+import { waitForClinicSyncIdle } from "./clinicSyncLock";
 import { deleteClinicSqliteFiles } from "./deleteClinicSqliteFiles";
-import { isLegacyClinicDbName } from "./isLegacyClinicDbName";
 import type { OpenClinicHandle } from "./openClinicHandle.types";
 import { operatorStoreKey } from "./operatorStoreKey";
-import { readActiveOperatorScope } from "./readActiveOperatorScope";
+import {
+  readActiveOperatorScope,
+  type ActiveOperatorScope,
+} from "./readActiveOperatorScope";
 import { lookupClinicRegistryEntry } from "./registry/lookupClinicRegistryEntry";
 import { markClinicCold } from "./registry/markClinicCold";
-import { waitForClinicSyncIdle } from "./clinicSyncLock";
+import { sameOperatorScope } from "./sameOperatorScope";
 import {
   recordDemoteBlockedUnsynced,
   recordDemoteSkippedActive,
@@ -29,7 +33,24 @@ type DemoteContext = {
     | ((customerId: string, operatorId: string) => Promise<void>)
     | null;
   closeOpenHandle: (storeKey: string, generation?: number) => Promise<void>;
+  readActiveStoreKey: () => string | null;
 };
+
+function liveDemoteScope(
+  captured: ActiveOperatorScope,
+  customerId: string,
+  operatorId: string,
+): ActiveOperatorScope | null {
+  const live = readActiveOperatorScope();
+  if (
+    !sameOperatorScope(captured, live) ||
+    captured.customerId !== customerId ||
+    captured.operatorId !== operatorId
+  ) {
+    return null;
+  }
+  return live;
+}
 
 /**
  * Demotes a non-active warm operator store. Closed foreign-operator files are
@@ -40,13 +61,13 @@ export async function demoteOperatorClinicDatabase(
   customerId: string,
   operatorId: string,
 ): Promise<DemoteClinicResult> {
-  const scope = readActiveOperatorScope();
+  const captured = readActiveOperatorScope();
   const normalized = canonicalCustomerId(customerId);
   const targetOperatorId = canonicalOperatorId(operatorId);
-  if (!normalized || !targetOperatorId) {
+  if (!normalized || !targetOperatorId || !captured) {
     return "not_warm";
   }
-  if (!scope || scope.operatorId !== targetOperatorId) {
+  if (captured.operatorId !== targetOperatorId) {
     return "not_warm";
   }
 
@@ -54,7 +75,7 @@ export async function demoteOperatorClinicDatabase(
   if (!targetKey) {
     return "not_warm";
   }
-  if (context.activeStoreKey === targetKey) {
+  if (context.readActiveStoreKey() === targetKey) {
     recordDemoteSkippedActive();
     return "skipped_active";
   }
@@ -65,30 +86,50 @@ export async function demoteOperatorClinicDatabase(
   }
   if (
     handle.scope.customerId !== normalized ||
-    handle.scope.operatorId !== targetOperatorId
+    handle.scope.operatorId !== targetOperatorId ||
+    !sameOperatorScope(handle.scope, captured)
   ) {
     return "not_warm";
   }
 
   await waitForClinicSyncIdle(normalized);
+  if (!liveDemoteScope(captured, normalized, targetOperatorId)) {
+    return "not_warm";
+  }
+  if (context.readActiveStoreKey() === targetKey) {
+    recordDemoteSkippedActive();
+    return "skipped_active";
+  }
 
   const entry = await lookupClinicRegistryEntry(normalized, targetOperatorId);
+  if (!liveDemoteScope(captured, normalized, targetOperatorId)) {
+    return "not_warm";
+  }
   if (!entry?.isWarm) {
     return "not_warm";
   }
-  if (isLegacyClinicDbName(entry.dbName) || !entry.dbName) {
+  const dbName = assertOperatorClinicDbName(
+    normalized,
+    targetOperatorId,
+    entry.dbName,
+  );
+
+  const liveHandle = context.openDatabases.get(targetKey);
+  if (!liveHandle || !sameOperatorScope(liveHandle.scope, captured)) {
     return "not_warm";
   }
 
   const unsynced = await watermelonHasUnsyncedChanges({
-    database: handle.database,
+    database: liveHandle.database,
   });
+  if (!liveDemoteScope(captured, normalized, targetOperatorId)) {
+    return "not_warm";
+  }
   if (unsynced) {
     const canDrain =
-      Boolean(scope) &&
-      scope?.customerId === normalized &&
-      scope.operatorId === targetOperatorId &&
-      context.drainBeforeDemote;
+      Boolean(context.drainBeforeDemote) &&
+      captured.customerId === normalized &&
+      captured.operatorId === targetOperatorId;
     if (canDrain && context.drainBeforeDemote) {
       try {
         await context.drainBeforeDemote(normalized, targetOperatorId);
@@ -96,18 +137,44 @@ export async function demoteOperatorClinicDatabase(
         // fall through to re-check
       }
     }
+    if (!liveDemoteScope(captured, normalized, targetOperatorId)) {
+      return "not_warm";
+    }
 
+    const stillHandle = context.openDatabases.get(targetKey);
+    if (!stillHandle || !sameOperatorScope(stillHandle.scope, captured)) {
+      return "not_warm";
+    }
     const stillUnsynced = await watermelonHasUnsyncedChanges({
-      database: handle.database,
+      database: stillHandle.database,
     });
+    if (!liveDemoteScope(captured, normalized, targetOperatorId)) {
+      return "not_warm";
+    }
     if (stillUnsynced) {
       recordDemoteBlockedUnsynced();
       return "blocked_unsynced";
     }
   }
 
-  await context.closeOpenHandle(targetKey, handle.scope.generation);
-  await deleteClinicSqliteFiles(entry.dbName);
+  if (context.readActiveStoreKey() === targetKey) {
+    recordDemoteSkippedActive();
+    return "skipped_active";
+  }
+
+  await context.closeOpenHandle(targetKey, liveHandle.scope.generation);
+  if (!liveDemoteScope(captured, normalized, targetOperatorId)) {
+    return "not_warm";
+  }
+  if (context.readActiveStoreKey() === targetKey) {
+    recordDemoteSkippedActive();
+    return "skipped_active";
+  }
+
+  await deleteClinicSqliteFiles(dbName);
+  if (!liveDemoteScope(captured, normalized, targetOperatorId)) {
+    return "not_warm";
+  }
   await markClinicCold(normalized, targetOperatorId);
   recordDemoteSucceeded();
   return "demoted";

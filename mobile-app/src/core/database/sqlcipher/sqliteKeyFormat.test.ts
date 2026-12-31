@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 
-import { CLINIC_SQLITE_KEY_STORAGE_KEY } from "./clinicSqliteKeyStorage.constants";
+import {
+  CLINIC_SQLITE_KEY_STORAGE_KEY,
+  CLINIC_SQLITE_OPERATOR_KEY_PREFIX,
+} from "./clinicSqliteKeyStorage.constants";
+import { clinicSqliteOperatorKeyName } from "./clinicSqliteOperatorKeyName";
 import { clinicSqliteKeyStorageOptions } from "./clinicSqliteKeyStorageOptions";
 import { escapeSqlString } from "./escapeSqlString";
 import { fileUriToSqlitePath } from "./fileUriToSqlitePath";
@@ -17,6 +21,32 @@ assert.equal(isClinicSqliteKeyHex(hex.toUpperCase()), false);
 assert.equal(isClinicSqliteKeyHex(`${hex}00`), false);
 assert.equal(isClinicSqliteKeyHex(hex.slice(0, 63)), false);
 assert.equal(CLINIC_SQLITE_KEY_STORAGE_KEY, "clinic.sqliteKey.v1");
+assert.equal(CLINIC_SQLITE_OPERATOR_KEY_PREFIX, "clinic.sqliteKey.v2");
+assert.equal(
+  clinicSqliteOperatorKeyName(
+    "11111111-1111-4111-8111-111111111111",
+    "AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+  ),
+  "clinic.sqliteKey.v2.11111111-1111-4111-8111-111111111111.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+);
+assert.notEqual(
+  clinicSqliteOperatorKeyName(
+    "11111111-1111-4111-8111-111111111111",
+    "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  ),
+  clinicSqliteOperatorKeyName(
+    "11111111-1111-4111-8111-111111111111",
+    "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  ),
+);
+assert.throws(
+  () =>
+    clinicSqliteOperatorKeyName(
+      "11111111-1111-4111-8111-111111111111",
+      "not-a-uuid",
+    ),
+  /required to name a clinic database key/,
+);
 
 assert.deepEqual(
   clinicSqliteKeyStorageOptions({ WHEN_UNLOCKED_THIS_DEVICE_ONLY: 5 }),

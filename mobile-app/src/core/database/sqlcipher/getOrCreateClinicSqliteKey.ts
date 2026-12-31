@@ -3,29 +3,31 @@ import * as SecureStore from "expo-secure-store";
 
 import { setItem } from "@/core/security";
 
+import { bytesToClinicSqliteKeyHex } from "./bytesToClinicSqliteKeyHex";
 import { CLINIC_SQLITE_KEY_STORAGE_KEY } from "./clinicSqliteKeyStorage.constants";
 import { clinicSqliteKeyStorageOptions } from "./clinicSqliteKeyStorageOptions";
 import { readClinicSqliteKey } from "./readClinicSqliteKey";
+import { withClinicSqliteKeyLock } from "./withClinicSqliteKeyLock";
 
-function bytesToHex(bytes: Uint8Array): string {
-  let hex = "";
-  for (const byte of bytes) {
-    hex += byte.toString(16).padStart(2, "0");
-  }
-  return hex;
-}
-
+/**
+ * Legacy device-wide key. New operator databases must not create this key.
+ * Existing P1-05 files may still open with it when no v2 key is stored.
+ */
 export async function getOrCreateClinicSqliteKey(): Promise<string> {
-  const existing = await readClinicSqliteKey();
-  if (existing) {
-    return existing;
-  }
+  return withClinicSqliteKeyLock(async () => {
+    const existing = await readClinicSqliteKey();
+    if (existing) {
+      return existing;
+    }
 
-  const hex = bytesToHex(await Crypto.getRandomBytesAsync(32));
-  await setItem(
-    CLINIC_SQLITE_KEY_STORAGE_KEY,
-    hex,
-    clinicSqliteKeyStorageOptions(SecureStore),
-  );
-  return hex;
+    const hex = bytesToClinicSqliteKeyHex(
+      await Crypto.getRandomBytesAsync(32),
+    );
+    await setItem(
+      CLINIC_SQLITE_KEY_STORAGE_KEY,
+      hex,
+      clinicSqliteKeyStorageOptions(SecureStore),
+    );
+    return hex;
+  });
 }

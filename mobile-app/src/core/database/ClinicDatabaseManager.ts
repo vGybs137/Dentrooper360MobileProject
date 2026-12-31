@@ -12,8 +12,11 @@ import {
   demoteOperatorClinicDatabase,
   type DemoteClinicResult,
 } from "./demoteOperatorClinicDatabase";
+import { destroyClinicSqliteOperatorKeyAfterFilesGone } from "./destroyClinicSqliteOperatorKeyAfterFilesGone";
 import { enforceOperatorWarmBudget } from "./enforceOperatorWarmBudget";
+import { inspectOperatorClinicUnsyncedChanges } from "./inspectOperatorClinicUnsyncedChanges";
 import { openCapturedOperatorStore } from "./openCapturedOperatorStore";
+import { openOperatorClinicForInspection } from "./openOperatorClinicForInspection";
 import type { OpenClinicHandle } from "./openClinicHandle.types";
 import {
   customerIdFromOperatorStoreKey,
@@ -102,6 +105,13 @@ class ClinicDatabaseManager {
     this.notify();
   }
 
+  /** Seals only when the published handle still belongs to the captured session. */
+  sealCapturedActiveAccess(captured: ActiveOperatorScope): void {
+    if (this.activeScope && sameOperatorScope(this.activeScope, captured)) {
+      this.sealActiveAccess();
+    }
+  }
+
   private liveHandle(): OpenClinicHandle | null {
     const current = readActiveOperatorScope();
     if (
@@ -140,7 +150,7 @@ class ClinicDatabaseManager {
       this.activeScope &&
       !sameOperatorScope(this.activeScope, current)
     ) {
-      this.sealActiveAccess();
+      this.sealCapturedActiveAccess(this.activeScope);
     }
 
     const ids = [...this.openDatabases.keys()];
@@ -214,14 +224,14 @@ class ClinicDatabaseManager {
     this.notify();
     await markClinicOpened(captured.customerId, captured.operatorId);
     if (!sameOperatorScope(captured, readActiveOperatorScope())) {
-      this.sealActiveAccess();
+      this.sealCapturedActiveAccess(captured);
       throw new Error(
         "Clinic database activation was discarded after the operator session changed.",
       );
     }
     await this.enforceWarmBudget(captured.storeKey);
     if (!sameOperatorScope(captured, readActiveOperatorScope())) {
-      this.sealActiveAccess();
+      this.sealCapturedActiveAccess(captured);
       throw new Error(
         "Clinic database activation was discarded after the operator session changed.",
       );
@@ -305,6 +315,7 @@ class ClinicDatabaseManager {
         drainBeforeDemote: this.drainBeforeDemote,
         closeOpenHandle: (storeKey, generation) =>
           this.closeOpenHandle(storeKey, generation),
+        readActiveStoreKey: () => this.activeStoreKey,
       },
       customerId,
       operatorId,
@@ -352,7 +363,11 @@ class ClinicDatabaseManager {
     }
 
     this.openDatabases.delete(storeKey);
-    if (this.activeStoreKey === storeKey) {
+    if (
+      this.activeStoreKey === storeKey &&
+      this.activeScope &&
+      sameOperatorScope(this.activeScope, handle.scope)
+    ) {
       this.activeStoreKey = null;
       this.activeScope = null;
     }
@@ -367,23 +382,41 @@ class ClinicDatabaseManager {
     }
   }
 
-  private async unlinkClinicFiles(dbName: string): Promise<void> {
+  private async unlinkClinicFiles(dbName: string): Promise<boolean> {
     const deleted = await deleteClinicSqliteFiles(dbName);
     if (!deleted) {
       await queuePendingClinicSqliteDeletes([dbName]);
     }
+    return deleted;
   }
 
   async deleteClinicData(customerId: string): Promise<void> {
     await deleteClinicOperatorData(
       {
-        openDatabases: this.databaseMap(),
         openScopes: this.openDatabases,
         activeStoreKey: this.activeStoreKey,
-        closeOpenHandle: (storeKey) => this.closeOpenHandle(storeKey),
+        closeOpenHandle: (storeKey, generation) =>
+          this.closeOpenHandle(storeKey, generation),
         unlinkClinicFiles: (dbName) => this.unlinkClinicFiles(dbName),
-        clearActiveIfCustomer: () => {
-          this.sealActiveAccess();
+        inspectUnsyncedChanges: (storeKey) =>
+          inspectOperatorClinicUnsyncedChanges(
+            this.openDatabases.get(storeKey),
+            () =>
+              openOperatorClinicForInspection(storeKey, (customerId) =>
+                this.getOrOpen(customerId),
+              ),
+          ),
+        destroyOperatorKey: (customerId, operatorId, dbName) =>
+          destroyClinicSqliteOperatorKeyAfterFilesGone(
+            customerId,
+            operatorId,
+            dbName,
+          ),
+        clearActiveIfCustomer: (customerId) => {
+          const current = readActiveOperatorScope();
+          if (current && current.customerId === customerId) {
+            this.sealCapturedActiveAccess(current);
+          }
         },
         notify: () => this.notify(),
       },
@@ -396,7 +429,9 @@ class ClinicDatabaseManager {
       openDatabases: this.databaseMap(),
       activeStoreKey: this.activeStoreKey,
       closeOpenHandle: (storeKey) => this.closeOpenHandle(storeKey),
-      unlinkClinicFiles: (dbName) => this.unlinkClinicFiles(dbName),
+      unlinkClinicFiles: async (dbName) => {
+        await this.unlinkClinicFiles(dbName);
+      },
       clearAllHandles: () => {
         this.openDatabases.clear();
         this.sealActiveAccess();

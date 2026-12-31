@@ -1,4 +1,6 @@
 import { clinicDatabaseManager } from "@/core/database";
+
+import { beginClinicalLogoutBarrier } from "./beginClinicalLogoutBarrier";
 import {
   clearLogoutPending,
   clearPendingProviderRevocation,
@@ -29,12 +31,16 @@ export async function resumePendingProviderLogout(): Promise<boolean> {
     return false;
   }
 
+  const logoutInProgress = useProviderSessionStore.getState().logoutInProgress;
+  if (pending || logoutInProgress) {
+    beginClinicalLogoutBarrier();
+  }
+
   return resumePendingLogout({
     pending,
-    logoutInProgress: useProviderSessionStore.getState().logoutInProgress,
+    logoutInProgress,
     begin: () => {
-      useProviderSessionStore.getState().beginLogout();
-      clinicDatabaseManager.sealActiveAccess();
+      beginClinicalLogoutBarrier();
     },
     end: () => {
       useProviderSessionStore.getState().endLogout();

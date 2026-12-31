@@ -1,5 +1,6 @@
 import { canonicalCustomerId, canonicalOperatorId } from "@/shared";
 
+import { assertOperatorClinicDbName } from "../assertOperatorClinicDbName";
 import { clinicDbNameForOperator } from "../clinicDbNames";
 import { operatorStoreKey } from "../operatorStoreKey";
 import type { ClinicRegistryEntry } from "./clinicRegistry.types";
@@ -52,6 +53,12 @@ export async function getOrCreateClinicRegistryEntry(
 
     const existing = state.clinics[storeKey];
     if (existing) {
+      assertOperatorClinicDbName(id, resolvedOperatorId, existing.dbName);
+      if (existing.operatorId !== resolvedOperatorId) {
+        throw new Error(
+          "Refusing to use a clinical database that is not bound to the signed-in operator.",
+        );
+      }
       return existing;
     }
 

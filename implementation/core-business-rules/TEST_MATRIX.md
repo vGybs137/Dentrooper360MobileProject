@@ -230,6 +230,30 @@ P1-04 remediation filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 
 | P1-05-R12 | Existing device pairing, session restoration and refresh remain intact | JS: `phase5SessionIsolation`, `providerSessionRestore`, `scopedRequestRetry`, `finalAcceptanceHardening`. |
 | P1-05-N1 | Native SQLCipher open of operator-scoped files, logout, switch and restart | Not completed. Android device `SM_S918B` attached over wireless ADB; this remediation was not rebuilt onto the device and no two-operator SQLCipher journey was run. iOS tools unavailable. |
 
+## P1-06 operator-scoped encryption and key management
+
+| ID | Scenario | Evidence |
+| --- | --- | --- |
+| P1-06-A1 | Two operators in one customer receive independent SQLCipher keys | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
+| P1-06-A2 | The same operator identifier in two customers receives independent keys | JS: `operatorSqliteKeyLifecycle`. |
+| P1-06-A3 | Concurrent first-time key creation stores one stable key | JS: `operatorSqliteKeyLifecycle`. |
+| P1-06-A4 | Logout and re-login retrieve the original operator key | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
+| P1-06-A5 | An existing encrypted database with a missing key fails closed and is left in place | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
+| P1-06-A6 | A plaintext clinic database is refused | JS: `operatorSqliteKeyLifecycle`, `sqliteHeader`. Native outstanding. |
+| P1-06-A7 | Filename or key-scope mismatch is refused | JS: `operatorSqliteKeyLifecycle`, `sqliteKeyFormat`. |
+| P1-06-A8 | A stale session cannot retrieve another session's key | JS: `operatorSqliteKeyLifecycle`. |
+| P1-06-A9 | Pending work keeps the operator key | JS: `operatorSqliteKeyLifecycle`. |
+| P1-06-A10 | Clean clinic removal destroys the operator v2 key after files are gone | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
+| P1-06-A11 | Interrupted deletion keeps the key until files are gone, then recovers | JS: `operatorSqliteKeyLifecycle`. |
+| P1-06-A12 | Existing P1-05 files open with the legacy v1 key and do not create a replacement v2 key | JS: `operatorSqliteKeyLifecycle`. Native outstanding. |
+| P1-06-R509 | Stale activation cannot seal a newer session's database | JS: `operatorDatabaseLifecycle`. |
+| P1-06-R510 | A missing database handle is not treated as a clean store | JS: `operatorDatabaseLifecycle`. |
+| P1-06-R511 | Demotion after a session change does not close or delete the store | JS: `operatorDatabaseLifecycle`. |
+| P1-06-R512 | Logout seals clinical access before storage or network waits | JS: `operatorDatabaseLifecycle`, `finalAcceptanceHardening`. |
+| P1-06-R513 | A mismatched registry filename is refused | JS: `operatorDatabaseLifecycle`. |
+| P1-06-R14 | Existing authentication, pairing, logout and synchronization isolation remain intact | JS: `providerLogout`, `operatorSessionIsolation`, `phase5SessionIsolation`, `finalAcceptanceHardening`. |
+| P1-06-N1 | Native SQLCipher operator-key isolation, wrong-key rejection, logout seal and restart | Not completed. No Android device was attached; wireless reconnect to `192.168.1.5:37463` timed out. iOS tools unavailable. JavaScript tests are not native encryption evidence. |
+
 ## Tests that cannot run in Phase 0
 
 - Any test that executes SQL against a Core database (agent prohibition).

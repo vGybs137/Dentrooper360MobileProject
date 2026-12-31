@@ -50,9 +50,9 @@ export async function resetAllClinicOperatorData(
     await context.unlinkClinicFiles(dbName);
   }
 
-  const { deleteClinicSqliteKey } = await import(
-    "./sqlcipher/deleteClinicSqliteKey"
+  const { deleteAllClinicSqliteOperatorKeys } = await import(
+    "./sqlcipher/deleteAllClinicSqliteOperatorKeys"
   );
-  await deleteClinicSqliteKey();
+  await deleteAllClinicSqliteOperatorKeys();
   await clearClinicRegistry();
 }

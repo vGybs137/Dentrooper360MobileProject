@@ -1,51 +1,65 @@
-import { deleteClinicSqliteFiles } from "../deleteClinicSqliteFiles";
+import { assertOperatorClinicDbName } from "../assertOperatorClinicDbName";
 import { clinicSqliteFileUri } from "../clinicSqliteFileUri";
+import type { ActiveOperatorScope } from "../readActiveOperatorScope";
 
-import { getOrCreateClinicSqliteKey } from "./getOrCreateClinicSqliteKey";
-import { migratePlaintextClinicDatabase } from "./migratePlaintextClinicDatabase";
+import { assertClinicSqliteKeyScope } from "./assertClinicSqliteKeyScope";
+import { readClinicSqliteFileHeader } from "./clinicSqliteFileProbe";
+import { getOrCreateClinicSqliteOperatorKey } from "./getOrCreateClinicSqliteOperatorKey";
 import { readClinicSqliteKey } from "./readClinicSqliteKey";
-import { readSqliteHeader } from "./readSqliteHeader";
+import { readClinicSqliteOperatorKey } from "./readClinicSqliteOperatorKey";
 import { recoverClinicSqliteMigration } from "./recoverClinicSqliteMigration";
 import { isPlaintextSqliteHeader } from "./sqliteHeader";
 
 /**
- * Returns the device key for `dbName`, encrypting a plaintext file first.
- * An encrypted file whose key is gone is deleted so sync can refill it.
- * A failed plaintext migration leaves the original file and throws.
+ * Returns the SQLCipher key for one verified operator database.
+ * Existing encrypted files never receive a replacement key. Plaintext files
+ * are not opened. Legacy v1 keys open only existing P1-05 operator files.
  */
-export async function prepareClinicSqliteKey(dbName: string): Promise<string> {
-  const uri = clinicSqliteFileUri(dbName);
-  recoverClinicSqliteMigration(uri);
-  const header = readSqliteHeader(uri);
+export async function prepareClinicSqliteKey(
+  dbName: string,
+  scope: ActiveOperatorScope,
+): Promise<string> {
+  assertClinicSqliteKeyScope(scope);
+  const verifiedName = assertOperatorClinicDbName(
+    scope.customerId,
+    scope.operatorId,
+    dbName,
+  );
+
+  recoverClinicSqliteMigration(clinicSqliteFileUri(verifiedName));
+  const header = readClinicSqliteFileHeader(verifiedName);
+
   if (!header) {
-    return getOrCreateClinicSqliteKey();
+    const created = await getOrCreateClinicSqliteOperatorKey(
+      scope.customerId,
+      scope.operatorId,
+    );
+    assertClinicSqliteKeyScope(scope);
+    return created;
   }
 
   if (isPlaintextSqliteHeader(header)) {
-    const key = await getOrCreateClinicSqliteKey();
-    try {
-      migratePlaintextClinicDatabase(uri, key);
-    } catch (error) {
-      console.error(
-        `[ClinicDatabase] Left plaintext "${dbName}" in place because encryption failed`,
-        error,
-      );
-      throw error;
-    }
-    return key;
-  }
-
-  const key = await readClinicSqliteKey();
-  if (key) {
-    return key;
-  }
-
-  const deleted = await deleteClinicSqliteFiles(dbName);
-  if (!deleted) {
     throw new Error(
-      `Encrypted clinic database "${dbName}" has no device key and could not be removed.`,
+      "Refusing to open a plaintext clinic database. Encryption is required.",
     );
   }
 
-  return getOrCreateClinicSqliteKey();
+  const operatorKey = await readClinicSqliteOperatorKey(
+    scope.customerId,
+    scope.operatorId,
+  );
+  assertClinicSqliteKeyScope(scope);
+  if (operatorKey) {
+    return operatorKey;
+  }
+
+  const legacyKey = await readClinicSqliteKey();
+  assertClinicSqliteKeyScope(scope);
+  if (legacyKey) {
+    return legacyKey;
+  }
+
+  throw new Error(
+    "Encrypted clinic database key is missing. The file was left in place.",
+  );
 }
