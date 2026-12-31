@@ -13,6 +13,7 @@ import { resolveClinicSqliteEncryptionKey } from "./resolveClinicSqliteEncryptio
  * Returns the SQLCipher key for one verified operator database.
  * Existing encrypted files never receive a replacement key. Plaintext files
  * are not opened. Legacy v1 keys open only operator files classified as v1.
+ * Definitive encryption-version metadata is persisted after a successful open.
  */
 export async function prepareClinicSqliteKey(
   dbName: string,

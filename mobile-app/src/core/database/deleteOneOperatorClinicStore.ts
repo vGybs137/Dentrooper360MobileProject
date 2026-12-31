@@ -1,4 +1,9 @@
 import { assertOperatorClinicDbName } from "./assertOperatorClinicDbName";
+import {
+  beginClinicDatabaseRemoval,
+  endClinicDatabaseRemoval,
+  waitForClinicDatabaseWrites,
+} from "./clinicDatabaseWriteGate";
 import type { OpenClinicHandle } from "./openClinicHandle.types";
 import { queueFailedOperatorClinicDeletion } from "./queueFailedOperatorClinicDeletion";
 import type { ActiveOperatorScope } from "./readActiveOperatorScope";
@@ -58,42 +63,56 @@ export async function deleteOneOperatorClinicStore(
     );
   }
 
+  beginClinicDatabaseRemoval(storeKey);
+  await waitForClinicDatabaseWrites(storeKey);
+
   let unsynced: boolean;
   try {
     unsynced = await context.inspectUnsyncedChanges(storeKey, lease);
   } catch {
+    endClinicDatabaseRemoval(storeKey, { unblock: true });
     throw new Error(
       "Cannot remove clinic data because pending-work status could not be established.",
     );
   }
-  assertLiveDeleteScope(captured, readLiveScope());
+  try {
+    assertLiveDeleteScope(captured, readLiveScope());
+  } catch (error) {
+    endClinicDatabaseRemoval(storeKey, { unblock: true });
+    throw error;
+  }
   if (unsynced) {
+    endClinicDatabaseRemoval(storeKey, { unblock: true });
     throw new Error(
       "Cannot remove clinic data while there are unsynced local changes. Sync first.",
     );
   }
 
-  await context.closeOpenHandle(storeKey, captured.generation, lease);
-  assertLiveDeleteScope(captured, readLiveScope());
+  try {
+    await context.closeOpenHandle(storeKey, captured.generation, lease);
+    assertLiveDeleteScope(captured, readLiveScope());
 
-  const incarnation = await readClinicSqliteDeletionIncarnation(
-    captured.customerId,
-    captured.operatorId,
-  );
-  const deleted = await context.unlinkClinicFiles(dbName);
-  if (!deleted) {
-    await queueFailedOperatorClinicDeletion(
+    const incarnation = await readClinicSqliteDeletionIncarnation(
+      captured.customerId,
+      captured.operatorId,
+    );
+    const deleted = await context.unlinkClinicFiles(dbName);
+    if (!deleted) {
+      await queueFailedOperatorClinicDeletion(
+        captured.customerId,
+        captured.operatorId,
+        dbName,
+        incarnation,
+      );
+      return;
+    }
+
+    await context.destroyOperatorKey(
       captured.customerId,
       captured.operatorId,
       dbName,
-      incarnation,
     );
-    return;
+  } finally {
+    endClinicDatabaseRemoval(storeKey);
   }
-
-  await context.destroyOperatorKey(
-    captured.customerId,
-    captured.operatorId,
-    dbName,
-  );
 }

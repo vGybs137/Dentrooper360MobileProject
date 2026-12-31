@@ -55,6 +55,7 @@ const tests = [
   "src/core/database/operatorDatabaseLifecycle.test.ts",
   "src/core/database/operatorSqliteKeyLifecycle.test.ts",
   "src/core/database/operatorSqliteLifecycleRemediation.test.ts",
+  "src/core/database/operatorSqlitePhase1Audit.test.ts",
   "src/shared/utils/canonicalOperatorId.test.ts",
 ];
 

@@ -58,7 +58,7 @@ No task is classified as verified. Existence of related code or tests is not ver
 
 | Requirement | Mapped task | Notes |
 | --- | --- | --- |
-| Per customer/operator encrypted DBs and key lifecycle | P1-05 + P1-06 | Isolation vs encryption split. P1-06 source and REV-601–REV-609 remediation implemented; native SQLCipher verification outstanding. |
+| Per customer/operator encrypted DBs and key lifecycle | P1-05 + P1-06 | Isolation vs encryption split. P1-06 source, REV-601–REV-609 remediation and REV-610–REV-612 audit corrections implemented in source; native SQLCipher verification outstanding. |
 | 5–10 s security propagation | P2-07 | Not a polling interval |
 | Appointment patient selection without Patient_List | P3-06 | Also D-02.7 |
 | Service context authorization | P3-06 | D-02.8 |
@@ -77,25 +77,32 @@ Technical reference scenarios `T-01`, `A-01`–`A-09`, `P-01`–`P-14`, `S-01`�
 
 ## Outstanding review identifiers
 
-P1-05 restores these original identifiers. P1-04 remediation had temporarily mapped REV-306 through REV-309 to outstanding P1-03 SQL Server items. Those SQL Server items remain outstanding independently.
+The consolidated Phase 1 register is in [reports/PHASE_01_COMPLETION_AUDIT.md](reports/PHASE_01_COMPLETION_AUDIT.md). P1-05 recorded the identifiers below. P1-04 remediation had mapped REV-306 through REV-309 to outstanding P1-03 SQL Server items. Both records remain. No Phase 1 finding is marked resolved and verified.
 
 | ID | Meaning | Status |
 | --- | --- | --- |
-| REV-306 | Unpaired registration claim concurrency | Outstanding |
-| REV-307 | `principal_customer_id` consistency invariant | Outstanding |
-| REV-308 | Device-session-to-pairing database isolation | Outstanding |
-| REV-309 | Outstanding SQL Server verification | Outstanding |
-| REV-408 | Implicit completion of unmentioned acknowledged operations | Outstanding Core dispatch blocker; not implemented in P1-05 |
-| REV-409 | Reconstruction of missing frozen Processing payloads | Outstanding Core dispatch blocker; not implemented in P1-05 |
-| REV-410 | Pending/Processing ordering and SQL Server claim concurrency | Outstanding Core dispatch blocker; not implemented in P1-05 |
-| REV-411 | Worker compatibility enforcement before enabling clinical dispatch | Outstanding Core dispatch blocker; not implemented in P1-05 |
-| REV-501 | Active database access must validate live customer/operator scope | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
-| REV-502 | Database lifecycle concurrency bound to captured session generation | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
-| REV-503 | Logout immediately seals clinical access and preserves pending work | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
-| REV-504 | Synchronization bound to originating session generation | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
-| REV-505 | Mandatory matching operator identity for clinical authorization | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
-| REV-506 | Explicit registry identity for pairing versus operator stores | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
-| REV-507 | Safe demotion, deletion and pending file cleanup | Implemented in JS; native outstanding. See [P1-05_REMEDIATION.md](reports/P1-05_REMEDIATION.md) |
+| REV-105 | Isolated P1-01 SQL Server migration verification | Outstanding |
+| REV-306 | Unpaired registration claim concurrency; also recorded as isolated P1-03 SQL Server apply/rollback | Outstanding |
+| REV-307 | `principal_customer_id` consistency invariant; also recorded as SQL Server confirmation of required operator identity | Outstanding |
+| REV-308 | Device-session-to-pairing database isolation; also recorded as SQL Server session-write translation | Outstanding |
+| REV-309 | Outstanding SQL Server verification; also recorded as SQL Server login/lockout/revocation concurrency | Outstanding |
+| REV-408 | Implicit completion of unmentioned acknowledged operations | Outstanding Core dispatch blocker |
+| REV-409 | Reconstruction of missing frozen Processing payloads | Outstanding Core dispatch blocker |
+| REV-410 | Pending/Processing ordering and SQL Server claim concurrency | Outstanding Core dispatch blocker |
+| REV-411 | Worker compatibility enforcement before enabling clinical dispatch | Outstanding Core dispatch blocker |
+| REV-501 | Active database access must validate live customer/operator scope | Implemented in JS; native outstanding |
+| REV-502 | Database lifecycle concurrency bound to captured session generation | Implemented in JS; native outstanding |
+| REV-503 | Logout immediately seals clinical access and preserves pending work | Implemented in JS; native outstanding |
+| REV-504 | Synchronization bound to originating session generation | Implemented in JS; native outstanding |
+| REV-505 | Mandatory matching operator identity for clinical authorization | Implemented in JS; native outstanding |
+| REV-506 | Explicit registry identity for pairing versus operator stores | Implemented in JS; native outstanding |
+| REV-507 | Safe demotion, deletion and pending file cleanup | Implemented in JS; native outstanding |
 | REV-508 | `ClinicDatabaseManager.ts` architecture-policy reassessment | Evidence recorded; maintainer hash approval outstanding |
+| REV-605 | Key rotation | Deferred. Native rekey path absent |
+| REV-606 | Architecture validation | Hash lock still fails `npm run check` |
+| REV-607 | Native SQLCipher verification | Outstanding |
+| REV-610 | Do not persist definitive legacy encryption provenance before successful decryption | Resolved in source; native outstanding |
+| REV-611 | Serialize shared pending file-deletion and key-deletion queues | Resolved in source; native outstanding |
+| REV-612 | Clinical writes versus clean-state inspection and destructive removal | Resolved in source; native outstanding |
 
-Clinical Core apply remains disabled until the required activation safeguards are implemented and verified.
+Clinical Core apply remains disabled until the required activation safeguards are implemented and verified. Phase 1 is not verified. Do not start Phase 2.

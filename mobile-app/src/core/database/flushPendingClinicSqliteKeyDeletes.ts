@@ -5,6 +5,7 @@ import { readOwnedClinicSqliteDbNames } from "./readOwnedClinicSqliteDbNames";
 import { readPendingClinicSqliteKeyDeletes } from "./readPendingClinicSqliteKeyDeletes";
 import { reconcilePendingClinicSqliteKeyDeletes } from "./reconcilePendingClinicSqliteKeyDeletes";
 import { samePendingClinicSqliteKeyDelete } from "./samePendingClinicSqliteKeyDelete";
+import { withPendingClinicSqliteDeletionLock } from "./withPendingClinicSqliteDeletionLock";
 import { confirmClinicSqliteArtifactsAbsent } from "./sqlcipher/confirmClinicSqliteArtifactsAbsent";
 import { deleteClinicSqliteOperatorKey } from "./sqlcipher/deleteClinicSqliteOperatorKey";
 import { readClinicSqliteEncryptionBinding } from "./sqlcipher/readClinicSqliteEncryptionBinding";
@@ -27,7 +28,9 @@ async function flushOnePendingKeyDelete(
   }
 
   return withOperatorClinicLifecycleLock(storeKey, async () => {
-    const current = await readPendingClinicSqliteKeyDeletes();
+    const current = await withPendingClinicSqliteDeletionLock(() =>
+      readPendingClinicSqliteKeyDeletes(),
+    );
     if (
       !current.some((item) => samePendingClinicSqliteKeyDelete(item, verified))
     ) {
@@ -73,7 +76,9 @@ async function flushOnePendingKeyDelete(
  * A still-referenced registry filename or a newer incarnation keeps the key.
  */
 export async function flushPendingClinicSqliteKeyDeletes(): Promise<void> {
-  const pending = await readPendingClinicSqliteKeyDeletes();
+  const pending = await withPendingClinicSqliteDeletionLock(() =>
+    readPendingClinicSqliteKeyDeletes(),
+  );
   if (pending.length === 0) {
     return;
   }

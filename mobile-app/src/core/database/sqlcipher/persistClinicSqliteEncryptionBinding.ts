@@ -5,7 +5,10 @@ import type { ClinicSqliteEncryptionVersion } from "./clinicSqliteEncryption.typ
 import { readClinicSqliteEncryptionBinding } from "./readClinicSqliteEncryptionBinding";
 import { writeClinicSqliteEncryptionBinding } from "./writeClinicSqliteEncryptionBinding";
 
-/** Records trustworthy encryption-version metadata for one operator database. */
+/**
+ * Records encryption-version metadata for one operator database.
+ * Legacy v1 provenance is persisted only after a successful open.
+ */
 export async function persistClinicSqliteEncryptionBinding(
   customerId: string,
   operatorId: string,

@@ -1,13 +1,19 @@
 import type { Database } from "@nozbe/watermelondb";
 
 import { assertOperatorClinicDbName } from "./assertOperatorClinicDbName";
+import { bindClinicDatabaseWriteBoundary } from "./bindClinicDatabaseWriteBoundary";
 import { closeClinicDatabase } from "./closeClinicDatabase";
 import { openBoundClinicDatabase } from "./clinicDatabaseOpener";
+import {
+  isClinicDatabaseRemovalInProgress,
+  unblockClinicDatabaseWrites,
+} from "./clinicDatabaseWriteGate";
 import type { OpenClinicHandle } from "./openClinicHandle.types";
 import type { ActiveOperatorScope } from "./readActiveOperatorScope";
 import { readActiveOperatorScope } from "./readActiveOperatorScope";
 import { getOrCreateClinicRegistryEntry } from "./registry/getOrCreateClinicRegistryEntry";
 import { sameOperatorScope } from "./sameOperatorScope";
+import { confirmClinicSqliteEncryptionBindingAfterOpen } from "./sqlcipher/confirmClinicSqliteEncryptionBindingAfterOpen";
 import {
   withOperatorClinicLifecycleLock,
   type OperatorClinicLifecycleLease,
@@ -54,6 +60,11 @@ async function openCapturedOperatorStoreUnlocked(
   );
 
   const database = await openBoundClinicDatabase(dbName, captured, lease);
+  await confirmClinicSqliteEncryptionBindingAfterOpen(dbName, captured);
+  bindClinicDatabaseWriteBoundary(database, captured.storeKey);
+  if (!isClinicDatabaseRemovalInProgress(captured.storeKey)) {
+    unblockClinicDatabaseWrites(captured.storeKey);
+  }
   if (
     context.isExclusiveWipe() ||
     !sameOperatorScope(captured, readActiveOperatorScope())

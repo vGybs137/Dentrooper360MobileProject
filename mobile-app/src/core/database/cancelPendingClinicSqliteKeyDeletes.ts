@@ -1,4 +1,5 @@
 import { readPendingClinicSqliteKeyDeletes } from "./readPendingClinicSqliteKeyDeletes";
+import { withPendingClinicSqliteDeletionLock } from "./withPendingClinicSqliteDeletionLock";
 import { writePendingClinicSqliteKeyDeletes } from "./writePendingClinicSqliteKeyDeletes";
 
 /** Drops stale deletion obligations after the same operator store is live again. */
@@ -7,16 +8,18 @@ export async function cancelPendingClinicSqliteKeyDeletes(
   operatorId: string,
   dbName: string,
 ): Promise<void> {
-  const existing = await readPendingClinicSqliteKeyDeletes();
-  const remaining = existing.filter(
-    (entry) =>
-      !(
-        entry.customerId === customerId &&
-        entry.operatorId === operatorId &&
-        entry.dbName === dbName
-      ),
-  );
-  if (remaining.length !== existing.length) {
-    await writePendingClinicSqliteKeyDeletes(remaining);
-  }
+  await withPendingClinicSqliteDeletionLock(async () => {
+    const existing = await readPendingClinicSqliteKeyDeletes();
+    const remaining = existing.filter(
+      (entry) =>
+        !(
+          entry.customerId === customerId &&
+          entry.operatorId === operatorId &&
+          entry.dbName === dbName
+        ),
+    );
+    if (remaining.length !== existing.length) {
+      await writePendingClinicSqliteKeyDeletes(remaining);
+    }
+  });
 }

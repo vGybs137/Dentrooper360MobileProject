@@ -135,6 +135,7 @@ P1-03 filtered Release suite: 440 passed, 1 failed, 16 skipped, 457 total. See [
 P1-03 remediation filtered Release suite: 459 passed, 1 failed, 20 skipped, 480 total. See [reports/P1-03_REMEDIATION.md](reports/P1-03_REMEDIATION.md).
 P1-04 filtered Release suite: 475 passed, 1 failed, 21 skipped, 497 total. See [reports/P1-04_RESULTS.md](reports/P1-04_RESULTS.md).
 P1-04 remediation filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 total. See [reports/P1-04_REMEDIATION.md](reports/P1-04_REMEDIATION.md).
+Phase 1 completion audit filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 total. See [reports/PHASE_01_COMPLETION_AUDIT.md](reports/PHASE_01_COMPLETION_AUDIT.md).
 
 ## P1-03 operator sessions
 
@@ -259,6 +260,22 @@ P1-04 remediation filtered Release suite: 496 passed, 1 failed, 22 skipped, 519 
 | P1-06-R608 | Concurrent key creation and missing index registration remain recoverable | JS: `operatorSqliteLifecycleRemediation`. |
 | P1-06-R609 | Malformed keys and SecureStore failures do not create replacement keys | JS: `operatorSqliteLifecycleRemediation`. |
 | P1-06-N1 | Native SQLCipher operator-key isolation, wrong-key rejection, logout seal, restart, deletion and legacy compatibility | Not completed. Android `SM-S918B` was attached; the installed client was not rebuilt with this remediation; no `clinic_<customer>_<operator>` files were present; live device data was not reset. iOS tools unavailable. JavaScript tests are not native encryption evidence. |
+
+## Phase 1 completion audit
+
+| ID | Scenario | Evidence |
+| --- | --- | --- |
+| P1-AUD-610a | Unbound legacy v1 file is not bound before successful open | JS: `operatorSqlitePhase1Audit`. Native outstanding. |
+| P1-AUD-610b | Failed open leaves encryption provenance unbound | JS: `operatorSqlitePhase1Audit`. Native outstanding. |
+| P1-AUD-611a | Concurrent pending file-deletion queues keep both operator obligations | JS: `operatorSqlitePhase1Audit`. Native outstanding. |
+| P1-AUD-611b | Cancel of one operator deletion obligation does not drop another operator | JS: `operatorSqlitePhase1Audit`. Native outstanding. |
+| P1-AUD-612a | In-flight clinical write is not treated as a clean store during deletion | JS: `operatorSqlitePhase1Audit`. Native outstanding. |
+| P1-AUD-612b | Previously obtained handle cannot write while deletion is sealed | JS: `operatorSqlitePhase1Audit`. Native outstanding. |
+| P1-AUD-612c | Inspect-open handle cannot write while removal is sealed | JS: `operatorSqlitePhase1Audit`. Native outstanding. |
+| P1-AUD-SQL | Isolated SQL Server apply, upgrade, rollback, tenant FKs, concurrency, claimed payloads and query plans | Plan recorded. Not executed. |
+| P1-AUD-N1 | Native Android and iOS matrix for two customers, two shared-provider operators, keys, logout, switch, restart and incarnation safety | Plan recorded. Not executed. Android device inspected without rebuild or reset. iOS tools unavailable. |
+
+JavaScript tests are not native verification. SQL Server tests remain skipped.
 
 ## Tests that cannot run in Phase 0
 

@@ -21,6 +21,7 @@ import { confirmClinicSqliteArtifactsAbsent } from "./sqlcipher/confirmClinicSql
 import { readClinicSqliteEncryptionBinding } from "./sqlcipher/readClinicSqliteEncryptionBinding";
 import { protectKnownClinicSqliteFiles } from "./sqlcipher/protectKnownClinicSqliteFiles";
 import { withOperatorClinicLifecycleLock } from "./withOperatorClinicLifecycleLock";
+import { withPendingClinicSqliteDeletionLock } from "./withPendingClinicSqliteDeletionLock";
 
 function clinicSqliteAppRoot(): string {
   if (Platform.OS === "android") {
@@ -86,7 +87,9 @@ async function flushOnePendingFileDelete(
   }
 
   return withOperatorClinicLifecycleLock(storeKey, async () => {
-    const current = await readPendingClinicSqliteDeletes();
+    const current = await withPendingClinicSqliteDeletionLock(() =>
+      readPendingClinicSqliteDeletes(),
+    );
     if (
       !current.some((item) => samePendingClinicSqliteFileDelete(item, entry))
     ) {
@@ -135,7 +138,9 @@ async function flushOnePendingFileDelete(
  * Call on cold start before any clinic database is opened.
  */
 export async function flushPendingClinicSqliteDeletes(): Promise<void> {
-  const pending = await readPendingClinicSqliteDeletes();
+  const pending = await withPendingClinicSqliteDeletionLock(() =>
+    readPendingClinicSqliteDeletes(),
+  );
   const stillPending: PendingClinicSqliteFileDelete[] = [];
   for (const entry of pending) {
     const remaining = await flushOnePendingFileDelete(entry);

@@ -330,6 +330,11 @@ async function main(): Promise<void> {
   files.set(dbA, ENCRYPTED_HEADER);
   assert.equal(await prepareClinicSqliteKey(dbA, legacyScope), legacyKey);
   assert.equal(
+    await readClinicSqliteEncryptionBinding(CLINIC_A, OPERATOR_A),
+    null,
+  );
+  await clinicDatabaseManager.getOrOpen(CLINIC_A);
+  assert.equal(
     (await readClinicSqliteEncryptionBinding(CLINIC_A, OPERATOR_A))?.version,
     "v1",
   );

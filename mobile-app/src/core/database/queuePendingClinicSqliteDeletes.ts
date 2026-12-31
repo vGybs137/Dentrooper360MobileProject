@@ -1,4 +1,5 @@
 import { readPendingClinicSqliteDeletes } from "./readPendingClinicSqliteDeletes";
+import { withPendingClinicSqliteDeletionLock } from "./withPendingClinicSqliteDeletionLock";
 import { writePendingClinicSqliteDeletes } from "./writePendingClinicSqliteDeletes";
 import type { PendingClinicSqliteFileDelete } from "./readPendingClinicSqliteDeletes";
 
@@ -20,19 +21,21 @@ function asPendingFileDelete(
 export async function queuePendingClinicSqliteDeletes(
   dbNames: readonly (string | PendingClinicSqliteFileDelete)[],
 ): Promise<void> {
-  const existing = await readPendingClinicSqliteDeletes();
-  const next = [...existing];
-  for (const value of dbNames.map(asPendingFileDelete)) {
-    const alreadyQueued = next.some(
-      (entry) =>
-        entry.dbName === value.dbName &&
-        entry.customerId === value.customerId &&
-        entry.operatorId === value.operatorId &&
-        entry.incarnation === value.incarnation,
-    );
-    if (!alreadyQueued) {
-      next.push(value);
+  await withPendingClinicSqliteDeletionLock(async () => {
+    const existing = await readPendingClinicSqliteDeletes();
+    const next = [...existing];
+    for (const value of dbNames.map(asPendingFileDelete)) {
+      const alreadyQueued = next.some(
+        (entry) =>
+          entry.dbName === value.dbName &&
+          entry.customerId === value.customerId &&
+          entry.operatorId === value.operatorId &&
+          entry.incarnation === value.incarnation,
+      );
+      if (!alreadyQueued) {
+        next.push(value);
+      }
     }
-  }
-  await writePendingClinicSqliteDeletes(next);
+    await writePendingClinicSqliteDeletes(next);
+  });
 }

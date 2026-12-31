@@ -17,6 +17,7 @@ import {
 import { ensurePerformanceIndexes } from "./performanceIndexes";
 import schema from "./schema";
 import type { ActiveOperatorScope } from "./readActiveOperatorScope";
+import { confirmClinicSqliteEncryptionBindingAfterOpen } from "./sqlcipher/confirmClinicSqliteEncryptionBindingAfterOpen";
 import { prepareClinicSqliteKey } from "./sqlcipher/prepareClinicSqliteKey";
 import type { OperatorClinicLifecycleLease } from "./withOperatorClinicLifecycleLock";
 import { protectClinicSqliteFiles } from "./sqlcipher/protectClinicSqliteFiles";
@@ -99,5 +100,6 @@ export async function openClinicDatabase(
     modelClasses: MODEL_CLASSES,
   });
   await ensurePerformanceIndexes(database);
+  await confirmClinicSqliteEncryptionBindingAfterOpen(dbName, scope);
   return database;
 }

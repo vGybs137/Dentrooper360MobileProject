@@ -1,3 +1,7 @@
+import {
+  blockClinicDatabaseWrites,
+  waitForClinicDatabaseWrites,
+} from "./clinicDatabaseWriteGate";
 import { closeClinicDatabase } from "./closeClinicDatabase";
 import type { OpenClinicHandle } from "./openClinicHandle.types";
 import { sameOperatorScope } from "./sameOperatorScope";
@@ -29,6 +33,9 @@ async function closeManagedOperatorClinicHandleUnlocked(
   ) {
     return;
   }
+
+  blockClinicDatabaseWrites(storeKey);
+  await waitForClinicDatabaseWrites(storeKey);
 
   context.openDatabases.delete(storeKey);
   const activeScope = context.activeScope();

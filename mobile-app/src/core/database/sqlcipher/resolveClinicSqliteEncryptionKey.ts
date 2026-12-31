@@ -52,7 +52,7 @@ async function resolveNewDatabaseKey(
 }
 
 async function resolveExistingV2Key(
-  dbName: string,
+  _dbName: string,
   scope: ActiveOperatorScope,
 ): Promise<string> {
   const operatorKey = await readClinicSqliteOperatorKey(
@@ -71,18 +71,11 @@ async function resolveExistingV2Key(
     ),
   );
   assertClinicSqliteKeyScope(scope);
-  await persistClinicSqliteEncryptionBinding(
-    scope.customerId,
-    scope.operatorId,
-    dbName,
-    "v2",
-  );
-  assertClinicSqliteKeyScope(scope);
   return operatorKey;
 }
 
 async function resolveExistingV1Key(
-  dbName: string,
+  _dbName: string,
   scope: ActiveOperatorScope,
 ): Promise<string> {
   const legacyKey = await readClinicSqliteKey();
@@ -92,13 +85,6 @@ async function resolveExistingV1Key(
       "Encrypted clinic database key is missing. The file was left in place.",
     );
   }
-  await persistClinicSqliteEncryptionBinding(
-    scope.customerId,
-    scope.operatorId,
-    dbName,
-    "v1",
-  );
-  assertClinicSqliteKeyScope(scope);
   return legacyKey;
 }
 

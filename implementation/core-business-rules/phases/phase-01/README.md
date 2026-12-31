@@ -13,4 +13,6 @@ Operator schema, operator login, operator clinical session, outbox attribution, 
 - [P1-05](P1-05.md) — Implemented — Unverified; see [../../reports/P1-05_RESULTS.md](../../reports/P1-05_RESULTS.md) and [../../reports/P1-05_REMEDIATION.md](../../reports/P1-05_REMEDIATION.md)
 - [P1-06](P1-06.md) — Implemented — Unverified; see [../../reports/P1-06_RESULTS.md](../../reports/P1-06_RESULTS.md) and [../../reports/P1-06_REMEDIATION.md](../../reports/P1-06_REMEDIATION.md)
 
+Completion audit: [../../reports/PHASE_01_COMPLETION_AUDIT.md](../../reports/PHASE_01_COMPLETION_AUDIT.md). Phase 1 is not verified. Do not start Phase 2.
+
 Implement in the order given in [MASTER_PLAN.md](../../MASTER_PLAN.md). One task at a time.
