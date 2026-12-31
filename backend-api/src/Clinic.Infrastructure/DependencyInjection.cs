@@ -66,7 +66,7 @@ public static class DependencyInjection
 
         services.AddScoped<ICoreSessionRepository, CoreSessionRepository>();
         services.AddScoped<IDeviceSessionRepository, DeviceSessionRepository>();
-        services.AddScoped<IProviderSessionRepository, ProviderSessionRepository>();
+        services.AddScoped<IOperatorSessionRepository, OperatorSessionRepository>();
         services.AddScoped<IRegistrationRecoveryCredentialRepository, RegistrationRecoveryCredentialRepository>();
         services.AddScoped<ISessionRefreshTokenRepository, SessionRefreshTokenRepository>();
         services.AddScoped<IAuthProviderRepository, AuthProviderRepository>();

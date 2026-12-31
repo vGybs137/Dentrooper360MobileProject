@@ -247,6 +247,7 @@ public sealed class MobileSyncAuthorizationTests : IClassFixture<CorePushWebAppl
             AuthAuditEventType.MobileSyncDenied,
             succeeded: false);
         Assert.Equal("customer_mismatch", denied.FailureReason);
+        Assert.Equal(claimUser.OperatorId, denied.OperatorId);
         Assert.Equal(claimUser.ProviderId, denied.ProviderId);
     }
 

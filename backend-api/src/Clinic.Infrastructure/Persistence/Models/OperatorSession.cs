@@ -2,19 +2,17 @@ using Clinic.Domain;
 
 namespace Clinic.Infrastructure.Persistence.Models;
 
-public sealed class ProviderSession : IGuidKeyedEntity
+public sealed class OperatorSession : IGuidKeyedEntity
 {
     public Guid Id { get; set; }
 
     public Guid CustomerId { get; set; }
 
-    public string ProviderId { get; set; } = null!;
+    /// <summary>Authenticated operator. Required for every clinical session.</summary>
+    public Guid OperatorId { get; set; }
 
-    /// <summary>
-    /// Authenticated operator. Required for newly issued sessions so operator identity is not lost.
-    /// Clinical authorization remains provider-scoped until P1-03.
-    /// </summary>
-    public Guid? OperatorId { get; set; }
+    /// <summary>Linked clinical provider. Distinct from the authenticated operator.</summary>
+    public string ProviderId { get; set; } = null!;
 
     public Guid DevicePairingId { get; set; }
 
@@ -38,7 +36,7 @@ public sealed class ProviderSession : IGuidKeyedEntity
 
     public Provider Provider { get; set; } = null!;
 
-    public Operator? Operator { get; set; }
+    public Operator Operator { get; set; } = null!;
 
     public DevicePairing DevicePairing { get; set; } = null!;
 }

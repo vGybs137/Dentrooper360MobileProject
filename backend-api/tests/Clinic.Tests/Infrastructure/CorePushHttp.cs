@@ -70,10 +70,10 @@ public static class CorePushHttp
             .GetResult();
 
         using IServiceScope scope = services.CreateScope();
-        Clinic.Application.Security.Sessions.IProviderSessionService providerSessions =
-            scope.ServiceProvider.GetRequiredService<Clinic.Application.Security.Sessions.IProviderSessionService>();
+        Clinic.Application.Security.Sessions.IOperatorSessionService providerSessions =
+            scope.ServiceProvider.GetRequiredService<Clinic.Application.Security.Sessions.IOperatorSessionService>();
 
-        Clinic.Application.Security.Sessions.IssuedProviderSession providerSession = providerSessions.IssueAsync(
+        Clinic.Application.Security.Sessions.IssuedOperatorSession providerSession = providerSessions.IssueAsync(
             user.ProviderId,
             customerId,
             deviceSession.RegistrationId,

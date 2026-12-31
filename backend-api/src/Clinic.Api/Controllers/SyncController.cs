@@ -162,7 +162,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
-    [Authorize(Policy = AuthPolicies.ProviderSession)]
+    [Authorize(Policy = AuthPolicies.OperatorSession)]
     [MobileSyncAuthorize]
     [HttpPost("mobile/pull")]
     public async Task<ActionResult<ApiResponse<MobilePullResponsePayload>>> MobilePull(
@@ -176,7 +176,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
-    [Authorize(Policy = AuthPolicies.ProviderSession)]
+    [Authorize(Policy = AuthPolicies.OperatorSession)]
     [MobileSyncAuthorize]
     [HttpPost("mobile/patient-photos")]
     public async Task<ActionResult<ApiResponse<MobilePatientPhotoResponsePayload>>> PatientPhotos(
@@ -190,7 +190,7 @@ public sealed class SyncController(
             cancellationToken);
     }
 
-    [Authorize(Policy = AuthPolicies.ProviderSession)]
+    [Authorize(Policy = AuthPolicies.OperatorSession)]
     [MobileSyncAuthorize]
     [HttpPost("mobile/push")]
     public async Task<ActionResult<ApiResponse<object?>>> MobilePush(

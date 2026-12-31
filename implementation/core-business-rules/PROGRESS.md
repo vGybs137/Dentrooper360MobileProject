@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Current phase | 1 — P1-02 implemented and remediated, awaiting review |
-| Branch / SHA | `feature/core-business-rules-integration` / `631498babae851cfa8ee728ada3ae93a67e03037` plus uncommitted P1-02 remediation |
+| Current phase | 1 — P1-03 implemented, awaiting review |
+| Branch / SHA | `feature/core-business-rules-integration` / `9b423575` plus uncommitted P1-03 |
 | Original tasks reconciled | 39 / 39 |
 | Supplementary tasks mapped | 8 / 8 |
 | Finalized tasks | 47 |
-| Functional implementation started | Yes (`P1-01` and `P1-02`) |
+| Functional implementation started | Yes (`P1-01`, `P1-02` and `P1-03`) |
 
 ## Phase 0 checklist
 
@@ -34,11 +34,12 @@
 - [x] P1-02 operator authentication implemented
 - [x] P1-02 authentication security remediation (REV-201–REV-204)
 - [ ] Maintainer review of P1-02
-- [ ] P1-03 not started
+- [x] P1-03 operator session architecture implemented
+- [ ] Maintainer review of P1-03
 
 ## Next action
 
-Maintainer review of [reports/P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md). Do not start `P1-03` until that review is accepted. P1-01 SQL Server migration verification remains pending.
+Maintainer review of [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md). Do not start `P1-04` until that review is accepted. P1-01, P1-02 and P1-03 SQL Server migration verification remains pending.
 
 ## Implementation log
 
@@ -50,3 +51,4 @@ Maintainer review of [reports/P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md
 | 2026-12-30 | P1-01 remediation | Role `name`/`description`, non-unique username index, P1-02 lockout requirements, regenerated unapplied migration. SQL Server migration tests prepared and not run. |
 | 2026-12-30 | P1-02 | Operator login, independent mobile lockout, session `operator_id`, synthetic operator fixtures. P1-03 not started. |
 | 2026-12-31 | P1-02 remediation | Atomic lockout updates, bounded username lookup, operator audit attribution, login success after session issuance. P1-03 not started. |
+| 2026-12-31 | P1-03 | Operator clinical sessions, required operator identity, independent operator revocation, REV-206–REV-210, operator audit attribution. P1-04 not started. |

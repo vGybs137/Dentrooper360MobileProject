@@ -9,13 +9,13 @@ Do not mark a row passed without recorded evidence.
 | ID | Scenario | Tasks | Evidence type |
 | --- | --- | --- | --- |
 | T-01 | Two customers with operator 43 and role ADM remain independent | P1-01, P2-01 | Isolated backend DB. P1-01 schema evidence: `OperatorRoleIsolationTests.TwoCustomers_CanStoreOperator43AndRoleAdmIndependently` passed on SQLite. P2-01 pipeline evidence is still outstanding. |
-| A-01 | Paired device without operator login cannot pull or push clinical data | P1-03 | API contract |
+| A-01 | Paired device without operator login cannot pull or push clinical data | P1-03 | Passed: `PairedDeviceWithoutOperatorSession_CannotAccessClinicalEndpoints`, existing `MobilePull_WithDeviceJwtButWithoutProviderSession_Returns401ProviderSessionRequired` |
 | A-02 | Valid linked operator logs in even if specialty lookup fails | P1-02 | Passed: `Login_MissingSpecialty_DoesNotBlockValidOperator` on synthetic operators. |
 | A-03 | Disabled, locked or expired operator cannot log in | P1-02 | Passed: disabled, account-disabled, Core-locked and expired operator login tests. |
 | A-04 | Password change in Core invalidates later mobile login after sync | P2-02, P2-06 | Pipeline |
 | A-05 | Disabling an operator does not remove the provider or history | P2-02, P2-03 | Pipeline |
 | A-06 | Provider with no login still syncs | P2-03 | Pipeline |
-| A-07 | Operator logout revokes clinical session and keeps pairing | P1-03, P1-05 | API + mobile |
+| A-07 | Operator logout revokes clinical session and keeps pairing | P1-03, P1-05 | Passed: `OperatorLogout_RevokesOnlyThatClinicalSessionAndKeepsPairing`. Mobile pending-logout remains P1-05. |
 | A-08 | Operator without linked provider cannot log in | P1-02 | Passed: `Login_UnlinkedOperator_IsRejected`. |
 | A-09 | Operator B cannot see or submit operator A's pending work | P1-04, P1-05 | API + mobile |
 | T-02 | Forged customer/operator ids in the body cannot change attribution or routing | P1-04, P3-02 | API |
@@ -131,6 +131,27 @@ Full-suite comparison is recorded in [reports/P1-01_RESULTS.md](reports/P1-01_RE
 
 P1-02 filtered Release suite: 401 passed, 1 failed, 11 skipped, 413 total. See [reports/P1-02_RESULTS.md](reports/P1-02_RESULTS.md).
 P1-02 remediation filtered Release suite: 414 passed, 1 failed, 11 skipped, 426 total. See [reports/P1-02_REMEDIATION.md](reports/P1-02_REMEDIATION.md).
+P1-03 filtered Release suite: 440 passed, 1 failed, 16 skipped, 457 total. See [reports/P1-03_RESULTS.md](reports/P1-03_RESULTS.md).
+
+## P1-03 operator sessions
+
+| ID | Scenario | Evidence |
+| --- | --- | --- |
+| P1-03-A1 | Paired device without an operator session cannot access clinical endpoints | Passed: `PairedDeviceWithoutOperatorSession_CannotAccessClinicalEndpoints` |
+| P1-03-A2 | Valid operator session retains device and customer binding | Passed: `ValidOperatorSession_RetainsDeviceAndCustomerBinding` |
+| P1-03-A3 | Missing operator identity fails closed | Passed: `MissingOperatorIdentity_FailsClosedAndRevokesTheSession` |
+| P1-03-A4 | Two operators sharing a provider remain independent | Passed: `TwoOperatorsSharingAProvider_RemainIndependentlyIdentifiable` |
+| P1-03-A5 | Operator logout and operator-specific revocation | Passed: `OperatorLogout_RevokesOnlyThatClinicalSessionAndKeepsPairing`, `OperatorSpecificRevocation_DoesNotRevokeAnotherOperatorSharingTheProvider` |
+| P1-03-A6 | Disabled, expired, locked and reassigned operators fail closed | Passed: `DisabledExpiredLockedAndReassignedOperators_FailClosed` |
+| P1-03-A7 | Cross-tenant and cross-device sessions are rejected | Passed: `CrossTenantAndCrossDeviceSessions_AreRejected` |
+| P1-03-A8 | Session expiration and activity updates | Passed: `SessionExpirationAndActivityUpdates_FollowExistingLifetimes` |
+| P1-03-R206 | Concurrent and ordered failures cannot shorten an active lockout | Passed: `ActiveLockout_ConcurrentFailures_DoNotShortenExistingExpiration`, `ActiveLockout_OrderedFailures_DoNotShortenExistingExpiration` |
+| P1-03-R207 | Deterministic success/lockout ordering | Passed: `OrderedSuccessThenFailures_LocksOnlyAfterTheConfiguredThreshold`, `OrderedLockoutThenSuccess_DoesNotClearAnActiveLock`, `OrderedLoginSuccessThenLockout_KeepsTheIssuedSessionUntilValidationSeesTheLock`, `OrderedLockoutThenLoginIssuance_DoesNotCreateASession` |
+| P1-03-R208 | Failed login does not leave a usable session or record success | Passed: `IssueAndCompleteLogin_WrongPasswordHash_DoesNotInsertASessionOrRecordSuccess`, `IssueAndCompleteLogin_PasswordChangedBeforeIssuance_DoesNotInsertASessionOrRecordSuccess`, `IssueAndCompleteLogin_CancelledToken_DoesNotLeaveAUsableSession`, `IssueAndCompleteLogin_PersistenceFailure_DoesNotRecordSuccessOrLeaveASession` |
+| P1-03-R209 | Validation cannot authorize a revoked session | Passed: `OrderedRevocationThenValidation_DoesNotAuthorizeTheRevokedSession`, `OrderedValidationThenRevocation_AllowsTheCompletedValidationThenRejectsLaterRequests`, `ConcurrentValidationAndRevocation_DoesNotAuthorizeARevokedSession` |
+| P1-03-R210 | Session validation query count remains bounded | Passed: `ValidateAndTouch_QueryCount_DoesNotIncludeASeparateProviderLookupInTheSessionService` measured 10 SQLite commands |
+| P1-03-SQL1 | Isolated SQL Server operator-session schema and independence | Skipped pending authorization: `P103SqlServerAuthIntegrationTests` |
+| P1-03-SQL2 | Isolated SQL Server apply/rollback of the operator-session rename | Skipped pending authorization: `P103SqlServerMigrationTests` |
 
 ## Tests that cannot run in Phase 0
 

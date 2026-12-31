@@ -6,5 +6,5 @@ public interface IAuthContextAccessor
 
     DeviceAuthContext? Device { get; set; }
 
-    ProviderAuthContext? Provider { get; set; }
+    OperatorAuthContext? Operator { get; set; }
 }

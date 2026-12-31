@@ -159,12 +159,12 @@ public sealed class AuthCredentialIntegrityContractTests : IDisposable
         Guid registrationB = (await LoadPairingAsync(deviceId, clinicB)).Id;
 
         Assert.False(await db.DeviceSessions.AnyAsync(s => s.DevicePairingId == registrationA && s.RevokedAt == null));
-        Assert.False(await db.ProviderSessions.AnyAsync(s => s.DevicePairingId == registrationA && s.RevokedAt == null));
+        Assert.False(await db.OperatorSessions.AnyAsync(s => s.DevicePairingId == registrationA && s.RevokedAt == null));
         Assert.False(await db.SessionRefreshTokens.AnyAsync(t => t.DevicePairingId == registrationA && t.RevokedAt == null));
         Assert.False(await db.RegistrationRecoveryCredentials.AnyAsync(c => c.DevicePairingId == registrationA && c.RevokedAt == null));
 
         Assert.True(await db.DeviceSessions.AnyAsync(s => s.DevicePairingId == registrationB && s.RevokedAt == null));
-        Assert.True(await db.ProviderSessions.AnyAsync(s => s.DevicePairingId == registrationB && s.RevokedAt == null));
+        Assert.True(await db.OperatorSessions.AnyAsync(s => s.DevicePairingId == registrationB && s.RevokedAt == null));
         Assert.True(await db.RegistrationRecoveryCredentials.AnyAsync(c => c.DevicePairingId == registrationB && c.RevokedAt == null));
     }
 
@@ -180,11 +180,11 @@ public sealed class AuthCredentialIntegrityContractTests : IDisposable
 
         using IServiceScope scope = _factory.Services.CreateScope();
         ISessionRefreshTokenService refresh = scope.ServiceProvider.GetRequiredService<ISessionRefreshTokenService>();
-        IProviderSessionService providerSessions = scope.ServiceProvider.GetRequiredService<IProviderSessionService>();
+        IOperatorSessionService providerSessions = scope.ServiceProvider.GetRequiredService<IOperatorSessionService>();
 
         await refresh.RevokeByRegistrationAsync(deviceSession.RegistrationId, "logout", CancellationToken.None);
 
-        IssuedProviderSession? issued = await providerSessions.IssueAsync(
+        IssuedOperatorSession? issued = await providerSessions.IssueAsync(
             user.ProviderId,
             user.CustomerId,
             deviceSession.RegistrationId,
@@ -195,7 +195,7 @@ public sealed class AuthCredentialIntegrityContractTests : IDisposable
 
         Assert.Null(issued);
         ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        Assert.False(await db.ProviderSessions.AnyAsync(s => s.DevicePairingId == deviceSession.RegistrationId));
+        Assert.False(await db.OperatorSessions.AnyAsync(s => s.DevicePairingId == deviceSession.RegistrationId));
     }
 
     [Fact]
@@ -226,12 +226,12 @@ public sealed class AuthCredentialIntegrityContractTests : IDisposable
         ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
         Assert.False(await db.DevicePairings.AnyAsync(p => p.Id == registrationA));
         Assert.False(await db.DeviceSessions.AnyAsync(s => s.DevicePairingId == registrationA));
-        Assert.False(await db.ProviderSessions.AnyAsync(s => s.DevicePairingId == registrationA));
+        Assert.False(await db.OperatorSessions.AnyAsync(s => s.DevicePairingId == registrationA));
         Assert.False(await db.SessionRefreshTokens.AnyAsync(t => t.DevicePairingId == registrationA));
         Assert.False(await db.RegistrationRecoveryCredentials.AnyAsync(c => c.DevicePairingId == registrationA));
 
         Assert.True(await db.DeviceSessions.AnyAsync(s => s.DevicePairingId == registrationB && s.RevokedAt == null));
-        Assert.True(await db.ProviderSessions.AnyAsync(s => s.DevicePairingId == registrationB && s.RevokedAt == null));
+        Assert.True(await db.OperatorSessions.AnyAsync(s => s.DevicePairingId == registrationB && s.RevokedAt == null));
         Assert.True(await db.RegistrationRecoveryCredentials.AnyAsync(c => c.DevicePairingId == registrationB && c.RevokedAt == null));
     }
 

@@ -1,6 +1,6 @@
 namespace Clinic.Application.Security.Sessions;
 
-public sealed class IssuedProviderSession
+public sealed class IssuedOperatorSession
 {
     public required Guid SessionId { get; init; }
 

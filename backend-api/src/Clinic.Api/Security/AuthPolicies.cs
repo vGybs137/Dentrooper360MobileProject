@@ -6,7 +6,10 @@ public static class AuthPolicies
 
     public const string DeviceSession = "DeviceSession";
 
-    public const string ProviderSession = "ProviderSession";
+    public const string OperatorSession = "OperatorSession";
+
+    /// <summary>Compatibility alias. Clinical authorization now uses <see cref="OperatorSession"/>.</summary>
+    public const string ProviderSession = OperatorSession;
 
     public const string AuthenticatedSession = "AuthenticatedSession";
 }

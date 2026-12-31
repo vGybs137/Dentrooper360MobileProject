@@ -201,10 +201,10 @@ public sealed class DevicePairingRepository(ClinicDbContext db) : IDevicePairing
                 .ToListAsync(cancellationToken);
             _db.DeviceSessions.RemoveRange(deviceSessions);
 
-            List<ProviderSession> providerSessions = await _db.ProviderSessions
+            List<OperatorSession> providerSessions = await _db.OperatorSessions
                 .Where(s => s.DevicePairingId == entity.Id)
                 .ToListAsync(cancellationToken);
-            _db.ProviderSessions.RemoveRange(providerSessions);
+            _db.OperatorSessions.RemoveRange(providerSessions);
 
             List<RegistrationRecoveryCredential> recoveryCredentials = await _db.RegistrationRecoveryCredentials
                 .Where(c => c.DevicePairingId == entity.Id)

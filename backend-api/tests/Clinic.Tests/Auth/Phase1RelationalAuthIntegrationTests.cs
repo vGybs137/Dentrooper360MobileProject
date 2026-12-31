@@ -167,7 +167,7 @@ public sealed class Phase1RelationalAuthIntegrationTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, coreAfter60m.StatusCode);
 
         // Advance to +6 days from T0: refresh device token (slides DeviceSession to +36d),
-        // and use ProviderSession on /api/auth/me (slides ProviderSession to +13d, capped by +30d).
+        // and use OperatorSession on /api/auth/me (slides OperatorSession to +13d, capped by +30d).
         _factory.Clock.Advance(TimeSpan.FromDays(6) - TimeSpan.FromMinutes(60) - TimeSpan.FromSeconds(1));
         var (deviceRefreshAt6d, deviceRefreshBody) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -184,7 +184,7 @@ public sealed class Phase1RelationalAuthIntegrationTests : IDisposable
             providerSessionToken: provider.RawToken);
         Assert.Equal(HttpStatusCode.OK, meAt6d.StatusCode);
 
-        // Keep touching ProviderSession every 6 days (day 12, 18, 24, 29) up to the 30-day absolute cap.
+        // Keep touching OperatorSession every 6 days (day 12, 18, 24, 29) up to the 30-day absolute cap.
         foreach (int stepDays in new[] { 6, 6, 6, 5 })
         {
             _factory.Clock.Advance(TimeSpan.FromDays(stepDays));
@@ -205,7 +205,7 @@ public sealed class Phase1RelationalAuthIntegrationTests : IDisposable
         }
 
         // Now at T0 + 29d. Advance 1 day + 1 second -> T0 + 30d + 1s (past 30-day absolute max!).
-        // Even though ProviderSession had activity 1 day ago, the 30-day absolute ceiling rejects it!
+        // Even though OperatorSession had activity 1 day ago, the 30-day absolute ceiling rejects it!
         _factory.Clock.Advance(TimeSpan.FromDays(1).Add(TimeSpan.FromSeconds(1)));
         var (refAt30d, refAt30dBody) = await CorePushHttp.PostJsonAsync(
             _client,
@@ -322,12 +322,12 @@ public sealed class Phase1RelationalAuthIntegrationTests : IDisposable
         string refreshedDeviceAccess = CorePushHttp.Data(refreshBody).GetProperty("access_token").GetString()!;
         string refreshedDeviceRefresh = CorePushHttp.Data(refreshBody).GetProperty("refresh_token").GetString()!;
 
-        // Verify in SQLite that Device refresh NEVER modified ProviderSession A's ExpiresAt!
+        // Verify in SQLite that Device refresh NEVER modified OperatorSession A's ExpiresAt!
         using (IServiceScope scope = _factory.Services.CreateScope())
         {
             ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
             string hashA = RefreshTokenGenerator.HashToken(tokenA);
-            ProviderSession storedA = await db.ProviderSessions.AsNoTracking()
+            OperatorSession storedA = await db.OperatorSessions.AsNoTracking()
                 .SingleAsync(s => s.CredentialHash == hashA);
             Assert.Equal(initialExpiresA, storedA.ExpiresAt);
         }
@@ -383,7 +383,7 @@ public sealed class Phase1RelationalAuthIntegrationTests : IDisposable
             _factory.Services,
             clinicB.CustomerId);
 
-        // Presenting ProviderSession bound to Device 1 alongside Device 2's JWT (same tenant!) -> 401!
+        // Presenting OperatorSession bound to Device 1 alongside Device 2's JWT (same tenant!) -> 401!
         var (wrongDeviceResp, _) = await CorePushHttp.GetJsonAsync(
             _client,
             "/api/auth/me",
@@ -391,7 +391,7 @@ public sealed class Phase1RelationalAuthIntegrationTests : IDisposable
             providerSessionToken: providerOnDevice1.RawToken);
         Assert.Equal(HttpStatusCode.Unauthorized, wrongDeviceResp.StatusCode);
 
-        // Presenting ProviderSession bound to Clinic A alongside Clinic B's Device JWT -> 401!
+        // Presenting OperatorSession bound to Clinic A alongside Clinic B's Device JWT -> 401!
         var (wrongTenantResp, _) = await CorePushHttp.GetJsonAsync(
             _client,
             "/api/auth/me",
@@ -666,7 +666,7 @@ public sealed class Phase1RelationalAuthIntegrationTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, deviceBefore.StatusCode);
         Assert.Equal(HttpStatusCode.OK, providerBefore.StatusCode);
 
-        // 1. Revoke ONLY the ProviderSession via X-Provider-Session logout -> /api/auth/me immediately returns 401,
+        // 1. Revoke ONLY the OperatorSession via X-Provider-Session logout -> /api/auth/me immediately returns 401,
         // while the Device JWT (10m unexpired) still succeeds on /api/auth/clinics!
         var (providerLogout, _) = await CorePushHttp.PostJsonAsync(
             _client,

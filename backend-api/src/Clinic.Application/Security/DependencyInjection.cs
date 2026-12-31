@@ -20,7 +20,7 @@ namespace Clinic.Application.Security;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers the Security module: independent Core/device/provider sessions, pairing,
+    /// Registers the Security module: independent Core/device/operator sessions, pairing,
     /// opaque credential management, clinics, crypto, audit, and sync authorization.
     /// </summary>
     public static IServiceCollection AddApplicationSecurity(
@@ -60,7 +60,7 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IAuthContextAccessor, AuthContextAccessor>();
         services.AddScoped<ISessionRefreshTokenService, SessionRefreshTokenService>();
-        services.AddScoped<IProviderSessionService, ProviderSessionService>();
+        services.AddScoped<IOperatorSessionService, OperatorSessionService>();
         services.AddScoped<IRegistrationRecoveryCredentialService, RegistrationRecoveryCredentialService>();
 
         services.AddScoped<AuthService>();

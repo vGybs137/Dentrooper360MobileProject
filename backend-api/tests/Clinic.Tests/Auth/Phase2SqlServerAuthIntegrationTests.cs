@@ -83,7 +83,7 @@ public sealed class Phase2SqlServerAuthIntegrationTests : IClassFixture<SqlServe
                 .AsNoTracking()
                 .Where(t => t.DevicePairingId == pairing.Id && t.RevokedAt == null)
                 .ToListAsync());
-            Assert.Empty(await db.ProviderSessions
+            Assert.Empty(await db.OperatorSessions
                 .AsNoTracking()
                 .Where(p => p.DevicePairingId == pairing.Id && p.RevokedAt == null)
                 .ToListAsync());
@@ -158,7 +158,7 @@ public sealed class Phase2SqlServerAuthIntegrationTests : IClassFixture<SqlServe
             .AsNoTracking()
             .SingleAsync(p => p.DeviceId == deviceId && p.CustomerId == user.CustomerId);
 
-        Assert.Empty(await db.ProviderSessions
+        Assert.Empty(await db.OperatorSessions
             .AsNoTracking()
             .Where(p => p.DevicePairingId == pairing.Id && p.RevokedAt == null)
             .ToListAsync());
@@ -576,11 +576,11 @@ public sealed class Phase2SqlServerAuthIntegrationTests : IClassFixture<SqlServe
             Assert.False(await db.DevicePairings.AnyAsync(p => p.DeviceId == deviceId && p.CustomerId == clinicBCustomerId));
             Assert.False(await db.DeviceSessions.AnyAsync(s => s.DeviceId == deviceId && s.CustomerId == clinicBCustomerId));
             Assert.False(await db.SessionRefreshTokens.AnyAsync(t => t.DeviceId == deviceId && t.CustomerId == clinicBCustomerId));
-            Assert.False(await db.ProviderSessions.AnyAsync(p => p.DeviceId == deviceId && p.CustomerId == clinicBCustomerId));
+            Assert.False(await db.OperatorSessions.AnyAsync(p => p.DeviceId == deviceId && p.CustomerId == clinicBCustomerId));
             Assert.False(await db.RegistrationRecoveryCredentials.AnyAsync(c => c.DeviceId == deviceId && c.CustomerId == clinicBCustomerId));
         }
 
-        // Clinic A's DeviceSession + ProviderSession + RefreshToken remain completely valid!
+        // Clinic A's DeviceSession + OperatorSession + RefreshToken remain completely valid!
         var (meA1StillValid, _) = await CorePushHttp.GetJsonAsync(
             client,
             "/api/auth/me",
@@ -685,7 +685,7 @@ public sealed class Phase2SqlServerAuthIntegrationTests : IClassFixture<SqlServe
         int countAfter = await dbAfter.SessionRefreshTokens.CountAsync(t => t.CustomerId == user.CustomerId && t.DeviceId == deviceId);
         Assert.Equal(countBefore, countAfter);
         Assert.False(await dbAfter.DeviceSessions.AnyAsync(s => s.CustomerId == user.CustomerId && s.DeviceId == deviceId && s.RevokedAt == null));
-        Assert.False(await dbAfter.ProviderSessions.AnyAsync(p => p.CustomerId == user.CustomerId && p.DeviceId == deviceId && p.RevokedAt == null));
+        Assert.False(await dbAfter.OperatorSessions.AnyAsync(p => p.CustomerId == user.CustomerId && p.DeviceId == deviceId && p.RevokedAt == null));
         Assert.False(await dbAfter.RegistrationRecoveryCredentials.AnyAsync(c => c.CustomerId == user.CustomerId && c.DeviceId == deviceId && c.RevokedAt == null));
     }
 

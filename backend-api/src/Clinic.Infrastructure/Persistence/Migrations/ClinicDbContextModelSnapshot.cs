@@ -1165,6 +1165,99 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.ToTable("operators", (string)null);
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.OperatorSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("AbsoluteExpiresAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("absolute_expires_at");
+
+                    b.Property<long>("ConcurrencyVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("concurrency_version");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CredentialHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("credential_hash");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("device_id");
+
+                    b.Property<Guid>("DevicePairingId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("device_pairing_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset>("LastActivityAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_activity_at");
+
+                    b.Property<Guid>("OperatorId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("operator_id");
+
+                    b.Property<string>("ProviderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)")
+                        .HasColumnName("provider_id");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("revocation_reason");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("revoked_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderId");
+
+                    b.HasIndex(new[] { "CustomerId", "OperatorId", "RevokedAt" }, "IX_operator_sessions_customer_operator_revoked_at");
+
+                    b.HasIndex(new[] { "CustomerId", "ProviderId", "RevokedAt" }, "IX_operator_sessions_customer_provider_revoked_at");
+
+                    b.HasIndex(new[] { "DevicePairingId", "RevokedAt" }, "IX_operator_sessions_device_pairing_id_revoked_at");
+
+                    b.HasIndex(new[] { "ExpiresAt" }, "IX_operator_sessions_expires_at");
+
+                    b.HasIndex(new[] { "CredentialHash" }, "UX_operator_sessions_credential_hash")
+                        .IsUnique();
+
+                    b.ToTable("operator_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_operator_sessions_credential_hash_not_empty", "[credential_hash] <> ''");
+
+                            t.HasCheckConstraint("CK_operator_sessions_lifetime_bounds", "[expires_at] <= [absolute_expires_at] AND [absolute_expires_at] >= [created_at]");
+
+                            t.HasCheckConstraint("CK_operator_sessions_operator_id_not_empty", "[operator_id] <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Patient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1921,97 +2014,6 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .HasFilter("([deleted_at] IS NULL)");
 
                     b.ToTable("provider_clinic_memberships", (string)null);
-                });
-
-            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderSession", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("AbsoluteExpiresAt")
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnName("absolute_expires_at");
-
-                    b.Property<long>("ConcurrencyVersion")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValue(1L)
-                        .HasColumnName("concurrency_version");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("CredentialHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("credential_hash");
-
-                    b.Property<Guid>("CustomerId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("customer_id");
-
-                    b.Property<Guid>("DeviceId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("device_id");
-
-                    b.Property<Guid>("DevicePairingId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("device_pairing_id");
-
-                    b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnName("expires_at");
-
-                    b.Property<DateTimeOffset>("LastActivityAt")
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnName("last_activity_at");
-
-                    b.Property<Guid?>("OperatorId")
-                        .HasColumnType("uniqueidentifier")
-                        .HasColumnName("operator_id");
-
-                    b.Property<string>("ProviderId")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("nvarchar(450)")
-                        .HasColumnName("provider_id");
-
-                    b.Property<string>("RevocationReason")
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(64)")
-                        .HasColumnName("revocation_reason");
-
-                    b.Property<DateTimeOffset?>("RevokedAt")
-                        .HasColumnType("datetimeoffset")
-                        .HasColumnName("revoked_at");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ProviderId");
-
-                    b.HasIndex(new[] { "CustomerId", "OperatorId", "RevokedAt" }, "IX_provider_sessions_customer_operator_revoked_at");
-
-                    b.HasIndex(new[] { "CustomerId", "ProviderId", "RevokedAt" }, "IX_provider_sessions_customer_provider_revoked_at");
-
-                    b.HasIndex(new[] { "DevicePairingId", "RevokedAt" }, "IX_provider_sessions_device_pairing_id_revoked_at");
-
-                    b.HasIndex(new[] { "ExpiresAt" }, "IX_provider_sessions_expires_at");
-
-                    b.HasIndex(new[] { "CredentialHash" }, "UX_provider_sessions_credential_hash")
-                        .IsUnique();
-
-                    b.ToTable("provider_sessions", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_provider_sessions_credential_hash_not_empty", "[credential_hash] <> ''");
-
-                            t.HasCheckConstraint("CK_provider_sessions_lifetime_bounds", "[expires_at] <= [absolute_expires_at] AND [absolute_expires_at] >= [created_at]");
-                        });
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderWorkingHours", b =>
@@ -3072,6 +3074,37 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.OperatorSession", b =>
+                {
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.DevicePairing", "DevicePairing")
+                        .WithMany("OperatorSessions")
+                        .HasForeignKey("DevicePairingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_operator_sessions_device_pairings");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
+                        .WithMany("OperatorSessions")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_operator_sessions_provider");
+
+                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Operator", "Operator")
+                        .WithMany("OperatorSessions")
+                        .HasForeignKey("CustomerId", "OperatorId")
+                        .HasPrincipalKey("CustomerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_operator_sessions_operator_tenant");
+
+                    b.Navigation("DevicePairing");
+
+                    b.Navigation("Operator");
+
+                    b.Navigation("Provider");
+                });
+
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Patient", b =>
                 {
                     b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "CreatedByProvider")
@@ -3321,36 +3354,6 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_provider_clinic_memberships_provider");
-
-                    b.Navigation("Provider");
-                });
-
-            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.ProviderSession", b =>
-                {
-                    b.HasOne("Clinic.Infrastructure.Persistence.Models.DevicePairing", "DevicePairing")
-                        .WithMany("ProviderSessions")
-                        .HasForeignKey("DevicePairingId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_provider_sessions_device_pairings");
-
-                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Provider", "Provider")
-                        .WithMany("ProviderSessions")
-                        .HasForeignKey("ProviderId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("FK_provider_sessions_provider");
-
-                    b.HasOne("Clinic.Infrastructure.Persistence.Models.Operator", "Operator")
-                        .WithMany()
-                        .HasForeignKey("CustomerId", "OperatorId")
-                        .HasPrincipalKey("CustomerId", "Id")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("FK_provider_sessions_operator_tenant");
-
-                    b.Navigation("DevicePairing");
-
-                    b.Navigation("Operator");
 
                     b.Navigation("Provider");
                 });
@@ -3612,7 +3615,7 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("DeviceSessions");
 
-                    b.Navigation("ProviderSessions");
+                    b.Navigation("OperatorSessions");
 
                     b.Navigation("RecoveryCredentials");
                 });
@@ -3635,6 +3638,11 @@ namespace Clinic.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Location", b =>
                 {
                     b.Navigation("Appointments");
+                });
+
+            modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Operator", b =>
+                {
+                    b.Navigation("OperatorSessions");
                 });
 
             modelBuilder.Entity("Clinic.Infrastructure.Persistence.Models.Patient", b =>
@@ -3711,6 +3719,8 @@ namespace Clinic.Infrastructure.Persistence.Migrations
 
                     b.Navigation("LocationUpdatedByProviders");
 
+                    b.Navigation("OperatorSessions");
+
                     b.Navigation("Operators");
 
                     b.Navigation("PatientCreatedByProviders");
@@ -3748,8 +3758,6 @@ namespace Clinic.Infrastructure.Persistence.Migrations
                     b.Navigation("ProviderCreatedByProviders");
 
                     b.Navigation("ProviderDeletedByProviders");
-
-                    b.Navigation("ProviderSessions");
 
                     b.Navigation("ProviderUpdatedByProviders");
 

@@ -69,4 +69,6 @@ public sealed class Operator
     public Role Role { get; set; } = null!;
 
     public Provider? Provider { get; set; }
+
+    public ICollection<OperatorSession> OperatorSessions { get; set; } = [];
 }

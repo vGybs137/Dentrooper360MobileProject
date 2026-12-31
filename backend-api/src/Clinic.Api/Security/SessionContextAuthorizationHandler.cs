@@ -16,8 +16,8 @@ public sealed class SessionContextAuthorizationHandler(IAuthContextAccessor auth
         {
             SessionRequirementKind.Core => _authContext.Core is not null,
             SessionRequirementKind.Device => _authContext.Device is not null,
-            SessionRequirementKind.Provider => _authContext.Device is not null
-                && _authContext.Provider is not null,
+            SessionRequirementKind.Operator => _authContext.Device is not null
+                && _authContext.Operator is not null,
             SessionRequirementKind.CoreOrDevice => _authContext.Core is not null
                 || _authContext.Device is not null,
             _ => false

@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Clinic.Application.Security;
+using Clinic.Application.Security.Audit;
 using Clinic.Application.Security.Options;
 using Clinic.Application.Security.Pairing;
 using Clinic.Application.Security.Sessions;
@@ -92,11 +93,11 @@ public static class ClinicAuthenticationExtensions
                 policy.RequireAuthenticatedUser();
                 policy.AddRequirements(new SessionContextRequirement(SessionRequirementKind.Device));
             })
-            .AddPolicy(AuthPolicies.ProviderSession, policy =>
+            .AddPolicy(AuthPolicies.OperatorSession, policy =>
             {
                 policy.AddAuthenticationSchemes(AuthSchemes.DeviceBearer);
                 policy.RequireAuthenticatedUser();
-                policy.AddRequirements(new SessionContextRequirement(SessionRequirementKind.Provider));
+                policy.AddRequirements(new SessionContextRequirement(SessionRequirementKind.Operator));
             })
             .AddPolicy(AuthPolicies.AuthenticatedSession, policy =>
             {
@@ -202,7 +203,7 @@ public static class ClinicAuthenticationExtensions
         }
 
         Endpoint? endpoint = httpContext.GetEndpoint();
-        if (EndpointRequiresPolicy(endpoint, AuthPolicies.ProviderSession))
+        if (EndpointRequiresPolicy(endpoint, AuthPolicies.OperatorSession))
         {
             return new AuthFailureDetail(
                 StatusCodes.Status401Unauthorized,
@@ -247,7 +248,7 @@ public static class ClinicAuthenticationExtensions
                     return AuthSchemes.CoreBearer;
 
                 if (string.Equals(policy, AuthPolicies.DeviceSession, StringComparison.Ordinal) ||
-                    string.Equals(policy, AuthPolicies.ProviderSession, StringComparison.Ordinal))
+                    string.Equals(policy, AuthPolicies.OperatorSession, StringComparison.Ordinal))
                 {
                     return AuthSchemes.DeviceBearer;
                 }
@@ -427,8 +428,9 @@ public static class ClinicAuthenticationExtensions
         TimeProvider timeProvider = services.GetRequiredService<TimeProvider>();
         IDeviceSessionRepository deviceSessions = services.GetRequiredService<IDeviceSessionRepository>();
         IDevicePairingRepository devicePairings = services.GetRequiredService<IDevicePairingRepository>();
-        IProviderSessionService providerSessions = services.GetRequiredService<IProviderSessionService>();
+        IOperatorSessionService operatorSessions = services.GetRequiredService<IOperatorSessionService>();
         IAuthContextAccessor authContext = services.GetRequiredService<IAuthContextAccessor>();
+        IAuthAuditService audit = services.GetRequiredService<IAuthAuditService>();
 
         DateTimeOffset now = timeProvider.GetUtcNow();
         DeviceSessionRecord? session = await deviceSessions.GetByIdAsync(
@@ -495,14 +497,14 @@ public static class ClinicAuthenticationExtensions
         if (endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is not null)
             return;
 
-        bool endpointRequiresProviderSession = EndpointRequiresPolicy(
+        bool endpointRequiresOperatorSession = EndpointRequiresPolicy(
             endpoint,
-            AuthPolicies.ProviderSession);
+            AuthPolicies.OperatorSession);
 
         StringValues providerHeaders = context.HttpContext.Request.Headers[AuthHeaders.ProviderSession];
         if (providerHeaders.Count == 0)
         {
-            if (endpointRequiresProviderSession)
+            if (endpointRequiresOperatorSession)
             {
                 FailWithDetail(
                     context,
@@ -522,8 +524,8 @@ public static class ClinicAuthenticationExtensions
             return;
         }
 
-        string? rawProviderSession = providerHeaders[0]?.Trim();
-        if (string.IsNullOrWhiteSpace(rawProviderSession))
+        string? rawOperatorSession = providerHeaders[0]?.Trim();
+        if (string.IsNullOrWhiteSpace(rawOperatorSession))
         {
             FailWithDetail(
                 context,
@@ -532,32 +534,32 @@ public static class ClinicAuthenticationExtensions
             return;
         }
 
-        ProviderSessionValidationResult providerResult = await providerSessions.ValidateAndTouchAsync(
-            rawProviderSession,
+        OperatorSessionValidationResult operatorResult = await operatorSessions.ValidateAndTouchAsync(
+            rawOperatorSession,
             deviceContext,
             context.HttpContext.RequestAborted);
 
-        if (providerResult.Status != ProviderSessionValidationStatus.Valid ||
-            providerResult.Context is null)
+        if (operatorResult.Status != OperatorSessionValidationStatus.Valid ||
+            operatorResult.Context is null)
         {
-            if (!endpointRequiresProviderSession)
+            if (!endpointRequiresOperatorSession)
                 return;
 
-            (string code, string message) = providerResult.Status switch
+            (string code, string message) = operatorResult.Status switch
             {
-                ProviderSessionValidationStatus.Expired => (
+                OperatorSessionValidationStatus.Expired => (
                     AuthErrorCodes.ProviderSessionExpired,
                     "The provider session has expired."),
-                ProviderSessionValidationStatus.Revoked => (
+                OperatorSessionValidationStatus.Revoked => (
                     AuthErrorCodes.ProviderSessionRevoked,
                     "The provider session has been revoked."),
-                ProviderSessionValidationStatus.BindingMismatch => (
+                OperatorSessionValidationStatus.BindingMismatch => (
                     AuthErrorCodes.ProviderSessionMismatch,
                     "The provider session does not match the active device registration."),
-                ProviderSessionValidationStatus.ProviderDeactivated => (
+                OperatorSessionValidationStatus.ProviderDeactivated => (
                     AuthErrorCodes.ProviderDeactivated,
                     "The provider account is deactivated."),
-                ProviderSessionValidationStatus.ProviderLocked => (
+                OperatorSessionValidationStatus.OperatorLocked => (
                     AuthErrorCodes.AccountLocked,
                     "The provider account is locked."),
                 _ => (
@@ -565,11 +567,26 @@ public static class ClinicAuthenticationExtensions
                     "The provider session is invalid.")
             };
 
+            await audit.RecordAsync(
+                new AuthAuditEvent
+                {
+                    EventType = AuthAuditEventType.OperatorSessionValidationFailed,
+                    OccurredAt = now,
+                    OperatorId = operatorResult.OperatorId,
+                    ProviderId = operatorResult.ProviderId,
+                    CustomerId = deviceContext.CustomerId,
+                    DeviceId = deviceContext.DeviceId.ToString("D"),
+                    SessionId = operatorResult.SessionId?.ToString("D"),
+                    Succeeded = false,
+                    FailureReason = code
+                },
+                context.HttpContext.RequestAborted);
+
             FailWithDetail(context, code, message);
             return;
         }
 
-        authContext.Provider = providerResult.Context;
+        authContext.Operator = operatorResult.Context;
     }
 
     private static bool HasValidHs256Header(SecurityToken? securityToken)

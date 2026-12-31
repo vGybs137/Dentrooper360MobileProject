@@ -147,7 +147,7 @@ public sealed class AuthServiceTests
         AuthService service = CreateService(
             provider,
             operatorRepository: operators,
-            sessionService: new FakeProviderSessionService(issueSession: false),
+            sessionService: new FakeOperatorSessionService(issueSession: false),
             audit: audit);
 
         ServiceResponse<AuthUserResponse> response = await service.LoginAsync(
@@ -265,19 +265,19 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
-    public async Task GetCurrentUserAsync_ReturnsMappedProfileFromProviderAuthContext()
+    public async Task GetCurrentUserAsync_ReturnsMappedProfileFromOperatorAuthContext()
     {
         AuthContextAccessor accessor = new()
         {
-            Provider = new ProviderAuthContext(
+            Operator = new OperatorAuthContext(
                 Guid.NewGuid(),
+                OperatorId,
                 "provider-1",
                 CustomerId,
                 RegistrationId,
                 DeviceId,
                 DateTimeOffset.UtcNow.AddDays(7),
-                DateTimeOffset.UtcNow.AddDays(30),
-                OperatorId)
+                DateTimeOffset.UtcNow.AddDays(30))
         };
 
         AuthService service = CreateService(CreateProvider(), authContext: accessor);
@@ -295,7 +295,7 @@ public sealed class AuthServiceTests
     }
 
     [Fact]
-    public async Task GetCurrentUserAsync_WithoutProviderAuthContext_Returns401()
+    public async Task GetCurrentUserAsync_WithoutOperatorAuthContext_Returns401()
     {
         AuthService service = CreateService(CreateProvider());
 
@@ -383,7 +383,7 @@ public sealed class AuthServiceTests
         IAuthContextAccessor? authContext = null,
         AuthOperatorRecord? operatorAccount = null,
         FakeAuthOperatorRepository? operatorRepository = null,
-        FakeProviderSessionService? sessionService = null,
+        FakeOperatorSessionService? sessionService = null,
         IAuthAuditService? audit = null) =>
         new(
             operatorRepository ?? new FakeAuthOperatorRepository(operatorAccount ?? CreateOperator()),
@@ -393,7 +393,7 @@ public sealed class AuthServiceTests
             new FakeDevicePairingRepository(devicePaired),
             _passwordProtector,
             new FakeSessionRefreshTokenService(refreshStatus),
-            sessionService ?? new FakeProviderSessionService(),
+            sessionService ?? new FakeOperatorSessionService(),
             authContext ?? new AuthContextAccessor(),
             audit ?? new NoOpAuthAuditService(),
             TimeProvider.System);
@@ -731,9 +731,9 @@ public sealed class AuthServiceTests
         }
     }
 
-    private sealed class FakeProviderSessionService(bool issueSession = true) : IProviderSessionService
+    private sealed class FakeOperatorSessionService(bool issueSession = true) : IOperatorSessionService
     {
-        public Task<IssuedProviderSession?> IssueAsync(
+        public Task<IssuedOperatorSession?> IssueAsync(
             string providerId,
             Guid customerId,
             Guid devicePairingId,
@@ -741,8 +741,8 @@ public sealed class AuthServiceTests
             Guid deviceSessionId,
             Guid operatorId,
             CancellationToken cancellationToken) =>
-            Task.FromResult<IssuedProviderSession?>(issueSession
-                ? new IssuedProviderSession
+            Task.FromResult<IssuedOperatorSession?>(issueSession
+                ? new IssuedOperatorSession
                 {
                     SessionId = Guid.NewGuid(),
                     RawToken = RefreshTokenGenerator.GenerateOpaqueToken(),
@@ -751,6 +751,24 @@ public sealed class AuthServiceTests
                 }
                 : null);
 
+        public Task<IssuedOperatorSession?> IssueAndCompleteLoginAsync(
+            string providerId,
+            Guid customerId,
+            Guid devicePairingId,
+            Guid deviceId,
+            Guid deviceSessionId,
+            Guid operatorId,
+            string expectedPasswordHash,
+            CancellationToken cancellationToken) =>
+            IssueAsync(
+                providerId,
+                customerId,
+                devicePairingId,
+                deviceId,
+                deviceSessionId,
+                operatorId,
+                cancellationToken);
+
         public Task<int> RevokeByOperatorAndCustomerAsync(
             Guid operatorId,
             Guid customerId,
@@ -758,17 +776,17 @@ public sealed class AuthServiceTests
             CancellationToken cancellationToken) =>
             Task.FromResult(0);
 
-        public Task<ProviderSessionValidationResult> ValidateAndTouchAsync(
+        public Task<OperatorSessionValidationResult> ValidateAndTouchAsync(
             string? rawCredential,
             DeviceAuthContext deviceContext,
             CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<ProviderSessionRecord?> RevokeByCredentialAsync(
+        public Task<OperatorSessionRecord?> RevokeByCredentialAsync(
             string? rawCredential,
             string reason,
             CancellationToken cancellationToken) =>
-            Task.FromResult<ProviderSessionRecord?>(null);
+            Task.FromResult<OperatorSessionRecord?>(null);
 
         public Task<bool> RevokeByIdAsync(
             Guid sessionId,

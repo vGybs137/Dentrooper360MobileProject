@@ -4,6 +4,6 @@ public enum SessionRequirementKind
 {
     Core = 1,
     Device = 2,
-    Provider = 3,
+    Operator = 3,
     CoreOrDevice = 4
 }

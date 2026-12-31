@@ -289,14 +289,14 @@ public static class AuthTestSeed
         return SeedProvider(services, customerId: customerId, username: username);
     }
 
-    public static async Task<(DeviceSessionTokens DeviceSession, IssuedProviderSession ProviderSession)> IssueAuthenticatedProviderAsync(
+    public static async Task<(DeviceSessionTokens DeviceSession, IssuedOperatorSession ProviderSession)> IssueAuthenticatedProviderAsync(
         CorePushWebApplicationFactory factory,
         Guid customerId,
         Guid? deviceId = null,
         string username = Username) =>
         await IssueAuthenticatedProviderAsync(factory.Services, customerId, deviceId, username);
 
-    public static async Task<(DeviceSessionTokens DeviceSession, IssuedProviderSession ProviderSession)> IssueAuthenticatedProviderAsync(
+    public static async Task<(DeviceSessionTokens DeviceSession, IssuedOperatorSession ProviderSession)> IssueAuthenticatedProviderAsync(
         IServiceProvider services,
         Guid customerId,
         Guid? deviceId = null,
@@ -306,7 +306,7 @@ public static class AuthTestSeed
 
         using IServiceScope scope = services.CreateScope();
         IAuthOperatorRepository operators = scope.ServiceProvider.GetRequiredService<IAuthOperatorRepository>();
-        IProviderSessionService providerSessions = scope.ServiceProvider.GetRequiredService<IProviderSessionService>();
+        IOperatorSessionService providerSessions = scope.ServiceProvider.GetRequiredService<IOperatorSessionService>();
 
         AuthOperatorLookupResult lookup = await operators.FindByCustomerAndUsernameAsync(
             customerId,
@@ -317,7 +317,7 @@ public static class AuthTestSeed
         if (string.IsNullOrWhiteSpace(operatorAccount.ProviderId))
             throw new InvalidOperationException("Seeded operator is not linked to a provider.");
 
-        IssuedProviderSession providerSession = await providerSessions.IssueAsync(
+        IssuedOperatorSession providerSession = await providerSessions.IssueAsync(
             operatorAccount.ProviderId,
             customerId,
             deviceSession.RegistrationId,

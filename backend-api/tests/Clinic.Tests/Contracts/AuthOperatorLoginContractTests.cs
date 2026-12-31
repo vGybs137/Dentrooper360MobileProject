@@ -41,7 +41,7 @@ public sealed class AuthOperatorLoginContractTests : IClassFixture<CorePushWebAp
 
         using IServiceScope scope = _factory.Services.CreateScope();
         ClinicDbContext db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
-        ProviderSession session = await db.ProviderSessions.SingleAsync(item => item.CustomerId == user.CustomerId);
+        OperatorSession session = await db.OperatorSessions.SingleAsync(item => item.CustomerId == user.CustomerId);
         Assert.Equal(user.OperatorId, session.OperatorId);
         Assert.Equal(user.ProviderId, session.ProviderId);
 

@@ -55,7 +55,7 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             return;
         }
 
-        if (authContext.Provider is null)
+        if (authContext.Operator is null || authContext.Operator.OperatorId == Guid.Empty)
         {
             await RecordDeniedAsync(
                 audit,
@@ -63,18 +63,22 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
                 authContext,
                 timeProvider,
                 bodyCustomerId,
-                "provider_session_required",
+                authContext.Operator is null ? "provider_session_required" : "operator_identity_missing",
                 context.HttpContext.RequestAborted);
             context.Result = ErrorResult(
                 StatusCodes.Status401Unauthorized,
-                AuthErrorCodes.ProviderSessionRequired,
-                "A valid provider session is required.");
+                authContext.Operator is null
+                    ? AuthErrorCodes.ProviderSessionRequired
+                    : AuthErrorCodes.ProviderSessionInvalid,
+                authContext.Operator is null
+                    ? "A valid provider session is required."
+                    : "The provider session is invalid.");
             return;
         }
 
-        if (authContext.Provider.CustomerId != authContext.Device.CustomerId ||
-            authContext.Provider.RegistrationId != authContext.Device.RegistrationId ||
-            authContext.Provider.DeviceId != authContext.Device.DeviceId)
+        if (authContext.Operator.CustomerId != authContext.Device.CustomerId ||
+            authContext.Operator.RegistrationId != authContext.Device.RegistrationId ||
+            authContext.Operator.DeviceId != authContext.Device.DeviceId)
         {
             await RecordDeniedAsync(
                 audit,
@@ -151,10 +155,11 @@ public sealed class MobileSyncAuthorizeAttribute : Attribute, IAsyncActionFilter
             {
                 EventType = AuthAuditEventType.MobileSyncDenied,
                 OccurredAt = timeProvider.GetUtcNow(),
-                ProviderId = authContext.Provider?.ProviderId,
+                OperatorId = authContext.Operator?.OperatorId,
+                ProviderId = authContext.Operator?.ProviderId,
                 CustomerId = bodyCustomerId ?? claimCustomerId,
                 DeviceId = user.FindFirst(SecurityClaimTypes.DeviceId)?.Value,
-                SessionId = (authContext.Provider?.SessionId ?? authContext.Device?.SessionId)?.ToString("D")
+                SessionId = (authContext.Operator?.SessionId ?? authContext.Device?.SessionId)?.ToString("D")
                     ?? user.FindFirst(SecurityClaimTypes.SessionId)?.Value,
                 Succeeded = false,
                 FailureReason = reason,

@@ -22,5 +22,8 @@ public enum AuthAuditEventType
     CoreSyncDenied = 21,
     RegistrationRecoverySucceeded = 22,
     RegistrationRecoveryFailed = 23,
-    RegistrationRecoveryReuseDetected = 24
+    RegistrationRecoveryReuseDetected = 24,
+    CurrentUserSucceeded = 25,
+    CurrentUserFailed = 26,
+    OperatorSessionValidationFailed = 27
 }

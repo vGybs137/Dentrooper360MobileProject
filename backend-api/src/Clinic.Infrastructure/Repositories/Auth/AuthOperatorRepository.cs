@@ -69,13 +69,15 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
                         .SetProperty(
                             item => item.LockedUntil,
                             item =>
-                                (item.LockedUntil != null && item.LockedUntil <= failedAt
-                                    ? 1
-                                    : item.FailedLoginAttempts + 1) >= maxFailedAttempts
-                                    ? lockedUntil
-                                    : item.LockedUntil != null && item.LockedUntil <= failedAt
-                                        ? (DateTimeOffset?)null
-                                        : item.LockedUntil),
+                                item.LockedUntil != null && item.LockedUntil > failedAt
+                                    ? item.LockedUntil
+                                    : (item.LockedUntil != null && item.LockedUntil <= failedAt
+                                        ? 1
+                                        : item.FailedLoginAttempts + 1) >= maxFailedAttempts
+                                        ? lockedUntil
+                                        : item.LockedUntil != null && item.LockedUntil <= failedAt
+                                            ? (DateTimeOffset?)null
+                                            : item.LockedUntil),
                     cancellationToken);
 
             if (updated == 0)
@@ -94,6 +96,7 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
             if (tracked is null)
                 return null;
 
+            bool currentlyLocked = tracked.LockedUntil is { } activeLock && activeLock > failedAt;
             if (tracked.LockedUntil is { } expiredLock && expiredLock <= failedAt)
             {
                 tracked.FailedLoginAttempts = 0;
@@ -101,7 +104,7 @@ public sealed class AuthOperatorRepository(ClinicDbContext db) : IAuthOperatorRe
             }
 
             tracked.FailedLoginAttempts++;
-            if (tracked.FailedLoginAttempts >= AuthLockoutDefaults.MaxFailedAttempts)
+            if (!currentlyLocked && tracked.FailedLoginAttempts >= AuthLockoutDefaults.MaxFailedAttempts)
                 tracked.LockedUntil = failedAt.Add(AuthLockoutDefaults.LockoutDuration);
 
             await _db.SaveChangesAsync(cancellationToken);

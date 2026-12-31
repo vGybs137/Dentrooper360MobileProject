@@ -6,9 +6,9 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
 
 | Type | Responsibility |
 |------|----------------|
-| `ClinicAuthenticationExtensions` / `AuthPolicies` | Configures independent `CoreBearer` (`Clinic.Core`) and `DeviceBearer` (`Clinic.Device`) HS256 JWT schemes (`ClockSkew = 0`), persisted `CoreSession` / `DeviceSession` validation, `X-Provider-Session` opaque provider credential validation (sliding/absolute expiry, registration binding, provider deactivation, account lockout), policies (`CoreSession`, `DeviceSession`, `ProviderSession`, `AuthenticatedSession`), and machine-readable `ApiResponse` JSON `401`/`403` challenges. |
-| `SessionContextAuthorizationHandler` | Enforces `SessionContextRequirement` against `IAuthContextAccessor` (`CoreAuthContext`, `DeviceAuthContext`, `ProviderAuthContext`). |
-| `MobileSyncAuthorizeAttribute` | Applied to `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, and `POST /api/sync/mobile/patient-photos`. Enforces both `DeviceAuthContext` and `ProviderAuthContext`, verifies `customer_id` matches the active device/provider registration and live unlocked `DevicePairing`, attributes `MobileSyncDenied` audits to `ProviderId`, and returns `ApiResponse` JSON errors. |
+| `ClinicAuthenticationExtensions` / `AuthPolicies` | Configures independent `CoreBearer` (`Clinic.Core`) and `DeviceBearer` (`Clinic.Device`) HS256 JWT schemes (`ClockSkew = 0`), persisted `CoreSession` / `DeviceSession` validation, `X-Provider-Session` opaque operator-session credential validation (required operator identity, sliding/absolute expiry, registration binding, provider deactivation, account lockout), policies (`CoreSession`, `DeviceSession`, `OperatorSession`, `AuthenticatedSession`), and machine-readable `ApiResponse` JSON `401`/`403` challenges. `AuthPolicies.ProviderSession` remains a compatibility alias. |
+| `SessionContextAuthorizationHandler` | Enforces `SessionContextRequirement` against `IAuthContextAccessor` (`CoreAuthContext`, `DeviceAuthContext`, `OperatorAuthContext`). |
+| `MobileSyncAuthorizeAttribute` | Applied to `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, and `POST /api/sync/mobile/patient-photos`. Enforces both `DeviceAuthContext` and `OperatorAuthContext`, verifies `customer_id` matches the active device/operator registration and live unlocked `DevicePairing`, attributes `MobileSyncDenied` audits to both `OperatorId` and linked `ProviderId`, and returns `ApiResponse` JSON errors. |
 | `CoreSyncAuthorizeAttribute` | Applied to `POST /api/sync/core/push`, `POST /api/sync/core/first-sync`, `POST /api/sync/core/pull`, `POST /api/sync/core/ack`, and `POST /api/sync/core/person-photos`. Requires `CoreSession` matching `customer_id`. |
 | `CrmApiKeyAuthorizeAttribute` | Gates `GET /api/auth/verify-customer` with `X-Api-Key` / `X_API_KEY`, returning `AUTHENTICATION_REQUIRED` when missing and `INVALID_API_KEY` when invalid. |
 | `HttpContextAuthAuditDecorator` | Attaches client IP to durable `auth_audit_logs` records (with allowlisted classification metadata such as `token_kind` / `pair_kind` and strict secret/hash redaction). Copies nullable `operator_id` separately from `provider_id`. |
@@ -23,7 +23,7 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
 ### Headers
 
 - **Device authentication:** `Authorization: Bearer <device_access_token>` (`10m` lifetime)
-- **Provider session (required on all clinical mobile endpoints and `/api/auth/me`):** `X-Provider-Session: <provider_session_token>` (`7d` inactivity, `30d` absolute lifetime)
+- **Operator session (required on all clinical mobile endpoints and `/api/auth/me`):** `X-Provider-Session: <provider_session_token>` (`7d` inactivity, `30d` absolute lifetime). The wire header name is unchanged.
 
 ### Endpoints
 
@@ -38,15 +38,15 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
    - Response `200 OK` (`ApiResponse<RecoverRegistrationResponse>`): `{ "access_token", "refresh_token", "expires_at", "registration_recovery_token", "registration_recovery_expires_at" }`
    - Atomically supersedes the expired `DeviceSession`, issues a new `DeviceSession` + `refresh_token`, and rotates `registration_recovery_token` (single-use; replay revokes the registration's credentials and sessions). Returns `409 RECOVERY_SESSION_NOT_EXPIRED` if an active `DeviceSession` still exists, and `401 SESSION_REVOKED` if the prior session was intentionally logged out or security-revoked.
 
-3. **Provider Login — `POST /api/auth/login`** (`DeviceSession` policy, rate-limited)
+3. **Operator Login — `POST /api/auth/login`** (`DeviceSession` policy, rate-limited)
    - Headers: `Authorization: Bearer <device_access_token>`
    - Request (`LoginRequest`): `{ "username", "password", "customer_id", "device_id" }`
-   - Response `200 OK` (`ApiResponse<AuthUserResponse>`): provider profile plus `provider_session_token`, `provider_session_expires_at`, and `provider_session_absolute_expires_at` in the body. The provider session is delivered only in that body. `X-Provider-Session` is a request header for subsequent authenticated calls.
-   - The provider session is inserted under the registration lock only while the authenticating `DeviceSession` is still active; a login racing a full device logout, reuse revocation or unpair returns `401 SESSION_REVOKED` instead of leaving an orphaned provider session.
+   - Response `200 OK` (`ApiResponse<AuthUserResponse>`): linked provider profile (`id`) plus additive `operator_id`, `provider_session_token`, `provider_session_expires_at`, and `provider_session_absolute_expires_at` in the body. The operator session is delivered only in that body. `X-Provider-Session` is a request header for subsequent authenticated calls.
+   - The operator session is inserted and login success is recorded in one registration-locked transaction only while the authenticating `DeviceSession` is still active; a login racing a full device logout, reuse revocation or unpair returns `401 SESSION_REVOKED` instead of leaving an orphaned clinical session.
 
-4. **Current Provider — `GET /api/auth/me`** (`ProviderSession` policy, rate-limited)
+4. **Current User — `GET /api/auth/me`** (`OperatorSession` policy, rate-limited)
    - Headers: `Authorization: Bearer <device_access_token>` + `X-Provider-Session: <provider_session_token>`
-   - Response `200 OK` (`ApiResponse<AuthUserResponse>`).
+   - Response `200 OK` (`ApiResponse<AuthUserResponse>`). `id` remains the linked provider. `operator_id` is the authenticated operator.
 
 5. **Device Token Refresh — `POST /api/auth/refresh`** (`Anonymous`, rate-limited)
    - Request (`RefreshRequest`): `{ "refresh_token", "device_id" }`
@@ -56,11 +56,11 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
    - Returns `401 DEVICE_LOCKED` while the pairing is temporarily locked (for example after repeated failed pair attempts for the device). The refresh token is not consumed and no credential is revoked; retry after the lockout.
 
 6. **Logout — `POST /api/auth/logout`** (`Anonymous`, rate-limited)
-   - **Provider-only logout (recommended for user sign-out / provider switch on a shared clinic tablet):** send `X-Provider-Session: <provider_session_token>` with body `{}`. Returns `204 No Content`, revokes **only** that `ProviderSession`, preserves `DeviceSession`, `refresh_token`, other providers' sessions, and `registration_recovery_token`, and allows immediate subsequent `POST /api/auth/login` without re-pairing.
-   - **Full device registration session logout:** send body `{ "refresh_token": "<device_refresh_token>" }` (optionally with `X-Provider-Session`). When the token belongs to the registration's active `DeviceSession`, revokes in one transaction every `DeviceSession`, refresh token, `ProviderSession`, and `registration_recovery_token` of that registration (requiring QR re-pairing afterward). Historical tokens from already-revoked or pre-re-pair epochs are idempotent `204` no-ops and cannot wipe a newly re-paired registration. Other clinic registrations on the same device are unaffected.
+   - **Operator-session logout (recommended for user sign-out / operator switch on a shared clinic tablet):** send `X-Provider-Session: <provider_session_token>` with body `{}`. Returns `204 No Content`, revokes **only** that operator session, preserves `DeviceSession`, `refresh_token`, other operators' sessions even when they share a provider, and `registration_recovery_token`, and allows immediate subsequent `POST /api/auth/login` without re-pairing.
+   - **Full device registration session logout:** send body `{ "refresh_token": "<device_refresh_token>" }` (optionally with `X-Provider-Session`). When the token belongs to the registration's active `DeviceSession`, revokes in one transaction every `DeviceSession`, refresh token, operator session, and `registration_recovery_token` of that registration (requiring QR re-pairing afterward). Historical tokens from already-revoked or pre-re-pair epochs are idempotent `204` no-ops and cannot wipe a newly re-paired registration. Other clinic registrations on the same device are unaffected.
 
 7. **List Paired Clinics — `GET /api/auth/clinics`** (`DeviceSession` policy, rate-limited; optional `X-Provider-Session`)
-   - Strictly returns pairings/memberships bound to the authenticated `DeviceSession.DeviceId`. On `DeviceSession`-only endpoints (`login`, `clinics`, `switch-clinic`, `unpair-clinic`, `GET /api/sync`), a stale or expired `X-Provider-Session` header is ignored so device operations continue cleanly, whereas `ProviderSession` endpoints reject with `401 PROVIDER_SESSION_*`.
+   - Strictly returns pairings/memberships bound to the authenticated `DeviceSession.DeviceId`. Listing clinics does not change the authenticated operator. On `DeviceSession`-only endpoints (`login`, `clinics`, `switch-clinic`, `unpair-clinic`, `GET /api/sync`), a stale or expired `X-Provider-Session` header is ignored so device operations continue cleanly, whereas `OperatorSession` endpoints reject with `401 PROVIDER_SESSION_*`.
 
 8. **Switch Clinic — `POST /api/auth/switch-clinic`** (`DeviceSession` policy, rate-limited)
    - Headers: `Authorization: Bearer <current_device_access_token>`
@@ -69,10 +69,10 @@ HTTP-layer security gates and final Phase 2 client integration contracts for `Cl
 
 9. **Unpair Clinic — `POST /api/auth/unpair-clinic`** (`DeviceSession` policy, rate-limited)
    - Request (`UnpairClinicRequest`): `{ "customer_id", "device_id", "refresh_token" }`
-   - Returns `204 No Content` and deletes the `DevicePairing`; the FK cascade removes every `ProviderSession`, `DeviceSession`, `SessionRefreshToken`, and `RegistrationRecoveryCredential` of that `(device_id, customer_id)` registration in the same statement, so unpair is atomic. `refresh_token` is accepted for compatibility but is not required.
+   - Returns `204 No Content` and deletes the `DevicePairing`; the FK cascade removes every operator session, `DeviceSession`, `SessionRefreshToken`, and `RegistrationRecoveryCredential` of that `(device_id, customer_id)` registration in the same statement, so unpair is atomic. `refresh_token` is accepted for compatibility but is not required.
 
-10. **Clinical Mobile Sync — `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, `POST /api/sync/mobile/patient-photos`** (`ProviderSession` policy + `MobileSyncAuthorize`)
-    - Require **both** `Authorization: Bearer <device_access_token>` and `X-Provider-Session: <provider_session_token>` bound to `customer_id`. Mobile push stamps `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` from the authenticated `ProviderAuthContext.ProviderId`.
+10. **Clinical Mobile Sync — `POST /api/sync/mobile/pull`, `POST /api/sync/mobile/push`, `POST /api/sync/mobile/patient-photos`** (`OperatorSession` policy + `MobileSyncAuthorize`)
+    - Require **both** `Authorization: Bearer <device_access_token>` and `X-Provider-Session: <provider_session_token>` bound to `customer_id`. The authenticated principal is the operator. Mobile push still stamps `CreatedByProviderId`, `UpdatedByProviderId`, and `DeletedByProviderId` from the linked `OperatorAuthContext.ProviderId` until P1-04.
 
 ---
 

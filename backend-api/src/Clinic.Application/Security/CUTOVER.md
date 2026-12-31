@@ -3,7 +3,7 @@
 Schema and lifecycle changes for Phase 1 + Phase 2 authentication refactoring are delivered via EF Core migrations in `Clinic.Infrastructure`:
 
 - Provider passwords remain stored unchanged as the Core hash (unsalted SHA-256 hex, salted Core base64 digest, or desktop salted-MD5 hash) for desktop/mobile interchangeability.
-- Authoritative persisted session tables: `core_sessions`, `device_sessions`, and `provider_sessions`.
+- Authoritative persisted session tables: `core_sessions`, `device_sessions`, and `operator_sessions`.
 - Opaque SHA-256 hashed refresh credentials in `session_refresh_tokens` with single consumption, canonical lock-order atomic rotation, and reuse-detection revocation (`provider_refresh_tokens` dropped).
 - Opaque SHA-256 hashed `registration_recovery_credentials` (365-day inactivity) bound to `device_pairings`, delivered once on `POST /api/auth/pair` and rotated atomically on `POST /api/auth/recover-registration`.
 - Durable audit trail in `auth_audit_logs`.

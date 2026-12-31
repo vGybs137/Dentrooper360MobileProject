@@ -349,7 +349,7 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
             // Canonical parent-first lock order:
             // 1. device_pairings (when device-bound) -> 2. core_sessions / 3. device_sessions ->
-            // 4. provider_sessions -> 5. session_refresh_tokens -> 6. registration_recovery_credentials
+            // 4. operator_sessions -> 5. session_refresh_tokens -> 6. registration_recovery_credentials
             if (candidate.DevicePairingId is Guid candidateRegId)
                 await AcquireRegistrationLockAsync(candidateRegId, cancellationToken);
 
@@ -946,7 +946,7 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
         if (compromisedRegistrationId is Guid regId)
         {
-            await _db.ProviderSessions
+            await _db.OperatorSessions
                 .Where(item => item.DevicePairingId == regId && item.RevokedAt == null)
                 .ExecuteUpdateAsync(
                     setters => setters
@@ -1054,7 +1054,7 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
                     .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
                 cancellationToken);
 
-        await _db.ProviderSessions
+        await _db.OperatorSessions
             .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
             .ExecuteUpdateAsync(
                 setters => setters
@@ -1103,11 +1103,11 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
             count++;
         }
 
-        List<ProviderSession> providerSessions = await _db.ProviderSessions
+        List<OperatorSession> providerSessions = await _db.OperatorSessions
             .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
             .ToListAsync(cancellationToken);
 
-        foreach (ProviderSession providerSession in providerSessions)
+        foreach (OperatorSession providerSession in providerSessions)
         {
             providerSession.RevokedAt = revokedAt;
             providerSession.RevocationReason = reason;
@@ -1208,10 +1208,10 @@ public sealed class SessionRefreshTokenRepository(ClinicDbContext db) : ISession
 
         if (compromisedRegistrationId is Guid regId)
         {
-            List<ProviderSession> providerSessions = await _db.ProviderSessions
+            List<OperatorSession> providerSessions = await _db.OperatorSessions
                 .Where(item => item.DevicePairingId == regId && item.RevokedAt == null)
                 .ToListAsync(cancellationToken);
-            foreach (ProviderSession ps in providerSessions)
+            foreach (OperatorSession ps in providerSessions)
             {
                 ps.RevokedAt = revokedAt;
                 ps.RevocationReason = reason;

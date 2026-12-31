@@ -147,7 +147,7 @@ public sealed class AuthController(
             cancellationToken);
     }
 
-    [Authorize(Policy = AuthPolicies.ProviderSession)]
+    [Authorize(Policy = AuthPolicies.OperatorSession)]
     [EnableRateLimiting(ClientRateLimitKey.AuthPolicy)]
     [HttpGet("me")]
     public async Task<ActionResult<ApiResponse<AuthUserResponse>>> Me(CancellationToken cancellationToken)

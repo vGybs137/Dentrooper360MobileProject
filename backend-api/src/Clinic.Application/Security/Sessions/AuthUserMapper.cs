@@ -9,8 +9,8 @@ internal static class AuthUserMapper
         AuthProviderRecord provider,
         Guid? operatorId = null,
         string? currencySymbol = null,
-        IssuedProviderSession? issuedSession = null,
-        ProviderAuthContext? activeSession = null) =>
+        IssuedOperatorSession? issuedSession = null,
+        OperatorAuthContext? activeSession = null) =>
         new()
         {
             Id = provider.Id,

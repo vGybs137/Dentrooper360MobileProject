@@ -1,6 +1,6 @@
 namespace Clinic.Application.Security.Sessions;
 
-public enum ProviderSessionValidationStatus
+public enum OperatorSessionValidationStatus
 {
     Valid = 1,
     Invalid = 2,
@@ -8,5 +8,5 @@ public enum ProviderSessionValidationStatus
     Revoked = 4,
     BindingMismatch = 5,
     ProviderDeactivated = 6,
-    ProviderLocked = 7
+    OperatorLocked = 7
 }

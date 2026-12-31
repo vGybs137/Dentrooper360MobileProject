@@ -38,7 +38,7 @@ public sealed class DevicePairing
 
     public ICollection<DeviceSession> DeviceSessions { get; set; } = [];
 
-    public ICollection<ProviderSession> ProviderSessions { get; set; } = [];
+    public ICollection<OperatorSession> OperatorSessions { get; set; } = [];
 
     public ICollection<RegistrationRecoveryCredential> RecoveryCredentials { get; set; } = [];
 }

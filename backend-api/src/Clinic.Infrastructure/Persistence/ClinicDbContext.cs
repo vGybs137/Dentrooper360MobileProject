@@ -51,7 +51,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
 
     public virtual DbSet<DeviceSession> DeviceSessions => Set<DeviceSession>();
 
-    public virtual DbSet<ProviderSession> ProviderSessions => Set<ProviderSession>();
+    public virtual DbSet<OperatorSession> OperatorSessions => Set<OperatorSession>();
 
     public virtual DbSet<RegistrationRecoveryCredential> RegistrationRecoveryCredentials => Set<RegistrationRecoveryCredential>();
 
@@ -94,7 +94,7 @@ public partial class ClinicDbContext(DbContextOptions<ClinicDbContext> options) 
         modelBuilder.ApplyConfiguration(new ProviderWorkingHoursTableConfiguration());
         modelBuilder.ApplyConfiguration(new CoreSessionTableConfiguration());
         modelBuilder.ApplyConfiguration(new DeviceSessionTableConfiguration());
-        modelBuilder.ApplyConfiguration(new ProviderSessionTableConfiguration());
+        modelBuilder.ApplyConfiguration(new OperatorSessionTableConfiguration());
         modelBuilder.ApplyConfiguration(new RegistrationRecoveryCredentialTableConfiguration());
         modelBuilder.ApplyConfiguration(new SessionRefreshTokenTableConfiguration());
         modelBuilder.ApplyConfiguration(new DevicePairingTableConfiguration());

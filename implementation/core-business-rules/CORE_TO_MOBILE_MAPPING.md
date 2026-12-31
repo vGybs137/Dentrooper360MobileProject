@@ -2,8 +2,8 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Persistence foundation plus operator authentication and login audit attribution |
-| Scope | P1-01 identity tables and P1-02 operator authentication state |
+| Status | Persistence foundation, operator authentication, and operator clinical sessions |
+| Scope | P1-01 identity tables, P1-02 operator authentication state, and P1-03 operator sessions |
 | Authority | Maintainer naming and mapping requirements, 2026-12-30; P1-01 remediation confirmed `ROL_NAME` and `ROL_DESCRIPTION` |
 | Synchronization | Not implemented. P2-01 and P2-02 will ingest Core rows. |
 | Permission evaluation | Not implemented. P3-01 will evaluate `is_allowed`. |
@@ -93,6 +93,7 @@ Existing mapping is unchanged. Providers remain unique by `(customer_id, core_id
 - `is_locked` is the Core operator lock, not the provider login-attempt lockout and not mobile-managed operator lockout (`locked_until`).
 - Duplicate operator usernames are allowed in storage until Core uniqueness is confirmed. P1-02 rejects an ambiguous `(customer_id, username)` match.
 - Authentication audits store `provider_id` and nullable `operator_id` as separate identifiers. `operator_id` is a backend authentication attribution column, not a Core source column. It remains null when the operator cannot be resolved.
+- Clinical sessions are stored in `operator_sessions`. `operator_id` is required. The linked `provider_id` remains a separate clinical relationship. Transport header `X-Provider-Session` is unchanged.
 - Core `Loginname` collation is unverified. Approved operator login matching remains case-insensitive until that evidence is supplied.
 - `has_expiry` / `expires_at` follow Core expiry rules; comparison details remain unverified.
 - Missing or null `is_allowed` must fail closed in later authorization work. Core desktop currently treats a missing permission row as visible.
@@ -102,5 +103,5 @@ Existing mapping is unchanged. Providers remain unique by `(customer_id, core_id
 
 - Core first-sync procedures, outbox triggers and backend ingestion
 - Permission evaluation
-- Clinical session authorization retargeted to operator identity (P1-03)
+- Trusted outbox operator attribution (P1-04)
 - Dropping `legacy_roles` or provider credential columns

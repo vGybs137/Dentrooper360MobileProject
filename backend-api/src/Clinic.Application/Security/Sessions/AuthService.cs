@@ -19,7 +19,7 @@ public sealed class AuthService(
     IDevicePairingRepository devicePairings,
     IProviderPasswordProtector passwordProtector,
     ISessionRefreshTokenService sessionRefresh,
-    IProviderSessionService providerSessions,
+    IOperatorSessionService operatorSessions,
     IAuthContextAccessor authContext,
     IAuthAuditService audit,
     TimeProvider timeProvider) : IAuthSessionService, IClinicMembershipService
@@ -31,7 +31,7 @@ public sealed class AuthService(
     private readonly IDevicePairingRepository _devicePairings = devicePairings;
     private readonly IProviderPasswordProtector _passwordProtector = passwordProtector;
     private readonly ISessionRefreshTokenService _sessionRefresh = sessionRefresh;
-    private readonly IProviderSessionService _providerSessions = providerSessions;
+    private readonly IOperatorSessionService _operatorSessions = operatorSessions;
     private readonly IAuthContextAccessor _authContext = authContext;
     private readonly IAuthAuditService _audit = audit;
     private readonly TimeProvider _timeProvider = timeProvider;
@@ -144,7 +144,7 @@ public sealed class AuthService(
         if (OperatorAuthentication.IsDisabled(operatorAccount) ||
             OperatorAuthentication.IsExpired(operatorAccount, now))
         {
-            await _providerSessions.RevokeByOperatorAndCustomerAsync(
+            await _operatorSessions.RevokeByOperatorAndCustomerAsync(
                 operatorAccount.Id,
                 operatorAccount.CustomerId,
                 "operator_ineligible",
@@ -164,7 +164,7 @@ public sealed class AuthService(
         if (operatorAccount.IsProviderUnlinkedOrIneligible ||
             string.IsNullOrWhiteSpace(operatorAccount.ProviderId))
         {
-            await _providerSessions.RevokeByOperatorAndCustomerAsync(
+            await _operatorSessions.RevokeByOperatorAndCustomerAsync(
                 operatorAccount.Id,
                 operatorAccount.CustomerId,
                 "provider_deactivated",
@@ -245,16 +245,17 @@ public sealed class AuthService(
             return ProviderDeactivated<AuthUserResponse>();
         }
 
-        IssuedProviderSession? providerSession = await _providerSessions.IssueAsync(
+        IssuedOperatorSession? operatorSession = await _operatorSessions.IssueAndCompleteLoginAsync(
             provider.Id,
             provider.CustomerId,
             pairing.Id,
             deviceSession.DeviceId,
             deviceSession.SessionId,
             operatorAccount.Id,
+            operatorAccount.Password,
             cancellationToken);
 
-        if (providerSession is null)
+        if (operatorSession is null)
         {
             return await FailLoginAfterUnsuccessfulIssuanceAsync(
                 operatorAccount,
@@ -264,53 +265,12 @@ public sealed class AuthService(
                 normalizedDeviceId,
                 now,
                 cancellationToken);
-        }
-
-        bool recordedSuccess = await _operators.RecordLoginSuccessAsync(
-            operatorAccount.CustomerId,
-            operatorAccount.Id,
-            now,
-            cancellationToken);
-        if (!recordedSuccess)
-        {
-            await _providerSessions.RevokeByIdAsync(
-                providerSession.SessionId,
-                "login_not_finalized",
-                cancellationToken);
-            return await FailLoginAfterUnsuccessfulIssuanceAsync(
-                operatorAccount,
-                provider.Id,
-                request.Password,
-                customerId,
-                normalizedDeviceId,
-                now,
-                cancellationToken);
-        }
-
-        AuthOperatorRecord? afterSuccess = await _operators.GetByIdAsync(
-            operatorAccount.CustomerId,
-            operatorAccount.Id,
-            cancellationToken);
-        ServiceResponse<AuthUserResponse>? postIssueFailure = await RejectIfLoginNoLongerAllowedAsync(
-            afterSuccess,
-            request.Password,
-            customerId,
-            normalizedDeviceId,
-            now,
-            cancellationToken);
-        if (postIssueFailure is not null)
-        {
-            await _providerSessions.RevokeByIdAsync(
-                providerSession.SessionId,
-                "login_not_finalized",
-                cancellationToken);
-            return postIssueFailure;
         }
 
         AuthUserResponse response = await MapUserAsync(
             provider,
             operatorAccount.Id,
-            issuedSession: providerSession,
+            issuedSession: operatorSession,
             activeSession: null,
             cancellationToken);
 
@@ -323,7 +283,7 @@ public sealed class AuthService(
                 ProviderId = provider.Id,
                 CustomerId = provider.CustomerId,
                 DeviceId = normalizedDeviceId,
-                SessionId = providerSession.SessionId.ToString("D"),
+                SessionId = operatorSession.SessionId.ToString("D"),
                 Succeeded = true
             },
             cancellationToken);
@@ -485,6 +445,8 @@ public sealed class AuthService(
             {
                 EventType = AuthAuditEventType.RefreshSucceeded,
                 OccurredAt = now,
+                OperatorId = _authContext.Operator?.OperatorId,
+                ProviderId = _authContext.Operator?.ProviderId,
                 CustomerId = identity.CustomerId,
                 DeviceId = identity.DeviceId?.ToString("D"),
                 SessionId = identity.SessionId.ToString("D"),
@@ -514,7 +476,7 @@ public sealed class AuthService(
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
         SessionRefreshIdentity? revokedSession = null;
-        ProviderSessionRecord? revokedProvider = null;
+        OperatorSessionRecord? revokedOperator = null;
 
         bool hadCredentialInput = false;
 
@@ -530,33 +492,34 @@ public sealed class AuthService(
         if (!string.IsNullOrWhiteSpace(providerSessionCredential))
         {
             hadCredentialInput = true;
-            revokedProvider = await _providerSessions.RevokeByCredentialAsync(
+            revokedOperator = await _operatorSessions.RevokeByCredentialAsync(
                 providerSessionCredential.Trim(),
                 "logout",
                 cancellationToken);
         }
 
-        bool hasAuthenticatedContext = _authContext.Provider is not null
+        bool hasAuthenticatedContext = _authContext.Operator is not null
             || _authContext.Device is not null
             || _authContext.Core is not null;
 
-        if (revokedSession is not null || revokedProvider is not null || hadCredentialInput || hasAuthenticatedContext)
+        if (revokedSession is not null || revokedOperator is not null || hadCredentialInput || hasAuthenticatedContext)
         {
             await _audit.RecordAsync(
                 new AuthAuditEvent
                 {
                     EventType = AuthAuditEventType.Logout,
                     OccurredAt = now,
-                    ProviderId = revokedProvider?.ProviderId ?? _authContext.Provider?.ProviderId,
+                    OperatorId = revokedOperator?.OperatorId ?? _authContext.Operator?.OperatorId,
+                    ProviderId = revokedOperator?.ProviderId ?? _authContext.Operator?.ProviderId,
                     CustomerId = revokedSession?.CustomerId
-                        ?? revokedProvider?.CustomerId
-                        ?? _authContext.Provider?.CustomerId
+                        ?? revokedOperator?.CustomerId
+                        ?? _authContext.Operator?.CustomerId
                         ?? _authContext.Device?.CustomerId
                         ?? _authContext.Core?.CustomerId,
                     DeviceId = (revokedSession?.DeviceId
-                        ?? revokedProvider?.DeviceId
+                        ?? revokedOperator?.DeviceId
                         ?? _authContext.Device?.DeviceId)?.ToString("D"),
-                    SessionId = (revokedProvider?.Id ?? revokedSession?.SessionId)?.ToString("D"),
+                    SessionId = (revokedOperator?.Id ?? revokedSession?.SessionId)?.ToString("D"),
                     Succeeded = true
                 },
                 cancellationToken);
@@ -570,8 +533,8 @@ public sealed class AuthService(
         CancellationToken cancellationToken)
     {
         _ = principal;
-        ProviderAuthContext? providerSession = _authContext.Provider;
-        if (providerSession is null)
+        OperatorAuthContext? operatorSession = _authContext.Operator;
+        if (operatorSession is null)
         {
             return Fail<AuthUserResponse>(
                 AuthErrorCodes.ProviderSessionRequired,
@@ -579,17 +542,24 @@ public sealed class AuthService(
                 401);
         }
 
-        if (providerSession.OperatorId is not Guid operatorId)
+        if (operatorSession.OperatorId == Guid.Empty)
         {
+            await AuditCurrentUserFailedAsync(
+                operatorSession,
+                AuthErrorCodes.ProviderSessionInvalid,
+                _timeProvider.GetUtcNow(),
+                cancellationToken);
             return Fail<AuthUserResponse>(
                 AuthErrorCodes.ProviderSessionInvalid,
                 "The provider session is invalid.",
                 401);
         }
 
+        Guid operatorId = operatorSession.OperatorId;
+
         DateTimeOffset now = _timeProvider.GetUtcNow();
         AuthOperatorRecord? operatorAccount = await _operators.GetByIdAsync(
-            providerSession.CustomerId,
+            operatorSession.CustomerId,
             operatorId,
             cancellationToken);
 
@@ -600,7 +570,7 @@ public sealed class AuthService(
         {
             if (operatorAccount is not null)
             {
-                await _providerSessions.RevokeByOperatorAndCustomerAsync(
+                await _operatorSessions.RevokeByOperatorAndCustomerAsync(
                     operatorAccount.Id,
                     operatorAccount.CustomerId,
                     "operator_ineligible",
@@ -609,8 +579,10 @@ public sealed class AuthService(
 
             bool locked = operatorAccount is not null &&
                 OperatorAuthentication.IsCurrentlyLocked(operatorAccount, now);
+            string failureCode = locked ? AuthErrorCodes.AccountLocked : AuthErrorCodes.ProviderSessionRevoked;
+            await AuditCurrentUserFailedAsync(operatorSession, failureCode, now, cancellationToken);
             return Fail<AuthUserResponse>(
-                locked ? AuthErrorCodes.AccountLocked : AuthErrorCodes.ProviderSessionRevoked,
+                failureCode,
                 locked
                     ? "The account is locked."
                     : "The authenticated operator is no longer eligible.",
@@ -618,12 +590,17 @@ public sealed class AuthService(
         }
 
         AuthProviderRecord? provider = await _providers.GetIncludingDeactivatedByIdAsync(
-            providerSession.CustomerId,
-            providerSession.ProviderId,
+            operatorSession.CustomerId,
+            operatorSession.ProviderId,
             cancellationToken);
 
         if (provider is null)
         {
+            await AuditCurrentUserFailedAsync(
+                operatorSession,
+                AuthErrorCodes.ProviderNotFound,
+                now,
+                cancellationToken);
             return Fail<AuthUserResponse>(
                 AuthErrorCodes.ProviderNotFound,
                 "The current provider could not be found.",
@@ -632,12 +609,17 @@ public sealed class AuthService(
 
         if (provider.IsDeactivated || operatorAccount.IsProviderUnlinkedOrIneligible)
         {
-            await _providerSessions.RevokeByProviderAndCustomerAsync(
+            await _operatorSessions.RevokeByProviderAndCustomerAsync(
                 provider.Id,
                 provider.CustomerId,
                 "provider_deactivated",
                 cancellationToken);
 
+            await AuditCurrentUserFailedAsync(
+                operatorSession,
+                AuthErrorCodes.ProviderDeactivated,
+                now,
+                cancellationToken);
             return ProviderDeactivated<AuthUserResponse>();
         }
 
@@ -645,7 +627,21 @@ public sealed class AuthService(
             provider,
             operatorAccount.Id,
             issuedSession: null,
-            activeSession: providerSession,
+            activeSession: operatorSession,
+            cancellationToken);
+
+        await _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.CurrentUserSucceeded,
+                OccurredAt = now,
+                OperatorId = operatorSession.OperatorId,
+                ProviderId = operatorSession.ProviderId,
+                CustomerId = operatorSession.CustomerId,
+                DeviceId = operatorSession.DeviceId.ToString("D"),
+                SessionId = operatorSession.SessionId.ToString("D"),
+                Succeeded = true
+            },
             cancellationToken);
 
         return ServiceResponse.Success(response, 200);
@@ -667,7 +663,7 @@ public sealed class AuthService(
                 401);
         }
 
-        ProviderAuthContext? providerSession = _authContext.Provider;
+        OperatorAuthContext? providerSession = _authContext.Operator;
         if (providerSession is null)
         {
             return await ListClinicsForDeviceAsync(
@@ -691,7 +687,7 @@ public sealed class AuthService(
 
         if (provider.IsDeactivated)
         {
-            await _providerSessions.RevokeByProviderAndCustomerAsync(
+            await _operatorSessions.RevokeByProviderAndCustomerAsync(
                 provider.Id,
                 provider.CustomerId,
                 "provider_deactivated",
@@ -1108,7 +1104,8 @@ public sealed class AuthService(
             {
                 EventType = AuthAuditEventType.ClinicRemoved,
                 OccurredAt = now,
-                ProviderId = _authContext.Provider?.ProviderId,
+                OperatorId = _authContext.Operator?.OperatorId,
+                ProviderId = _authContext.Operator?.ProviderId,
                 CustomerId = targetCustomerId,
                 FromCustomerId = deviceSession.CustomerId,
                 DeviceId = deviceSession.DeviceId.ToString("D"),
@@ -1220,8 +1217,8 @@ public sealed class AuthService(
     private async Task<AuthUserResponse> MapUserAsync(
         AuthProviderRecord provider,
         Guid operatorId,
-        IssuedProviderSession? issuedSession,
-        ProviderAuthContext? activeSession,
+        IssuedOperatorSession? issuedSession,
+        OperatorAuthContext? activeSession,
         CancellationToken cancellationToken)
     {
         string? currencySymbol = await _customerDefaultCurrencies.GetDefaultCurrencySymbolAsync(
@@ -1243,7 +1240,8 @@ public sealed class AuthService(
             {
                 EventType = AuthAuditEventType.ClinicSwitchSucceeded,
                 OccurredAt = occurredAt,
-                ProviderId = _authContext.Provider?.ProviderId,
+                OperatorId = _authContext.Operator?.OperatorId,
+                ProviderId = _authContext.Operator?.ProviderId,
                 FromCustomerId = fromCustomerId,
                 ToCustomerId = toCustomerId,
                 CustomerId = toCustomerId,
@@ -1265,7 +1263,8 @@ public sealed class AuthService(
             {
                 EventType = AuthAuditEventType.ClinicSwitchFailed,
                 OccurredAt = occurredAt,
-                ProviderId = _authContext.Provider?.ProviderId,
+                OperatorId = _authContext.Operator?.OperatorId,
+                ProviderId = _authContext.Operator?.ProviderId,
                 FromCustomerId = fromCustomerId,
                 ToCustomerId = toCustomerId,
                 CustomerId = toCustomerId ?? fromCustomerId,
@@ -1290,7 +1289,7 @@ public sealed class AuthService(
         {
             if (operatorAccount is not null)
             {
-                await _providerSessions.RevokeByOperatorAndCustomerAsync(
+                await _operatorSessions.RevokeByOperatorAndCustomerAsync(
                     operatorAccount.Id,
                     operatorAccount.CustomerId,
                     "operator_ineligible",
@@ -1311,7 +1310,7 @@ public sealed class AuthService(
         if (operatorAccount.IsProviderUnlinkedOrIneligible ||
             string.IsNullOrWhiteSpace(operatorAccount.ProviderId))
         {
-            await _providerSessions.RevokeByOperatorAndCustomerAsync(
+            await _operatorSessions.RevokeByOperatorAndCustomerAsync(
                 operatorAccount.Id,
                 operatorAccount.CustomerId,
                 "provider_deactivated",
@@ -1373,6 +1372,26 @@ public sealed class AuthService(
             "The device session is no longer active.",
             401);
     }
+
+    private Task AuditCurrentUserFailedAsync(
+        OperatorAuthContext operatorSession,
+        string failureReason,
+        DateTimeOffset occurredAt,
+        CancellationToken cancellationToken) =>
+        _audit.RecordAsync(
+            new AuthAuditEvent
+            {
+                EventType = AuthAuditEventType.CurrentUserFailed,
+                OccurredAt = occurredAt,
+                OperatorId = operatorSession.OperatorId == Guid.Empty ? null : operatorSession.OperatorId,
+                ProviderId = operatorSession.ProviderId,
+                CustomerId = operatorSession.CustomerId,
+                DeviceId = operatorSession.DeviceId.ToString("D"),
+                SessionId = operatorSession.SessionId.ToString("D"),
+                Succeeded = false,
+                FailureReason = failureReason
+            },
+            cancellationToken);
 
     private Task AuditLoginFailedAsync(
         Guid? customerId,
@@ -1490,7 +1509,8 @@ public sealed class AuthService(
             {
                 EventType = AuthAuditEventType.ClinicUnpairFailed,
                 OccurredAt = occurredAt,
-                ProviderId = _authContext.Provider?.ProviderId,
+                OperatorId = _authContext.Operator?.OperatorId,
+                ProviderId = _authContext.Operator?.ProviderId,
                 CustomerId = customerId,
                 DeviceId = deviceId,
                 Succeeded = false,

@@ -6,5 +6,5 @@ public sealed class AuthContextAccessor : IAuthContextAccessor
 
     public DeviceAuthContext? Device { get; set; }
 
-    public ProviderAuthContext? Provider { get; set; }
+    public OperatorAuthContext? Operator { get; set; }
 }

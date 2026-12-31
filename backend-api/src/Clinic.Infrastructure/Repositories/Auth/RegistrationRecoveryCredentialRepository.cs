@@ -925,7 +925,7 @@ public sealed class RegistrationRecoveryCredentialRepository(ClinicDbContext db)
                     .SetProperty(item => item.ConcurrencyVersion, item => item.ConcurrencyVersion + 1),
                 cancellationToken);
 
-        await _db.ProviderSessions
+        await _db.OperatorSessions
             .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
             .ExecuteUpdateAsync(
                 setters => setters
@@ -1030,11 +1030,11 @@ public sealed class RegistrationRecoveryCredentialRepository(ClinicDbContext db)
             changed = true;
         }
 
-        List<ProviderSession> providerSessions = await _db.ProviderSessions
+        List<OperatorSession> providerSessions = await _db.OperatorSessions
             .Where(item => item.DevicePairingId == devicePairingId && item.RevokedAt == null)
             .ToListAsync(cancellationToken);
 
-        foreach (ProviderSession providerSession in providerSessions)
+        foreach (OperatorSession providerSession in providerSessions)
         {
             providerSession.RevokedAt = nowUtc;
             providerSession.RevocationReason = "recovery_reuse_detected";

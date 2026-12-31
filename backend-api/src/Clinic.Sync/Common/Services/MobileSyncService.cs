@@ -153,7 +153,7 @@ public sealed class MobileSyncService(
 
         // Phase 2: provider-specific record filtering remains deferred (FullClinic),
         // while authenticated provider context is attached for audit attribution.
-        string? providerId = _authContext.Provider is { } provider && provider.CustomerId == customerId
+        string? providerId = _authContext.Operator is { } provider && provider.CustomerId == customerId
             ? provider.ProviderId
             : null;
 

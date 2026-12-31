@@ -1,14 +1,16 @@
 namespace Clinic.Application.Security.Sessions;
 
-public sealed class ProviderSessionRecord
+public sealed class OperatorSessionRecord
 {
     public required Guid Id { get; init; }
 
     public required Guid CustomerId { get; init; }
 
-    public required string ProviderId { get; init; }
+    /// <summary>Authenticated operator. Required on every usable clinical session.</summary>
+    public required Guid OperatorId { get; init; }
 
-    public Guid? OperatorId { get; init; }
+    /// <summary>Linked clinical provider. Distinct from the authenticated operator.</summary>
+    public required string ProviderId { get; init; }
 
     public required Guid DevicePairingId { get; init; }
 

@@ -1,6 +1,6 @@
 namespace Clinic.Application.Security.Sessions;
 
-public interface IProviderSessionRepository
+public interface IOperatorSessionRepository
 {
     /// <summary>
     /// Inserts the session under the registration lock only while <paramref name="deviceSessionId"/>
@@ -8,26 +8,37 @@ public interface IProviderSessionRepository
     /// outlive a concurrent registration-wide revocation.
     /// </summary>
     Task<bool> AddForActiveDeviceSessionAsync(
-        ProviderSessionRecord session,
+        OperatorSessionRecord session,
         Guid deviceSessionId,
         DateTimeOffset nowUtc,
         CancellationToken cancellationToken);
 
-    Task<ProviderSessionRecord?> GetByCredentialHashAsync(
+    /// <summary>
+    /// Issues a clinical session and records operator login success in one transaction.
+    /// Returns <c>false</c> when device, operator eligibility, credential or lockout checks fail.
+    /// </summary>
+    Task<bool> AddForActiveDeviceSessionAndRecordLoginSuccessAsync(
+        OperatorSessionRecord session,
+        Guid deviceSessionId,
+        string expectedPasswordHash,
+        DateTimeOffset nowUtc,
+        CancellationToken cancellationToken);
+
+    Task<OperatorSessionRecord?> GetByCredentialHashAsync(
         string credentialHash,
         CancellationToken cancellationToken);
 
-    Task<ProviderSessionRecord?> GetByIdAsync(
+    Task<OperatorSessionRecord?> GetByIdAsync(
         Guid sessionId,
         CancellationToken cancellationToken);
 
-    Task<ProviderSessionRecord?> TouchActivityAsync(
+    Task<OperatorSessionRecord?> TouchActivityAsync(
         Guid sessionId,
         DateTimeOffset nowUtc,
         DateTimeOffset newExpiresAt,
         CancellationToken cancellationToken);
 
-    Task<ProviderSessionRecord?> RevokeByCredentialHashAsync(
+    Task<OperatorSessionRecord?> RevokeByCredentialHashAsync(
         string credentialHash,
         DateTimeOffset revokedAt,
         string reason,
